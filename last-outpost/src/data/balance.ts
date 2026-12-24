@@ -29,7 +29,7 @@ export const COMBAT = {
 
 export const RARITY_ORDER: Rarity[] = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
 export const RARITY_COLOR: Record<Rarity, string> = {
-  common: '#9a9c98', uncommon: '#5fb45a', rare: '#4a93e0', epic: '#a964e0', legendary: '#f2b63c',
+  common: '#8b8476', uncommon: '#4f8a47', rare: '#3f74b5', epic: '#7d579f', legendary: '#d99a1f',
 };
 
 /** [last wave of band, common, uncommon, rare, epic, legendary] */

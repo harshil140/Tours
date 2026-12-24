@@ -1,5 +1,4 @@
 import type { Card } from '../core/types';
-import { RARITY_COLOR } from '../data/balance';
 
 /** Glyphs drawn on a 64x64 grid. */
 const G: Record<string, string> = {
@@ -53,31 +52,23 @@ export function glyph(icon: string, color = '#f4e8c8', size = 24): string {
   return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true"><path d="${G[icon] ?? G.burst}" fill="${color}" fill-rule="evenodd"/></svg>`;
 }
 
+/** category colour and its darker facet, from the design palette */
 const SKY: Record<string, [string, string]> = {
-  Troops: ['#2c3f56', '#141c28'], Training: ['#4a3a2a', '#1d1711'], 'New Tower': ['#35463a', '#141c17'],
-  'Tower Upgrade': ['#43433a', '#191915'], Outpost: ['#53402a', '#1e170f'], Elemental: ['#2a4a52', '#0f1c22'],
-  Ability: ['#4a2e3a', '#1c1117'], Synergy: ['#352e55', '#141122'], Legendary: ['#6a4a14', '#221704'],
+  Troops: ['#4E84C4', '#2E507F'], Training: ['#D5734A', '#A8532F'], 'New Tower': ['#8F9B64', '#6F7C4A'],
+  'Tower Upgrade': ['#A8A191', '#847D6E'], Outpost: ['#BCA577', '#98825A'], Elemental: ['#5E9A94', '#40706B'],
+  Ability: ['#A8433F', '#7C2F2C'], Synergy: ['#7D579F', '#56405C'], Legendary: ['#E6B24A', '#A67A28'],
 };
 
-/** A unique little painting per card: category sky, id-seeded landscape, rarity light and glyph. */
+/** A flat little scene per card: category colour, id-seeded faceted hills, pines and the glyph. */
 export function cardArt(card: Card): string {
   let h = 2166136261;
   for (const ch of card.id) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
   const n = (i: number, m: number) => ((h >>> (i * 3)) % m);
   const [a, b] = SKY[card.category];
-  const c = RARITY_COLOR[card.rarity];
-  const hills = `M0 ${58 + n(0, 12)} L${20 + n(1, 15)} ${44 + n(2, 14)} L${55 + n(3, 15)} ${60 + n(4, 10)} L${85 + n(5, 15)} ${42 + n(6, 16)} L120 ${56 + n(7, 12)} V80 H0Z`;
-  const rays = Array.from({ length: 9 }, (_, i) => {
-    const t = (i / 9) * 6.283 + n(2, 20) / 20;
-    return `M60 38 L${60 + Math.cos(t - 0.12) * 90} ${38 + Math.sin(t - 0.12) * 90} L${60 + Math.cos(t + 0.12) * 90} ${38 + Math.sin(t + 0.12) * 90}Z`;
-  }).join('');
-  const stars = Array.from({ length: 7 }, (_, i) => `<circle cx="${(n(i, 113) + i * 37) % 118 + 1}" cy="${(n(i + 2, 29) + i * 11) % 36 + 3}" r="${0.6 + (i % 3) * 0.4}" fill="#fff" opacity=".45"/>`).join('');
-  const id = `g_${card.id}`;
+  const hills = `0,${58 + n(0, 10)} ${22 + n(1, 14)},${44 + n(2, 12)} ${56 + n(3, 14)},${60 + n(4, 8)} ${88 + n(5, 12)},${42 + n(6, 14)} 120,${56 + n(7, 10)} 120,80 0,80`;
+  const pine = (x: number, y: number) => `<polygon points="${x - 7},${y} ${x},${y - 18} ${x + 7},${y}" fill="#4C5E47"/><polygon points="${x},${y - 18} ${x + 7},${y} ${x},${y}" fill="#2E2733" opacity=".25"/>`;
   return `<svg class="art" viewBox="0 0 120 80" preserveAspectRatio="xMidYMid slice">
-  <defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>
-  <radialGradient id="${id}r"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient></defs>
-  <rect width="120" height="80" fill="url(#${id})"/>${stars}<path d="${rays}" fill="${c}" opacity=".09"/>
-  <circle cx="60" cy="38" r="40" fill="url(#${id}r)"/>
-  <path d="${hills}" fill="#0c120e" opacity=".75"/>
-  <g transform="translate(37 14) scale(.72)"><path d="${G[card.icon]}" fill="#000" opacity=".45" transform="translate(3 4)" fill-rule="evenodd"/><path d="${G[card.icon]}" fill="#f6ecd0" fill-rule="evenodd"/></g></svg>`;
+  <rect width="120" height="80" fill="${a}"/><circle cx="60" cy="36" r="30" fill="#F2E7CB" opacity=".18"/>
+  <polygon points="${hills}" fill="${b}"/>${pine(12 + n(2, 12), 72)}${pine(108 - n(4, 12), 70)}
+  <g transform="translate(37 13) scale(.72)"><path d="${G[card.icon]}" fill="#2E2733" opacity=".25" transform="translate(5 6)" fill-rule="evenodd"/><path d="${G[card.icon]}" fill="#F2E7CB" stroke="#2E2733" stroke-width="3" stroke-linejoin="round" paint-order="stroke" fill-rule="evenodd"/></g></svg>`;
 }

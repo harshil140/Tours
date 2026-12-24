@@ -39,20 +39,25 @@ export class App implements SceneHost {
         <div class="bar top">
           <div class="toprow">
             <div class="panel wave"><b data-h="wave"></b><span data-h="phase"></span></div>
-            <div class="panel stat">${glyph('skull', '#e8a090', 16)}<b data-h="enemies"></b></div>
-            <div class="panel stat">${glyph('infantry', '#a8c8f0', 16)}<b data-h="troops"></b></div>
-            <button class="icon" data-act="perks" aria-label="Your build">${glyph('rune', '#f0d890', 24)}</button>
+            <div class="pills">
+              <div class="panel">${glyph('skull', '#CBC3AE', 16)}<b data-h="enemies"></b></div>
+              <div class="panel">${glyph('shield', '#4E84C4', 16)}<b data-h="troops"></b></div>
+            </div>
             <button class="icon" data-act="pause" aria-label="Pause">❚❚</button>
           </div>
-          <div class="panel hp"><div class="hpfill"></div><span data-h="hp"></span></div>
+          <div class="health">
+            <div class="label"><span>Outpost</span><span data-h="hp"></span></div>
+            <div class="track"><div class="hpfill"></div></div>
+          </div>
+          <div class="perks" data-act="perks"></div>
+        </div>
+        <div class="side">
+          <button class="round" data-act="map" aria-label="Whole map or close up"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M2 5l6-3 6 3 6-3v15l-6 3-6-3-6 3z" fill="#F2E7CB"/><path d="M8 2v15l6 3V5z" fill="#BCA577"/></svg></button>
+          <button class="round" data-act="speed" aria-label="Game speed">1×</button>
         </div>
         <div class="bar bottom">
-          <div class="perks" data-act="perks"></div>
-          <div class="actions">
-            <button class="btn" data-act="map" aria-label="Whole map or close up">${glyph('spyglass', '#f0d890', 24)}</button>
-            <button class="btn" data-act="speed">1×</button>
-            <button class="btn primary" data-act="start">Start Wave</button>
-          </div>
+          <button class="btn build" data-act="perks">Build</button>
+          <button class="btn primary" data-act="start">Start wave</button>
         </div>
         <div class="hint" hidden></div>
       </div>
@@ -242,7 +247,7 @@ export class App implements SceneHost {
     this.set('phase', w.phase === 'battle' ? (this.paused ? 'Paused' : 'Battle') : w.phase === 'prep' ? 'Preparation' : '');
     this.set('hp', `${Math.ceil(w.baseHp)} / ${Math.round(w.baseMaxHp)}`);
     this.set('hpw', `${Math.round((w.baseHp / w.baseMaxHp) * 100)}%`, (v) => ($('.hpfill', this.hud).style.width = v));
-    this.set('enemies', `${w.totalEnemiesLeft}`);
+    this.set('enemies', `${w.totalEnemiesLeft} left`);
     let alive = 0;
     for (const t of w.troops) if (t.alive) alive++;
     this.set('troops', `${alive}`);
@@ -250,7 +255,7 @@ export class App implements SceneHost {
     this.set('startv', w.phase, (v) => {
       const b = $<HTMLButtonElement>('[data-act="start"]', this.hud);
       b.disabled = v !== 'prep';
-      b.textContent = v === 'prep' ? 'Start Wave' : 'Battle under way';
+      b.textContent = v === 'prep' ? 'Start wave' : 'Battle under way';
     });
     this.set('startd', String(!!w.pendingTower), (v) => $('[data-act="start"]', this.hud).classList.toggle('off', v === 'true'));
     this.set('perkbar', Object.entries(w.build.owned).map((e) => e.join(':')).join(), () => {

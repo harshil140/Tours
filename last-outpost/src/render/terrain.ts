@@ -1,134 +1,100 @@
 import type Phaser from 'phaser';
 import { Rng } from '../core/rng';
-import { HUT, OBSTACLES, SLOTS, SPAWNS, WORLD } from '../data/map';
-import { poly, shade } from './textures';
+import { HUT, OBSTACLES, SPAWNS, WORLD } from '../data/map';
+import { ART, drawSvg, PALETTE as P } from './art';
 
 export const TERRAIN = { x: -800, y: -350, w: 2320, h: 1900 };
+export const TERRAIN_RES = 1.5;
 type Ctx = CanvasRenderingContext2D;
 
-function blob(g: Ctx, rng: Rng, x: number, y: number, rx: number, ry: number, color: string, n = 11) {
-  const pts: number[] = [];
+/** A faceted blob: straight edges, slightly irregular. */
+function patch(g: Ctx, rng: Rng, x: number, y: number, rx: number, ry: number, color: string, n = 9) {
+  g.fillStyle = color;
+  g.beginPath();
   for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2, k = rng.range(0.78, 1.18);
-    pts.push(x + Math.cos(a) * rx * k, y + Math.sin(a) * ry * k);
+    const a = (i / n) * Math.PI * 2, k = rng.range(0.86, 1.14);
+    g[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * rx * k, y + Math.sin(a) * ry * k);
   }
-  poly(g, color, pts);
+  g.closePath();
+  g.fill();
 }
-function pine(g: Ctx, rng: Rng, x: number, y: number, s: number) {
-  g.fillStyle = 'rgba(5,10,6,0.4)'; g.beginPath(); g.ellipse(x + s * 0.35, y, s * 0.6, s * 0.24, 0, 0, 7); g.fill();
-  poly(g, '#3a2a1c', [x - s * 0.08, y, x + s * 0.08, y, x + s * 0.06, y - s * 0.4, x - s * 0.06, y - s * 0.4]);
-  const c = rng.pick(['#27422b', '#2d4a2e', '#223a2a', '#31492a']);
-  for (let i = 0; i < 3; i++) {
-    const by = y - s * 0.25 - i * s * 0.36, w = s * (0.55 - i * 0.12), top = by - s * 0.62;
-    poly(g, shade(c, 0.1), [x - w, by, x, top, x, by + s * 0.08]);
-    poly(g, shade(c, -0.3), [x, top, x + w, by, x, by + s * 0.08]);
-  }
-}
-function rock(g: Ctx, rng: Rng, x: number, y: number, s: number) {
-  g.fillStyle = 'rgba(5,10,6,0.35)'; g.beginPath(); g.ellipse(x + s * 0.3, y + s * 0.15, s, s * 0.35, 0, 0, 7); g.fill();
-  const c = rng.pick(['#6d7066', '#787a6c', '#62665e']);
-  const top = y - s * rng.range(0.6, 1);
-  poly(g, shade(c, 0.12), [x - s, y, x - s * 0.55, top + s * 0.15, x + s * 0.05, top, x, y + s * 0.25]);
-  poly(g, shade(c, -0.28), [x + s * 0.05, top, x + s * 0.75, top + s * 0.35, x + s, y, x, y + s * 0.25]);
+function prop(g: Ctx, key: 'tree' | 'rock', x: number, y: number, scale: number) {
+  g.save(); g.translate(x, y); g.scale(scale, scale); drawSvg(g, ART[key].svg); g.restore();
 }
 
-const nearPath = (x: number, y: number) => {
-  if (Math.hypot(x - HUT.x, (y - HUT.y) / 1.15) < 215) return true;
-  for (const s of Object.values(SPAWNS)) {
-    const ax = (s.x1 + s.x2) / 2, ay = (s.y1 + s.y2) / 2;
-    const dx = ax - HUT.x, dy = ay - HUT.y, t = Math.max(0, Math.min(1.5, ((x - HUT.x) * dx + (y - HUT.y) * dy) / (dx * dx + dy * dy)));
-    if (Math.hypot(x - HUT.x - dx * t, y - HUT.y - dy * t) < 95) return true;
+/** A straight-sided road from the outpost out through a spawn segment. */
+function road(g: Ctx, rng: Rng, s: (typeof SPAWNS)['north']) {
+  const ax = (s.x1 + s.x2) / 2, ay = (s.y1 + s.y2) / 2;
+  const dx = ax - HUT.x, dy = ay - HUT.y, len = Math.hypot(dx, dy);
+  const nx = -dy / len, ny = dx / len;
+  const left: number[][] = [], right: number[][] = [];
+  for (let i = 0; i <= 8; i++) {
+    const t = (i / 8) * 2;
+    const half = 62 + rng.range(-14, 14);
+    const bend = Math.sin(t * 2.6) * 26;
+    const cx = HUT.x + dx * t + nx * bend, cy = HUT.y + dy * t + ny * bend;
+    left.push([cx + nx * half, cy + ny * half]);
+    right.push([cx - nx * half, cy - ny * half]);
   }
-  return false;
-};
+  g.fillStyle = P.path;
+  g.beginPath();
+  [...left, ...right.reverse()].forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x, y));
+  g.closePath();
+  g.fill();
+}
+
+const nearRoad = (x: number, y: number, pad: number) => Object.values(SPAWNS).some((s) => {
+  const dx = (s.x1 + s.x2) / 2 - HUT.x, dy = (s.y1 + s.y2) / 2 - HUT.y;
+  const t = Math.max(0, Math.min(2, ((x - HUT.x) * dx + (y - HUT.y) * dy) / (dx * dx + dy * dy)));
+  return Math.hypot(x - HUT.x - dx * t, y - HUT.y - dy * t) < pad;
+});
 
 export function drawTerrain(scene: Phaser.Scene) {
   if (scene.textures.exists('terrain')) return;
-  const tex = scene.textures.createCanvas('terrain', TERRAIN.w, TERRAIN.h)!;
+  const tex = scene.textures.createCanvas('terrain', TERRAIN.w * TERRAIN_RES, TERRAIN.h * TERRAIN_RES)!;
   const g = tex.getContext();
   const rng = new Rng(4242);
+  g.scale(TERRAIN_RES, TERRAIN_RES);
   g.translate(-TERRAIN.x, -TERRAIN.y);
-  g.fillStyle = '#1b2a1d'; g.fillRect(TERRAIN.x, TERRAIN.y, TERRAIN.w, TERRAIN.h);
+  g.fillStyle = P.grass;
+  g.fillRect(TERRAIN.x, TERRAIN.y, TERRAIN.w, TERRAIN.h);
 
-  // irregular lit clearing
-  blob(g, rng, HUT.x, HUT.y, 520, 790, '#2a3f28', 26);
-  blob(g, rng, HUT.x - 10, HUT.y + 10, 410, 640, '#31482b', 22);
-  for (let i = 0; i < 260; i++) {
-    g.globalAlpha = rng.range(0.12, 0.35);
-    blob(g, rng, rng.range(-200, 920), rng.range(-150, 1350), rng.range(20, 90), rng.range(10, 45), rng.pick(['#3d5530', '#243a24', '#46592f', '#2b4630']), 8);
-  }
-  g.globalAlpha = 1;
+  // a few large calm areas of darker ground
+  for (const [x, y, rx, ry] of [[120, 40, 260, 120], [-40, 1140, 220, 150], [730, 1180, 200, 130], [760, 40, 190, 120], [-420, 500, 260, 300], [1150, 700, 280, 320]])
+    patch(g, rng, x, y, rx, ry, P.grassDark);
 
-  // worn dirt paths toward the outpost
-  for (const s of Object.values(SPAWNS)) {
-    const ax = (s.x1 + s.x2) / 2, ay = (s.y1 + s.y2) / 2;
-    for (let i = 0; i <= 46; i++) {
-      const t = i / 46;
-      const x = HUT.x + (ax - HUT.x) * t * 1.35 + Math.sin(t * 6 + ax) * 26 * t;
-      const y = HUT.y + (ay - HUT.y) * t * 1.35 + Math.cos(t * 5 + ay) * 18 * t;
-      g.globalAlpha = 0.17;
-      blob(g, rng, x + rng.range(-10, 10), y + rng.range(-8, 8), 48 - t * 8, 30 - t * 4, '#77603e', 9);
-    }
-  }
-  g.globalAlpha = 0.5;
-  blob(g, rng, HUT.x, HUT.y + 34, 130, 74, '#6c5738', 18);
-  g.globalAlpha = 1;
-  for (let i = 0; i < 90; i++) {
-    const a = rng.range(0, 7), r = rng.range(0.2, 1);
-    blob(g, rng, HUT.x + Math.cos(a) * r * 135, HUT.y + 34 + Math.sin(a) * r * 76, rng.range(2, 6), rng.range(1.5, 4), rng.pick(['#8a7a5a', '#57503f', '#9a8a66']), 6);
-  }
-  // slot foundations blend into the ground
-  g.globalAlpha = 0.35;
-  for (const s of SLOTS) blob(g, rng, s.x, s.y + 4, 52, 28, '#5a4a30', 12);
-  g.globalAlpha = 1;
+  for (const s of Object.values(SPAWNS)) road(g, rng, s);
+  patch(g, rng, HUT.x, HUT.y + 10, 190, 165, P.path, 11);
 
-  // grass tufts and flowers
-  for (let i = 0; i < 2600; i++) {
-    const x = rng.range(TERRAIN.x, TERRAIN.x + TERRAIN.w), y = rng.range(TERRAIN.y, TERRAIN.y + TERRAIN.h);
-    const c = rng.pick(['#4c6a36', '#3a5630', '#5a7440', '#2f4a2a']);
-    const h = rng.range(4, 10);
-    poly(g, c, [x - 4, y, x - 2, y - h * 0.7, x, y - 1, x + 1, y - h, x + 3, y - 1, x + 5, y - h * 0.6, x + 6, y]);
-    if (i % 41 === 0) { g.fillStyle = rng.pick(['#c9c3a0', '#b59ad0', '#d8a860']); g.fillRect(x, y - h - 2, 3, 3); }
-  }
-
-  // hills, groves and rock clusters marking impassable ground
+  const trees: [number, number, number][] = [];
+  const rocks: [number, number, number][] = [];
   for (const o of OBSTACLES) {
-    g.fillStyle = 'rgba(8,14,9,0.45)'; g.beginPath(); g.ellipse(o.x + 14, o.y + 18, o.rx * 1.05, o.ry * 0.95, 0, 0, 7); g.fill();
-    if (o.kind === 'hill') {
-      blob(g, rng, o.x, o.y + 8, o.rx, o.ry, '#3b4a2c', 15);
-      blob(g, rng, o.x - 10, o.y - 12, o.rx * 0.78, o.ry * 0.7, '#4a5a33', 13);
-      blob(g, rng, o.x - 22, o.y - 30, o.rx * 0.48, o.ry * 0.42, '#5a6a3b', 10);
-      for (let i = 0; i < 9; i++) rock(g, rng, o.x + rng.range(-o.rx, o.rx) * 0.8, o.y + rng.range(-o.ry, o.ry) * 0.7, rng.range(9, 24));
-      for (let i = 0; i < 5; i++) pine(g, rng, o.x + rng.range(-o.rx, o.rx) * 0.6, o.y + rng.range(-o.ry, 0) * 0.6, rng.range(26, 40));
-    } else if (o.kind === 'grove') {
-      blob(g, rng, o.x, o.y, o.rx, o.ry, '#213420', 15);
-      const trees = Array.from({ length: 26 }, () => [o.x + rng.range(-o.rx, o.rx) * 0.82, o.y + rng.range(-o.ry, o.ry) * 0.78]);
-      trees.sort((a, b) => a[1] - b[1]).forEach(([x, y]) => pine(g, rng, x, y, rng.range(30, 48)));
-    } else {
-      for (let i = 0; i < 12; i++) rock(g, rng, o.x + rng.range(-o.rx, o.rx) * 0.75, o.y + rng.range(-o.ry, o.ry) * 0.7, rng.range(12, 30));
+    if (o.kind === 'rocks') {
+      for (let i = 0; i < 4; i++) rocks.push([o.x + rng.range(-0.55, 0.55) * o.rx, o.y + rng.range(-0.5, 0.5) * o.ry, rng.range(1.2, 2.3)]);
+      continue;
+    }
+    patch(g, rng, o.x, o.y, o.rx, o.ry, P.grassDark, 8);
+    const count = o.kind === 'grove' ? 9 : 4;
+    for (let i = 0; i < count; i++) trees.push([o.x + rng.range(-0.7, 0.7) * o.rx, o.y + rng.range(-0.55, 0.75) * o.ry, rng.range(1.3, 2)]);
+    if (o.kind === 'hill') rocks.push([o.x + rng.range(-0.4, 0.4) * o.rx, o.y + o.ry * 0.5, rng.range(1.5, 2.2)]);
+  }
+
+  // forest beyond the field, planted in groups rather than sprinkled evenly
+  for (let i = 0; i < 190; i++) {
+    const x = rng.range(TERRAIN.x, TERRAIN.x + TERRAIN.w), y = rng.range(TERRAIN.y, TERRAIN.y + TERRAIN.h);
+    if (x > -40 && x < WORLD.w + 40 && y > -20 && y < WORLD.h + 20) continue;
+    for (let k = 0; k < 4; k++) {
+      const tx = x + rng.range(-60, 60), ty = y + rng.range(-45, 45);
+      if (!nearRoad(tx, ty, 110)) trees.push([tx, ty, rng.range(1.2, 2.1)]);
     }
   }
 
-  // scattered details away from the approaches
-  for (let i = 0; i < 120; i++) {
-    const x = rng.range(0, WORLD.w), y = rng.range(0, WORLD.h);
-    if (nearPath(x, y)) continue;
-    if (rng.chance(0.65)) rock(g, rng, x, y, rng.range(4, 10)); else pine(g, rng, x, y, rng.range(16, 28));
-  }
+  // a broken fence, as in the style frame
+  g.save(); g.translate(58, 720); g.scale(1.8, 1.8);
+  drawSvg(g, `<g stroke="${P.ink}" stroke-width=".8" fill="${P.wood}"><path d="M0 0 h4 v14 h-4z M14 3 h4 v14 h-4z M28 6 h4 v14 h-4z M-2 4 L34 11 L34 15 L-2 8z"/></g>`);
+  g.restore();
 
-  // forest edge
-  const edge: [number, number, number][] = [];
-  for (let i = 0; i < 2000; i++) {
-    const x = rng.range(TERRAIN.x, TERRAIN.x + TERRAIN.w), y = rng.range(TERRAIN.y, TERRAIN.y + TERRAIN.h);
-    const d = Math.hypot((x - HUT.x) / 430, (y - HUT.y) / 720) + rng.range(-0.1, 0.1);
-    if (d < 1 || nearPath(x, y)) continue;
-    edge.push([x, y, rng.range(34, 62)]);
-  }
-  edge.sort((a, b) => a[1] - b[1]).forEach(([x, y, s]) => pine(g, rng, x, y, s));
-
-  // vignette
-  const v = g.createRadialGradient(HUT.x, HUT.y, 240, HUT.x, HUT.y, 1100);
-  v.addColorStop(0, 'rgba(255,190,110,0.07)'); v.addColorStop(0.35, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,6,8,0.7)');
-  g.fillStyle = v; g.fillRect(TERRAIN.x, TERRAIN.y, TERRAIN.w, TERRAIN.h);
+  for (const [x, y, s] of rocks) prop(g, 'rock', x, y, s);
+  for (const [x, y, s] of trees.sort((a, b) => a[1] - b[1])) prop(g, 'tree', x, y, s);
   tex.refresh();
 }

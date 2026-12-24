@@ -14,7 +14,7 @@ export class Effects {
   private arcs: Arc[] = [];
   private arcGfx: Phaser.GameObjects.Graphics;
   constructor(private scene: Phaser.Scene, private settings: () => Settings) {
-    this.arcGfx = scene.add.graphics().setDepth(5200).setBlendMode(Phaser.BlendModes.ADD);
+    this.arcGfx = scene.add.graphics().setDepth(5200);
   }
 
   private get budget() { return Math.round(420 * this.settings().particles); }
@@ -24,7 +24,7 @@ export class Effects {
     const img = this.free.pop() ?? this.scene.add.image(0, 0, key);
     const life = o.life ?? 0.4, s0 = o.s0 ?? 1;
     img.setTexture(key).setPosition(x, y).setScale(s0).setAlpha(o.a0 ?? 1).setTint(o.tint ?? 0xffffff)
-      .setBlendMode(o.add ? Phaser.BlendModes.ADD : Phaser.BlendModes.NORMAL).setDepth(o.depth ?? 5000).setAngle(o.angle ?? 0).setVisible(true);
+      .setDepth(o.depth ?? 5000).setAngle(o.angle ?? 0).setVisible(true);
     this.live.push({ img, vx: o.vx ?? 0, vy: o.vy ?? 0, g: o.g ?? 0, life, max: life, s0, s1: o.s1 ?? s0, a0: o.a0 ?? 1, spin: o.spin ?? 0 });
   }
 
@@ -44,17 +44,17 @@ export class Effects {
     this.spawn('ring', x, y, { s0: img * 0.25, s1: img, life, tint, add: true, depth: 40 });
   }
   scorch(x: number, y: number, r: number) {
-    this.spawn('soft', x, y, { s0: r / 64, life: 2.6, tint: 0x000000, a0: 0.55, depth: 20 });
+    this.spawn('soft', x, y, { s0: r / 70, life: 2.2, tint: 0x2e2733, a0: 0.22, depth: 20 });
   }
 
   number(x: number, y: number, text: string, color: string, size: number) {
     if (!this.settings().numbers || this.labels.length >= 28) return;
-    const t = this.freeLabels.pop() ?? this.scene.add.text(0, 0, '', { fontFamily: 'Georgia, serif', fontStyle: 'bold', stroke: '#120c08', strokeThickness: 5 }).setOrigin(0.5).setDepth(6000);
+    const t = this.freeLabels.pop() ?? this.scene.add.text(0, 0, '', { fontFamily: 'Fredoka, system-ui, sans-serif', fontStyle: 'bold', stroke: '#2E2733', strokeThickness: 5 }).setOrigin(0.5).setDepth(6000);
     t.setText(text).setColor(color).setFontSize(size).setPosition(x + (Math.random() - 0.5) * 18, y).setAlpha(1).setVisible(true);
     this.labels.push({ t, life: 0.7, vy: -46 });
   }
 
-  arc(pts: number[], color = 0xbfd0ff) { if (this.arcs.length < 40) this.arcs.push({ pts, life: 0.18, color }); }
+  arc(pts: number[], color = 0x8fc4ff) { if (this.arcs.length < 40) this.arcs.push({ pts, life: 0.18, color }); }
 
   update(dt: number) {
     for (let i = this.live.length - 1; i >= 0; i--) {
@@ -89,7 +89,7 @@ export class Effects {
           path.push([x0 + ((x1 - x0) * s) / 5 + (Math.random() - 0.5) * jitter, y0 + ((y1 - y0) * s) / 5 + (Math.random() - 0.5) * jitter]);
         }
       }
-      for (const [width, color, al] of [[10, a.color, 0.22], [4, a.color, 0.7], [1.6, 0xffffff, 1]] as const) {
+      for (const [width, color, al] of [[9, 0x2e2733, 0.7], [5, a.color, 1], [2, 0xffffff, 1]] as const) {
         g.lineStyle(width, color, al * alpha).beginPath();
         g.moveTo(path[0][0], path[0][1]);
         for (const [x, y] of path.slice(1)) g.lineTo(x, y);

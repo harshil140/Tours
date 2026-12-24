@@ -38,7 +38,7 @@ npm run e2e            # build first; drives the game on an emulated phone (need
 | --- | --- |
 | `src/data/` | Cards, units, towers, enemies, waves, map and balance numbers |
 | `src/sim/` | Deterministic, seeded simulation with no rendering: combat, synergy engine, rewards, bosses, autoplayer |
-| `src/render/` | Phaser scene, procedural art and pooled effects |
+| `src/render/` | Phaser scene, vector art (from the design style frame) and pooled effects |
 | `src/audio/` | Synthesised sound and music (no audio files) |
 | `src/ui/` | HUD, card selection, menus and results (DOM) |
 | `src/save/` | localStorage settings, run save, history |

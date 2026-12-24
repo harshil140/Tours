@@ -22,5 +22,6 @@ self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;e.respondWi
 export default defineConfig({
   base: './',
   plugins: [offline()],
-  build: { chunkSizeWarningLimit: 1800 },
+  // Inline the font so the single-file build stays self-contained.
+  build: { chunkSizeWarningLimit: 1800, assetsInlineLimit: 100_000 },
 });

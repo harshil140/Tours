@@ -20,6 +20,10 @@ export interface SceneHost {
   tick(dt: number): { alpha: number; live: boolean };
   hitStop(seconds: number): void;
   onSlotTap(slot: number): void;
+  /** Ground tap during a battle. */
+  onGroundTap(x: number, y: number): void;
+  /** Squad currently chosen in the command bar. */
+  readonly selection: TroopKind | 'all' | null;
   onPrepChanged(): void;
   onReady(scene: BattleScene): void;
   /** screen pixels reserved by the HUD */
@@ -209,8 +213,10 @@ export class BattleScene extends Phaser.Scene {
     const pan = this.pan;
     this.pan = null;
     const w = this.host.world;
-    if (!pan || pan.moved || !w || w.phase !== 'prep') return;
+    if (!pan || pan.moved || !w) return;
     const pt = this.cameras.main.getWorldPoint(p.x, p.y);
+    if (w.phase === 'battle') { this.host.onGroundTap(pt.x, pt.y); return; }
+    if (w.phase !== 'prep') return;
     let slot = -1, sd = Math.max(48, (30 * DPR) / this.cameras.main.zoom);
     SLOTS.forEach((s, i) => {
       const d = Math.hypot(pt.x - s.x, pt.y - (s.y - (w.towerAt(i) ? 30 : 0)));
@@ -449,6 +455,19 @@ export class BattleScene extends Phaser.Scene {
       g.fillStyle(0xd83820, 0.16).fillEllipse(t.x, t.y, t.r * 2, t.r * 1.5);
       g.fillStyle(0xff5030, 0.3).fillEllipse(t.x, t.y, t.r * 2 * k, t.r * 1.5 * k);
       g.lineStyle(3, 0xff6a40, 0.9).strokeEllipse(t.x, t.y, t.r * 2, t.r * 1.5);
+    }
+    if (w.phase === 'battle') {
+      const sel = this.host.selection;
+      const posts = new Map<string, { x: number; y: number }>();
+      for (const t of w.troops) {
+        if (!t.alive) continue;
+        if (t.order) posts.set(`${t.order.gx},${t.order.gy}`, { x: t.order.gx, y: t.order.gy });
+        if (sel === 'all' || sel === t.kind) g.lineStyle(3, 0xf2e7cb, 0.95).strokeEllipse(t.x, t.y + 6, t.r * 2.6, t.r * 1.5);
+      }
+      for (const p of posts.values()) {
+        g.fillStyle(0x4e84c4, 0.18).fillEllipse(p.x, p.y, 96, 64);
+        g.lineStyle(3, 0x2e507f, 0.9).strokeEllipse(p.x, p.y, 96, 64);
+      }
     }
     if (w.phase === 'prep') {
       for (const [kind, img] of this.banners) {

@@ -11,7 +11,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 (async () => {
   fs.mkdirSync(shots, { recursive: true });
-  const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { cwd: root, stdio: 'ignore' });
+  const server = spawn(path.join(root, 'node_modules/.bin/vite'), ['preview', '--port', String(PORT), '--strictPort'], { cwd: root, stdio: 'ignore' });
   const errors = [];
   let failed = 0;
   const check = (ok, what) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) failed++; };
@@ -129,6 +129,20 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     await page.tap('[data-act="start"]');
     await sleep(5500);
     await shot('07-stress');
+
+    const posted = () => page.evaluate(() => window.app.world.troops.filter((t) => t.alive && t.order).length);
+    await page.tap('[data-act="squad"][data-arg="infantry"]');
+    await page.tap('[data-act="half"]');
+    const half = Number(await page.locator('.counter b').textContent());
+    const dest = await screenOf(300, 520);
+    await page.touchscreen.tap(dest.x, dest.y);
+    await sleep(300);
+    const sent = await posted();
+    check(half > 1 && sent > 0 && sent <= half, `tapping the ground sends the chosen number (${sent} of ${half})`);
+    await shot('07b-command');
+    await page.tap('[data-act="recall"]');
+    check((await posted()) === 0, 'recall clears the orders');
+    await page.tap('[data-act="squad"][data-arg="infantry"]');
     const perf = await page.evaluate(async () => {
       const w = window.app.world;
       const t0 = performance.now(); let n = 0;
@@ -139,7 +153,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       return { ms: (performance.now() - t0) / 60, enemies: w.enemies.length, troops: w.troops.length };
     });
     console.log(`     stress frame time (software GL): ${perf.ms.toFixed(1)}ms with ${perf.enemies} enemies, ${perf.troops} troops`);
-    await page.tap('.build');
+    await page.tap('.perks');
     await sleep(300);
     await shot('08-build');
     await page.tap('[data-act="resume"]');

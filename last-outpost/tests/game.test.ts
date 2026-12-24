@@ -269,3 +269,23 @@ describe('runs', () => {
     expect(won!.phase).toBe('battle');
   }, 60000);
 });
+
+describe('troop commands', () => {
+  const posted = (w: World) => w.troops.filter((t) => t.order);
+
+  it('sends only the number asked, prefers unordered troops, and holds the post', () => {
+    const w = new World(7);
+    expect(w.command('infantry', 2, 360, 500)).toBe(0); // only during battle
+    w.startWave();
+    expect(w.command('infantry', 2, 200, 500)).toBe(2);
+    const first = posted(w).map((t) => t.id);
+    expect(w.command('infantry', 2, 520, 700)).toBe(2);
+    expect(posted(w).length).toBe(4);
+    expect(posted(w).filter((t) => first.includes(t.id)).every((t) => t.order!.gx === 200)).toBe(true);
+    for (let i = 0; i < 150; i++) w.step();
+    for (const t of posted(w).filter((t) => first.includes(t.id) && t.alive))
+      expect(Math.hypot(t.x - 200, t.y - 500)).toBeLessThan(200);
+    w.recall();
+    expect(posted(w).length).toBe(0);
+  });
+});

@@ -48,3 +48,7 @@ live `scaling`, event `triggers` (with reusable effects) and named `flags`.
 
 **Proc safeguards** (`LIMITS` in `src/data/balance.ts`): depth limit, chance falloff per depth,
 per-tick budgets, internal cooldowns and caps on units, enemies, projectiles and particles.
+
+## Commanding troops
+During a wave, pick a squad in the bottom bar, set how many to send (−, +, Half, All), then tap the
+ground. They march there and hold until the wave ends. **Recall** sends everyone back to their banners.

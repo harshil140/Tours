@@ -8,6 +8,8 @@ export interface Troop {
   facing: number; swing: number; flash: number; moving: boolean;
   rosterId: number; champion: boolean; summonUntil: number; // 0 = permanent
   phoenix: boolean; buffs: Buff[]; hits: number; ox: number; oy: number; think: number;
+  /** Mid-battle command: a post to march to and hold, replacing the squad banner until the wave ends. */
+  order?: { x: number; y: number; gx: number; gy: number; marching: boolean };
 }
 
 export interface Enemy {

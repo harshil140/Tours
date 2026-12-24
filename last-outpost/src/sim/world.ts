@@ -179,6 +179,33 @@ export class World {
     this.deploy();
   }
 
+  /**
+   * Send `count` living troops of a kind (or of any kind) to hold a spot during battle.
+   * Troops without orders go first, so successive commands split the army instead of
+   * shuffling the same soldiers around. Returns how many were sent.
+   */
+  command(kind: TroopKind | 'all', count: number, x: number, y: number): number {
+    x = Math.max(40, Math.min(WORLD.w - 40, x));
+    y = Math.max(50, Math.min(WORLD.h - 40, y));
+    if (this.phase !== 'battle' || blocked(x, y)) return 0;
+    const picked = this.troops
+      .filter((t) => t.alive && (kind === 'all' || t.kind === kind))
+      .sort((a, b) => Number(!!a.order) - Number(!!b.order) || Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))
+      .slice(0, Math.max(0, count));
+    picked.forEach((t, i) => {
+      const rad = 17 * Math.sqrt(i + 0.3), ang = i * 2.39996;
+      let px = x + Math.cos(ang) * rad * 1.25, py = y + Math.sin(ang) * rad * 0.85;
+      if (blocked(px, py)) { px = x; py = y; }
+      t.order = { x: px, y: py, gx: x, gy: y, marching: true };
+      t.targetId = 0; t.think = 0;
+    });
+    return picked.length;
+  }
+  /** Cancel every mid-battle command; troops walk back to their banners. */
+  recall() {
+    for (const t of this.troops) { delete t.order; t.targetId = 0; t.think = 0; }
+  }
+
   /** Put the whole roster on the field in formation around each squad banner. */
   deploy() {
     this.clearStats();
@@ -396,15 +423,19 @@ export class World {
     const { stats: s, shares } = this.statsOf(t);
     const ranged = def.tags.includes('ranged');
     const home = this.rally[t.kind];
-    const hx = home.x + t.ox, hy = home.y + t.oy;
+    const order = t.order;
+    const hx = order ? order.x : home.x + t.ox, hy = order ? order.y : home.y + t.oy;
+    if (order?.marching && Math.hypot(hx - t.x, hy - t.y) <= 14) order.marching = false;
 
     let target = this.byId.get(t.targetId) as Enemy | undefined;
     if (!target?.alive || --t.think <= 0) {
       t.think = 8;
       // Own patch first, then answer any threat closing on the outpost.
-      let found = this.nearestEnemy(t.x, t.y, ranged ? s.range : s.range + 70);
-      if (!found) found = this.nearestEnemy(hx, hy, ranged ? s.range + 60 : COMBAT.leash);
-      if (!found) found = this.nearestEnemy(HUT.x, HUT.y, COMBAT.defendRadius);
+      // Marching troops only fight what is in their way.
+      let found = this.nearestEnemy(t.x, t.y, order?.marching ? s.range : ranged ? s.range : s.range + 70);
+      if (!found && !order?.marching) found = this.nearestEnemy(hx, hy, ranged ? s.range + 60 : COMBAT.leash);
+      // Commanded troops hold their post instead of running back to the outpost.
+      if (!found && !order) found = this.nearestEnemy(HUT.x, HUT.y, COMBAT.defendRadius);
       target = found ?? undefined;
       t.targetId = target?.id ?? 0;
     }
@@ -413,7 +444,10 @@ export class World {
     if (target) {
       const dx = target.x - t.x, dy = target.y - t.y, d = Math.hypot(dx, dy) || 1;
       if (Math.abs(dx) > 2) t.facing = Math.sign(dx);
-      if (d <= s.range + target.r) {
+      if (order?.marching && d > s.range + target.r) {
+        const mx = hx - t.x, my = hy - t.y, md = Math.hypot(mx, my) || 1;
+        this.walk(t, mx / md, my / md, s.speed, dt);
+      } else if (d <= s.range + target.r) {
         if (t.cd <= 0) {
           t.cd = 1 / Math.max(0.05, s.attackSpeed);
           t.swing = 1;

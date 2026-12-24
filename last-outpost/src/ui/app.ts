@@ -32,6 +32,9 @@ export class App implements SceneHost {
   private hudCache: Record<string, string> = {};
   private recorded = false;
   private picked = '';
+  /** command bar: chosen squad, and how many to send (0 means all of them) */
+  selection: TroopKind | 'all' | null = null;
+  private sendCount = 0;
 
   constructor(root: HTMLElement) {
     root.innerHTML = `
@@ -58,6 +61,18 @@ export class App implements SceneHost {
         <div class="bar bottom">
           <button class="btn build" data-act="perks">Build</button>
           <button class="btn primary" data-act="start">Start wave</button>
+          <div class="command" hidden>
+            <div class="cmdhint"></div>
+            <div class="counter">
+              <button class="chip" data-act="less" aria-label="Fewer troops">−</button>
+              <b></b>
+              <button class="chip" data-act="more" aria-label="More troops">+</button>
+              <button class="chip" data-act="half">Half</button>
+              <button class="chip" data-act="every">All</button>
+              <button class="chip" data-act="recall">Recall</button>
+            </div>
+            <div class="squads"></div>
+          </div>
         </div>
         <div class="hint" hidden></div>
       </div>
@@ -135,6 +150,20 @@ export class App implements SceneHost {
     this.persist();
   }
 
+  private available(kind: TroopKind | 'all') {
+    return this.world!.troops.filter((t) => t.alive && (kind === 'all' || t.kind === kind)).length;
+  }
+  private get sending() {
+    const max = this.selection ? this.available(this.selection) : 0;
+    return this.sendCount ? Math.min(this.sendCount, max) : max;
+  }
+  onGroundTap(x: number, y: number) {
+    const w = this.world;
+    if (!w || this.paused || !this.selection) return;
+    if (w.command(this.selection, this.sending, x, y)) audio.play('horn');
+    else this.toast('Troops cannot stand there.');
+  }
+
   private persist() {
     const w = this.world;
     // A run that has been written to history is finished and must not come back.
@@ -162,6 +191,14 @@ export class App implements SceneHost {
       case 'pause': if (w && (w.phase === 'battle' || w.phase === 'prep')) this.showPause(); break;
       case 'resume': this.closeModal(); break;
       case 'perks': if (w && w.phase !== 'over') this.showPerks(); break;
+      case 'squad':
+        this.selection = this.selection === arg ? null : (arg as TroopKind | 'all');
+        this.sendCount = 0; audio.play('click'); break;
+      case 'less': this.sendCount = Math.max(1, this.sending - 1); audio.play('click'); break;
+      case 'more': this.sendCount = this.sending + 1; audio.play('click'); break;
+      case 'half': if (this.selection) this.sendCount = Math.ceil(this.available(this.selection) / 2); audio.play('click'); break;
+      case 'every': this.sendCount = 0; audio.play('click'); break;
+      case 'recall': w?.recall(); audio.play('click'); break;
       case 'map': this.scene.toggleOverview(); audio.play('click'); break;
       case 'speed': this.speed = this.speed === 1 ? 2 : 1; audio.play('click'); break;
       case 'start':
@@ -203,6 +240,7 @@ export class App implements SceneHost {
     this.recorded = false;
     this.lastPhase = '';
     this.acc = 0; this.freeze = 0; this.hudCache = {};
+    this.selection = null; this.sendCount = 0;
     this.scene.reset();
     this.closeModal();
     this.hud.hidden = false;
@@ -252,11 +290,15 @@ export class App implements SceneHost {
     for (const t of w.troops) if (t.alive) alive++;
     this.set('troops', `${alive}`);
     this.set('speed', `${this.speed}×`, (v) => ($('[data-act="speed"]', this.hud).textContent = v));
-    this.set('startv', w.phase, (v) => {
-      const b = $<HTMLButtonElement>('[data-act="start"]', this.hud);
-      b.disabled = v !== 'prep';
-      b.textContent = v === 'prep' ? 'Start wave' : 'Battle under way';
+    // The bottom bar is Build / Start wave between waves and the troop commands during one.
+    this.set('mode', w.phase === 'battle' ? 'battle' : 'prep', (v) => {
+      const battle = v === 'battle';
+      $('.command', this.hud).hidden = !battle;
+      for (const b of this.hud.querySelectorAll<HTMLElement>('.bar.bottom > .btn')) b.hidden = battle;
+      this.hud.classList.toggle('fighting', battle);
+      this.selection = null; this.sendCount = 0;
     });
+    if (w.phase === 'battle') this.updateCommand();
     this.set('startd', String(!!w.pendingTower), (v) => $('[data-act="start"]', this.hud).classList.toggle('off', v === 'true'));
     this.set('perkbar', Object.entries(w.build.owned).map((e) => e.join(':')).join(), () => {
       $('.perks', this.hud).innerHTML = w.build.cards().map(([c, n]) => `<i style="--r:${RARITY_COLOR[c.rarity]}">${glyph(c.icon, '#f4e8c8', 18)}${n > 1 ? `<em>${n}</em>` : ''}</i>`).join('');
@@ -264,6 +306,23 @@ export class App implements SceneHost {
     const hint = w.phase !== 'prep' ? '' : w.pendingTower ? `Place your ${TOWERS[w.pendingTower].name}: tap a glowing slot`
       : w.wave === 1 ? 'Drag the ground to look around · tap a banner, then where it should stand' : w.wave === 2 ? 'Red markers show where the enemy will come from' : '';
     this.set('hint', hint, (v) => { const h = $('.hint', this.hud); h.hidden = !v; h.textContent = v; });
+  }
+
+  private updateCommand() {
+    const kinds = (Object.keys(TROOPS) as TroopKind[]).filter((k) => this.available(k));
+    if (this.selection && this.selection !== 'all' && !kinds.includes(this.selection)) this.selection = null;
+    const chips: (TroopKind | 'all')[] = ['all', ...kinds];
+    this.set('squads', `${this.selection}|${chips.map((k) => `${k}:${this.available(k)}`).join()}`, () => {
+      $('.squads', this.hud).innerHTML = chips.map((k) =>
+        `<button class="chip ${this.selection === k ? 'on' : ''}" data-act="squad" data-arg="${k}" aria-pressed="${this.selection === k}">
+          <b>${this.available(k)}</b><span>${k === 'all' ? 'All' : TROOPS[k].name}</span></button>`).join('');
+    });
+    this.set('send', `${this.selection}|${this.sending}`, () => {
+      $('.counter', this.hud).hidden = !this.selection;
+      $('.counter b', this.hud).textContent = `${this.sending}`;
+      $('.cmdhint', this.hud).textContent = this.selection
+        ? `Tap the ground to send ${this.sending}` : 'Pick a squad to move it';
+    });
   }
 
   private announce(title: string, sub: string) {

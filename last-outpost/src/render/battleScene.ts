@@ -24,7 +24,7 @@ export interface SceneHost {
   insets(): { top: number; bottom: number };
 }
 
-const UNIT_SIZE = 1.28;
+const UNIT_SIZE = 1.4;
 interface UnitView { sprite: Phaser.GameObjects.Image; shadow: Phaser.GameObjects.Image; aura?: Phaser.GameObjects.Image; phase: number }
 const TROOP_TINT: Record<string, number> = { infantry: 0x8fb4e8, archer: 0xe8c47a, guardian: 0xc8d4e0, mage: 0xc39cf0 };
 
@@ -47,6 +47,13 @@ export class BattleScene extends Phaser.Scene {
   private flies: { img: Phaser.GameObjects.Image; x: number; y: number; p: number }[] = [];
   private hutImg!: Phaser.GameObjects.Image;
   private drag: TroopKind | null = null;
+  private armed: TroopKind | null = null;
+  private dragged = false;
+  /** camera: zoom relative to "whole map visible", and the world point at the middle of the play area */
+  private zoomMul = 1;
+  private focus = { x: HUT.x, y: HUT.y };
+  private pan: { x: number; y: number; fx: number; fy: number; moved: boolean } | null = null;
+  private pinch: { dist: number; mul: number; x: number; y: number; fx: number; fy: number } | null = null;
   private clock = 0;
   selectedSlot: number | null = null;
   armedSlot: number | null = null;
@@ -68,7 +75,7 @@ export class BattleScene extends Phaser.Scene {
       this.flames.push(this.add.image(HUT.x + dx, HUT.y + dy - 36, 'glow').setBlendMode(Phaser.BlendModes.ADD).setTint(0xff9a3a).setDepth(HUT.y + dy + 1));
     }
     this.flames.push(this.add.image(HUT.x, HUT.y + 20, 'glow').setBlendMode(Phaser.BlendModes.ADD).setTint(0xff9a40).setDepth(31));
-    for (let i = 0; i < 7; i++) this.fog.push(this.add.image(Math.random() * 1700 - 150, 60 + Math.random() * 660, 'soft').setTint(0x9fc0b0).setAlpha(0.07).setScale(4 + Math.random() * 3, 1.6 + Math.random()).setDepth(4000));
+    for (let i = 0; i < 7; i++) this.fog.push(this.add.image(Math.random() * 1000 - 150, 60 + Math.random() * (WORLD.h - 120), 'soft').setTint(0x9fc0b0).setAlpha(0.07).setScale(4 + Math.random() * 3, 1.6 + Math.random()).setDepth(4000));
     for (let i = 0; i < 22; i++) {
       const x = Math.random() * WORLD.w, y = Math.random() * WORLD.h;
       this.flies.push({ img: this.add.image(x, y, 'p_spark').setScale(0.3).setTint(0xd8f080).setBlendMode(Phaser.BlendModes.ADD).setDepth(4100), x, y, p: Math.random() * 7 });
@@ -81,22 +88,47 @@ export class BattleScene extends Phaser.Scene {
 
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => this.pointerDown(p));
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => this.pointerMove(p));
-    this.input.on('pointerup', () => this.pointerUp());
-    this.input.on('pointerupoutside', () => this.pointerUp());
+    this.input.on('pointerup', (p: Phaser.Input.Pointer) => this.pointerUp(p));
+    this.input.on('pointerupoutside', (p: Phaser.Input.Pointer) => this.pointerUp(p));
+    this.input.on('wheel', (_p: unknown, _o: unknown, _dx: number, dy: number) => this.setZoom(this.zoomMul * (dy > 0 ? 0.9 : 1.1)));
     this.scale.on('resize', () => this.layout());
-    this.layout();
+    this.recentre();
     this.host.onReady(this);
   }
 
+  private get homeZoom() {
+    const { width, height } = this.scale.gameSize;
+    return Math.min(width, height) < 600 ? 1.35 : 1.1;
+  }
+  private get fitZoom() {
+    const { width, height } = this.scale.gameSize;
+    const inset = this.host.insets();
+    return Math.min(width / (WORLD.w - 16), Math.max(120, height - inset.top - inset.bottom) / (WORLD.h - 90));
+  }
+
+  /** Apply zoom and focus, never letting the view wander off the battlefield. */
   layout() {
     const { width, height } = this.scale.gameSize;
     const inset = this.host.insets();
-    const usable = Math.max(120, height - inset.top - inset.bottom);
-    const zoom = Math.min(width / (WORLD.w - 130), usable / (WORLD.h - 70));
+    const zoom = this.fitZoom * this.zoomMul;
+    const clamp = (v: number, view: number, size: number) =>
+      view >= size ? size / 2 : Phaser.Math.Clamp(v, view / 2 - 30, size - view / 2 + 30);
+    this.focus.x = clamp(this.focus.x, width / zoom, WORLD.w);
+    this.focus.y = clamp(this.focus.y, Math.max(120, height - inset.top - inset.bottom) / zoom, WORLD.h);
     const cam = this.cameras.main;
     cam.setZoom(zoom);
-    cam.centerOn(WORLD.w / 2, WORLD.h / 2 + (inset.bottom - inset.top) / 2 / zoom);
+    cam.centerOn(this.focus.x, this.focus.y + (inset.bottom - inset.top) / 2 / zoom);
   }
+  private setZoom(mul: number) {
+    this.zoomMul = Phaser.Math.Clamp(mul, 1, 2.4);
+    this.layout();
+  }
+  recentre(whole = false) {
+    this.zoomMul = whole ? 1 : this.homeZoom;
+    this.focus = { x: HUT.x, y: HUT.y };
+    this.layout();
+  }
+  toggleOverview() { this.recentre(this.zoomMul > 1.02); }
 
   reset() {
     for (const v of this.units.values()) { v.sprite.destroy(); v.shadow.destroy(); v.aura?.destroy(); }
@@ -106,40 +138,113 @@ export class BattleScene extends Phaser.Scene {
     this.fxs?.clear();
     this.laneKey = '';
     this.selectedSlot = this.armedSlot = null;
+    this.armed = this.drag = null;
+    this.pan = this.pinch = null;
+    if (this.fxs) this.recentre();
   }
 
   // ------------------------------------------------------------ input
+  /** Drag a banner to move a squad, drag the ground to look around, pinch to zoom, tap to act. */
   private pointerDown(p: Phaser.Input.Pointer) {
     audio.unlock();
+    const a = this.input.pointer1, b = this.input.pointer2;
+    if (a.isDown && b.isDown) {
+      this.drag = null;
+      this.pan = null;
+      this.pinch = { dist: Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)), mul: this.zoomMul, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, fx: this.focus.x, fy: this.focus.y };
+      return;
+    }
     const w = this.host.world;
-    if (!w || w.phase !== 'prep') return;
-    const pt = this.cameras.main.getWorldPoint(p.x, p.y);
-    const touch = 30 / this.cameras.main.zoom;
-    if (!w.pendingTower) {
-      let best: TroopKind | null = null, bd = Math.max(46, touch);
+    if (!w) return;
+    if (w.phase === 'prep' && !w.pendingTower) {
+      const pt = this.cameras.main.getWorldPoint(p.x, p.y);
+      let best: TroopKind | null = null, bd = Math.max(46, 30 / this.cameras.main.zoom);
       for (const [kind, img] of this.banners) {
         if (!img.visible) continue;
         const d = Math.min(Math.hypot(pt.x - img.x - 12, pt.y - img.y + 38), Math.hypot(pt.x - img.x, pt.y - img.y));
         if (d < bd) { bd = d; best = kind; }
       }
-      if (best) { this.drag = best; audio.play('click'); return; }
+      if (best) { this.drag = best; this.dragged = false; audio.play('click'); return; }
     }
-    let slot = -1, sd = Math.max(48, touch);
+    this.pan = { x: p.x, y: p.y, fx: this.focus.x, fy: this.focus.y, moved: false };
+  }
+
+  private pointerMove(p: Phaser.Input.Pointer) {
+    if (!p.isDown) return;
+    const zoom = this.cameras.main.zoom;
+    if (this.pinch) {
+      const a = this.input.pointer1, b = this.input.pointer2;
+      if (!a.isDown || !b.isDown) return;
+      this.focus = { x: this.pinch.fx - ((a.x + b.x) / 2 - this.pinch.x) / zoom, y: this.pinch.fy - ((a.y + b.y) / 2 - this.pinch.y) / zoom };
+      this.setZoom(this.pinch.mul * (Math.hypot(a.x - b.x, a.y - b.y) / this.pinch.dist));
+      return;
+    }
+    const w = this.host.world;
+    if (this.drag && w) {
+      if (!this.dragged && p.getDistance() < 10) return; // a tap wobbles; don't nudge the squad
+      this.dragged = true;
+      const pt = this.cameras.main.getWorldPoint(p.x, p.y);
+      w.setRally(this.drag, pt.x, pt.y);
+    } else if (this.pan) {
+      if (!this.pan.moved && Math.hypot(p.x - this.pan.x, p.y - this.pan.y) < 10) return;
+      this.pan.moved = true;
+      this.focus = { x: this.pan.fx - (p.x - this.pan.x) / zoom, y: this.pan.fy - (p.y - this.pan.y) / zoom };
+      this.layout();
+    }
+  }
+
+  private pointerUp(p: Phaser.Input.Pointer) {
+    if (this.pinch) {
+      if (!this.input.pointer1.isDown && !this.input.pointer2.isDown) this.pinch = null;
+      return;
+    }
+    if (this.drag) {
+      if (this.dragged) { this.armed = null; this.host.onPrepChanged(); }
+      else this.armed = this.armed === this.drag ? null : this.drag;
+      this.drag = null;
+      return;
+    }
+    const pan = this.pan;
+    this.pan = null;
+    const w = this.host.world;
+    if (!pan || pan.moved || !w || w.phase !== 'prep') return;
+    const pt = this.cameras.main.getWorldPoint(p.x, p.y);
+    let slot = -1, sd = Math.max(48, 30 / this.cameras.main.zoom);
     SLOTS.forEach((s, i) => {
       const d = Math.hypot(pt.x - s.x, pt.y - (s.y - (w.towerAt(i) ? 30 : 0)));
       if (d < sd) { sd = d; slot = i; }
     });
-    if (slot >= 0) this.host.onSlotTap(slot);
-    else { this.selectedSlot = this.armedSlot = null; }
+    if (slot >= 0) { this.armed = null; this.host.onSlotTap(slot); return; }
+    this.selectedSlot = this.armedSlot = null;
+    if (this.armed) {
+      w.setRally(this.armed, pt.x, pt.y);
+      this.armed = null;
+      audio.play('click');
+      this.host.onPrepChanged();
+    }
   }
-  private pointerMove(p: Phaser.Input.Pointer) {
-    const w = this.host.world;
-    if (!this.drag || !w || !p.isDown) return;
-    const pt = this.cameras.main.getWorldPoint(p.x, p.y);
-    w.setRally(this.drag, pt.x, pt.y);
-  }
-  private pointerUp() {
-    if (this.drag) { this.drag = null; this.host.onPrepChanged(); }
+
+  /** Red arrows at the screen edge point toward enemies you can't currently see. */
+  private edgeArrows(w: World) {
+    if (w.phase !== 'battle') return;
+    const cam = this.cameras.main, inset = this.host.insets(), z = cam.zoom;
+    const view = cam.worldView;
+    const left = view.x + 16 / z, right = view.right - 16 / z, top = view.y + (inset.top + 18) / z, bottom = view.bottom - (inset.bottom + 18) / z;
+    const marks = new Map<string, { x: number; y: number; angle: number; boss: boolean }>();
+    for (const e of w.enemies) {
+      if (e.x >= view.x && e.x <= view.right && e.y >= view.y + inset.top / z && e.y <= view.bottom - inset.bottom / z) continue;
+      const x = Phaser.Math.Clamp(e.x, left, right), y = Phaser.Math.Clamp(e.y, top, bottom);
+      const key = `${Math.round((x * z) / 90)},${Math.round((y * z) / 90)}`;
+      const boss = !!ENEMIES[e.kind].boss;
+      if (!marks.has(key) || boss) marks.set(key, { x, y, angle: Math.atan2(e.y - y, e.x - x), boss });
+    }
+    for (const m of marks.values()) {
+      const s = (m.boss ? 18 : 11) / z;
+      const at = (a: number, r: number) => [m.x + Math.cos(m.angle + a) * r, m.y + Math.sin(m.angle + a) * r] as const;
+      const [x1, y1] = at(0, s), [x2, y2] = at(2.5, s), [x3, y3] = at(-2.5, s);
+      this.bars.fillStyle(m.boss ? 0xff7030 : 0xe04838, 0.95).fillTriangle(x1, y1, x2, y2, x3, y3);
+      this.bars.lineStyle(2 / z, 0x1a0806, 0.9).strokeTriangle(x1, y1, x2, y2, x3, y3);
+    }
   }
 
   // ------------------------------------------------------------ frame
@@ -159,6 +264,7 @@ export class BattleScene extends Phaser.Scene {
     this.syncPrep(w);
     this.drawShots(w, alpha);
     this.drawGround(w);
+    this.edgeArrows(w);
     this.fxs.update(dt);
     const hurt = w.baseHp / w.baseMaxHp;
     this.hutImg.setTint(hurt < 0.3 ? 0xffb0a0 : 0xffffff);
@@ -292,7 +398,8 @@ export class BattleScene extends Phaser.Scene {
       img.setVisible(prep && has);
       if (img.visible) {
         const r = w.rally[kind];
-        img.setPosition(r.x, r.y - (this.drag === kind ? 16 : 0)).setDepth(r.y + 200).setScale(this.drag === kind ? 0.74 : 0.62);
+        const held = this.drag === kind || this.armed === kind;
+        img.setPosition(r.x, r.y - (held ? 16 : 0)).setDepth(r.y + 200).setScale(held ? 0.95 : 0.8);
       }
     }
     const key = prep ? `${w.wave}` : '';
@@ -301,22 +408,27 @@ export class BattleScene extends Phaser.Scene {
       this.laneMarks.forEach((m) => m.destroy());
       this.laneMarks = prep ? w.plan.lanes.map((l) => this.laneMarker(l)) : [];
     }
-    // Keep the warning legible however small the screen is.
-    const size = Math.max(1, 0.78 / this.cameras.main.zoom);
-    this.laneMarks.forEach((m) => m.setScale(size * (1 + pulse * 0.04)));
+    // Markers slide along the screen edge, so the warning is visible wherever you are looking.
+    const cam = this.cameras.main, z = cam.zoom, view = cam.worldView, inset = this.host.insets();
+    const size = Math.max(0.6, 0.72 / z);
+    this.laneMarks.forEach((m) => {
+      const halfW = (m.getData('w') / 2) * size + 6 / z, halfH = 34 * size;
+      m.setScale(size * (1 + pulse * 0.04)).setPosition(
+        Phaser.Math.Clamp(m.getData('x'), view.x + halfW, view.right - halfW),
+        Phaser.Math.Clamp(m.getData('y'), view.y + (inset.top + 4) / z + halfH, view.bottom - (inset.bottom + 40) / z - halfH));
+    });
   }
 
   private laneMarker(l: World['plan']['lanes'][number]) {
     const s = SPAWNS[l.lane];
-    const x = Phaser.Math.Clamp((s.x1 + s.x2) / 2, 120, WORLD.w - 120);
-    const y = Phaser.Math.Clamp((s.y1 + s.y2) / 2, 100, WORLD.h - 100);
     const boss = l.kinds.some((k) => ENEMIES[k].boss);
     const names = l.kinds.map((k) => ENEMIES[k].name).join(' · ');
     const title = this.add.text(0, -12, `⚔ ${l.count + (boss ? 1 : 0)}${boss ? '  BOSS' : ''}`, { fontFamily: 'Georgia, serif', fontSize: '25px', fontStyle: 'bold', color: boss ? '#ff9a70' : '#ffd0b0' }).setOrigin(0.5);
     const sub = this.add.text(0, 15, names, { fontFamily: 'Georgia, serif', fontSize: '17px', color: '#e8d8c0' }).setOrigin(0.5);
     const width = Math.max(title.width, sub.width) + 30;
     const bg = this.add.graphics().fillStyle(0x3a0f0c, 0.85).fillRoundedRect(-width / 2, -31, width, 62, 10).lineStyle(2.5, boss ? 0xff7040 : 0xc4584a, 1).strokeRoundedRect(-width / 2, -31, width, 62, 10);
-    return this.add.container(Phaser.Math.Clamp(x, width / 2 + 8, WORLD.w - width / 2 - 8), y, [bg, title, sub]).setDepth(5600);
+    return this.add.container(0, 0, [bg, title, sub]).setDepth(5600)
+      .setData({ x: (s.x1 + s.x2) / 2, y: (s.y1 + s.y2) / 2, w: width });
   }
 
   private drawShots(w: World, alpha: number) {
@@ -350,7 +462,7 @@ export class BattleScene extends Phaser.Scene {
       for (const [kind, img] of this.banners) {
         if (!img.visible) continue;
         const r = w.rally[kind];
-        g.lineStyle(2, TROOP_TINT[kind], this.drag === kind ? 0.9 : 0.4).strokeEllipse(r.x, r.y, 96, 64);
+        g.lineStyle(2, TROOP_TINT[kind], this.drag === kind || this.armed === kind ? 1 : 0.4).strokeEllipse(r.x, r.y, 96, 64);
       }
       if (this.selectedSlot !== null) {
         const t = w.towerAt(this.selectedSlot);
@@ -387,9 +499,9 @@ export class BattleScene extends Phaser.Scene {
         break;
       }
       case 'num':
-        if (f.hostile) x.number(f.x, f.y, `${Math.round(f.v)}`, '#ff8a78', 14);
-        else if (f.crit) { x.number(f.x, f.y - 6, `${Math.round(f.v)}!`, '#ffd23a', 27); x.flash(f.x, f.y + 14, 56, 0xffe070, 0.14, 0.7); }
-        else if (f.v >= 12) x.number(f.x, f.y, `${Math.round(f.v)}`, '#f4ead4', Math.min(22, 13 + f.v / 30));
+        if (f.hostile) x.number(f.x, f.y, `${Math.round(f.v)}`, '#ff8a78', 18);
+        else if (f.crit) { x.number(f.x, f.y - 6, `${Math.round(f.v)}!`, '#ffd23a', 34); x.flash(f.x, f.y + 14, 56, 0xffe070, 0.14, 0.7); }
+        else if (f.v >= 12) x.number(f.x, f.y, `${Math.round(f.v)}`, '#f4ead4', Math.min(28, 18 + f.v / 30));
         break;
       case 'death': {
         audio.play('death');

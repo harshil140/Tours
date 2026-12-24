@@ -1,6 +1,6 @@
-import { HUT, OBSTACLES } from '../data/map';
+import { HUT, OBSTACLES, WORLD } from '../data/map';
 
-const CELL = 28, X0 = -84, Y0 = -84, COLS = 56, ROWS = 34;
+const CELL = 28, X0 = -84, Y0 = -84, COLS = Math.ceil((WORLD.w + 168) / CELL), ROWS = Math.ceil((WORLD.h + 168) / CELL);
 
 export function blocked(x: number, y: number, pad = 0): boolean {
   for (const o of OBSTACLES) {

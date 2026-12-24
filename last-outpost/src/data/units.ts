@@ -35,7 +35,7 @@ export const TOWERS: Record<TowerKind, AttackerDef> = {
     stats: { ...zero, damage: 10, attackSpeed: 0.95, maxHp: 1, range: 215, speed: 0, slowChance: 1, splash: 34 },
     projectile: 'shard', projectileSpeed: 450, desc: 'Chills and slows the enemy.' },
   lightning: { name: 'Lightning Tower', tags: ['all', 'tower', 'lightning', 'ranged'], damageType: 'lightning',
-    stats: { ...zero, damage: 29, attackSpeed: 0.75, maxHp: 1, range: 230, speed: 0, chain: 2 },
+    stats: { ...zero, damage: 32, attackSpeed: 0.75, maxHp: 1, range: 230, speed: 0, chain: 2 },
     desc: 'Arcs between clustered foes.' },
 };
 

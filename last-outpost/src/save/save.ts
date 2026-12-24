@@ -30,7 +30,7 @@ function remove(key: string) {
 export const store = {
   settings: (): Settings => ({ ...DEFAULT_SETTINGS, ...read<Partial<Settings>>('lo.settings', {}) }),
   saveSettings: (s: Settings) => write('lo.settings', s),
-  run: (): SaveData | null => { const d = read<SaveData | null>('lo.run', null); return d?.v === 1 ? d : null; },
+  run: (): SaveData | null => { const d = read<SaveData | null>('lo.run', null); return d?.v === 2 ? d : null; },
   saveRun: (d: SaveData) => write('lo.run', d),
   clearRun: () => remove('lo.run'),
   history: (): RunRecord[] => read<RunRecord[]>('lo.history', []),

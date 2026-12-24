@@ -37,23 +37,27 @@ export class App implements SceneHost {
     root.innerHTML = `
       <div id="hud" hidden>
         <div class="bar top">
-          <div class="panel wave"><b data-h="wave"></b><span data-h="phase"></span></div>
+          <div class="toprow">
+            <div class="panel wave"><b data-h="wave"></b><span data-h="phase"></span></div>
+            <div class="panel stat">${glyph('skull', '#e8a090', 16)}<b data-h="enemies"></b></div>
+            <div class="panel stat">${glyph('infantry', '#a8c8f0', 16)}<b data-h="troops"></b></div>
+            <button class="icon" data-act="perks" aria-label="Your build">${glyph('rune', '#f0d890', 24)}</button>
+            <button class="icon" data-act="pause" aria-label="Pause">❚❚</button>
+          </div>
           <div class="panel hp"><div class="hpfill"></div><span data-h="hp"></span></div>
-          <div class="panel stat">${glyph('skull', '#e8a090', 16)}<b data-h="enemies"></b></div>
-          <div class="panel stat">${glyph('infantry', '#a8c8f0', 16)}<b data-h="troops"></b></div>
-          <button class="icon" data-act="perks" aria-label="Your build">${glyph('rune', '#f0d890', 22)}</button>
-          <button class="icon" data-act="pause" aria-label="Pause">❚❚</button>
         </div>
         <div class="bar bottom">
           <div class="perks" data-act="perks"></div>
-          <button class="btn small" data-act="speed">1×</button>
-          <button class="btn primary" data-act="start">Start Wave</button>
+          <div class="actions">
+            <button class="btn" data-act="map" aria-label="Whole map or close up">${glyph('spyglass', '#f0d890', 24)}</button>
+            <button class="btn" data-act="speed">1×</button>
+            <button class="btn primary" data-act="start">Start Wave</button>
+          </div>
         </div>
         <div class="hint" hidden></div>
       </div>
       <div id="banner"></div>
-      <div id="modal"></div>
-      <div id="rotate"><div>${glyph('gear', '#d8b870', 40)}<p>Turn your phone sideways for the best view.</p><button class="btn" data-act="portrait">Play anyway</button></div></div>`;
+      <div id="modal"></div>`;
     this.hud = $('#hud', root);
     this.modal = $('#modal', root);
     this.banner = $('#banner', root);
@@ -76,8 +80,10 @@ export class App implements SceneHost {
 
   // ------------------------------------------------------------ scene host
   insets() {
-    const h = window.innerHeight;
-    return this.screen === 'game' ? { top: h < 500 ? 44 : 60, bottom: h < 500 ? 34 : 54 } : { top: 0, bottom: 0 };
+    if (this.screen !== 'game') return { top: 0, bottom: 0 };
+    const top = $('.bar.top', this.hud).getBoundingClientRect().bottom;
+    const bottom = window.innerHeight - $('.bar.bottom', this.hud).getBoundingClientRect().top;
+    return { top: top || 90, bottom: bottom || 100 };
   }
   onReady(scene: BattleScene) { this.scene = scene; this.showMenu(); }
   hitStop(s: number) { if (this.settings.shake) this.freeze = Math.max(this.freeze, s); }
@@ -151,6 +157,7 @@ export class App implements SceneHost {
       case 'pause': if (w && (w.phase === 'battle' || w.phase === 'prep')) this.showPause(); break;
       case 'resume': this.closeModal(); break;
       case 'perks': if (w && w.phase !== 'over') this.showPerks(); break;
+      case 'map': this.scene.toggleOverview(); audio.play('click'); break;
       case 'speed': this.speed = this.speed === 1 ? 2 : 1; audio.play('click'); break;
       case 'start':
         if (!w || this.paused) return;
@@ -174,8 +181,7 @@ export class App implements SceneHost {
       case 'endless': w?.continueEndless(); this.closeModal(); break;
       case 'finish': if (w) { this.finishRecord(); store.clearRun(); this.showResults(true); } break;
       case 'again': this.startRun(new World((Math.random() * 2 ** 32) >>> 0)); break;
-      case 'portrait': document.body.classList.add('portrait-ok'); break;
-      case 'fullscreen': void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().then(() => (screen.orientation as any)?.lock?.('landscape').catch(() => {})).catch(() => {})); break;
+      case 'fullscreen': void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => {})); break;
     }
   }
 
@@ -195,7 +201,7 @@ export class App implements SceneHost {
     this.scene.reset();
     this.closeModal();
     this.hud.hidden = false;
-    this.scene.layout();
+    this.scene.recentre();
     this.persist();
   }
 
@@ -241,13 +247,17 @@ export class App implements SceneHost {
     for (const t of w.troops) if (t.alive) alive++;
     this.set('troops', `${alive}`);
     this.set('speed', `${this.speed}×`, (v) => ($('[data-act="speed"]', this.hud).textContent = v));
-    this.set('startv', w.phase, (v) => ($('[data-act="start"]', this.hud).style.visibility = v === 'prep' ? 'visible' : 'hidden'));
+    this.set('startv', w.phase, (v) => {
+      const b = $<HTMLButtonElement>('[data-act="start"]', this.hud);
+      b.disabled = v !== 'prep';
+      b.textContent = v === 'prep' ? 'Start Wave' : 'Battle under way';
+    });
     this.set('startd', String(!!w.pendingTower), (v) => $('[data-act="start"]', this.hud).classList.toggle('off', v === 'true'));
     this.set('perkbar', Object.entries(w.build.owned).map((e) => e.join(':')).join(), () => {
       $('.perks', this.hud).innerHTML = w.build.cards().map(([c, n]) => `<i style="--r:${RARITY_COLOR[c.rarity]}">${glyph(c.icon, '#f4e8c8', 18)}${n > 1 ? `<em>${n}</em>` : ''}</i>`).join('');
     });
     const hint = w.phase !== 'prep' ? '' : w.pendingTower ? `Place your ${TOWERS[w.pendingTower].name}: tap a glowing slot`
-      : w.wave === 1 ? 'Drag your banners to position squads, then press Start Wave' : w.wave === 2 ? 'Red markers show where the enemy will come from' : '';
+      : w.wave === 1 ? 'Drag the ground to look around · tap a banner, then where it should stand' : w.wave === 2 ? 'Red markers show where the enemy will come from' : '';
     this.set('hint', hint, (v) => { const h = $('.hint', this.hud); h.hidden = !v; h.textContent = v; });
   }
 
@@ -284,7 +294,7 @@ export class App implements SceneHost {
     this.hud.hidden = true;
     this.banner.innerHTML = '';
     this.scene.reset();
-    this.scene.layout();
+    this.scene.recentre(true);
     const save = store.run();
     const best = store.bests();
     this.open(`
@@ -328,8 +338,8 @@ export class App implements SceneHost {
         <h3>Choose your reward <small>before wave ${w.wave + 1}</small></h3>
         <div class="cards locked">${cards.map((c, i) => this.cardHtml(c, '', `data-act="pick" data-arg="${c.id}" data-i="${i}"`)).join('')}</div>
         <div class="row">
+          <button class="btn primary claim" data-act="claim" disabled>Tap a card</button>
           <button class="btn small" data-act="reroll" ${w.rerolls ? '' : 'disabled'}>Reroll (${w.rerolls})</button>
-          <button class="btn primary" data-act="claim" disabled>Tap a card</button>
           <button class="btn small" data-act="perks">My build</button>
           <button class="btn small peekbtn" data-act="peek">Look</button>
         </div></div>`, 'rewardwrap');

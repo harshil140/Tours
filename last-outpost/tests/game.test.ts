@@ -4,6 +4,7 @@ import { LIMITS, RARITY_ORDER } from '../src/data/balance';
 import { CARDS, CARD_BY_ID } from '../src/data/cards';
 import { ENEMIES } from '../src/data/enemies';
 import { generateWave } from '../src/data/waves';
+import { HUT, SPAWNS } from '../src/data/map';
 import { flowDir } from '../src/sim/flow';
 import { playRun, playStep, type Strategy } from '../src/sim/bot';
 import type { Source } from '../src/sim/model';
@@ -22,7 +23,7 @@ function arena(seed = 1, cards: string[] = []) {
   w.plan.spawns = [{ time: 1e9, kind: 'undead', lane: 'north' }];
   return w;
 }
-const enemy = (w: World, kind: keyof typeof ENEMIES = 'undead', x = 700, y = 100, hp = 1) =>
+const enemy = (w: World, kind: keyof typeof ENEMIES = 'undead', x = 360, y = 100, hp = 1) =>
   w.spawnEnemy(kind, 'north', hp, { x, y })!;
 
 describe('combat', () => {
@@ -62,11 +63,11 @@ describe('combat', () => {
   });
 
   it('enemies always find a route to the outpost around terrain', () => {
-    for (const [sx, sy] of [[700, -20], [1420, 400], [700, 800], [-20, 400], [320, -40], [1100, 790]]) {
+    for (const s of Object.values(SPAWNS)) for (const [sx, sy] of [[s.x1, s.y1], [s.x2, s.y2]]) {
       let x = sx, y = sy;
       const d = { x: 0, y: 0 };
-      for (let i = 0; i < 2000 && Math.hypot(x - 700, y - 405) > 80; i++) { flowDir(x, y, d); x += d.x * 4; y += d.y * 4; }
-      expect(Math.hypot(x - 700, y - 405), `from ${sx},${sy}`).toBeLessThanOrEqual(80);
+      for (let i = 0; i < 2000 && Math.hypot(x - HUT.x, y - HUT.y) > 80; i++) { flowDir(x, y, d); x += d.x * 4; y += d.y * 4; }
+      expect(Math.hypot(x - HUT.x, y - HUT.y), `from ${sx},${sy}`).toBeLessThanOrEqual(80);
     }
   });
 });
@@ -194,7 +195,7 @@ describe('safeguards', () => {
     const w = arena(13, [...EVERYTHING, ...EVERYTHING, 'warband', 'warband', 'warband', 'warband', 'arcane_circle', 'arcane_circle']);
     let spawned = 0;
     for (let i = 0; i < 900; i++) {
-      while (spawned < 500 && w.enemies.length < 150) enemy(w, (['undead', 'swarm', 'brute'] as const)[spawned++ % 3], 100 + (spawned * 37) % 1200, 100 + (spawned * 53) % 600, 3);
+      while (spawned < 500 && w.enemies.length < 150) enemy(w, (['undead', 'swarm', 'brute'] as const)[spawned++ % 3], 100 + (spawned * 37) % 520, 100 + (spawned * 53) % 1000, 3);
       w.step();
       expect(w.procs).toBeLessThanOrEqual(LIMITS.procsPerTick);
       expect(w.queue.length).toBeLessThan(600);

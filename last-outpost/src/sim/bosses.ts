@@ -1,4 +1,4 @@
-import { HUT } from '../data/map';
+import { HUT, WORLD } from '../data/map';
 import type { Enemy } from './model';
 import type { World } from './world';
 
@@ -23,7 +23,7 @@ function call(w: World, e: Enemy, kind: 'swarm' | 'runner' | 'undead', n: number
 
 /** Readable, telegraphed boss patterns. */
 export function updateBoss(w: World, e: Enemy, dt: number) {
-  if (e.x < 20 || e.x > 1380 || e.y < 20 || e.y > 760) return;
+  if (e.x < 20 || e.x > WORLD.w - 20 || e.y < 20 || e.y > WORLD.h - 20) return;
   e.abilityCd[0] -= dt;
   e.abilityCd[1] -= dt;
   if (e.kind === 'gravewarden') {

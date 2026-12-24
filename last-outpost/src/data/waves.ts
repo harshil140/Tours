@@ -3,7 +3,7 @@ import type { EnemyKind, Lane } from '../core/types';
 import { ENEMIES, BOSS_BY_WAVE } from './enemies';
 import { CAMPAIGN_WAVES } from './balance';
 
-const BUDGET = [9, 14, 20, 27, 22, 36, 43, 50, 58, 42, 68, 76, 85, 94, 70];
+const BUDGET = [9, 14, 20, 27, 22, 34, 39, 48, 58, 42, 68, 76, 85, 94, 70];
 
 export interface Spawn { time: number; kind: EnemyKind; lane: Lane }
 export interface WavePlan {

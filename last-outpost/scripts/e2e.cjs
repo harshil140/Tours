@@ -18,7 +18,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   try {
     for (let i = 0; i < 50; i++) { try { await fetch(`http://localhost:${PORT}`); break; } catch { await sleep(200); } }
     const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
-    const context = await browser.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
+    const context = await browser.newContext({ viewport: { width: 390, height: 740 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
     const page = await context.newPage();
     page.on('pageerror', (e) => errors.push(e.message));
     page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
@@ -37,7 +37,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
     // drag the infantry banner with real touch events
     const before = (await state()).rally.infantry;
-    const from = await screenOf(before.x, before.y - 20), to = await screenOf(560, 230);
+    const from = await screenOf(before.x, before.y - 20), to = await screenOf(200, 260);
     const cdp = await context.newCDPSession(page);
     const touch = (type, p) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: p ? [{ x: p.x, y: p.y }] : [] });
     await touch('touchStart', from);
@@ -46,6 +46,29 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     await sleep(200);
     const after = (await state()).rally.infantry;
     check(Math.hypot(after.x - before.x, after.y - before.y) > 60, 'banner drag repositions the squad');
+
+    // drag empty ground to pan, pinch to zoom, button for the whole map
+    const cam = () => page.evaluate(() => { const c = window.game.scene.scenes[0].cameras.main; return { x: c.midPoint.x, y: c.midPoint.y, z: c.zoom }; });
+    const rallyNow = JSON.stringify((await state()).rally);
+    const c0 = await cam();
+    await touch('touchStart', { x: 320, y: 520 });
+    for (let i = 1; i <= 8; i++) { await touch('touchMove', { x: 320 - i * 10, y: 520 - i * 14 }); await sleep(30); }
+    await touch('touchEnd');
+    await sleep(200);
+    const c1 = await cam();
+    check(c1.y - c0.y > 80 && c1.x > c0.x && JSON.stringify((await state()).rally) === rallyNow, 'dragging the ground pans the map');
+    const two = (type, d) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: d ? [{ x: 195 - d, y: 400, id: 1 }, { x: 195 + d, y: 400, id: 2 }] : [] });
+    await two('touchStart', 60);
+    for (let i = 1; i <= 8; i++) { await two('touchMove', 60 + i * 8); await sleep(30); }
+    await two('touchEnd');
+    await sleep(200);
+    check((await cam()).z > c1.z * 1.2, 'pinch zooms in');
+    await page.tap('[data-act="map"]');
+    await sleep(200);
+    await shot('02b-whole-map');
+    check((await cam()).z < c0.z, 'map button shows the whole battlefield');
+    await page.tap('[data-act="map"]');
+    await sleep(200);
 
     await page.tap('[data-act="start"]');
     await page.tap('[data-act="speed"]');
@@ -87,7 +110,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     await page.evaluate(() => { const w = window.app.world; w.pendingTower = 'cannon'; });
     await sleep(300);
     await shot('06-place-tower');
-    const slot = await screenOf(815, 290);
+    const slot = await screenOf(475, 494);
     await page.touchscreen.tap(slot.x, slot.y);
     await sleep(500);
     check((await state()).towers === 2 && !(await state()).pending, 'tapping a slot builds the tower');
@@ -185,25 +208,28 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     check(await page.waitForSelector('.menu', { timeout: 10000 }).then(() => true, () => false), 'loads offline');
     await context.setOffline(false);
 
-    // other screen shapes
-    for (const [name, vp, mobile] of [['14-small-phone', { width: 667, height: 375 }, true], ['15-desktop', { width: 1440, height: 900 }, false], ['16-portrait', { width: 390, height: 844 }, true]]) {
-      const c = await browser.newContext({ viewport: vp, hasTouch: mobile, isMobile: mobile });
+    // other screen shapes: nothing may spill off any of them
+    for (const [name, vp, mobile] of [['14-small-phone', { width: 360, height: 600 }, true], ['15-desktop', { width: 1440, height: 900 }, false], ['16-sideways', { width: 844, height: 390 }, true], ['17-tall-phone', { width: 412, height: 915 }, true]]) {
+      const c = await browser.newContext({ viewport: vp, hasTouch: mobile, isMobile: mobile, deviceScaleFactor: 1 });
       const p = await c.newPage();
       p.on('pageerror', (e) => errors.push(e.message));
       await p.goto(`http://localhost:${PORT}/?debug`);
       await p.waitForSelector('.menu');
-      if (name === '16-portrait') {
-        await p.screenshot({ path: path.join(shots, '16-portrait-rotate.png') });
-        await p.click('[data-act="portrait"]');
-      }
+      const spill = () => p.evaluate(() => [...document.querySelectorAll('#ui button')].filter((b) => {
+        const r = b.getBoundingClientRect(), s = getComputedStyle(b);
+        return r.width && s.visibility !== 'hidden' && !b.closest('.cards, .grid, .scroll, .list') && (r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1);
+      }).map((b) => b.textContent.trim().slice(0, 20)));
+      check((await spill()).length === 0, `${name}: menu buttons fit`);
       await p.click('[data-act="new"]');
       await sleep(2300);
       await p.screenshot({ path: path.join(shots, `${name}.png`) });
-      if (name !== '16-portrait') {
-        await p.evaluate(() => { const w = window.app.world; w.phase = 'reward'; w.offer = ['undying', 'storm_arrows', 'reinforcements']; });
-        await sleep(1400);
-        await p.screenshot({ path: path.join(shots, `${name}-cards.png`) });
-      }
+      check((await spill()).length === 0, `${name}: HUD fits`);
+      await p.evaluate(() => { const w = window.app.world; w.phase = 'reward'; w.offer = ['undying', 'storm_arrows', 'living_fortress']; });
+      await sleep(1400);
+      await p.screenshot({ path: path.join(shots, `${name}-cards.png`) });
+      const out = await spill();
+      const clipped = await p.evaluate(() => { const l = document.querySelector('.cards'); return l.scrollHeight - l.clientHeight; });
+      check(out.length === 0 && clipped <= 20, `${name}: card screen fits (${out.join()} overflow ${clipped}px)`);
       await c.close();
     }
     await browser.close();

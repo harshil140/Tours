@@ -3,7 +3,7 @@ import { Rng } from '../core/rng';
 import { HUT, OBSTACLES, SLOTS, SPAWNS, WORLD } from '../data/map';
 import { poly, shade } from './textures';
 
-export const TERRAIN = { x: -500, y: -320, w: 2400, h: 1420 };
+export const TERRAIN = { x: -800, y: -350, w: 2320, h: 1900 };
 type Ctx = CanvasRenderingContext2D;
 
 function blob(g: Ctx, rng: Rng, x: number, y: number, rx: number, ry: number, color: string, n = 11) {
@@ -33,7 +33,7 @@ function rock(g: Ctx, rng: Rng, x: number, y: number, s: number) {
 }
 
 const nearPath = (x: number, y: number) => {
-  if (Math.hypot((x - HUT.x) / 1.35, y - HUT.y) < 185) return true;
+  if (Math.hypot(x - HUT.x, (y - HUT.y) / 1.15) < 215) return true;
   for (const s of Object.values(SPAWNS)) {
     const ax = (s.x1 + s.x2) / 2, ay = (s.y1 + s.y2) / 2;
     const dx = ax - HUT.x, dy = ay - HUT.y, t = Math.max(0, Math.min(1.5, ((x - HUT.x) * dx + (y - HUT.y) * dy) / (dx * dx + dy * dy)));
@@ -51,11 +51,11 @@ export function drawTerrain(scene: Phaser.Scene) {
   g.fillStyle = '#1b2a1d'; g.fillRect(TERRAIN.x, TERRAIN.y, TERRAIN.w, TERRAIN.h);
 
   // irregular lit clearing
-  blob(g, rng, HUT.x, HUT.y, 800, 440, '#2a3f28', 26);
-  blob(g, rng, HUT.x - 20, HUT.y + 10, 640, 345, '#31482b', 22);
+  blob(g, rng, HUT.x, HUT.y, 520, 790, '#2a3f28', 26);
+  blob(g, rng, HUT.x - 10, HUT.y + 10, 410, 640, '#31482b', 22);
   for (let i = 0; i < 260; i++) {
     g.globalAlpha = rng.range(0.12, 0.35);
-    blob(g, rng, rng.range(-300, 1700), rng.range(-150, 930), rng.range(20, 90), rng.range(10, 45), rng.pick(['#3d5530', '#243a24', '#46592f', '#2b4630']), 8);
+    blob(g, rng, rng.range(-200, 920), rng.range(-150, 1350), rng.range(20, 90), rng.range(10, 45), rng.pick(['#3d5530', '#243a24', '#46592f', '#2b4630']), 8);
   }
   g.globalAlpha = 1;
 
@@ -118,9 +118,9 @@ export function drawTerrain(scene: Phaser.Scene) {
 
   // forest edge
   const edge: [number, number, number][] = [];
-  for (let i = 0; i < 1500; i++) {
+  for (let i = 0; i < 2000; i++) {
     const x = rng.range(TERRAIN.x, TERRAIN.x + TERRAIN.w), y = rng.range(TERRAIN.y, TERRAIN.y + TERRAIN.h);
-    const d = Math.hypot((x - HUT.x) / 760, (y - HUT.y) / 430) + rng.range(-0.1, 0.1);
+    const d = Math.hypot((x - HUT.x) / 430, (y - HUT.y) / 720) + rng.range(-0.1, 0.1);
     if (d < 1 || nearPath(x, y)) continue;
     edge.push([x, y, rng.range(34, 62)]);
   }

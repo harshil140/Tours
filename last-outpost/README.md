@@ -16,7 +16,8 @@ npm run preview    # serve the production build
 
 ## How to play
 
-- **Preparation:** drag squad banners to position troops. Tap a tower, then another slot, to move it.
+- Built for a phone held upright; it also works sideways and on desktop.
+- **Preparation:** tap a squad banner then tap the ground, or drag it. Tap a tower, then another slot, to move it.
 - **New tower cards:** tap a glowing slot. The same type upgrades; a different type replaces (tap twice) and keeps the level.
 - **Battle:** fighting is automatic. Pause and 2x speed are in the HUD (keys: Space, F, Esc).
 - **Waves 5, 10 and 15** bring bosses. Red rings show where their attacks will land.

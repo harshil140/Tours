@@ -19,7 +19,7 @@ export interface RosterEntry { id: number; kind: TroopKind; champion: boolean }
 export type Rally = Record<TroopKind, { x: number; y: number }>;
 
 export interface SaveData {
-  v: 1; seed: number; rng: number; wave: number; phase: Phase; endless: boolean;
+  v: 2; seed: number; rng: number; wave: number; phase: Phase; endless: boolean;
   owned: Record<string, number>; roster: RosterEntry[]; rally: Rally;
   towers: { slot: number; kind: TowerKind; level: number }[];
   baseHp: number; rerolls: number; offer: string[]; pendingTower: TowerKind | null;
@@ -836,7 +836,7 @@ export class World {
   // ------------------------------------------------------------ persistence
   save(): SaveData {
     return structuredClone({
-      v: 1 as const, seed: this.seed, rng: this.rng.state, wave: this.wave, phase: this.phase, endless: this.endless,
+      v: 2 as const, seed: this.seed, rng: this.rng.state, wave: this.wave, phase: this.phase, endless: this.endless,
       owned: this.build.owned, roster: this.roster, rally: this.rally,
       towers: this.towers.map((t) => ({ slot: t.slot, kind: t.kind, level: t.level })),
       baseHp: this.baseHp, rerolls: this.rerolls, offer: this.offer, pendingTower: this.pendingTower,

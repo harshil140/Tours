@@ -66,7 +66,7 @@ function run(w: World, tr: LiveTrigger, fx: Effect, ctx: EventCtx, power: number
     case 'bolt': {
       let target = ctx.target;
       if (!target?.alive) {
-        const near = w.enemiesNear(ctx.x, ctx.y, ctx.target ? 120 : 2000).filter((e) => e.x > 0 && e.x < 1400 && e.y > 0 && e.y < 780);
+        const near = w.enemiesNear(ctx.x, ctx.y, ctx.target ? 120 : 2000).filter((e) => e.x > 0 && e.x < WORLD.w && e.y > 0 && e.y < WORLD.h);
         target = near.length ? w.rng.pick(near) : undefined;
       }
       if (!target) return;
@@ -115,7 +115,7 @@ function run(w: World, tr: LiveTrigger, fx: Effect, ctx: EventCtx, power: number
     case 'meteor': {
       let best: Enemy | null = null, score = 0;
       for (const e of w.enemies) {
-        if (!e.alive || e.x < 0 || e.x > 1400 || e.y < 0 || e.y > 780) continue;
+        if (!e.alive || e.x < 0 || e.x > WORLD.w || e.y < 0 || e.y > WORLD.h) continue;
         const n = w.enemiesNear(e.x, e.y, fx.radius).length + (e.maxHp > 1000 ? 3 : 0);
         if (n > score) { score = n; best = e; }
       }
@@ -131,6 +131,6 @@ function run(w: World, tr: LiveTrigger, fx: Effect, ctx: EventCtx, power: number
   }
 }
 
-import { SLOTS } from '../data/map';
+import { SLOTS, WORLD } from '../data/map';
 const slotX = (t: Tower) => SLOTS[t.slot].x;
 const slotY = (t: Tower) => SLOTS[t.slot].y;

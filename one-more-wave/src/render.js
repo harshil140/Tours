@@ -7,7 +7,7 @@
   class Renderer {
     constructor(canvas) {
       this.cv = canvas; this.c = canvas.getContext('2d');
-      this.parts = []; this.nums = []; this.arcs = []; this.labels = []; this.booms = []; this.clouds = [];
+      this.parts = []; this.nums = []; this.arcs = []; this.notes = []; this.booms = []; this.clouds = [];
       this.shake = 0; this.time = 0; this.portrait = false; this.scale = 40; this.ox = 0; this.oy = 0; this.dpr = 1;
       this.glows = {};
       this.opts = { numbers: true, shake: true };
@@ -94,7 +94,7 @@
           case 'drain': if (this.arcs.length < 90) this.arcs.push({ f, t: 0, life: 0.18, drain: true }); break;
           case 'ring': if (this.booms.length < 40) this.booms.push({ x: f.x, y: f.y, r: f.r, c: f.c, t: 0, ring: true }); break;
           case 'cloud': if (this.clouds.length < 20) this.clouds.push({ x: f.x, y: f.y, r: f.r, t: 0 }); break;
-          case 'label': if (this.labels.length < 6) this.labels.push({ x: f.x, y: f.y, text: f.text, t: 0 }); break;
+          case 'label': if (this.notes.length < 12) this.notes.push(f.text); break; /* shown in the side feed, never over the road */
           case 'die': this.burst(f.x, f.y, f.c, f.boss ? 50 : 6, f.boss ? 4 : 1.8, f.boss ? 0.14 : 0.07, 2); A.play('die'); break;
           case 'coin': this.burst(f.x, f.y, '#ffd24a', 4, 1.6, 0.06, 4); A.play('coin'); break;
           case 'freeze': this.burst(f.x, f.y, '#cdf4ff', 8, 1.6, 0.06); A.play('freeze'); break;
@@ -104,7 +104,7 @@
       }
       sim.fxq.length = 0;
     }
-    clearFx() { this.parts = []; this.nums = []; this.arcs = []; this.labels = []; this.booms = []; this.clouds = []; this.shake = 0; }
+    clearFx() { this.parts = []; this.nums = []; this.arcs = []; this.notes = []; this.booms = []; this.clouds = []; this.shake = 0; }
 
     /* view: {run, sim, selected, ghost:{type,x,y,ok,links}, moving, showGrid} ; dt is visual time */
     draw(view, dt, simDt) {
@@ -246,20 +246,6 @@
         c.globalAlpha = 1;
       }
       this.nums = this.nums.filter(n => n.t < 0.8);
-      for (const l of this.labels) {
-        l.t += dt;
-        c.globalAlpha = Math.min(1, (1.3 - l.t) * 3);
-        const size = Math.max(10, s * 0.24);
-        c.font = `700 ${size}px system-ui, sans-serif`;
-        const w = c.measureText(l.text).width + 12;
-        const px = Math.max(w / 2, Math.min(this.W - w / 2, X(l.x, l.y))), py = Math.max(size, Y(l.x, l.y) - s * 0.75 - l.t * 8);
-        c.fillStyle = 'rgba(12,10,24,.85)'; c.fillRect(px - w / 2, py - size * 0.75, w, size * 1.5);
-        c.fillStyle = '#c9a8ff'; c.fillRect(px - w / 2, py + size * 0.75 - 2, w, 2);
-        this.text(l.text, px, py, size, '#fff');
-        c.globalAlpha = 1;
-      }
-      this.labels = this.labels.filter(l => l.t < 1.3);
-
       /* placement ghost */
       const g = view.ghost;
       if (g) {

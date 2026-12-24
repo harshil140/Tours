@@ -73,14 +73,17 @@ h4{font-size:11px;text-transform:uppercase;letter-spacing:.14em;color:var(--acce
 .hbtn[hidden]{display:none}
 .hbtn svg{width:20px;height:20px}
 @media (max-width:460px){.stat{padding:3px 6px;font-size:13px;gap:3px}.stat svg{width:14px;height:14px}.stat i{display:none}.hbtn{width:40px}#hud{gap:3px;padding-left:4px;padding-right:4px}}
-#stage{grid-area:stage;position:relative;min-width:0;min-height:0;overflow:hidden}
+#stage{grid-area:stage;position:relative;min-width:0;min-height:0;overflow:hidden;display:flex}
+#field{flex:1;min-width:0;min-height:0;position:relative;overflow:hidden}
 #board{display:block;touch-action:none}
-#ticker{position:absolute;left:6px;top:6px;pointer-events:none;font-size:11px;display:flex;flex-direction:column;gap:2px;align-items:flex-start}
-#ticker div{background:#0c0a18cc;border-left:2px solid #b58cff;padding:2px 7px;border-radius:0 5px 5px 0}
-#ticker .chain{border-color:var(--gold);color:var(--gold)}
-#banner{position:absolute;left:50%;top:38%;transform:translateX(-50%);font:700 clamp(16px,3.4vmin,28px) Georgia,serif;text-align:center;width:90%;pointer-events:none;opacity:0;text-shadow:0 2px 10px #000,0 0 20px #5b6cff}
+#feed{display:none;flex:none;flex-direction:column;align-items:flex-start;gap:3px;overflow:hidden;width:clamp(106px,14vw,190px);padding:6px 4px 6px 6px;font-size:11.5px;line-height:1.25;pointer-events:none;background:#090a10}
+.fighting #feed{display:flex}
+#feed div{background:#151226;border-left:2px solid #b58cff;padding:3px 7px;border-radius:0 5px 5px 0;max-width:100%}
+#feed .alert{border-color:#ff5a6a;color:#ffd0d8}
+#feed .chain{border-color:var(--gold);color:var(--gold)}
+#banner{position:absolute;left:8px;bottom:8px;max-width:70%;font:700 clamp(13px,2.6vmin,18px) Georgia,serif;pointer-events:none;opacity:0;background:#0c0a18e6;border-left:3px solid #5b6cff;border-radius:0 8px 8px 0;padding:6px 12px}
 #banner.go{animation:banner 2.2s ease-out forwards}
-@keyframes banner{0%{opacity:0;letter-spacing:.3em}15%{opacity:1;letter-spacing:.04em}75%{opacity:1}100%{opacity:0}}
+@keyframes banner{0%{opacity:0;transform:translateX(-20px)}12%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}
 
 #dock{grid-area:dock;min-height:0;min-width:0;display:flex;flex-direction:column;background:linear-gradient(#141725,#0c0e17);border-left:1px solid var(--line);overflow:hidden}
 .collapsed #dock{display:none}
@@ -119,6 +122,9 @@ div.fusion p{font-size:11.5px;margin:4px 0}div.fusion li.ok{color:#9fe6a8}div.fu
   #game{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"hud" "stage" "dock"}
   #game.collapsed{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) 0}
   #dock{border-left:0;border-top:1px solid var(--line);height:clamp(190px,30vh,300px)}
+  #game.inspecting #dock{height:clamp(300px,46vh,440px)}
+  #stage{flex-direction:column}
+  #feed{width:auto;height:48px;flex-direction:row;flex-wrap:wrap;align-content:flex-start;padding:3px 4px;font-size:11px}
   .shopgrid{grid-template-columns:repeat(5,1fr);grid-auto-rows:minmax(56px,1fr)}
   .shop{grid-template-columns:1fr;grid-template-rows:auto auto auto;justify-items:center;text-align:center;padding:2px}
   .shop .ticon{grid-row:auto;width:30px;height:30px}.shop span{font-size:10px;max-width:100%}.shop b{font-size:11px}
@@ -130,6 +136,15 @@ div.fusion p{font-size:11.5px;margin:4px 0}div.fusion li.ok{color:#9fe6a8}div.fu
   .call em{display:none}.dockfoot{padding:3px;gap:3px}.dockfoot .btn.small{min-height:34px}
   .phead .ticon{width:34px;height:34px}.x{height:38px}
 }
+
+@media (orientation:landscape){
+  #game.inspecting{grid-template-columns:minmax(0,1fr) clamp(250px,37vw,400px)}
+}
+.inspecting .panel-body{padding:5px 6px}
+.inspecting .stats{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:5px}
+.inspecting .stats div{padding:2px 5px}.inspecting .stats span{font-size:9px}.inspecting .stats b{font-size:12px}
+.inspecting .ups{gap:4px}
+.inspecting .up{padding:3px 8px;min-height:42px;line-height:1.25}
 
 /* overlays */
 #overlay{position:fixed;inset:0;display:none;z-index:20;align-items:center;justify-content:center;padding:calc(8px + var(--sat)) calc(8px + var(--sar)) calc(8px + var(--sab)) calc(8px + var(--sal));background:#05060bd9}
@@ -211,7 +226,7 @@ header.win h2{color:var(--gold);text-shadow:0 0 18px #ffb02e}header.loss h2{colo
     <button class="hbtn" id="pause" data-a="pause" aria-label="Pause"></button>
     <button class="hbtn" data-a="gamemenu" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
   </header>
-  <main id="stage"><canvas id="board"></canvas><div id="ticker"></div><div id="banner"></div></main>
+  <main id="stage"><div id="feed"></div><div id="field"><canvas id="board"></canvas></div><div id="banner"></div></main>
   <aside id="dock"></aside>
 </section>
 <div id="overlay"></div>
@@ -415,7 +430,7 @@ OMW.MAP = (function () {
     /* ---------- Fusions ---------- */
     plaguefire: {
       name: 'Plaguefire', cost: 0, color: '#c8f03a', kind: 'plaguefire', fused: true, tags: ['fire', 'poison', 'status', 'explosive'],
-      dmg: 12, cd: 0.55, range: 2.8, crit: 0.08, ex: { burn: 2, burnDps: 6, burnMax: 40, poison: 3, poisonDps: 3, poisonDur: 6, poisonMax: 120, spread: 0.35 },
+      dmg: 12, cd: 0.55, range: 2.8, crit: 0.08, ex: { burn: 2, burnDps: 4, burnMax: 40, poison: 3, poisonDps: 2, poisonDur: 6, poisonMax: 120, spread: 0.35, fuel: 50, erupt: 0.5 },
       desc: 'Poison fuels its flames: burn damage multiplies with poison stacks. Victims erupt, spreading both.', good: 'Crowds of anything', bad: 'First strike on lone targets', target: 'healthy', paths: []
     },
     thunderstorm: {
@@ -705,7 +720,7 @@ OMW.MAP = (function () {
       if (e.burnN > 0 && b) {
         if (b.type === 'plaguefire') {
           sim.synergy('Plague Eruption', e.x, e.y);
-          sim.explode({ x: e.x, y: e.y, radius: 1.3, dmg: (e.burnN * e.burnDps + e.poisonN * e.poisonDps) * 0.8 + e.maxHp * 0.06, tower: b, chain: ev.chain, burn: Math.ceil(e.burnN * 0.4), burnDps: e.burnDps, poison: Math.min(20, Math.ceil(e.poisonN * 0.4)), poisonDps: e.poisonDps, color: '#c8f03a' });
+          sim.explode({ x: e.x, y: e.y, radius: 1.3, dmg: (e.burnN * e.burnDps + e.poisonN * e.poisonDps) * OMW.TOWERS.plaguefire.ex.erupt + e.maxHp * 0.06 * (OMW.TOWERS.plaguefire.ex.erupt / 0.8), tower: b, chain: ev.chain, burn: Math.ceil(e.burnN * 0.4), burnDps: e.burnDps, poison: Math.min(20, Math.ceil(e.poisonN * 0.4)), poisonDps: e.poisonDps, color: '#c8f03a' });
         } else if (b.type === 'inferno') {
           const near = sim.enemiesNear(e.x, e.y, 1.2, e).slice(0, 2);
           for (const o of near) sim.applyBurn(o, Math.ceil(e.burnN / 2), e.burnDps, b, true);
@@ -1258,7 +1273,7 @@ OMW.MAP = (function () {
           const tick = e.dot; e.dot = 0;
           if (e.burnN > 0) {
             let dmg = e.burnN * e.burnDps * tick;
-            if (e.burnSrc && e.burnSrc.type === 'plaguefire') dmg *= 1 + e.poisonN / 25;
+            if (e.burnSrc && e.burnSrc.type === 'plaguefire') dmg *= 1 + e.poisonN / OMW.TOWERS.plaguefire.ex.fuel;
             this.damage(e, dmg, { tower: e.burnSrc, type: 'burn', dot: true });
           }
           if (!e.dead && e.poisonN > 0) {
@@ -1872,7 +1887,7 @@ OMW.MAP = (function () {
   class Renderer {
     constructor(canvas) {
       this.cv = canvas; this.c = canvas.getContext('2d');
-      this.parts = []; this.nums = []; this.arcs = []; this.labels = []; this.booms = []; this.clouds = [];
+      this.parts = []; this.nums = []; this.arcs = []; this.notes = []; this.booms = []; this.clouds = [];
       this.shake = 0; this.time = 0; this.portrait = false; this.scale = 40; this.ox = 0; this.oy = 0; this.dpr = 1;
       this.glows = {};
       this.opts = { numbers: true, shake: true };
@@ -1959,7 +1974,7 @@ OMW.MAP = (function () {
           case 'drain': if (this.arcs.length < 90) this.arcs.push({ f, t: 0, life: 0.18, drain: true }); break;
           case 'ring': if (this.booms.length < 40) this.booms.push({ x: f.x, y: f.y, r: f.r, c: f.c, t: 0, ring: true }); break;
           case 'cloud': if (this.clouds.length < 20) this.clouds.push({ x: f.x, y: f.y, r: f.r, t: 0 }); break;
-          case 'label': if (this.labels.length < 6) this.labels.push({ x: f.x, y: f.y, text: f.text, t: 0 }); break;
+          case 'label': if (this.notes.length < 12) this.notes.push(f.text); break; /* shown in the side feed, never over the road */
           case 'die': this.burst(f.x, f.y, f.c, f.boss ? 50 : 6, f.boss ? 4 : 1.8, f.boss ? 0.14 : 0.07, 2); A.play('die'); break;
           case 'coin': this.burst(f.x, f.y, '#ffd24a', 4, 1.6, 0.06, 4); A.play('coin'); break;
           case 'freeze': this.burst(f.x, f.y, '#cdf4ff', 8, 1.6, 0.06); A.play('freeze'); break;
@@ -1969,7 +1984,7 @@ OMW.MAP = (function () {
       }
       sim.fxq.length = 0;
     }
-    clearFx() { this.parts = []; this.nums = []; this.arcs = []; this.labels = []; this.booms = []; this.clouds = []; this.shake = 0; }
+    clearFx() { this.parts = []; this.nums = []; this.arcs = []; this.notes = []; this.booms = []; this.clouds = []; this.shake = 0; }
 
     /* view: {run, sim, selected, ghost:{type,x,y,ok,links}, moving, showGrid} ; dt is visual time */
     draw(view, dt, simDt) {
@@ -2111,20 +2126,6 @@ OMW.MAP = (function () {
         c.globalAlpha = 1;
       }
       this.nums = this.nums.filter(n => n.t < 0.8);
-      for (const l of this.labels) {
-        l.t += dt;
-        c.globalAlpha = Math.min(1, (1.3 - l.t) * 3);
-        const size = Math.max(10, s * 0.24);
-        c.font = `700 ${size}px system-ui, sans-serif`;
-        const w = c.measureText(l.text).width + 12;
-        const px = Math.max(w / 2, Math.min(this.W - w / 2, X(l.x, l.y))), py = Math.max(size, Y(l.x, l.y) - s * 0.75 - l.t * 8);
-        c.fillStyle = 'rgba(12,10,24,.85)'; c.fillRect(px - w / 2, py - size * 0.75, w, size * 1.5);
-        c.fillStyle = '#c9a8ff'; c.fillRect(px - w / 2, py + size * 0.75 - 2, w, 2);
-        this.text(l.text, px, py, size, '#fff');
-        c.globalAlpha = 1;
-      }
-      this.labels = this.labels.filter(l => l.t < 1.3);
-
       /* placement ghost */
       const g = view.ghost;
       if (g) {
@@ -2191,7 +2192,7 @@ OMW.MAP = (function () {
 
   const App = {
     run: null, sim: null, r: null, sel: null, placing: null, ghost: null, moving: null,
-    speed: 1, paused: false, screen: 'menu', dockOpen: false, acc: 0, lastHud: '', modalName: null, confirmSell: false,
+    speed: 1, paused: false, feed: new Map(), screen: 'menu', dockOpen: false, acc: 0, lastHud: '', modalName: null, confirmSell: false,
     settings: json(KEY.settings, { sound: true, numbers: true, shake: true, speed: 1 }),
     stats: json(KEY.stats, { runs: 0, wins: 0, bestWave: 0, kills: 0, damage: 0, maxChain: 0, fusions: 0, byCommander: {} }),
 
@@ -2207,7 +2208,7 @@ OMW.MAP = (function () {
       const relayout = () => { if (this.screen === 'game') this.r.resize(); };
       window.addEventListener('resize', relayout);
       window.addEventListener('orientationchange', () => setTimeout(relayout, 200));
-      if (window.ResizeObserver) new ResizeObserver(relayout).observe($('#stage'));
+      if (window.ResizeObserver) new ResizeObserver(relayout).observe($('#field'));
       this.showMenu();
       let last = performance.now();
       const frame = now => { const dt = Math.min(0.1, (now - last) / 1000); last = now; this.tick(dt); requestAnimationFrame(frame); };
@@ -2321,14 +2322,36 @@ OMW.MAP = (function () {
         for (const b of document.querySelectorAll('#dock [data-cost]')) b.classList.toggle('poor', +b.dataset.cost > run.gold);
       }
       const now = performance.now();
-      if (now - (this.tickerAt || 0) > 350) {
-        this.tickerAt = now;
-        const top = sim.active ? Object.entries(sim.stats.syn).sort((a, b) => b[1] - a[1]).slice(0, 4) : [];
-        $('#ticker').innerHTML = top.map(([k, v]) => `<div>${esc(k)} <b>×${fmt(v)}</b></div>`).join('') + (sim.active && sim.stats.maxChain > 3 ? `<div class="chain">Chain ${sim.stats.maxChain}</div>` : '') + (this.paused ? '<div class="chain">Paused</div>' : '');
+      for (const text of this.r.notes.splice(0)) this.note(text, now);
+      if (now - (this.feedAt || 0) > 250) {
+        this.feedAt = now;
+        this.renderFeed(now);
         if (this.sel && sim.active && !this.modalName) this.liveInspect();
       }
     },
+    /* battle notifications live in their own column beside the board */
+    note(text, now = performance.now()) {
+      const row = this.feed.get(text);
+      if (row) row.at = now; else this.feed.set(text, { at: now });
+      if (this.feed.size > 6) this.feed.delete([...this.feed].sort((a, b) => a[1].at - b[1].at)[0][0]);
+      this.feedAt = 0;
+    },
+    renderFeed(now) {
+      const sim = this.sim;
+      let html = '';
+      if (sim.active) {
+        for (const [text, row] of this.feed) {
+          if (this.paused) row.at = now; else if (now - row.at > 4000) { this.feed.delete(text); continue; }
+          const n = sim.stats.syn[text];
+          html += `<div class="${n ? '' : 'alert'}">${esc(text)}${n ? ` <b>×${fmt(n)}</b>` : ''}</div>`;
+        }
+        if (sim.stats.maxChain > 3) html += `<div class="chain">Chain ${sim.stats.maxChain}</div>`;
+        if (this.paused) html += '<div class="chain">Paused</div>';
+      }
+      if (html !== this.feedHtml) $('#feed').innerHTML = this.feedHtml = html;
+    },
     banner(text) {
+      if (this.sim && this.sim.active) { this.note(text); return; }
       const b = $('#banner');
       b.textContent = text; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go');
     },
@@ -2338,6 +2361,8 @@ OMW.MAP = (function () {
       const d = $('#dock'), game = $('#game');
       const vis = this.dockVisible();
       game.classList.toggle('collapsed', !vis);
+      game.classList.toggle('fighting', this.sim.active);
+      game.classList.toggle('inspecting', !!this.sel);
       this.lastHud = '';
       if (!vis) { d.innerHTML = ''; return; }
       const keep = d.querySelector('.panel-body'); const scroll = keep ? keep.scrollTop : 0;
@@ -2467,6 +2492,7 @@ OMW.MAP = (function () {
       run.diff = diff; run.phase = 'combat';
       this.sel = this.placing = this.ghost = this.moving = null; this.dockOpen = false; this.paused = false; this.acc = 0;
       this.r.clearFx();
+      this.feed.clear(); this.clearBanner();
       this.sim.startWave(diff);
       this.dockHtml = null; this.renderDock();
       const boss = OMW.wavePlan(run.seed, run.wave, diff).find(g => g.boss);
@@ -2675,7 +2701,7 @@ OMW.MAP = (function () {
           if (run.phase !== 'over' && !this.armed) { this.armed = true; b.textContent = 'Tap again to restart'; setTimeout(() => (this.armed = false), 3000); return; }
           this.armed = false; this.startRun(run.commander); break;
         }
-        case 'pause': if (this.sim.active) { this.paused = !this.paused; this.tickerAt = 0; } break;
+        case 'pause': if (this.sim.active) { this.paused = !this.paused; this.feedAt = 0; } break;
         case 'speed': this.speed = this.speed === 1 ? 2 : this.speed === 2 ? 4 : 1; this.settings.speed = this.speed; store.set(KEY.settings, JSON.stringify(this.settings)); break;
         case 'gamemenu': this.openPause(); break;
         case 'dock': this.dockOpen = !this.dockOpen; if (!this.dockOpen) this.sel = this.placing = this.ghost = null; this.dockHtml = null; this.renderDock(); break;
@@ -2688,7 +2714,7 @@ OMW.MAP = (function () {
     onKey(e) {
       if (this.screen !== 'game') return;
       if (e.key === 'Escape') { if (this.modalName === 'pause' || this.modalName === 'war' || this.modalName === 'build') this.closeModal(); else if (!this.modalName) { if (this.sel || this.placing) this.select(null); else this.openPause(); } }
-      else if (e.key === ' ' && this.sim.active && !this.modalName) { e.preventDefault(); this.paused = !this.paused; this.tickerAt = 0; }
+      else if (e.key === ' ' && this.sim.active && !this.modalName) { e.preventDefault(); this.paused = !this.paused; this.feedAt = 0; }
       else if (e.key === '1' || e.key === '2' || e.key === '3') { this.speed = [1, 2, 4][+e.key - 1]; }
     }
   };

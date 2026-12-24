@@ -39,7 +39,7 @@
 
   const App = {
     run: null, sim: null, r: null, sel: null, placing: null, ghost: null, moving: null,
-    speed: 1, paused: false, screen: 'menu', dockOpen: false, acc: 0, lastHud: '', modalName: null, confirmSell: false,
+    speed: 1, paused: false, feed: new Map(), screen: 'menu', dockOpen: false, acc: 0, lastHud: '', modalName: null, confirmSell: false,
     settings: json(KEY.settings, { sound: true, numbers: true, shake: true, speed: 1 }),
     stats: json(KEY.stats, { runs: 0, wins: 0, bestWave: 0, kills: 0, damage: 0, maxChain: 0, fusions: 0, byCommander: {} }),
 
@@ -55,7 +55,7 @@
       const relayout = () => { if (this.screen === 'game') this.r.resize(); };
       window.addEventListener('resize', relayout);
       window.addEventListener('orientationchange', () => setTimeout(relayout, 200));
-      if (window.ResizeObserver) new ResizeObserver(relayout).observe($('#stage'));
+      if (window.ResizeObserver) new ResizeObserver(relayout).observe($('#field'));
       this.showMenu();
       let last = performance.now();
       const frame = now => { const dt = Math.min(0.1, (now - last) / 1000); last = now; this.tick(dt); requestAnimationFrame(frame); };
@@ -169,14 +169,36 @@
         for (const b of document.querySelectorAll('#dock [data-cost]')) b.classList.toggle('poor', +b.dataset.cost > run.gold);
       }
       const now = performance.now();
-      if (now - (this.tickerAt || 0) > 350) {
-        this.tickerAt = now;
-        const top = sim.active ? Object.entries(sim.stats.syn).sort((a, b) => b[1] - a[1]).slice(0, 4) : [];
-        $('#ticker').innerHTML = top.map(([k, v]) => `<div>${esc(k)} <b>×${fmt(v)}</b></div>`).join('') + (sim.active && sim.stats.maxChain > 3 ? `<div class="chain">Chain ${sim.stats.maxChain}</div>` : '') + (this.paused ? '<div class="chain">Paused</div>' : '');
+      for (const text of this.r.notes.splice(0)) this.note(text, now);
+      if (now - (this.feedAt || 0) > 250) {
+        this.feedAt = now;
+        this.renderFeed(now);
         if (this.sel && sim.active && !this.modalName) this.liveInspect();
       }
     },
+    /* battle notifications live in their own column beside the board */
+    note(text, now = performance.now()) {
+      const row = this.feed.get(text);
+      if (row) row.at = now; else this.feed.set(text, { at: now });
+      if (this.feed.size > 6) this.feed.delete([...this.feed].sort((a, b) => a[1].at - b[1].at)[0][0]);
+      this.feedAt = 0;
+    },
+    renderFeed(now) {
+      const sim = this.sim;
+      let html = '';
+      if (sim.active) {
+        for (const [text, row] of this.feed) {
+          if (this.paused) row.at = now; else if (now - row.at > 4000) { this.feed.delete(text); continue; }
+          const n = sim.stats.syn[text];
+          html += `<div class="${n ? '' : 'alert'}">${esc(text)}${n ? ` <b>×${fmt(n)}</b>` : ''}</div>`;
+        }
+        if (sim.stats.maxChain > 3) html += `<div class="chain">Chain ${sim.stats.maxChain}</div>`;
+        if (this.paused) html += '<div class="chain">Paused</div>';
+      }
+      if (html !== this.feedHtml) $('#feed').innerHTML = this.feedHtml = html;
+    },
     banner(text) {
+      if (this.sim && this.sim.active) { this.note(text); return; }
       const b = $('#banner');
       b.textContent = text; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go');
     },
@@ -186,6 +208,8 @@
       const d = $('#dock'), game = $('#game');
       const vis = this.dockVisible();
       game.classList.toggle('collapsed', !vis);
+      game.classList.toggle('fighting', this.sim.active);
+      game.classList.toggle('inspecting', !!this.sel);
       this.lastHud = '';
       if (!vis) { d.innerHTML = ''; return; }
       const keep = d.querySelector('.panel-body'); const scroll = keep ? keep.scrollTop : 0;
@@ -315,6 +339,7 @@
       run.diff = diff; run.phase = 'combat';
       this.sel = this.placing = this.ghost = this.moving = null; this.dockOpen = false; this.paused = false; this.acc = 0;
       this.r.clearFx();
+      this.feed.clear(); this.clearBanner();
       this.sim.startWave(diff);
       this.dockHtml = null; this.renderDock();
       const boss = OMW.wavePlan(run.seed, run.wave, diff).find(g => g.boss);
@@ -523,7 +548,7 @@
           if (run.phase !== 'over' && !this.armed) { this.armed = true; b.textContent = 'Tap again to restart'; setTimeout(() => (this.armed = false), 3000); return; }
           this.armed = false; this.startRun(run.commander); break;
         }
-        case 'pause': if (this.sim.active) { this.paused = !this.paused; this.tickerAt = 0; } break;
+        case 'pause': if (this.sim.active) { this.paused = !this.paused; this.feedAt = 0; } break;
         case 'speed': this.speed = this.speed === 1 ? 2 : this.speed === 2 ? 4 : 1; this.settings.speed = this.speed; store.set(KEY.settings, JSON.stringify(this.settings)); break;
         case 'gamemenu': this.openPause(); break;
         case 'dock': this.dockOpen = !this.dockOpen; if (!this.dockOpen) this.sel = this.placing = this.ghost = null; this.dockHtml = null; this.renderDock(); break;
@@ -536,7 +561,7 @@
     onKey(e) {
       if (this.screen !== 'game') return;
       if (e.key === 'Escape') { if (this.modalName === 'pause' || this.modalName === 'war' || this.modalName === 'build') this.closeModal(); else if (!this.modalName) { if (this.sel || this.placing) this.select(null); else this.openPause(); } }
-      else if (e.key === ' ' && this.sim.active && !this.modalName) { e.preventDefault(); this.paused = !this.paused; this.tickerAt = 0; }
+      else if (e.key === ' ' && this.sim.active && !this.modalName) { e.preventDefault(); this.paused = !this.paused; this.feedAt = 0; }
       else if (e.key === '1' || e.key === '2' || e.key === '3') { this.speed = [1, 2, 4][+e.key - 1]; }
     }
   };

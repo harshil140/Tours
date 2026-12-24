@@ -58,7 +58,7 @@ Husk, Skitter, Bulwark (armour), Mite (swarm), Troll (regen), Warden (shield), M
 ## Balance
 Health scale: `1.1^(w-1) · (1+0.16(w-1)) · 1.11^max(0,w-10)` (×1.12 per wave past 20). Gentle while the engine is assembled, steep once it should be running. Tower price rises 22% per copy owned.
 
-Bot results (normal, 12–16 seeds): synergy strategies win about 45–100%; single-tower spam and no-mutation play mostly die around waves 8–16. Bots are crude, so treat these as relative signals; human playtesting is still needed. Infection is currently the most reliable strategy.
+Bot results (normal, 12–16 seeds): synergy strategies win about 45–100%; single-tower spam and no-mutation play mostly die around waves 8–16. Bots are crude, so treat these as relative signals; human playtesting is still needed. Infection was a guaranteed win (100%) until Plaguefire was toned down (burn 6→4, poison 3→2, poison-fuel divisor 25→50, eruption 0.8→0.5); it now wins about three quarters of normal runs.
 
 ## Safeguards
 Event depth 6 and 900 events per step; explosions queued (24 per step, queue 160, chain 80); enemy cap 320; cooldown-reduction bank and 0.08s attack lockout; 0.1s cooldown floor; numbers clamped to 1e15; capped particles and labels; a wave is force-ended after 600s.

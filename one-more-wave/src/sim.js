@@ -45,7 +45,7 @@
       if (e.burnN > 0 && b) {
         if (b.type === 'plaguefire') {
           sim.synergy('Plague Eruption', e.x, e.y);
-          sim.explode({ x: e.x, y: e.y, radius: 1.3, dmg: (e.burnN * e.burnDps + e.poisonN * e.poisonDps) * 0.8 + e.maxHp * 0.06, tower: b, chain: ev.chain, burn: Math.ceil(e.burnN * 0.4), burnDps: e.burnDps, poison: Math.min(20, Math.ceil(e.poisonN * 0.4)), poisonDps: e.poisonDps, color: '#c8f03a' });
+          sim.explode({ x: e.x, y: e.y, radius: 1.3, dmg: (e.burnN * e.burnDps + e.poisonN * e.poisonDps) * OMW.TOWERS.plaguefire.ex.erupt + e.maxHp * 0.06 * (OMW.TOWERS.plaguefire.ex.erupt / 0.8), tower: b, chain: ev.chain, burn: Math.ceil(e.burnN * 0.4), burnDps: e.burnDps, poison: Math.min(20, Math.ceil(e.poisonN * 0.4)), poisonDps: e.poisonDps, color: '#c8f03a' });
         } else if (b.type === 'inferno') {
           const near = sim.enemiesNear(e.x, e.y, 1.2, e).slice(0, 2);
           for (const o of near) sim.applyBurn(o, Math.ceil(e.burnN / 2), e.burnDps, b, true);
@@ -598,7 +598,7 @@
           const tick = e.dot; e.dot = 0;
           if (e.burnN > 0) {
             let dmg = e.burnN * e.burnDps * tick;
-            if (e.burnSrc && e.burnSrc.type === 'plaguefire') dmg *= 1 + e.poisonN / 25;
+            if (e.burnSrc && e.burnSrc.type === 'plaguefire') dmg *= 1 + e.poisonN / OMW.TOWERS.plaguefire.ex.fuel;
             this.damage(e, dmg, { tower: e.burnSrc, type: 'burn', dot: true });
           }
           if (!e.dead && e.poisonN > 0) {

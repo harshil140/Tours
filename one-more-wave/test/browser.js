@@ -60,6 +60,8 @@ async function run(browser, name, viewport, touch) {
   await tapTile(page, ...spot, touch);
   check(await page.evaluate(() => OMW.App.sel && OMW.App.sel.type === 'frost'), 'tap selects tower');
   await shot(page, name + '-4inspect'); await layout(page, 'inspect');
+  await page.waitForTimeout(200);
+  check(await page.evaluate(() => { const body = document.querySelector('#dock .panel-body').getBoundingClientRect(), ups = [...document.querySelectorAll('#dock .up')]; return ups.length > 0 && ups.every(u => { const r = u.getBoundingClientRect(); return r.top >= body.top - 1 && r.bottom <= body.bottom + 1; }); }), 'all upgrades visible without scrolling');
   await tap('[data-a=up][data-v="0"]');
   check(await page.evaluate(() => OMW.App.sel.a === 1), 'upgrade from the panel');
   const free = await page.evaluate(() => { for (let x = 0; x < 12; x++) if (OMW.Run.canPlace(OMW.App.run, x, 6)) return [x, 6]; });
@@ -110,7 +112,12 @@ async function run(browser, name, viewport, touch) {
   const perf = await page.evaluate(() => new Promise(res => { OMW.App.speed = 2; let n = 0, worst = 0, last = performance.now(); const t0 = last; const f = now => { worst = Math.max(worst, now - last); last = now; n++; if (now - t0 < 5000) requestAnimationFrame(f); else res({ fps: n / ((now - t0) / 1000), worst }); }; requestAnimationFrame(f); }));
   console.log('  info stress fps ' + perf.fps.toFixed(0) + ' (worst frame ' + perf.worst.toFixed(0) + 'ms, software rendering)');
   await shot(page, name + '-9big');
+  check(await page.evaluate(() => { const f = document.querySelector('#feed').getBoundingClientRect(), b = document.querySelector('#board').getBoundingClientRect(); return f.width > 0 && document.querySelector('#feed').children.length > 0 && (f.right <= b.left + 1 || f.bottom <= b.top + 1); }), 'battle notifications sit beside the board, not over it');
   await tap('#buildToggle'); await layout(page, 'combat build panel');
+  await page.evaluate(() => { OMW.App.select(OMW.App.run.towers.find(t => t.a + t.b >= 4) || OMW.App.run.towers[1]); });
+  await page.waitForTimeout(300);
+  check(await page.evaluate(() => { const body = document.querySelector('#dock .panel-body').getBoundingClientRect(), ups = [...document.querySelectorAll('#dock .up')]; return ups.length >= 2 && ups.every(u => u.getBoundingClientRect().bottom <= body.bottom + 1); }), 'upgraded tower: every upgrade row visible');
+  await shot(page, name + '-9upgrades');
 
   /* defeat */
   await page.evaluate(() => { OMW.App.run.hp = 1; OMW.App.run.towers.length = 0; OMW.App.sim.refresh(); OMW.App.speed = 4; });

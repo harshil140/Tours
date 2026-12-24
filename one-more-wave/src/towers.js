@@ -108,7 +108,7 @@
     /* ---------- Fusions ---------- */
     plaguefire: {
       name: 'Plaguefire', cost: 0, color: '#c8f03a', kind: 'plaguefire', fused: true, tags: ['fire', 'poison', 'status', 'explosive'],
-      dmg: 12, cd: 0.55, range: 2.8, crit: 0.08, ex: { burn: 2, burnDps: 6, burnMax: 40, poison: 3, poisonDps: 3, poisonDur: 6, poisonMax: 120, spread: 0.35 },
+      dmg: 12, cd: 0.55, range: 2.8, crit: 0.08, ex: { burn: 2, burnDps: 4, burnMax: 40, poison: 3, poisonDps: 2, poisonDur: 6, poisonMax: 120, spread: 0.35, fuel: 50, erupt: 0.5 },
       desc: 'Poison fuels its flames: burn damage multiplies with poison stacks. Victims erupt, spreading both.', good: 'Crowds of anything', bad: 'First strike on lone targets', target: 'healthy', paths: []
     },
     thunderstorm: {

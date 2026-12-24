@@ -908,6 +908,7 @@ OMW.useMap('citadel');
 
   /* Risk levels climb with the run: gentle while the first towers go up, savage once engines are running. */
   OMW.riskRamp = w => (w < 10 ? 0.15 + 0.85 * (w - 1) / 9 : 1 + Math.min(w - 10, 12) / 10 * 0.4);
+  OMW.RISK_AILING = 0.2;
   OMW.diffAt = function (id, wave) {
     const d = OMW.DIFFICULTIES[id || 'normal'], r = OMW.riskRamp(wave);
     return Object.assign({}, d, {
@@ -1281,7 +1282,11 @@ OMW.useMap('citadel');
       if (e.dead || !(amt > 0)) return 0;
       const type = info.type;
       /* poison and fire bite harder into toughened foes, so ailment builds keep pace on higher risk levels */
-      if (info.dot && this.diff.hp > 1) amt *= Math.pow(this.diff.hp, 0.85);
+      if (this.diff.hp > 1) {
+        if (info.dot) amt *= Math.pow(this.diff.hp, 0.85);
+        /* cold makes toughened foes brittle and parasites feast on them */
+        else if (e.chillT > 0 || e.frozen > 0 || e.infectT > 0) amt *= Math.pow(this.diff.hp, OMW.RISK_AILING);
+      }
       for (const [m, n] of this.muts) if (m.taken) amt *= m.taken(this, e, info, n);
       if (this.commander.taken) amt *= this.commander.taken(this, e, info);
       if (e.guard) amt *= 0.75;
@@ -3439,7 +3444,7 @@ OMW.useMap('citadel');
       this.modal('help', `<header><h2>How to Play</h2><button class="x" data-a="close" aria-label="Close">${UIG.close}</button></header><div class="scroll prose">
         <p><b>Build.</b> Tap a tower in the shop, tap a stone tile to preview it, tap again to place. Tap any tower to upgrade, move, fuse or sell it. Moving is free between waves.</p>
         <p><b>Battlefields.</b> Seven roads, each with its own shape. The Daily Challenge gives everyone the same map, commander and seed for the day.</p>
-        <p><b>Call the wave.</b> See who is coming and pick a risk level. Risk grows with the run. Harder waves pay more gold and better rewards.</p>
+        <p><b>Call the wave.</b> See who is coming and pick a risk level. Risk grows with the run. Above Normal, burn and poison bite harder, and chilled, frozen or infected enemies take extra damage. Harder waves pay more gold and better rewards.</p>
         <p><b>Choose rewards.</b> Mutations change how towers interact. Poison that spreads, crits that power reactors, frozen enemies that explode. Stack pieces that feed each other.</p>
         <p><b>Adjacency.</b> Towers touching (including diagonally) are linked. Chronos hastes them, Reactors feed on their attacks, and matching pairs can fuse.</p>
         <p><b>Fusion.</b> Place two partner towers side by side, give each 2 upgrades, then open either one and fuse.</p>

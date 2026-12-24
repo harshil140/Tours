@@ -15,5 +15,5 @@
 
 ## Next
 - Playtest on real Android hardware (only emulated Chromium so far), including sound.
-- Human balance pass: run length, Economy on high risk, Permafrost and Parasite on Elite/Nightmare, Infection on Crossroads.
+- Human balance pass: run length, Economy, One Punch and Machine Gun on high risk, Permafrost on The Gorge.
 - Ideas: guided first wave, more tower-specific mutations (Chronos, Parasite, Reactor, Inferno), PWA offline install, GitHub Pages hosting.

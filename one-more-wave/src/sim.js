@@ -312,7 +312,11 @@
       if (e.dead || !(amt > 0)) return 0;
       const type = info.type;
       /* poison and fire bite harder into toughened foes, so ailment builds keep pace on higher risk levels */
-      if (info.dot && this.diff.hp > 1) amt *= Math.pow(this.diff.hp, 0.85);
+      if (this.diff.hp > 1) {
+        if (info.dot) amt *= Math.pow(this.diff.hp, 0.85);
+        /* cold makes toughened foes brittle and parasites feast on them */
+        else if (e.chillT > 0 || e.frozen > 0 || e.infectT > 0) amt *= Math.pow(this.diff.hp, OMW.RISK_AILING);
+      }
       for (const [m, n] of this.muts) if (m.taken) amt *= m.taken(this, e, info, n);
       if (this.commander.taken) amt *= this.commander.taken(this, e, info);
       if (e.guard) amt *= 0.75;

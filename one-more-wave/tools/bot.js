@@ -21,13 +21,16 @@ const STRATEGIES = {
   nomut: { commander: 'engineer', build: ['tesla', 'ballista', 'inferno', 'tesla', 'venom', 'mortar', 'frost', 'ballista'], fuse: [], likes: [], skip: true }
 };
 
-function spot(run, type) {
+function spot(run, type, strat) {
   const d = TOWERS[type];
   let best = null, bv = -1e9;
   for (let y = 0; y < MAP.rows; y++) for (let x = 0; x < MAP.cols; x++) {
     if (!Run.canPlace(run, x, y)) continue;
     const links = Run.previewLinks(run, type, x, y).filter(l => l.kind !== 'warn').length;
-    const v = MAP.coverage(x, y, d.range, d.minRange || 0) * (d.dmg ? 1 : 0.1) + links * 1.3 + (d.kind === 'reactor' || d.kind === 'pulse' ? links * 3 : 0);
+    /* a player planning a fusion puts the partners side by side */
+    const pairs = !strat ? 0 : OMW.FUSIONS.filter(f => strat.fuse.includes(f.result) && (f.a === type || f.b === type))
+      .filter(f => run.towers.some(t => t.type === (f.a === type ? f.b : f.a) && Math.max(Math.abs(t.x - x), Math.abs(t.y - y)) <= 1)).length;
+    const v = pairs * 4 + MAP.coverage(x, y, d.range, d.minRange || 0) * (d.dmg ? 1 : 0.1) + links * 1.3 + (d.kind === 'reactor' || d.kind === 'pulse' ? links * 3 : 0);
     if (v > bv) { bv = v; best = { x, y }; }
   }
   return best;
@@ -43,7 +46,7 @@ function shop(run, strat) {
     const next = strat.build[run.towers.length];
     const wantTower = next && run.towers.length < 2 + run.wave * 0.7;
     if (wantTower) {
-      if (run.gold - reserve >= Run.price(run, next)) { const s = spot(run, next); if (s && Run.buy(run, next, s.x, s.y)) continue; }
+      if (run.gold - reserve >= Run.price(run, next)) { const s = spot(run, next, strat); if (s && Run.buy(run, next, s.x, s.y)) continue; }
       else if (run.towers.length < 4) return;
     }
     const ups = [];

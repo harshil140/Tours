@@ -54,7 +54,7 @@ Risk levels climb with the run (`OMW.diffAt`): gentle at wave 1, full around wav
 | Elite | 1.8× | ×1.13 | 1.1× | 1.2× | 1.45× | one Epic+ |
 | Nightmare | 2.6× + 25% shield | ×1.22 | 1.18× | 1.3× | 1.8× | all Epic+, two picks after bosses |
 
-Explosions that deal a share of health use health before the risk multiplier, and poison and burn are scaled up by `riskHp^0.85` so ailment builds keep pace.
+Explosions that deal a share of health use health before the risk multiplier, and poison and burn are scaled up by `riskHp^0.85` so ailment builds keep pace. Direct hits on chilled, frozen or infected enemies are scaled by `riskHp^0.2` (`OMW.RISK_AILING`) for Frost and Parasite builds. Normal is unaffected.
 
 ## Maps
 Seven roads on the same 12×7 board (`OMW.MAPS` in `src/core.js`): Citadel Walk, The Serpent, The Long March, Crossroads, The Gorge, Broken Teeth, The Breach. `hp` scales enemy health per map (Gorge 0.9, Breach 0.83, Teeth 1.04).
@@ -67,7 +67,7 @@ Husk, Skitter, Bulwark (armour), Mite (swarm), Troll (regen), Warden (shield), M
 ## Balance
 Health scale: `1.1^(w-1) · (1+0.16(w-1)) · 1.11^max(0,w-10)` (×1.12 per wave past 20). Gentle while the engine is assembled, steep once it should be running. Tower price rises 22% per copy owned.
 
-Bot results, 24 seeds on Citadel Walk, win % (Normal / Reinforced / Elite / Nightmare): Infection 92/75/67/46, Machine Gun 50/71/67/58, Economy 88/88/88/88, One Punch 54/75/96/63, Permafrost 58/38/17/13, Parasite 67/63/17/21. Single-tower spam and no-mutation play never win. Economy and One Punch are still the strongest on high risk. Bots are crude, so treat these as relative signals. `node tools/maps.js` compares maps (means 60–73% on Normal).
+Bot results, 48 seeds on Citadel Walk, win % (Normal / Reinforced / Elite / Nightmare): Infection 75/79/67/54, Machine Gun 52/65/90/85, Economy 92/94/88/100, One Punch 54/75/98/88, Permafrost 52/60/56/44, Parasite 67/67/48/63. Single-tower spam and no-mutation play never win. Economy, One Punch and Machine Gun are now the strongest on high risk. Bots are crude, so treat these as relative signals. `node tools/maps.js` compares maps (means 60–77% on Normal; Permafrost is weak on The Gorge).
 
 ## Safeguards
 Event depth 6 and 900 events per step; explosions queued (24 per step, queue 160, chain 80); enemy cap 320; cooldown-reduction bank and 0.08s attack lockout; 0.1s cooldown floor; numbers clamped to 1e15; capped particles and labels; a wave is force-ended after 600s.

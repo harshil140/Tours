@@ -249,3 +249,15 @@ test('risk levels climb with the wave and the daily challenge is fixed per date'
   for (let i = 1; i <= 28; i++) seen.add(Run.daily('2026-02-' + i).map);
   assert.ok(seen.size >= 4, 'maps rotate');
 });
+
+test('higher risk rewards ailments; Normal is untouched', () => {
+  const dealt = (diff, chill) => {
+    const sim = new Sim(setup([['ballista', 3, 2]]));
+    sim.startWave(diff);
+    const e = sim.spawn('grunt', 3); e.hp = e.maxHp = 1e6; e.shield = 0;
+    if (chill) e.chillT = 1;
+    return sim.damage(e, 100, { type: 'physical' });
+  };
+  assert.strictEqual(dealt('normal', true), dealt('normal', false));
+  assert.ok(dealt('nightmare', true) > dealt('nightmare', false));
+});

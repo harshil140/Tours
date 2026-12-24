@@ -8,6 +8,7 @@
 | 4 | Rewards, mutations, commanders | done | reward tests, bot runs |
 | 5 | Fusions and bosses | done | fusion test, bot runs to wave 20+ |
 | 6 | Mobile UI and visuals | done | touch E2E at 844×390, 390×844, 640×360, desktop |
+| 7 | Art direction "Carved Bastion" with energy links | done | screenshots and touch E2E at the same sizes |
 | 7 | Balance and bug fixing | first pass done | `tools/balance.js`, `tools/mutcheck.js` |
 
 ## Next

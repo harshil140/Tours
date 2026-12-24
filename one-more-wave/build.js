@@ -5,6 +5,9 @@ const src = f => fs.readFileSync(path.join(__dirname, 'src', f), 'utf8');
 const JS = ['core.js', 'towers.js', 'mutations.js', 'content.js', 'sim.js', 'run.js', 'art.js', 'audio.js', 'render.js', 'ui.js'];
 const script = JS.map(f => '/* === ' + f + ' === */\n(function(){\n' + src(f).replace(/^'use strict';\n/, "'use strict';\n").replace(/^const OMW =/m, 'var OMW =') + '\n})();').join('\n');
 /* core.js publishes OMW on globalThis; the other files read that global. */
-const html = src('shell.html').replace('/*STYLE*/', () => src('style.css')).replace('/*SCRIPT*/', () => script.replace(/<\/script/gi, '<\\/script'));
+/* fonts (OFL, see src/fonts/OFL.txt) travel inside the file so the game stays self-contained */
+const face = (family, weight, file) => `@font-face{font-family:"${family}";font-weight:${weight};font-display:swap;src:url(data:font/woff2;base64,${fs.readFileSync(path.join(__dirname, 'src', 'fonts', file)).toString('base64')}) format("woff2")}`;
+const fonts = '/*\n' + src('fonts/OFL.txt').replace(/\*\//g, '* /') + '*/\n' + [face('OMW Head', '700 900', 'cinzel.woff2'), face('OMW Body', '400 500', 'alegreya-sans-500.woff2'), face('OMW Body', '600 900', 'alegreya-sans-800.woff2')].join('\n') + '\n';
+const html = src('shell.html').replace('/*STYLE*/', () => fonts + src('style.css')).replace('/*SCRIPT*/', () => script.replace(/<\/script/gi, '<\\/script'));
 fs.writeFileSync(path.join(__dirname, 'index.html'), html);
 console.log('index.html', (html.length / 1024).toFixed(0) + ' KB');

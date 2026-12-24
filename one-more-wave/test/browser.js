@@ -76,7 +76,7 @@ async function run(browser, name, viewport, touch) {
   check(await page.evaluate(() => OMW.App.run.towers.length === 1), 'sell needs a confirm tap');
 
   /* wave */
-  await tap('[data-a=warroom]'); await layout(page, 'war room'); await shot(page, name + '-5war');
+  await tap('[data-a=warroom]'); await page.waitForTimeout(450); await layout(page, 'war room'); await shot(page, name + '-5war');
   await tap('[data-a=diff][data-v=elite]'); await tap('[data-a=diff][data-v=normal]');
   await tap('[data-a=go]');
   check(await page.evaluate(() => OMW.App.sim.active), 'wave starts');

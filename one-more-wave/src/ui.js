@@ -12,16 +12,17 @@
   };
   const json = (k, d) => { try { return Object.assign(d, JSON.parse(store.get(k)) || {}); } catch (e) { return d; } };
 
+  const medal = inner => `<svg class="medal" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="bz" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f0d090"/><stop offset=".5" stop-color="#8a662e"/><stop offset="1" stop-color="#4a3414"/></linearGradient></defs><circle cx="16" cy="16" r="15" fill="url(#bz)"/><circle cx="16" cy="16" r="11.5" fill="#171420"/>${inner}</svg>`;
   const UIG = {
-    heart: '<svg viewBox="0 0 24 24"><path d="M12 21C5 16 2 12 3 8c1-4 7-5 9-1 2-4 8-3 9 1 1 4-2 8-9 13z" fill="#ff5d73"/></svg>',
-    coin: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#ffd24a" stroke="#a87412" stroke-width="2"/><path d="M12 6l4 6-4 6-4-6z" fill="#8a5c0a"/></svg>',
-    wave: '<svg viewBox="0 0 24 24"><path d="M2 14c3-7 6-7 10 0s7 7 10 0M2 8c3-5 6-5 10 0s7 5 10 0" fill="none" stroke="#8fc8ff" stroke-width="2.4" stroke-linecap="round"/></svg>',
-    pause: '<svg viewBox="0 0 24 24"><path d="M7 5h3v14H7zM14 5h3v14h-3z" fill="currentColor"/></svg>',
+    heart: medal('<path d="M16 23l-8-8 3-6 5 4 5-4 3 6z" fill="#e0404e" stroke="#ffb0b0" stroke-width=".8"/>'),
+    coin: medal('<circle cx="16" cy="16" r="7" fill="#ffd24a"/><path d="M16 11.5l3.5 4.5-3.5 4.5-3.5-4.5z" fill="#8a5a08"/>'),
+    wave: medal('<path d="M8 14c5-6 8 4 16-2M8 20c5-6 8 4 16-2" fill="none" stroke="#8fc8ff" stroke-width="2" stroke-linecap="round"/>'),
+    pause: '<svg viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor"/></svg>',
     play: '<svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg>',
-    menu: '<svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',
-    build: '<svg viewBox="0 0 24 24"><path d="M5 21V10l2 0V6h3v3h4V6h3v4h2v11zM10 21v-5h4v5" fill="currentColor"/></svg>',
-    close: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>'
+    close: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.8" stroke-linecap="square"/></svg>'
   };
+  const NOTE_COLORS = { Overcharge: '#4ac8ff', 'Overload Discharge': '#d06bff', 'Plague Eruption': '#c8f03a', 'Spore Burst': '#8fb8ff', 'Forked Ice': '#9fb4ff', Rewind: '#6ef2d0', 'Siege Choir Volley': '#ff9a3a' };
+  const noteColor = name => { const m = MUTATIONS.find(x => x.name === name); return NOTE_COLORS[name] || (m && Art.TAGCOL[m.tags[0]]) || '#c99c58'; };
 
   const iconCache = {};
   function sprite(key, size, draw) {
@@ -32,8 +33,8 @@
     }
     return iconCache[key];
   }
-  const towerImg = type => `<img class="ticon" alt="" src="${sprite('t' + type, 112, g => { g.scale(1, 1); g.translate(0, 8); Art.drawTower(g, type, -Math.PI / 2, 0, 0.6); })}">`;
-  const enemyImg = type => `<img class="eicon" alt="" src="${sprite('e' + type, 96, g => { const d = ENEMIES[type], k = 30 / (d.size * 100); g.scale(k, k); g.translate(0, 4); Art.drawEnemy(g, { def: d, type, id: 1 }, 0); })}">`;
+  const towerImg = type => `<img class="ticon" alt="" style="--c:${TOWERS[type].color}" src="${sprite('t' + type, 128, g => { g.scale(2.4, 2.4); g.translate(0, 8); Art.drawTower(g, type, -Math.PI / 2, 0.1, 0); })}">`;
+  const enemyImg = type => `<img class="eicon" alt="" src="${sprite('e' + type, 96, g => { const boss = !!ENEMIES[type].boss, k = boss ? 1.25 : 2.5; g.scale(k, k); g.translate(0, boss ? 3 : 2); Art.drawEnemy(g, type, 0.3); })}">`;
   const dmgName = { physical: 'Physical', fire: 'Fire hits', burn: 'Burn', frost: 'Frost', poison: 'Poison', lightning: 'Lightning', explosion: 'Explosions', blood: 'Drain', gold: 'Coin' };
   const dmgColor = { physical: '#d9b27c', fire: '#ff9a4a', burn: '#ff6a1f', frost: '#7fd8ff', poison: '#8ee04a', lightning: '#b58cff', explosion: '#ffcf4a', blood: '#e0489c', gold: '#ffe08a' };
 
@@ -46,6 +47,7 @@
     init() {
       this.r = new OMW.Renderer($('#board'));
       this.applySettings();
+      if (document.fonts) document.fonts.load('900 16px "OMW Head"');
       this.speed = this.settings.speed || 1;
       document.addEventListener('click', e => this.onClick(e));
       $('#board').addEventListener('pointerdown', e => this.onBoard(e));
@@ -93,17 +95,31 @@
       const d = $('#dock').getBoundingClientRect(), f = $('#field').getBoundingClientRect();
       return { w: Math.max(0, f.right - d.left), h: Math.max(0, f.bottom - d.top) };
     },
+    /* the citadel behind the menus: rampart, braziers and arcane towers standing watch */
     menuTick(dt) {
       const cv = $('#menuBg');
       if (!cv || this.screen === 'game') return;
-      const W = window.innerWidth, H = window.innerHeight;
-      if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; this.embers = Array.from({ length: 50 }, () => ({ x: Math.random(), y: Math.random(), s: 1 + Math.random() * 2.5, v: 0.02 + Math.random() * 0.05 })); }
+      const W = window.innerWidth, H = window.innerHeight, k = Math.max(0.7, Math.min(W / 700, H / 480, 1.6));
+      if (cv.width !== W || cv.height !== H) {
+        cv.width = W; cv.height = H;
+        this.embers = Array.from({ length: 45 }, () => ({ x: Math.random(), y: Math.random(), s: 1 + Math.random() * 2, v: 0.02 + Math.random() * 0.06 }));
+        const wall = this.wall = document.createElement('canvas'); wall.width = W; wall.height = H;
+        const c = wall.getContext('2d'), rng = new OMW.Rng(5), top = H - 62 * k;
+        const sky = c.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#0b0a14'); sky.addColorStop(.7, '#211a2c'); sky.addColorStop(1, '#3a2420'); c.fillStyle = sky; c.fillRect(0, 0, W, H);
+        for (let i = 0; i < 90; i++) { c.fillStyle = `rgba(230,220,255,${rng.next() * .5})`; c.fillRect(rng.next() * W, rng.next() * H * .6, 1.5, 1.5); }
+        c.fillStyle = '#12101a';
+        for (let x = -20; x < W; x += 56) { const h = 24 + rng.next() * 90; c.fillRect(x, top - h, 34, h); c.beginPath(); c.moveTo(x - 4, top - h); c.lineTo(x + 17, top - h - 26); c.lineTo(x + 38, top - h); c.fill(); if (rng.chance(.5)) { c.fillStyle = '#ffb45a66'; c.fillRect(x + 14, top - h + 10, 4, 8); c.fillStyle = '#12101a'; } }
+        for (let row = 0, y = top; y < H; row++, y += 16 * k) for (let x = -(row % 2) * 22 * k; x < W; x += 44 * k) { c.fillStyle = `hsl(245 10% ${14 + rng.next() * 8}%)`; c.fillRect(x + 1, y + 1, 44 * k - 2, 16 * k - 2); c.fillStyle = '#ffffff14'; c.fillRect(x + 1, y + 1, 44 * k - 2, 1.5); }
+        for (let x = 6; x < W; x += 34 * k) { c.fillStyle = '#3a3846'; c.fillRect(x, top - 9 * k, 20 * k, 10 * k); c.fillStyle = '#8d806a66'; c.fillRect(x, top - 9 * k, 20 * k, 2); }
+      }
       const c = cv.getContext('2d');
       this.mt = (this.mt || 0) + dt;
-      c.clearRect(0, 0, W, H);
-      for (const e of this.embers) { e.y -= e.v * dt; if (e.y < 0) { e.y = 1; e.x = Math.random(); } c.fillStyle = `rgba(150,${170 + e.s * 20 | 0},255,${0.25 + e.s / 8})`; c.beginPath(); c.arc(e.x * W + Math.sin(this.mt + e.y * 20) * 8, e.y * H, e.s, 0, 7); c.fill(); }
-      const k = Math.min(W, H) / 560, row = ['inferno', 'tesla', 'frost', 'reactor', 'venom'];
-      row.forEach((t, i) => { c.save(); c.translate(W / 2 + (i - 2) * 110 * k, H - 50 * k - (2 - Math.abs(i - 2)) * 8 * k); c.scale(k * 0.95, k * 0.95); c.globalAlpha = 0.85; Art.drawTower(c, t, -Math.PI / 2, 0, this.mt + i); c.restore(); });
+      c.drawImage(this.wall, 0, 0);
+      const row = ['inferno', 'tesla', 'frost', 'reactor', 'venom'];
+      const step = Math.min(96 * k, W / 5.4);
+      row.forEach((t, i) => { c.save(); c.translate(W / 2 + (i - 2) * step, H - 86 * k - (i === 2 ? 8 * k : 0)); c.scale(k * 1.45, k * 1.45); Art.drawTower(c, t, -Math.PI / 2 + Math.sin(this.mt * .6 + i) * .4, this.mt * .5 + i * .2, 2); c.restore(); });
+      for (const x of [0.07, 0.93]) { c.save(); c.translate(W * x, H - 68 * k); c.scale(k * 1.4, k * 1.4); Art.brazier(c, 0, 0, Math.sin(this.mt * 9 + x * 10)); c.restore(); }
+      for (const e of this.embers) { e.y -= e.v * dt; if (e.y < 0) { e.y = 1; e.x = Math.random(); } c.fillStyle = `rgba(255,${130 + e.s * 40 | 0},60,${0.15 + e.y * 0.5})`; c.beginPath(); c.arc(e.x * W + Math.sin(this.mt + e.y * 20) * 10, e.y * H, e.s, 0, 7); c.fill(); }
     },
 
     /* ---------- screens ---------- */
@@ -196,10 +212,10 @@
         for (const [text, row] of this.feed) {
           if (this.paused) row.at = now; else if (now - row.at > 4000) { this.feed.delete(text); continue; }
           const n = sim.stats.syn[text];
-          html += `<div class="${n ? '' : 'alert'}">${esc(text)}${n ? ` <b>×${fmt(n)}</b>` : ''}</div>`;
+          html += `<div class="note ${n ? '' : 'alert'}" style="--c:${n ? noteColor(text) : '#ff5a6a'}">${esc(text)}${n ? `<small>×${fmt(n)} this wave</small>` : ''}</div>`;
         }
-        if (sim.stats.maxChain > 3) html += `<div class="chain">Chain ${sim.stats.maxChain}</div>`;
-        if (this.paused) html += '<div class="chain">Paused</div>';
+        if (this.paused) html += '<div class="note" style="--c:#ffd24a">Paused</div>';
+        if (sim.stats.maxChain > 3) html += `<div class="chain">Chain<b>${sim.stats.maxChain}</b></div>`;
       }
       if (html !== this.feedHtml) $('#feed').innerHTML = this.feedHtml = html;
     },
@@ -242,7 +258,7 @@
         foot = `<button class="btn primary call" data-a="warroom"><span>Call Wave ${run.wave}</span><em>${plan.slice(0, 4).map(g => enemyImg(g.type)).join('')}</em></button>`;
       }
       const relics = Object.keys(run.muts);
-      return `<div class="shopgrid">${cards}</div><div class="dockfoot"><button class="btn small" data-a="build-info">Build · ${relics.length} mutation${relics.length === 1 ? '' : 's'}</button>${foot}</div>`;
+      return `<div class="shopgrid">${cards}</div><div class="dockfoot"><button class="btn small" data-a="build-info">Your Build · ${relics.length} mutation${relics.length === 1 ? '' : 's'}</button>${foot}</div>`;
     },
     placingHtml() {
       const type = this.placing, d = TOWERS[type], run = this.run, g = this.ghost;

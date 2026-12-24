@@ -68,12 +68,12 @@
   add('necrotic_bloom', 'epic', 'Necrotic Bloom', ['poison', 'explosive'], 'Poisoned enemies explode on death, harming and poisoning those nearby.', { max: 2, on: { onKill(sim, ev, n) {
     const e = ev.enemy; if (e.poisonN <= 0) return;
     sim.synergy('Necrotic Bloom', e.x, e.y);
-    sim.explode({ x: e.x, y: e.y, radius: 1.15, dmg: (e.maxHp * 0.1 + e.poisonN * e.poisonDps) * n, tower: e.poisonSrc, chain: ev.chain, poison: Math.min(20, Math.ceil(e.poisonN * 0.35)), poisonDps: e.poisonDps, color: '#8ee04a' });
+    sim.explode({ x: e.x, y: e.y, radius: 1.15, dmg: (e.baseHp * 0.1 + e.poisonN * e.poisonDps) * n, tower: e.poisonSrc, chain: ev.chain, poison: Math.min(20, Math.ceil(e.poisonN * 0.35)), poisonDps: e.poisonDps, color: '#8ee04a' });
   } } });
   add('shatter', 'epic', 'Shatter', ['frost', 'explosive'], 'Frozen enemies explode when killed, chilling everything caught.', { max: 2, on: { onKill(sim, ev, n) {
     const e = ev.enemy; if (e.frozen <= 0) return;
     sim.synergy('Shatter', e.x, e.y);
-    sim.explode({ x: e.x, y: e.y, radius: 1.25, dmg: (e.maxHp * 0.2 + 12) * n, tower: e.freezeSrc, chain: ev.chain, chill: 2, color: '#9fe6ff' });
+    sim.explode({ x: e.x, y: e.y, radius: 1.25, dmg: (e.baseHp * 0.2 + 12) * n, tower: e.freezeSrc, chain: ev.chain, chill: 2, color: '#9fe6ff' });
   } } });
   add('echo', 'epic', 'Echo', ['duplicate'], 'Every 7th attack of each tower happens twice.', { max: 2 });
   add('collapse', 'epic', 'Temporal Collapse', ['time'], 'Every 5th tower activation rewinds all other towers\' cooldowns by 0.25s.', { max: 2, on: { onTowerActivation(sim, ev, n) { if (++sim.counters.collapse % 5) return; let any = 0; for (const t of sim.run.towers) if (t !== ev.tower) any += sim.reduceCooldown(t, 0.25 * n); if (any) sim.synergy('Temporal Collapse', ev.tower.x, ev.tower.y); } } });
@@ -93,7 +93,7 @@
   add('doomsday', 'legendary', 'Doomsday Clock', ['explosive'], 'Every explosion in a wave makes later ones 6% stronger (up to 5x).', {});
   add('hydra', 'legendary', 'Hydra Protocol', ['duplicate'], 'Every 3rd attack of each tower happens twice.', {});
   add('apex', 'legendary', 'Crown of the Apex', ['single'], 'Your most expensive tower deals 3x damage and attacks 30% faster.', { mod(s, c) { if (c.sim.apex() === c.tower) { s.mul *= 3; s.rate += 0.3; } } });
-  add('midas_touch', 'legendary', 'Touch of Midas', ['gold', 'explosive'], '6% of kills turn into a gold bomb: an explosion and 8 gold.', { on: { onKill(sim, ev) { if (!sim.rng.chance(0.06)) return; const e = ev.enemy; sim.synergy('Touch of Midas', e.x, e.y); sim.gold(8, ev.tower); sim.explode({ x: e.x, y: e.y, radius: 1.3, dmg: e.maxHp * 0.6, tower: ev.tower, chain: ev.chain, color: '#ffd24a' }); } } });
+  add('midas_touch', 'legendary', 'Touch of Midas', ['gold', 'explosive'], '6% of kills turn into a gold bomb: an explosion and 8 gold.', { on: { onKill(sim, ev) { if (!sim.rng.chance(0.06)) return; const e = ev.enemy; sim.synergy('Touch of Midas', e.x, e.y); sim.gold(8, ev.tower); sim.explode({ x: e.x, y: e.y, radius: 1.3, dmg: e.baseHp * 0.6, tower: ev.tower, chain: ev.chain, color: '#ffd24a' }); } } });
 
   OMW.MUTATIONS = M;
   OMW.MUT = Object.fromEntries(M.map(m => [m.id, m]));

@@ -38,14 +38,14 @@
         if (s.ex.growth) src.perm = Math.min(6, src.perm + s.ex.growth * (e.boss ? 10 : 1));
         if (src.type === 'frozeninfection') {
           sim.synergy('Spore Burst', e.x, e.y);
-          sim.explode({ x: e.x, y: e.y, radius: 1.2, dmg: e.maxHp * 0.12 + s.damage, tower: src, chain: ev.chain, chill: 1, infect: src, color: '#8fb8ff' });
+          sim.explode({ x: e.x, y: e.y, radius: 1.2, dmg: e.baseHp * 0.12 + s.damage, tower: src, chain: ev.chain, chill: 1, infect: src, color: '#8fb8ff' });
         }
       }
       const b = e.burnSrc;
       if (e.burnN > 0 && b) {
         if (b.type === 'plaguefire') {
           sim.synergy('Plague Eruption', e.x, e.y);
-          sim.explode({ x: e.x, y: e.y, radius: 1.3, dmg: (e.burnN * e.burnDps + e.poisonN * e.poisonDps) * OMW.TOWERS.plaguefire.ex.erupt + e.maxHp * 0.06 * (OMW.TOWERS.plaguefire.ex.erupt / 0.8), tower: b, chain: ev.chain, burn: Math.ceil(e.burnN * 0.4), burnDps: e.burnDps, poison: Math.min(20, Math.ceil(e.poisonN * 0.4)), poisonDps: e.poisonDps, color: '#c8f03a' });
+          sim.explode({ x: e.x, y: e.y, radius: 1.3, dmg: (e.burnN * e.burnDps + e.poisonN * e.poisonDps) * OMW.TOWERS.plaguefire.ex.erupt + e.baseHp * 0.06 * (OMW.TOWERS.plaguefire.ex.erupt / 0.8), tower: b, chain: ev.chain, burn: Math.ceil(e.burnN * 0.4), burnDps: e.burnDps, poison: Math.min(20, Math.ceil(e.poisonN * 0.4)), poisonDps: e.poisonDps, color: '#c8f03a' });
         } else if (b.type === 'inferno') {
           const near = sim.enemiesNear(e.x, e.y, 1.2, e).slice(0, 2);
           for (const o of near) sim.applyBurn(o, Math.ceil(e.burnN / 2), e.burnDps, b, true);
@@ -57,6 +57,7 @@
   class Sim {
     constructor(run, opts = {}) {
       this.run = run;
+      OMW.useMap(run.map);
       this.visual = !!opts.visual;
       this.rts = new Map();
       this.fxq = [];
@@ -137,9 +138,10 @@
     /* ---------- waves ---------- */
     startWave(diffId) {
       const run = this.run;
+      OMW.useMap(run.map);
       this.wave = run.wave;
       this.diffId = diffId || 'normal';
-      this.diff = OMW.DIFFICULTIES[this.diffId];
+      this.diff = OMW.diffAt(this.diffId, run.wave);
       this.refresh();
       this.rng = new OMW.Rng(OMW.hash(run.seed + ':sim' + run.wave + this.diffId));
       this.stats = this.emptyStats();
@@ -161,10 +163,10 @@
     spawn(type, dist) {
       if (this.enemies.length >= LIMIT.enemies) return null;
       const d = OMW.ENEMIES[type], diff = this.diff;
-      const hp = safe(d.hp * OMW.hpScale(this.wave) * diff.hp);
+      const hp = safe(d.hp * OMW.hpScale(this.wave) * diff.hp * MAP.def.hp);
       const e = {
         id: this.nextEnemy++, type, def: d, boss: d.boss || null, d: dist || 0, x: 0, y: 0,
-        hp, maxHp: hp, shield: hp * ((d.shield || 0) + diff.shield), armor: d.armor * (1 + 0.14 * (this.wave - 1)),
+        hp, maxHp: hp, baseHp: hp / diff.hp, shield: hp * ((d.shield || 0) + diff.shield), armor: d.armor * (1 + 0.14 * (this.wave - 1)),
         speed: d.speed * diff.speed * (0.95 + this.rng.next() * 0.1),
         burnN: 0, burnT: 0, burnDps: 0, burnSrc: null, poisonN: 0, poisonT: 0, poisonDps: 0, poisonSrc: null, poisonMax: 60,
         chillT: 0, chillN: 0, slow: 0, frozen: 0, freezes: 0, freezeSrc: null, mark: 0, markGold: 0, infectT: 0, infectSrc: null, pyreT: 0,
@@ -173,6 +175,7 @@
       e.maxShield = e.shield; e.armor0 = e.armor;
       MAP.pos(e.d, e);
       this.enemies.push(e);
+      if (e.boss) this.fx('boss', { type });
       return e;
     }
 
@@ -237,7 +240,7 @@
       for (const e of targets) { this.fx('bolt', { x: t.x, y: t.y, x2: e.x, y2: e.y, c: all ? '#e29bff' : '#7fd8ff' }); this.hit(t, e, s.damage * (all ? 2.2 : 1), s, { type: 'lightning' }); }
       if (all) { t.perm = Math.min(6, t.perm + s.ex.growth); this.fx('shake', { a: 4 }); }
       this.synergy(all ? 'Overload Discharge' : 'Overcharge', t.x, t.y);
-      this.fx('ring', { x: t.x, y: t.y, r: all ? 3 : 1.6, c: all ? '#d06bff' : '#4ac8ff' });
+      this.fx('hex', { x: t.x, y: t.y, r: all ? 3 : 1.6, c: all ? '#d06bff' : '#4ac8ff' });
       this.bus.emit('onEnergyGenerated', this, { tower: t, amount: 0, discharge: true });
     }
 
@@ -308,6 +311,8 @@
     damage(e, amt, info) {
       if (e.dead || !(amt > 0)) return 0;
       const type = info.type;
+      /* poison and fire bite harder into toughened foes, so ailment builds keep pace on higher risk levels */
+      if (info.dot && this.diff.hp > 1) amt *= Math.pow(this.diff.hp, 0.85);
       for (const [m, n] of this.muts) if (m.taken) amt *= m.taken(this, e, info, n);
       if (this.commander.taken) amt *= this.commander.taken(this, e, info);
       if (e.guard) amt *= 0.75;
@@ -353,7 +358,7 @@
       const whole = Math.floor(this.goldFrac);
       if (whole) { this.goldFrac -= whole; this.gold(whole, t); }
       if (e.mark > 0) this.fx('coin', { x: e.x, y: e.y });
-      this.fx('die', { x: e.x, y: e.y, c: e.def.color, s: e.def.size, boss: !!e.boss });
+      this.fx('die', { x: e.x, y: e.y, c: e.def.color, s: e.def.size, boss: !!e.boss, type: e.type });
       if (e.def.split) for (let i = 0; i < e.def.split; i++) this.spawn('shard', Math.max(0, e.d - i * 0.35));
       this.bus.emit('onKill', this, { enemy: e, tower: t, type: info.type, dot: info.dot, excess, overflow: info.overflow, chain: info.chain });
     }
@@ -487,7 +492,7 @@
         for (let i = 0; i < ex.strikes && pool.length; i++) {
           const e = pool.splice(this.rng.int(pool.length), 1)[0];
           const wasFrozen = e.frozen > 0;
-          this.fx('bolt', { x: e.x + 0.3, y: e.y - 2, x2: e.x, y2: e.y, c: '#cfe0ff' });
+          this.fx('storm', { x: e.x, y: e.y });
           this.hit(t, e, shot.dmg, s, { type: 'lightning', forceCrit: wasFrozen });
           if (wasFrozen) {
             this.synergy('Forked Ice', e.x, e.y);
@@ -506,7 +511,7 @@
         for (const o of this.neighbors(t)) if (o.type !== 'chronos') any += this.reduceCooldown(o, ex.rewind);
         if (any) this.synergy('Rewind', t.x, t.y);
         if (ex.stasis) for (const e of list) { e.chillT = 1.5; e.slow = Math.max(e.slow, e.boss ? 0.2 : 0.4); }
-        this.fx('ring', { x: t.x, y: t.y, r: 1.4, c: color });
+        this.fx('pulse', { x: t.x, y: t.y });
       }
       this.bus.emit('onTowerActivation', this, { tower: t, echo });
     }
@@ -516,11 +521,13 @@
       let e = p.target;
       if (p.kind === 'mortar') {
         const radius = ex.radius;
+        this.fx('impact', { x: p.tx, y: p.ty, kind: 'mortar', r: radius, gold: t.type === 'goldcannon' });
         this.explode({ x: p.tx, y: p.ty, radius, dmg: p.dmg * (this.rng.next() < s.crit ? s.critMul : 1), tower: t, delay: 0, fromTower: true, color: p.c, loot: ex.loot });
         return;
       }
       if (!e || e.dead) e = this.enemiesNear(p.tx, p.ty, 0.8)[0];
       if (!e) return;
+      this.fx('impact', { x: e.x, y: e.y, kind: p.kind });
       if (p.kind === 'bolt') this.hit(t, e, p.dmg, s, { type: 'physical' });
       else if (p.kind === 'midas') { e.mark = 9; e.markGold = Math.max(e.markGold, ex.bounty); this.hit(t, e, p.dmg, s, { type: 'gold' }); }
       else if (p.kind === 'flame' || p.kind === 'plaguefire') {

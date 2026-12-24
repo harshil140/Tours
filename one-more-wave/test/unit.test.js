@@ -154,14 +154,14 @@ test('victory on wave 20, endless afterwards, defeat at zero health', () => {
   assert.strictEqual(run.hp, 0);
 });
 
-test('rewards: valid, unique, scale with risk; nightmare picks two', () => {
+test('rewards: valid, unique, scale with risk; nightmare picks two after bosses', () => {
   const run = Run.create('alchemist', 5);
   for (let w = 1; w <= 30; w++) for (const d of ['normal', 'elite', 'nightmare']) {
     run.wave = w;
     Run.offerRewards(run, d);
     const ids = run.rewards.filter(r => r.kind === 'mut').map(r => r.id);
     assert.strictEqual(new Set(ids).size, ids.length);
-    assert.strictEqual(run.picks, d === 'nightmare' ? 2 : 1);
+    assert.strictEqual(run.picks, d === 'nightmare' && w % 5 === 0 ? 2 : 1);
     if (d === 'elite') assert.ok(['epic', 'legendary'].includes(OMW.MUT[run.rewards[0].id].rarity));
     if (d === 'nightmare') for (const r of run.rewards) if (r.kind === 'mut') assert.ok(['epic', 'legendary'].includes(OMW.MUT[r.id].rarity));
   }
@@ -215,4 +215,37 @@ test('Tesla beams drain health steadily and deliver the whole hit', () => {
   guard = 0;
   while (sim.beams.includes(beam) && guard++ < 2000) sim.step();
   for (const n of beam.nodes) assert.ok(n.left < 1e-6 || n.e.dead, 'nothing left undelivered');
+});
+
+test('every map is playable: road crosses the board, room to build, saves round-trip', () => {
+  assert.ok(OMW.MAPS.length >= 6);
+  assert.strictEqual(new Set(OMW.MAPS.map(m => m.id)).size, OMW.MAPS.length);
+  for (const m of OMW.MAPS) {
+    for (let i = 1; i < m.way.length; i++) assert.ok(m.way[i][0] === m.way[i - 1][0] || m.way[i][1] === m.way[i - 1][1], m.id + ' corners are square');
+    const run = Run.create('engineer', 3, m.id);
+    assert.strictEqual(run.map, m.id);
+    let free = 0;
+    for (let x = 0; x < MAP.cols; x++) for (let y = 0; y < MAP.rows; y++) if (!MAP.isPath(x, y)) free++;
+    assert.ok(free >= 40, m.id + ' room ' + free);
+    assert.ok(MAP.pos(0, {}).x < 0 && MAP.pos(MAP.length, {}).x > 11, m.id + ' runs left to right');
+    const sim = new Sim(run); sim.startWave('normal'); sim.resolve();
+    assert.ok(!sim.active, m.id);
+    OMW.useMap('citadel');
+    assert.strictEqual(Run.deserialize(Run.serialize(run)).map, m.id);
+    assert.strictEqual(MAP.id, m.id, 'loading a save switches the battlefield');
+  }
+  const old = JSON.parse(Run.serialize(Run.create('engineer', 3)));
+  delete old.map; delete old.daily;
+  assert.strictEqual(Run.deserialize(JSON.stringify(old)).map, 'citadel', 'saves from before maps still load');
+});
+
+test('risk levels climb with the wave and the daily challenge is fixed per date', () => {
+  for (const d of ['reinforced', 'elite', 'nightmare']) assert.ok(OMW.diffAt(d, 1).hp < OMW.diffAt(d, 10).hp && OMW.diffAt(d, 10).hp < OMW.diffAt(d, 20).hp, d);
+  assert.strictEqual(OMW.diffAt('normal', 20).hp, 1);
+  const a = Run.daily('2026-03-01'), b = Run.daily('2026-03-01');
+  assert.strictEqual(Run.serialize(a), Run.serialize(b));
+  assert.strictEqual(a.daily, '2026-03-01');
+  const seen = new Set();
+  for (let i = 1; i <= 28; i++) seen.add(Run.daily('2026-02-' + i).map);
+  assert.ok(seen.size >= 4, 'maps rotate');
 });

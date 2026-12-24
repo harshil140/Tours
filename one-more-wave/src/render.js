@@ -7,8 +7,8 @@
   class Renderer {
     constructor(canvas) {
       this.cv = canvas; this.c = canvas.getContext('2d');
-      this.parts = []; this.nums = []; this.arcs = []; this.notes = []; this.booms = []; this.clouds = [];
-      this.shake = 0; this.time = 0; this.pan = { x: 0, y: 0 }; this.portrait = false; this.scale = 40; this.ox = 0; this.oy = 0; this.dpr = 1;
+      this.parts = []; this.nums = []; this.arcs = []; this.notes = []; this.booms = []; this.clouds = []; this.decals = [];
+      this.shake = 0; this.punch = 0; this.events = []; this.time = 0; this.pan = { x: 0, y: 0 }; this.portrait = false; this.scale = 40; this.ox = 0; this.oy = 0; this.dpr = 1;
       this.glows = {}; this.sprites = new Map();
       this.opts = { numbers: true, shake: true };
     }
@@ -178,17 +178,20 @@
           case 'num': if (this.opts.numbers) this.number(f); if (f.crit) this.burst(f.x, f.y, '#ffe36b', 4, 2.4, 0.05); break;
           case 'boom': if (this.booms.length < 30) this.booms.push({ x: f.x, y: f.y, r: f.r, c: f.c, t: 0 }); this.burst(f.x, f.y, f.c, 12, f.r * 3, 0.09); this.burst(f.x, f.y, '#fff3c0', 4, f.r * 2, 0.05); A.play('boom'); break;
           case 'bolt': if (this.arcs.length < 90) this.arcs.push({ f, t: 0, life: 0.14, jag: true }); A.play('bolt'); break;
+          case 'impact': case 'pulse': case 'storm': case 'hex': this.strikeFx(f); break;
           case 'zap': A.play('bolt'); break;
           case 'arc': if (this.arcs.length < 90) this.arcs.push({ f, t: 0, life: 0.3 }); break;
           case 'drain': if (this.arcs.length < 90) this.arcs.push({ f, t: 0, life: 0.18, drain: true }); break;
           case 'ring': if (this.booms.length < 40) this.booms.push({ x: f.x, y: f.y, r: f.r, c: f.c, t: 0, ring: true }); break;
           case 'cloud': if (this.clouds.length < 20) this.clouds.push({ x: f.x, y: f.y, r: f.r, t: 0 }); break;
           case 'label': if (this.notes.length < 12) this.notes.push(f.text); break; /* shown in the side feed, never over the road */
-          case 'die': this.burst(f.x, f.y, f.c, f.boss ? 50 : 6, f.boss ? 4 : 1.8, f.boss ? 0.14 : 0.07, 2); A.play('die'); break;
+          case 'boss': this.events.push({ k: 'boss', type: f.type }); if (this.opts.shake) this.shake = 8; break;
+          case 'die': if (f.boss) { this.events.push({ k: 'slain', type: f.type }); this.addDecal({ kind: 'shock', x: f.x, y: f.y, r: 3, c: '#ffe9a0', life: 0.7 }); if (this.opts.shake) this.shake = 10; }
+            this.burst(f.x, f.y, f.c, f.boss ? 50 : 6, f.boss ? 4 : 1.8, f.boss ? 0.14 : 0.07, 2); A.play('die'); break;
           case 'coin': this.burst(f.x, f.y, '#ffd24a', 4, 1.6, 0.06, 4); A.play('coin'); break;
           case 'freeze': this.burst(f.x, f.y, '#cdf4ff', 8, 1.6, 0.06); A.play('freeze'); break;
           case 'shake': if (this.opts.shake) this.shake = Math.max(this.shake, f.a); break;
-          case 'leak': this.burst(MAP.cols - 0.6, 5, '#ff4a5a', 24, 3, 0.1); if (this.opts.shake) this.shake = 7; A.play('leak'); break;
+          case 'leak': this.burst(MAP.cols - 0.6, f.y, '#ff4a5a', 24, 3, 0.1); if (this.opts.shake) this.shake = 7; A.play('leak'); break;
         }
       }
       sim.fxq.length = 0;
@@ -241,7 +244,7 @@
       }
       if (this.nums.length < 24) this.nums.push({ x: f.x, y: f.y, v: f.v, c: f.c, crit: f.crit, small: f.small, t: 0 });
     }
-    clearFx() { this.parts = []; this.nums = []; this.arcs = []; this.notes = []; this.booms = []; this.clouds = []; this.shake = 0; }
+    clearFx() { this.parts = []; this.nums = []; this.arcs = []; this.notes = []; this.booms = []; this.clouds = []; this.decals = []; this.events = []; this.shake = 0; this.punch = 0; }
 
     /* view: {run, sim, selected, ghost:{type,x,y,ok,links}, moving, showGrid} ; dt is visual time */
     draw(view, dt, simDt) {
@@ -259,6 +262,8 @@
       this.pan.x += (tx - this.pan.x) * ease; this.pan.y += (ty - this.pan.y) * ease;
       c.fillStyle = '#090a10'; c.fillRect(0, 0, this.W, this.H);
       c.translate(this.pan.x, this.pan.y);
+      /* camera punch for big moments */
+      if (this.punch > 0.02) { const z = 1 + this.punch * 0.045; c.translate(this.W / 2, this.H / 2); c.scale(z, z); c.translate(-this.W / 2, -this.H / 2); this.punch *= Math.pow(0.008, dt); }
       c.drawImage(this.bg, 0, 0, this.W, this.H);
       if (this.shake > 0.2) { c.translate((Math.random() - 0.5) * this.shake, (Math.random() - 0.5) * this.shake); this.shake *= Math.pow(0.02, dt); }
       const X = (x, y) => this.sx(x, y), Y = (x, y) => this.sy(x, y);
@@ -266,6 +271,7 @@
 
       this.drawBraziers(T);
       this.drawPortal(T);
+      this.drawDecals(X, Y, Math.max(simDt, dt * 0.5));
       const k = s / Art.TILE;
 
       /* energy links: glowing bridges between neighbouring towers, with a travelling pulse */
@@ -355,18 +361,15 @@
 
       this.drawBeams(sim, run, X, Y, T);
 
-      /* projectiles */
-      for (const p of sim.shots) {
-        const px = X(p.x, p.y), py = Y(p.x, p.y) - (p.h || 0) * s;
-        if (p.kind === 'bolt') { const a = Math.atan2(Y(p.tx, p.ty) - py, X(p.tx, p.ty) - px); c.beginPath(); c.moveTo(px - Math.cos(a) * s * 0.34, py - Math.sin(a) * s * 0.34); c.lineTo(px, py); c.strokeStyle = '#1d120a'; c.lineWidth = s * 0.11; c.stroke(); c.strokeStyle = '#fff1d0'; c.lineWidth = s * 0.05; c.stroke(); this.blob('#fff2c8', px, py, s * 0.1); }
-        else { const big = p.kind === 'mortar'; c.fillStyle = 'rgba(18,10,26,.75)'; c.beginPath(); c.arc(px, py, s * (big ? 0.15 : 0.09), 0, TAU); c.fill(); this.blob(p.c, px, py, s * (big ? 0.28 : 0.2)); this.blob('#ffffff', px, py, s * (big ? 0.1 : 0.06)); if (Math.random() < 0.3 && this.parts.length < 200) this.parts.push({ x: p.x, y: p.y - (p.h || 0), vx: 0, vy: 0, g: 0, life: 0.25, t: 0, c: p.c, s: 0.07 }); }
-      }
+      this.drawImpacts(X, Y);
+      this.drawShots(sim, X, Y, T);
       /* arcs */
       for (const a of this.arcs) {
         a.t += Math.max(simDt, dt * 0.5);
         const f = a.f, x1 = X(f.x, f.y), y1 = Y(f.x, f.y) - s * 0.3, x2 = X(f.x2, f.y2), y2 = Y(f.x2, f.y2);
         const k = 1 - a.t / a.life;
         if (k <= 0) continue;
+        if (a.drain) { this.drawTendril(x1, y1, x2, y2, f.c, k, T); continue; }
         c.globalAlpha = k; c.strokeStyle = f.c;
         for (let pass = 0; pass < 2; pass++) {
           c.lineWidth = pass ? 1.5 : s * (a.drain ? 0.09 : 0.13); if (pass) c.strokeStyle = '#ffffff';

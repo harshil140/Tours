@@ -73,7 +73,7 @@ function choose(run, strat) {
 
 function play(name, seed, opts = {}) {
   const strat = STRATEGIES[name];
-  const run = Run.create(strat.commander, seed);
+  const run = Run.create(strat.commander, seed, opts.map);
   const log = [];
   let stats = { maxChain: 0, time: 0, maxBudgetDrop: 0 };
   while (run.wave <= (opts.maxWave || 20)) {

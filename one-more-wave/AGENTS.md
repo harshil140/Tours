@@ -11,6 +11,10 @@
 - Before committing: `node --test test/unit.test.js`, `node tools/balance.js`, and the browser test if UI changed.
 - The React app at the repository root is unrelated; leave it alone.
 
+## Maps and effects
+- Add a map by appending to `OMW.MAPS`; corners must be square, left edge to right edge. Call `OMW.useMap(run.map)` before reading `OMW.MAP`.
+- Attack visuals live in `src/fx.js` and must never be read by the simulation.
+
 ## Art direction: "The Carved Bastion"
 - Dark masonry, bronze frames with gold corners, parchment text, sandstone road, energy links between neighbouring towers.
 - All art is procedural (`src/art.js`); drawing units are `Art.TILE` (41.5) per board tile. The renderer caches tower and enemy sprites, so anything animated must be part of the sprite key or drawn live (bosses, portal, links).

@@ -7,7 +7,7 @@ The fun is discovering that pieces feed each other. Towers, mutations and relics
 Commander → starter tower, 150 gold, 20 health → build → pick difficulty → automatic combat → report → pick 1 of 3 rewards → repeat. 20 waves, boss every 5th, then Endless.
 
 ## Board
-12×7 tiles, one winding road. Adjacency = the 8 surrounding tiles. Portrait transposes the drawing only.
+12×7 tiles, one winding road per map. Adjacency = the 8 surrounding tiles. Portrait transposes the drawing only.
 
 ## Towers (`src/towers.js`)
 | Tower | Role | Weakness |
@@ -45,12 +45,21 @@ A mutation is data plus optional `mod` (stats), `taken` (damage multiplier), `on
 - **Permafrost:** Frost, Brittle Ice, Shatter, Glacial Clock → Thunderstorm.
 
 ## Risk
-| | HP | Speed | Count | Gold | Rewards |
-|---|---|---|---|---|---|
-| Normal | 1× | 1× | 1× | 1× | base odds |
-| Reinforced | 1.35× | 1.05× | 1× | 1.35× | better odds |
-| Elite | 1.8× | 1.1× | 1.2× | 1.55× | one Epic+ |
-| Nightmare | 2.6× + 25% shield | 1.18× | 1.3× | 2.1× | all Epic+, pick two |
+Risk levels climb with the run (`OMW.diffAt`): gentle at wave 1, full around wave 10, then compounding.
+
+| | HP at w10 | extra per wave after 9 | Speed | Count | Gold | Rewards |
+|---|---|---|---|---|---|---|
+| Normal | 1× | – | 1× | 1× | 1× | base odds |
+| Reinforced | 1.35× | – | 1.05× | 1× | 1.35× | better odds |
+| Elite | 1.8× | ×1.13 | 1.1× | 1.2× | 1.45× | one Epic+ |
+| Nightmare | 2.6× + 25% shield | ×1.22 | 1.18× | 1.3× | 1.8× | all Epic+, two picks after bosses |
+
+Explosions that deal a share of health use health before the risk multiplier, and poison and burn are scaled up by `riskHp^0.85` so ailment builds keep pace.
+
+## Maps
+Seven roads on the same 12×7 board (`OMW.MAPS` in `src/core.js`): Citadel Walk, The Serpent, The Long March, Crossroads, The Gorge, Broken Teeth, The Breach. `hp` scales enemy health per map (Gorge 0.9, Breach 0.83, Teeth 1.04).
+
+**Daily challenge:** the date picks seed, commander and map; the best wave per date is kept in records.
 
 ## Enemies
 Husk, Skitter, Bulwark (armour), Mite (swarm), Troll (regen), Warden (shield), Mitosis (splits), Hierophant (support aura). Bosses: Iron Colossus (armour, guards), Broodmother (spawns), Hollow Shade (cleanses, reshields), Aeon Devourer (40% resistance to your top damage type, stuns). No immunities.
@@ -58,7 +67,7 @@ Husk, Skitter, Bulwark (armour), Mite (swarm), Troll (regen), Warden (shield), M
 ## Balance
 Health scale: `1.1^(w-1) · (1+0.16(w-1)) · 1.11^max(0,w-10)` (×1.12 per wave past 20). Gentle while the engine is assembled, steep once it should be running. Tower price rises 22% per copy owned.
 
-Bot results (normal, 12–16 seeds): synergy strategies win about 45–100%; single-tower spam and no-mutation play mostly die around waves 8–16. Bots are crude, so treat these as relative signals; human playtesting is still needed. Infection was a guaranteed win (100%) until Plaguefire was toned down (burn 6→4, poison 3→2, poison-fuel divisor 25→50, eruption 0.8→0.5); it now wins about three quarters of normal runs.
+Bot results, 24 seeds on Citadel Walk, win % (Normal / Reinforced / Elite / Nightmare): Infection 92/75/67/46, Machine Gun 50/71/67/58, Economy 88/88/88/88, One Punch 54/75/96/63, Permafrost 58/38/17/13, Parasite 67/63/17/21. Single-tower spam and no-mutation play never win. Economy and One Punch are still the strongest on high risk. Bots are crude, so treat these as relative signals. `node tools/maps.js` compares maps (means 60–73% on Normal).
 
 ## Safeguards
 Event depth 6 and 900 events per step; explosions queued (24 per step, queue 160, chain 80); enemy cap 320; cooldown-reduction bank and 0.08s attack lockout; 0.1s cooldown floor; numbers clamped to 1e15; capped particles and labels; a wave is force-ended after 600s.

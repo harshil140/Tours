@@ -5,10 +5,10 @@
   const RANK = { common: 0, rare: 1, epic: 2, legendary: 3 };
 
   const Run = {
-    create(commander, seed) {
+    create(commander, seed, map) {
       seed = seed === undefined ? Math.floor(Math.random() * 1e9) : seed >>> 0;
       const run = {
-        v: OMW.VERSION, seed, commander, wave: 1, hp: 20, maxHp: 20, gold: 150, towers: [], muts: {}, invested: 0,
+        v: OMW.VERSION, seed, commander, map: OMW.useMap(map).id, daily: null, wave: 1, hp: 20, maxHp: 20, gold: 150, towers: [], muts: {}, invested: 0,
         nextId: 1, phase: 'build', rewards: null, picks: 0, rerolls: 0, endless: false, diff: 'normal', tokens: [], rng: OMW.hash('rw' + seed),
         totals: { dmg: 0, kills: 0, gold: 0, crits: 0, maxChain: 0, leaks: 0, syn: 0, time: 0 }, report: null
       };
@@ -17,13 +17,22 @@
       run.towers.push(Run.newTower(run, c.starter, spot.x, spot.y, 0));
       return run;
     },
+    /* the same seed, commander and map for everyone on a given date */
+    daily(date) {
+      const rng = new OMW.Rng(OMW.hash('daily:' + date));
+      const commander = rng.pick(Object.keys(COMMANDERS)), map = rng.pick(OMW.MAPS).id;
+      const run = Run.create(commander, rng.int(1e9), map);
+      run.daily = date;
+      return run;
+    },
     newTower(run, type, x, y, spent) {
       return { id: run.nextId++, type, x, y, a: 0, b: 0, emp: 0, perm: 0, spent: spent || TOWERS[type].cost, target: TOWERS[type].target, dealt: 0, kills: 0, fusion: 0 };
     },
     towerAt(run, x, y) { return run.towers.find(t => t.x === x && t.y === y) || null; },
-    canPlace(run, x, y) { return MAP.inBounds(x, y) && !MAP.isPath(x, y) && !Run.towerAt(run, x, y); },
+    canPlace(run, x, y) { OMW.useMap(run.map); return MAP.inBounds(x, y) && !MAP.isPath(x, y) && !Run.towerAt(run, x, y); },
     bestSpot(run, type) {
       const d = TOWERS[type];
+      OMW.useMap(run.map);
       let best = null, bv = -1e9;
       for (let y = 0; y < MAP.rows; y++) for (let x = 0; x < MAP.cols; x++) {
         if (!Run.canPlace(run, x, y)) continue;
@@ -183,7 +192,7 @@
       run.phase = 'reward';
       run.diff = diffId;
       run.rerolls = 0;
-      run.picks = diffId === 'nightmare' ? 2 : 1;
+      run.picks = diffId === 'nightmare' && run.wave % 5 === 0 ? 2 : 1;
       run.rewards = Run.rollRewards(run, diffId);
     },
     rollRewards(run, diffId) {
@@ -270,6 +279,7 @@
       try {
         const run = JSON.parse(text);
         if (!run || run.v !== OMW.VERSION || !COMMANDERS[run.commander] || !Array.isArray(run.towers)) return null;
+        run.map = OMW.useMap(run.map).id;
         if (!run.towers.every(t => TOWERS[t.type] && MAP.inBounds(t.x, t.y))) return null;
         if (!(run.wave >= 1) || !(run.hp >= 0) || !(run.gold >= 0)) return null;
         if (run.phase === 'combat') run.phase = 'build';

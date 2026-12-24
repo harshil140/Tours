@@ -42,7 +42,8 @@ async function run(browser, name, viewport, touch) {
   const tap = sel => (touch ? page.tap(sel) : page.click(sel));
   await layout(page, 'menu'); await shot(page, name + '-1menu');
   await tap('[data-a=new]'); await layout(page, 'commanders'); await shot(page, name + '-2commanders');
-  await tap('[data-v=alchemist]');
+  await tap('[data-v=alchemist]'); await layout(page, 'maps'); await shot(page, name + '-2maps');
+  await tap('[data-a=map][data-v=citadel]');
   check(await page.evaluate(() => OMW.App.run.towers.length === 1 && OMW.App.run.gold === 150 && OMW.App.run.hp === 20), 'run starts with 1 tower, 150 gold, 20 health');
   await page.waitForTimeout(300);
   await layout(page, 'build phase');

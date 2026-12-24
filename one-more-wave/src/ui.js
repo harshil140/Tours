@@ -41,7 +41,7 @@
   const App = {
     run: null, sim: null, r: null, sel: null, placing: null, ghost: null, moving: null,
     speed: 1, paused: false, feed: new Map(), screen: 'menu', dockOpen: false, acc: 0, lastHud: '', modalName: null, confirmSell: false,
-    settings: json(KEY.settings, { sound: true, numbers: true, shake: true, speed: 1 }),
+    settings: json(KEY.settings, { sound: true, music: true, numbers: true, shake: true, speed: 1 }),
     stats: json(KEY.stats, { runs: 0, wins: 0, bestWave: 0, kills: 0, damage: 0, maxChain: 0, fusions: 0, byCommander: {} }),
 
     init() {
@@ -65,17 +65,21 @@
     },
     applySettings() {
       Audio.enabled = this.settings.sound;
+      Audio.musicEnabled = this.settings.music;
       this.r.opts.numbers = this.settings.numbers; this.r.opts.shake = this.settings.shake;
       store.set(KEY.settings, JSON.stringify(this.settings));
     },
 
     /* ---------- loop ---------- */
     tick(dt) {
-      if (this.screen !== 'game' || !this.sim) { this.menuTick(dt); return; }
+      if (this.screen !== 'game' || !this.sim) { Audio.music(1); this.menuTick(dt); return; }
       const sim = this.sim;
+      const fighting = sim.active && !this.paused && !this.modalName;
+      Audio.music(!fighting ? 1 : sim.enemies.some(e => e.boss) ? 4 : sim.wave >= 8 ? 3 : 2);
       let simDt = 0;
       if (sim.active && !this.paused && !this.modalName) {
-        this.acc += dt * this.speed;
+        if (this.slow > 0) this.slow -= dt;
+        this.acc += dt * this.speed * (this.slow > 0 ? 0.22 : 1);
         const max = 4 * this.speed + 2;
         let n = 0; const t0 = performance.now();
         while (this.acc >= OMW.DT && n < max && sim.active) {
@@ -84,10 +88,32 @@
         }
         if (this.acc > 0.5) this.acc = 0;
         this.r.consume(sim);
+        this.bigMoments();
         if (!sim.active) this.onWaveDone();
       }
       this.r.draw({ run: this.run, sim, cover: this.cover(), selected: this.sel, ghost: this.ghost, showGrid: !!(this.placing || this.moving) }, dt, simDt);
       this.hud();
+    },
+    /* boss entrances, boss kills and huge chain reactions */
+    bigMoments() {
+      for (const ev of this.r.events.splice(0)) {
+        const def = ENEMIES[ev.type];
+        if (ev.k === 'boss') { this.card('boss', def.name, def.note); Audio.play('horn'); }
+        else { this.card('slain', def.name, 'has fallen'); Audio.play('fell'); this.slow = 1.5; this.r.punch = 1; }
+      }
+      const chain = this.sim.stats.maxChain, marks = [8, 20, 40, 80];
+      if (chain >= marks[this.mark || 0]) {
+        while (chain >= marks[this.mark || 0]) this.mark = (this.mark || 0) + 1;
+        if (this.settings.shake) this.r.punch = Math.min(1.4, 0.4 + this.mark * 0.25);
+        this.card('chain', 'Chain ×' + chain, '');
+        Audio.play('chain');
+      }
+    },
+    card(kind, title, sub) {
+      const el = $('#card');
+      if (kind === 'chain' && el.classList.contains('go') && !el.classList.contains('chain')) return; /* bosses take priority */
+      el.innerHTML = `<b>${esc(title)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}`;
+      el.className = ''; void el.offsetWidth; el.className = 'go ' + kind;
     },
     /* how much of the battlefield the floating tower panel hides */
     cover() {
@@ -135,10 +161,30 @@
       const s = this.savedRun();
       $('#menu').innerHTML = `<div class="title"><div class="sigil">${Art.icon('energy', '#8fc8ff')}</div><h1><span>ONE MORE</span><b>WAVE</b></h1><p>Forge a combat engine. Survive twenty waves.</p></div>
         <nav>${s ? `<button class="btn primary" data-a="continue">Continue<small>${esc(COMMANDERS[s.commander].name)} · Wave ${s.wave}${s.endless ? ' · Endless' : ''}</small></button>` : ''}
-        <button class="btn ${s ? '' : 'primary'}" data-a="new">New Run</button>
+        <div class="row"><button class="btn ${s ? '' : 'primary'}" data-a="new">New Run</button><button class="btn" data-a="daily">Daily Challenge<small>${this.dailyNote()}</small></button></div>
         <div class="row"><button class="btn" data-a="codex">Codex</button><button class="btn" data-a="stats">Records</button></div>
         <div class="row"><button class="btn" data-a="help">How to Play</button><button class="btn" data-a="settings">Settings</button></div></nav>`;
       this.show('menu');
+    },
+    today() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); },
+    dailyNote() {
+      const date = this.today(), best = (this.stats.daily || {})[date];
+      if (best !== undefined) return 'Today: wave ' + best;
+      const run = Run.daily(date);
+      return OMW.mapDef(run.map).name;
+    },
+    mapSvg(m) {
+      const pts = m.way.map(([x, y]) => `${(x + 0.5) * 10},${(y + 0.5) * 10}`).join(' ');
+      let tiles = '';
+      for (let y = 0; y < 7; y++) for (let x = 0; x < 12; x++) tiles += `<rect x="${x * 10 + 0.8}" y="${y * 10 + 0.8}" width="8.4" height="8.4" rx="1.5" fill="#2e2b3a"/>`;
+      return `<svg viewBox="0 0 120 70" aria-hidden="true"><rect width="120" height="70" fill="#100e17"/>${tiles}<polyline points="${pts}" fill="none" stroke="#08070a" stroke-width="10.5" stroke-linecap="square"/><polyline points="${pts}" fill="none" stroke="#a68d6c" stroke-width="7.5" stroke-linecap="square"/><circle cx="4" cy="${(m.way[0][1] + 0.5) * 10}" r="4" fill="#8d4cff" stroke="#d9b8ff"/><rect x="114" y="${(m.way[m.way.length - 1][1] + 0.5) * 10 - 6}" width="5" height="12" fill="#b3202e" stroke="#ffcf7a"/></svg>`;
+    },
+    showMaps(commander) {
+      this.pickedCommander = commander;
+      const best = this.stats.byMap || {};
+      $('#commanders').innerHTML = `<header><button class="btn small" data-a="new-back">Back</button><h2>Choose your Battlefield</h2><button class="btn small" data-a="map" data-v="random">Random</button></header><div class="maps">` +
+        OMW.MAPS.map(m => `<button class="mapcard" data-a="map" data-v="${m.id}">${this.mapSvg(m)}<h3>${m.name}</h3><p>${m.note}</p><span>${best[m.id] ? 'Best: wave ' + best[m.id] : 'Unplayed'}</span></button>`).join('') + '</div>';
+      this.show('commanders');
     },
     showCommanders() {
       this.closeModal();
@@ -149,18 +195,20 @@
           <h3>${c.name}</h3><em>${c.title}</em><p>${c.passive}</p><p class="dim">${c.style}</p><span class="tag">Starts with ${TOWERS[c.starter].name}</span></button>`).join('') + '</div>';
       this.show('commanders');
     },
-    startRun(commander, seed) {
+    startRun(commander, map, daily) {
       store.del(KEY.run);
-      this.run = Run.create(commander, seed);
+      this.run = daily ? Run.daily(daily) : Run.create(commander, undefined, map);
+      commander = this.run.commander;
       this.stats.runs++;
       this.stats.byCommander[commander] = (this.stats.byCommander[commander] || 0) + 1;
       store.set(KEY.stats, JSON.stringify(this.stats));
       this.enterGame();
       this.save();
-      this.banner('Place towers, then call the wave');
+      this.banner((daily ? 'Daily · ' : '') + OMW.mapDef(this.run.map).name);
     },
     enterGame() {
       this.closeModal();
+      OMW.useMap(this.run.map);
       this.sim = new Sim(this.run, { visual: true });
       this.sel = this.placing = this.ghost = this.moving = null; this.paused = false; this.dockOpen = false; this.lastHud = '';
       this.show('game');
@@ -361,7 +409,8 @@
       this.closeModal();
       this.save(); /* reload during combat returns here */
       run.diff = diff; run.phase = 'combat';
-      this.sel = this.placing = this.ghost = this.moving = null; this.dockOpen = false; this.paused = false; this.acc = 0;
+      this.sel = this.placing = this.ghost = this.moving = null; this.dockOpen = false; this.paused = false; this.acc = 0; this.mark = 0; this.slow = 0;
+      $('#card').className = '';
       this.r.clearFx();
       this.feed.clear(); this.clearBanner();
       this.sim.startWave(diff);
@@ -376,14 +425,18 @@
       const st = this.stats, rep = run.report;
       st.kills += rep.kills; st.damage = OMW.safe(st.damage + rep.total); st.maxChain = Math.max(st.maxChain, rep.maxChain);
       st.bestWave = Math.max(st.bestWave, rep.lost ? rep.wave - 1 : rep.wave);
+      const cleared = rep.lost ? rep.wave - 1 : rep.wave;
+      st.byMap = st.byMap || {}; st.byMap[run.map] = Math.max(st.byMap[run.map] || 0, cleared);
+      if (run.daily) { st.daily = st.daily || {}; st.daily[run.daily] = Math.max(st.daily[run.daily] || 0, cleared); }
       if (run.phase === 'won') st.wins++;
       store.set(KEY.stats, JSON.stringify(st));
       this.sel = this.placing = this.ghost = this.moving = null; this.paused = false; this.dockOpen = false;
       this.dockHtml = null; this.renderDock();
-      if (run.phase === 'over') { store.del(KEY.run); this.openEnd(false); return; }
-      this.save();
-      Audio.play('reward');
-      this.openReport();
+      const lost = run.phase === 'over';
+      if (lost) store.del(KEY.run); else this.save();
+      const show = () => { if (this.run !== run || this.sim !== sim) return; if (lost) this.openEnd(false); else { Audio.play('reward'); this.openReport(); } };
+      /* let a falling boss finish its moment before the report slides in */
+      if (this.slow > 0 && !lost) { this.modal('wait', ''); $('#overlay').className = 'on clear'; $('#overlay').innerHTML = ''; this.slow = 0; setTimeout(show, 1500); } else show();
     },
 
     /* ---------- modals ---------- */
@@ -400,8 +453,8 @@
       const plan = OMW.wavePlan(run.seed, run.wave, diff);
       const foes = plan.map(g => { const e = ENEMIES[g.type]; return `<div class="foe ${g.boss ? 'boss' : ''}">${enemyImg(g.type)}<div><b>${e.name}${g.boss ? '' : ' ×' + g.count}</b><small>${e.note}</small></div></div>`; }).join('');
       const bonus = d => Math.round((26 + 5 * run.wave) * d.gold * (COMMANDERS[run.commander].bonus || 1));
-      const diffs = Object.entries(DIFFICULTIES).map(([id, d]) => `<button class="diff ${id === diff ? 'sel' : ''}" data-a="diff" data-v="${id}" style="--c:${d.color}"><b>${d.name}</b><small>${d.text}</small><i>Clear bonus ${bonus(d)} gold</i></button>`).join('');
-      this.modal('war', `<header><h2>Wave ${run.wave}</h2><button class="x" data-a="close" aria-label="Close">${UIG.close}</button></header>
+      const diffs = Object.entries(DIFFICULTIES).map(([id, d]) => `<button class="diff ${id === diff ? 'sel' : ''}" data-a="diff" data-v="${id}" style="--c:${d.color}"><b>${d.name}</b><small>${OMW.diffText(id, run.wave)}</small><i>Clear bonus ${bonus(d)} gold</i></button>`).join('');
+      this.modal('war', `<header><h2>Wave ${run.wave} · ${OMW.mapDef(run.map).name}</h2><button class="x" data-a="close" aria-label="Close">${UIG.close}</button></header>
         <div class="scroll war"><div class="foes">${foes}</div><div class="diffs">${diffs}</div></div>
         <footer><button class="btn primary wide" data-a="go" data-v="${diff}">Start Wave · ${DIFFICULTIES[diff].name}</button></footer>`);
     },
@@ -466,12 +519,13 @@
     openSettings() {
       const s = this.settings, row = (k, label) => `<button class="toggle ${s[k] ? 'on' : ''}" data-a="toggle" data-v="${k}"><span>${label}</span><i></i></button>`;
       this.modal('settings', `<header><h2>Settings</h2><button class="x" data-a="close" aria-label="Close">${UIG.close}</button></header><div class="scroll menuCol">
-        ${row('sound', 'Sound effects')}${row('numbers', 'Damage numbers')}${row('shake', 'Screen shake')}</div>`);
+        ${row('sound', 'Sound effects')}${row('music', 'Music')}${row('numbers', 'Damage numbers')}${row('shake', 'Screen shake')}</div>`);
     },
     openHelp() {
       this.modal('help', `<header><h2>How to Play</h2><button class="x" data-a="close" aria-label="Close">${UIG.close}</button></header><div class="scroll prose">
         <p><b>Build.</b> Tap a tower in the shop, tap a stone tile to preview it, tap again to place. Tap any tower to upgrade, move, fuse or sell it. Moving is free between waves.</p>
-        <p><b>Call the wave.</b> See who is coming and pick a risk level. Harder waves pay more gold and better rewards.</p>
+        <p><b>Battlefields.</b> Seven roads, each with its own shape. The Daily Challenge gives everyone the same map, commander and seed for the day.</p>
+        <p><b>Call the wave.</b> See who is coming and pick a risk level. Risk grows with the run. Harder waves pay more gold and better rewards.</p>
         <p><b>Choose rewards.</b> Mutations change how towers interact. Poison that spreads, crits that power reactors, frozen enemies that explode. Stack pieces that feed each other.</p>
         <p><b>Adjacency.</b> Towers touching (including diagonally) are linked. Chronos hastes them, Reactors feed on their attacks, and matching pairs can fuse.</p>
         <p><b>Fusion.</b> Place two partner towers side by side, give each 2 upgrades, then open either one and fuse.</p>
@@ -514,7 +568,12 @@
       switch (a) {
         case 'continue': this.run = this.savedRun(); if (this.run) this.enterGame(); else this.showMenu(); break;
         case 'new': if (this.savedRun() && !this.armed && !(run && (run.phase === 'won' || run.phase === 'over'))) { this.armed = true; b.innerHTML = 'Abandon saved run?<small>Tap again to confirm</small>'; setTimeout(() => (this.armed = false), 3000); return; } this.armed = false; this.showCommanders(); break;
-        case 'start': this.startRun(v); break;
+        case 'start': this.showMaps(v); break;
+        case 'new-back': this.showCommanders(); break;
+        case 'map': this.startRun(this.pickedCommander, v === 'random' ? OMW.MAPS[Math.floor(Math.random() * OMW.MAPS.length)].id : v); break;
+        case 'daily':
+          if (this.savedRun() && !this.armed) { this.armed = true; b.innerHTML = 'Abandon saved run?<small>Tap again to confirm</small>'; setTimeout(() => (this.armed = false), 3000); return; }
+          this.armed = false; this.startRun(null, null, this.today()); break;
         case 'menu': this.showMenu(); break;
         case 'quit-end': if (run && run.phase === 'won') store.del(KEY.run); this.showMenu(); break;
         case 'codex': this.openCodex(); break;
@@ -570,7 +629,7 @@
         case 'endless': Run.goEndless(run); this.save(); this.openReward(); break;
         case 'restart': {
           if (run.phase !== 'over' && !this.armed) { this.armed = true; b.textContent = 'Tap again to restart'; setTimeout(() => (this.armed = false), 3000); return; }
-          this.armed = false; this.startRun(run.commander); break;
+          this.armed = false; this.startRun(run.commander, run.map, run.daily); break;
         }
         case 'pause': if (this.sim.active) { this.paused = !this.paused; this.feedAt = 0; } break;
         case 'speed': this.speed = this.speed === 1 ? 2 : this.speed === 2 ? 4 : 1; this.settings.speed = this.speed; store.set(KEY.settings, JSON.stringify(this.settings)); break;

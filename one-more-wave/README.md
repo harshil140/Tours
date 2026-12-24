@@ -3,7 +3,7 @@
 A mobile-first strategy roguelike: place towers, link them, mutate them, and build a combat engine that survives twenty waves (then keep going).
 
 ## Play
-Open `index.html` in any modern browser (Android Chrome or desktop). It is one self-contained file: no server, no downloads, no accounts. Progress is saved in the browser.
+Open `index.html` in any modern browser (Android Chrome or desktop). It is one self-contained file: no server, no downloads, no accounts. Progress is saved in the browser. Pick one of seven battlefields, or take the Daily Challenge (same map, commander and seed for everyone that day).
 
 Phone tip: landscape gives the biggest board; portrait works too (the battlefield rotates). "Add to Home screen" gives a near-fullscreen app.
 
@@ -28,6 +28,7 @@ node build.js                 # regenerate index.html
 node --test test/unit.test.js # engine, synergy, save/load, safety tests
 node tools/balance.js 16      # scripted-bot win rates (add: elite | nightmare)
 node tools/mutcheck.js 10     # single-tower spam and endless checks
+node tools/maps.js 16         # win rates per map
 node test/browser.js shots/   # touch E2E in Chromium (needs Playwright installed)
 ```
 

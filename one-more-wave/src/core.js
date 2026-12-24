@@ -37,46 +37,59 @@ OMW.fmt = function (n) {
   return (n < 10 ? n.toFixed(1) : Math.round(n)) + u[i];
 };
 
-/* ---------- Battlefield ---------- */
-OMW.MAP = (function () {
-  const cols = 12, rows = 7;
-  const way = [[-0.7, 1], [9, 1], [9, 3], [2, 3], [2, 5], [11.7, 5]];
-  const path = new Set();
-  for (let i = 1; i < way.length; i++) {
-    const [x0, y0] = way[i - 1], [x1, y1] = way[i];
-    const sx = Math.round(Math.max(0, Math.min(cols - 1, x0))), sy = Math.round(y0);
-    const ex = Math.round(Math.max(0, Math.min(cols - 1, x1))), ey = Math.round(y1);
-    for (let x = Math.min(sx, ex); x <= Math.max(sx, ex); x++)
-      for (let y = Math.min(sy, ey); y <= Math.max(sy, ey); y++) path.add(x + ',' + y);
+/* ---------- Battlefields ----------
+   12x7 tiles. The road runs from the left edge to the right edge; corners are orthogonal.
+   `hp` scales enemy health so short roads stay winnable and long ones stay tense. */
+OMW.MAPS = [
+  { id: 'citadel', name: 'Citadel Walk', note: 'Three long lanes. The place to learn.', hp: 1, way: [[-0.7, 1], [9, 1], [9, 3], [2, 3], [2, 5], [11.7, 5]] },
+  { id: 'serpent', name: 'The Serpent', note: 'Tall coils. Towers between two bends see twice.', hp: 1, way: [[-0.7, 0], [2, 0], [2, 5], [5, 5], [5, 1], [8, 1], [8, 5], [11.7, 5]] },
+  { id: 'march', name: 'The Long March', note: 'A very long road with many places to build.', hp: 1.0, way: [[-0.7, 0], [10, 0], [10, 2], [1, 2], [1, 4], [10, 4], [10, 6], [11.7, 6]] },
+  { id: 'crossroads', name: 'Crossroads', note: 'The road loops back across itself.', hp: 1, way: [[-0.7, 1], [8, 1], [8, 5], [3, 5], [3, 3], [11.7, 3]] },
+  { id: 'gorge', name: 'The Gorge', note: 'One deep bend. Build inside it.', hp: 0.9, way: [[-0.7, 1], [2, 1], [2, 5], [9, 5], [9, 1], [11.7, 1]] },
+  { id: 'teeth', name: 'Broken Teeth', note: 'Jagged turns reward short range.', hp: 1.04, way: [[-0.7, 5], [2, 5], [2, 1], [4, 1], [4, 5], [7, 5], [7, 1], [9, 1], [9, 3], [11.7, 3]] },
+  { id: 'breach', name: 'The Breach', note: 'A short road. Every shot counts.', hp: 0.83, way: [[-0.7, 3], [3, 3], [3, 1], [8, 1], [8, 5], [11.7, 5]] }
+];
+
+/* the one live battlefield; OMW.useMap rebuilds it in place */
+OMW.MAP = {
+  cols: 12, rows: 7, id: '', def: null, way: null, length: 0, _path: null, _segs: null,
+  isPath(x, y) { return this._path.has(x + ',' + y); },
+  inBounds(x, y) { return x >= 0 && y >= 0 && x < this.cols && y < this.rows; },
+  pos(d, out) {
+    const segs = this._segs;
+    let s = segs[0];
+    for (let i = segs.length - 1; i >= 0; i--) if (d >= segs[i].start) { s = segs[i]; break; }
+    const t = d - s.start;
+    out.x = s.x0 + s.dx * t; out.y = s.y0 + s.dy * t;
+    return out;
+  },
+  /* length of path (tiles) inside a circle — used for placement hints and bots */
+  coverage(x, y, r, minR = 0) {
+    let c = 0; const p = {};
+    for (let d = 0; d < this.length; d += 0.25) {
+      this.pos(d, p);
+      const q = Math.hypot(p.x - x, p.y - y);
+      if (q <= r && q >= minR) c += 0.25;
+    }
+    return c;
   }
-  const segs = [];
+};
+OMW.mapDef = id => OMW.MAPS.find(m => m.id === id) || OMW.MAPS[0];
+OMW.useMap = function (id) {
+  const M = OMW.MAP, def = OMW.mapDef(id);
+  if (M.id === def.id) return M;
+  const way = def.way, path = new Set(), segs = [];
   let length = 0;
   for (let i = 1; i < way.length; i++) {
     const [x0, y0] = way[i - 1], [x1, y1] = way[i];
+    const sx = Math.round(Math.max(0, Math.min(M.cols - 1, x0))), sy = Math.round(y0);
+    const ex = Math.round(Math.max(0, Math.min(M.cols - 1, x1))), ey = Math.round(y1);
+    for (let x = Math.min(sx, ex); x <= Math.max(sx, ex); x++)
+      for (let y = Math.min(sy, ey); y <= Math.max(sy, ey); y++) path.add(x + ',' + y);
     const len = Math.hypot(x1 - x0, y1 - y0);
     segs.push({ x0, y0, dx: (x1 - x0) / len, dy: (y1 - y0) / len, start: length, len });
     length += len;
   }
-  return {
-    cols, rows, way, length,
-    isPath: (x, y) => path.has(x + ',' + y),
-    inBounds: (x, y) => x >= 0 && y >= 0 && x < cols && y < rows,
-    pos(d, out) {
-      let s = segs[0];
-      for (let i = segs.length - 1; i >= 0; i--) if (d >= segs[i].start) { s = segs[i]; break; }
-      const t = d - s.start;
-      out.x = s.x0 + s.dx * t; out.y = s.y0 + s.dy * t;
-      return out;
-    },
-    /* length of path (tiles) inside a circle — used for placement hints and bots */
-    coverage(x, y, r, minR = 0) {
-      let c = 0; const p = {};
-      for (let d = 0; d < length; d += 0.25) {
-        this.pos(d, p);
-        const q = Math.hypot(p.x - x, p.y - y);
-        if (q <= r && q >= minR) c += 0.25;
-      }
-      return c;
-    }
-  };
-})();
+  return Object.assign(M, { id: def.id, def, way, length, _path: path, _segs: segs });
+};
+OMW.useMap('citadel');

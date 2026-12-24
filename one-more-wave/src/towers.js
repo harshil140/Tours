@@ -47,7 +47,7 @@
     tesla: {
       name: 'Tesla', cost: 90, color: '#b58cff', kind: 'chain', tags: ['lightning', 'crit'],
       dmg: 12, cd: 1.0, range: 2.6, crit: 0.15, ex: { chains: 3, falloff: 0.8, critChains: 2 },
-      desc: 'Lightning leaps between foes. Criticals leap further.',
+      desc: 'A continuous beam of lightning that links foes and drains them. Criticals link further.',
       good: 'Shields, groups', bad: 'Lone armoured targets', target: 'first',
       paths: [
         { name: 'Arc', tiers: [T('Copper Coil', '+1 chain', 60, { ex: { chains: 1 } }), T('Forked Arc', '+2 chains, less falloff', 120, { ex: { chains: 2, falloff: 0.1 } }), T('Storm Lattice', '+80% damage, +2 chains', 220, { dmg: 0.8, ex: { chains: 2 } })] },

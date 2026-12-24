@@ -62,7 +62,7 @@
       this.fxq = [];
       this.time = 0;
       this.active = false;
-      this.enemies = []; this.shots = []; this.booms = []; this.pending = [];
+      this.enemies = []; this.shots = []; this.beams = []; this.booms = []; this.pending = [];
       this.rng = new OMW.Rng(OMW.hash(run.seed + ':sim' + run.wave));
       this.stats = this.emptyStats();
       this.counters = { collapse: 0, explosions: 0 };
@@ -144,7 +144,7 @@
       this.rng = new OMW.Rng(OMW.hash(run.seed + ':sim' + run.wave + this.diffId));
       this.stats = this.emptyStats();
       this.counters = { collapse: 0, explosions: 0 };
-      this.enemies = []; this.shots = []; this.booms = []; this.pending = []; this.fxq = [];
+      this.enemies = []; this.shots = []; this.beams = []; this.booms = []; this.pending = []; this.fxq = [];
       this.rts = new Map(); this.time = 0; this.active = true; this.lost = false; this.nextEnemy = 1; this.goldFrac = 0; this.lastLabel = {};
       const queue = [];
       let at = 0.6;
@@ -313,9 +313,10 @@
       if (e.guard) amt *= 0.75;
       if (e.adapt === type) amt *= 0.6;
       if (!info.dot) {
-        let armor = e.armor - (info.pierce || 0);
+        /* a beam delivers one hit in slices, so each slice meets the same share of the armour */
+        let armor = (e.armor - (info.pierce || 0)) * (info.share === undefined ? 1 : info.share);
         if (armor > 0) amt = Math.max(amt * 0.2, amt - armor);
-        e.flash = 0.1;
+        if (info.share === undefined) e.flash = 0.1;
       }
       amt = safe(amt);
       const before = e.hp + e.shield;
@@ -336,7 +337,7 @@
       this.stats.dmgByType[type] = safe((this.stats.dmgByType[type] || 0) + dealt);
       if (e.boss === 'colossus' && type === 'explosion') e.armor = Math.max(e.armor0 * 0.3, e.armor - e.armor0 * 0.05);
       if (e.boss === 'devourer') e.seen[type] = (e.seen[type] || 0) + dealt;
-      if (info.dot) e.numAcc += amt; else this.fx('num', { x: e.x, y: e.y, v: amt, crit: info.crit, c: info.crit ? '#ffe36b' : '#fff' });
+      if (info.dot) e.numAcc += amt; else if (info.share === undefined) this.fx('num', { x: e.x, y: e.y, v: amt, crit: info.crit, c: info.crit ? '#ffe36b' : '#fff' });
       if (e.hp <= 0) this.kill(e, info, -e.hp);
       return dealt;
     }
@@ -370,6 +371,42 @@
       this.bus.emit('onHit', this, { enemy: e, tower: t, damage: dmg });
       if (crit) { this.stats.crits++; this.bus.emit('onCriticalHit', this, { enemy: e, tower: t }); }
       return crit;
+    }
+
+    /* beams: the crit roll and on-hit triggers happen once when the beam connects; the damage then
+       streams into the target for one attack cycle. If it dies early, what is left moves on. */
+    beamLink(t, e, dmg, s) {
+      let crit = this.rng.next() < s.crit;
+      if (this.mut('superconductor') && (e.chillT > 0 || e.frozen > 0)) crit = true;
+      if (crit) {
+        dmg *= s.critMul;
+        if (s.crit > 1 && this.rng.next() < s.crit - 1) dmg *= 2;
+      }
+      return { e, total: dmg, left: dmg, crit, shown: 0 };
+    }
+    stepBeams(dt) {
+      for (const b of this.beams) {
+        const t = b.tower, frac = Math.min(1, dt / Math.max(dt, b.dur - b.t));
+        b.t += dt; b.numT += dt;
+        const flush = b.numT >= 0.3 || b.t >= b.dur - 1e-9;
+        if (flush) b.numT = 0;
+        for (let i = 0; i < b.nodes.length; i++) {
+          const n = b.nodes[i];
+          if (n.e.dead) {
+            const from = i ? b.nodes[i - 1].e : t, reach = i ? 2.2 : b.s.range;
+            let next = null, nd = reach * reach;
+            for (const e of this.enemies) if (!e.dead && e.x >= -0.4 && !b.nodes.some(o => o.e === e)) { const q = (e.x - from.x) ** 2 + (e.y - from.y) ** 2; if (q <= nd) { nd = q; next = e; } }
+            if (!next) continue;
+            n.e = next; n.shown = 0;
+          }
+          const d = n.left * frac;
+          n.left -= d;
+          const e = n.e;
+          n.shown += this.damage(e, d, { tower: t, type: 'lightning', crit: n.crit, pierce: b.s.ex.armorPen, share: d / n.total });
+          if (n.shown > 0 && (flush || e.dead)) { this.fx('num', { x: e.x, y: e.y, v: n.shown, crit: n.crit, c: n.crit ? '#ffe36b' : '#fff' }); n.shown = 0; }
+        }
+      }
+      this.beams = this.beams.filter(b => b.t < b.dur - 1e-9);
     }
 
     inRange(t, s) {
@@ -429,16 +466,21 @@
         this.shots.push({ x: t.x, y: t.y, sx: t.x, sy: t.y, tx: p.x, ty: p.y, t: 0, flight, tower: t, s, dmg: shot.dmg, kind, c: shot.golden ? '#ffd24a' : '#ff8a5a' });
       } else if (kind === 'chain' || kind === 'overload') {
         const seen = new Set(); let cur = target, px = t.x, py = t.y, dmg = shot.dmg, left = ex.chains, hits = 0, crits = 0;
+        const links = [];
         while (cur && hits < Math.min(24, 1 + left)) {
           seen.add(cur.id);
-          this.fx('bolt', { x: px, y: py, x2: cur.x, y2: cur.y, c: color });
           px = cur.x; py = cur.y;
-          if (this.hit(t, cur, dmg, s, { type: 'lightning' }) && crits < 4) { left += ex.critChains; crits++; }
+          const link = this.beamLink(t, cur, dmg, s);
+          links.push(link);
+          this.bus.emit('onHit', this, { enemy: cur, tower: t, damage: link.total });
+          if (link.crit) { this.stats.crits++; this.bus.emit('onCriticalHit', this, { enemy: cur, tower: t }); if (crits < 4) { left += ex.critChains; crits++; } }
           hits++; dmg *= Math.min(1, ex.falloff);
           let next = null, nd = 2.2 * 2.2;
           for (const e of this.enemies) if (!e.dead && !seen.has(e.id)) { const q = (e.x - px) ** 2 + (e.y - py) ** 2; if (q < nd) { nd = q; next = e; } }
           cur = next;
         }
+        if (this.beams.length < LIMIT.chain) this.beams.push({ tower: t, s, t: 0, dur: s.cooldown, numT: 0, nodes: links, c: color });
+        this.fx('zap', {});
         if (kind === 'overload') this.addEnergy(t, Math.min(4, hits));
       } else if (kind === 'storm') {
         const pool = list.slice();
@@ -545,6 +587,9 @@
         const t = p.tower, s = this.stats4(t), list = this.inRange(t, s);
         if (list.length) this.attack(t, this.rt(t), s, this.pickTarget(t, list), list, true);
       }
+
+      this.stepBeams(dt);
+      if (!this.active) return;
 
       for (let i = 0; i < this.shots.length; i++) {
         const p = this.shots[i];
@@ -665,7 +710,7 @@
       const bonus = Math.round((26 + 5 * this.wave) * this.diff.gold * (this.commander.bonus || 1));
       this.gold(bonus, null);
       this.bonus = bonus;
-      this.shots = []; this.pending = [];
+      this.shots = []; this.beams = []; this.pending = [];
       this.rts = new Map();
       this.active = false;
     }

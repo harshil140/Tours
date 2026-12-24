@@ -610,7 +610,7 @@ OMW.MAP = (function () {
     tesla: {
       name: 'Tesla', cost: 90, color: '#b58cff', kind: 'chain', tags: ['lightning', 'crit'],
       dmg: 12, cd: 1.0, range: 2.6, crit: 0.15, ex: { chains: 3, falloff: 0.8, critChains: 2 },
-      desc: 'Lightning leaps between foes. Criticals leap further.',
+      desc: 'A continuous beam of lightning that links foes and drains them. Criticals link further.',
       good: 'Shields, groups', bad: 'Lone armoured targets', target: 'first',
       paths: [
         { name: 'Arc', tiers: [T('Copper Coil', '+1 chain', 60, { ex: { chains: 1 } }), T('Forked Arc', '+2 chains, less falloff', 120, { ex: { chains: 2, falloff: 0.1 } }), T('Storm Lattice', '+80% damage, +2 chains', 220, { dmg: 0.8, ex: { chains: 2 } })] },
@@ -978,7 +978,7 @@ OMW.MAP = (function () {
       this.fxq = [];
       this.time = 0;
       this.active = false;
-      this.enemies = []; this.shots = []; this.booms = []; this.pending = [];
+      this.enemies = []; this.shots = []; this.beams = []; this.booms = []; this.pending = [];
       this.rng = new OMW.Rng(OMW.hash(run.seed + ':sim' + run.wave));
       this.stats = this.emptyStats();
       this.counters = { collapse: 0, explosions: 0 };
@@ -1060,7 +1060,7 @@ OMW.MAP = (function () {
       this.rng = new OMW.Rng(OMW.hash(run.seed + ':sim' + run.wave + this.diffId));
       this.stats = this.emptyStats();
       this.counters = { collapse: 0, explosions: 0 };
-      this.enemies = []; this.shots = []; this.booms = []; this.pending = []; this.fxq = [];
+      this.enemies = []; this.shots = []; this.beams = []; this.booms = []; this.pending = []; this.fxq = [];
       this.rts = new Map(); this.time = 0; this.active = true; this.lost = false; this.nextEnemy = 1; this.goldFrac = 0; this.lastLabel = {};
       const queue = [];
       let at = 0.6;
@@ -1229,9 +1229,10 @@ OMW.MAP = (function () {
       if (e.guard) amt *= 0.75;
       if (e.adapt === type) amt *= 0.6;
       if (!info.dot) {
-        let armor = e.armor - (info.pierce || 0);
+        /* a beam delivers one hit in slices, so each slice meets the same share of the armour */
+        let armor = (e.armor - (info.pierce || 0)) * (info.share === undefined ? 1 : info.share);
         if (armor > 0) amt = Math.max(amt * 0.2, amt - armor);
-        e.flash = 0.1;
+        if (info.share === undefined) e.flash = 0.1;
       }
       amt = safe(amt);
       const before = e.hp + e.shield;
@@ -1252,7 +1253,7 @@ OMW.MAP = (function () {
       this.stats.dmgByType[type] = safe((this.stats.dmgByType[type] || 0) + dealt);
       if (e.boss === 'colossus' && type === 'explosion') e.armor = Math.max(e.armor0 * 0.3, e.armor - e.armor0 * 0.05);
       if (e.boss === 'devourer') e.seen[type] = (e.seen[type] || 0) + dealt;
-      if (info.dot) e.numAcc += amt; else this.fx('num', { x: e.x, y: e.y, v: amt, crit: info.crit, c: info.crit ? '#ffe36b' : '#fff' });
+      if (info.dot) e.numAcc += amt; else if (info.share === undefined) this.fx('num', { x: e.x, y: e.y, v: amt, crit: info.crit, c: info.crit ? '#ffe36b' : '#fff' });
       if (e.hp <= 0) this.kill(e, info, -e.hp);
       return dealt;
     }
@@ -1286,6 +1287,42 @@ OMW.MAP = (function () {
       this.bus.emit('onHit', this, { enemy: e, tower: t, damage: dmg });
       if (crit) { this.stats.crits++; this.bus.emit('onCriticalHit', this, { enemy: e, tower: t }); }
       return crit;
+    }
+
+    /* beams: the crit roll and on-hit triggers happen once when the beam connects; the damage then
+       streams into the target for one attack cycle. If it dies early, what is left moves on. */
+    beamLink(t, e, dmg, s) {
+      let crit = this.rng.next() < s.crit;
+      if (this.mut('superconductor') && (e.chillT > 0 || e.frozen > 0)) crit = true;
+      if (crit) {
+        dmg *= s.critMul;
+        if (s.crit > 1 && this.rng.next() < s.crit - 1) dmg *= 2;
+      }
+      return { e, total: dmg, left: dmg, crit, shown: 0 };
+    }
+    stepBeams(dt) {
+      for (const b of this.beams) {
+        const t = b.tower, frac = Math.min(1, dt / Math.max(dt, b.dur - b.t));
+        b.t += dt; b.numT += dt;
+        const flush = b.numT >= 0.3 || b.t >= b.dur - 1e-9;
+        if (flush) b.numT = 0;
+        for (let i = 0; i < b.nodes.length; i++) {
+          const n = b.nodes[i];
+          if (n.e.dead) {
+            const from = i ? b.nodes[i - 1].e : t, reach = i ? 2.2 : b.s.range;
+            let next = null, nd = reach * reach;
+            for (const e of this.enemies) if (!e.dead && e.x >= -0.4 && !b.nodes.some(o => o.e === e)) { const q = (e.x - from.x) ** 2 + (e.y - from.y) ** 2; if (q <= nd) { nd = q; next = e; } }
+            if (!next) continue;
+            n.e = next; n.shown = 0;
+          }
+          const d = n.left * frac;
+          n.left -= d;
+          const e = n.e;
+          n.shown += this.damage(e, d, { tower: t, type: 'lightning', crit: n.crit, pierce: b.s.ex.armorPen, share: d / n.total });
+          if (n.shown > 0 && (flush || e.dead)) { this.fx('num', { x: e.x, y: e.y, v: n.shown, crit: n.crit, c: n.crit ? '#ffe36b' : '#fff' }); n.shown = 0; }
+        }
+      }
+      this.beams = this.beams.filter(b => b.t < b.dur - 1e-9);
     }
 
     inRange(t, s) {
@@ -1345,16 +1382,21 @@ OMW.MAP = (function () {
         this.shots.push({ x: t.x, y: t.y, sx: t.x, sy: t.y, tx: p.x, ty: p.y, t: 0, flight, tower: t, s, dmg: shot.dmg, kind, c: shot.golden ? '#ffd24a' : '#ff8a5a' });
       } else if (kind === 'chain' || kind === 'overload') {
         const seen = new Set(); let cur = target, px = t.x, py = t.y, dmg = shot.dmg, left = ex.chains, hits = 0, crits = 0;
+        const links = [];
         while (cur && hits < Math.min(24, 1 + left)) {
           seen.add(cur.id);
-          this.fx('bolt', { x: px, y: py, x2: cur.x, y2: cur.y, c: color });
           px = cur.x; py = cur.y;
-          if (this.hit(t, cur, dmg, s, { type: 'lightning' }) && crits < 4) { left += ex.critChains; crits++; }
+          const link = this.beamLink(t, cur, dmg, s);
+          links.push(link);
+          this.bus.emit('onHit', this, { enemy: cur, tower: t, damage: link.total });
+          if (link.crit) { this.stats.crits++; this.bus.emit('onCriticalHit', this, { enemy: cur, tower: t }); if (crits < 4) { left += ex.critChains; crits++; } }
           hits++; dmg *= Math.min(1, ex.falloff);
           let next = null, nd = 2.2 * 2.2;
           for (const e of this.enemies) if (!e.dead && !seen.has(e.id)) { const q = (e.x - px) ** 2 + (e.y - py) ** 2; if (q < nd) { nd = q; next = e; } }
           cur = next;
         }
+        if (this.beams.length < LIMIT.chain) this.beams.push({ tower: t, s, t: 0, dur: s.cooldown, numT: 0, nodes: links, c: color });
+        this.fx('zap', {});
         if (kind === 'overload') this.addEnergy(t, Math.min(4, hits));
       } else if (kind === 'storm') {
         const pool = list.slice();
@@ -1461,6 +1503,9 @@ OMW.MAP = (function () {
         const t = p.tower, s = this.stats4(t), list = this.inRange(t, s);
         if (list.length) this.attack(t, this.rt(t), s, this.pickTarget(t, list), list, true);
       }
+
+      this.stepBeams(dt);
+      if (!this.active) return;
 
       for (let i = 0; i < this.shots.length; i++) {
         const p = this.shots[i];
@@ -1581,7 +1626,7 @@ OMW.MAP = (function () {
       const bonus = Math.round((26 + 5 * this.wave) * this.diff.gold * (this.commander.bonus || 1));
       this.gold(bonus, null);
       this.bonus = bonus;
-      this.shots = []; this.pending = [];
+      this.shots = []; this.beams = []; this.pending = [];
       this.rts = new Map();
       this.active = false;
     }
@@ -2328,6 +2373,7 @@ OMW.MAP = (function () {
           case 'num': if (this.opts.numbers) this.number(f); if (f.crit) this.burst(f.x, f.y, '#ffe36b', 4, 2.4, 0.05); break;
           case 'boom': if (this.booms.length < 30) this.booms.push({ x: f.x, y: f.y, r: f.r, c: f.c, t: 0 }); this.burst(f.x, f.y, f.c, 12, f.r * 3, 0.09); this.burst(f.x, f.y, '#fff3c0', 4, f.r * 2, 0.05); A.play('boom'); break;
           case 'bolt': if (this.arcs.length < 90) this.arcs.push({ f, t: 0, life: 0.14, jag: true }); A.play('bolt'); break;
+          case 'zap': A.play('bolt'); break;
           case 'arc': if (this.arcs.length < 90) this.arcs.push({ f, t: 0, life: 0.3 }); break;
           case 'drain': if (this.arcs.length < 90) this.arcs.push({ f, t: 0, life: 0.18, drain: true }); break;
           case 'ring': if (this.booms.length < 40) this.booms.push({ x: f.x, y: f.y, r: f.r, c: f.c, t: 0, ring: true }); break;
@@ -2342,6 +2388,46 @@ OMW.MAP = (function () {
       }
       sim.fxq.length = 0;
     }
+    /* continuous lightning beams: tower orb to first target, then link to link */
+    drawBeams(sim, run, X, Y, T) {
+      const c = this.c, s = this.scale, k = s / Art.TILE, latest = new Map();
+      for (const b of sim.beams) if (run.towers.includes(b.tower)) latest.set(b.tower, b);
+      c.lineCap = 'round'; c.lineJoin = 'round';
+      for (const b of latest.values()) {
+        const t = b.tower;
+        let x = X(t.x, t.y), y = Y(t.x, t.y) - (b.tower.type === 'overload' ? 15 : 26) * k;
+        const pts = [[x, y]], hit = [];
+        for (const n of b.nodes) { if (n.e.dead) continue; const px = X(n.e.x, n.e.y), py = Y(n.e.x, n.e.y); pts.push([px, py]); hit.push([px, py, n]); }
+        if (!hit.length) continue;
+        /* a gently writhing ribbon of light */
+        const path = () => {
+          c.beginPath(); c.moveTo(pts[0][0], pts[0][1]);
+          for (let i = 1; i < pts.length; i++) {
+            const [ax, ay] = pts[i - 1], [bx, by] = pts[i], len = Math.hypot(bx - ax, by - ay) || 1;
+            const w = Math.sin(T * 23 + i * 2.1 + t.id) * Math.min(5 * k, len * 0.12);
+            c.quadraticCurveTo((ax + bx) / 2 - (by - ay) / len * w, (ay + by) / 2 + (bx - ax) / len * w, bx, by);
+          }
+        };
+        const pulse = 1 + Math.sin(T * 31 + t.id) * 0.12;
+        path(); c.strokeStyle = 'rgba(22,8,40,.6)'; c.lineWidth = 7 * k; c.stroke();
+        c.globalCompositeOperation = 'lighter';
+        path(); c.strokeStyle = b.c + '55'; c.lineWidth = 11 * k * pulse; c.stroke();
+        c.globalCompositeOperation = 'source-over';
+        path(); c.strokeStyle = b.c; c.lineWidth = 4.4 * k * pulse; c.stroke();
+        path(); c.strokeStyle = '#ffffff'; c.lineWidth = 1.6 * k; c.stroke();
+        this.blob(b.c, pts[0][0], pts[0][1], 9 * k * pulse);
+        for (const [px, py, n] of hit) {
+          this.blob(b.c, px, py, (n.crit ? 19 : 14) * k * pulse, 0.85);
+          this.blob('#ffffff', px, py, 5 * k);
+          c.strokeStyle = n.crit ? '#ffe36b' : '#f0e4ff'; c.lineWidth = 1.2 * k; c.beginPath();
+          for (let i = 0; i < 4; i++) { const a = T * 9 + i * TAU / 4 + n.e.id, r0 = 7 * k, r1 = (11 + Math.sin(T * 40 + i * 3) * 3) * k; c.moveTo(px + Math.cos(a) * r0, py + Math.sin(a) * r0); c.lineTo(px + Math.cos(a) * r1, py + Math.sin(a) * r1); }
+          c.stroke();
+          const e = n.e;
+          if (!e.boss) { const w = e.def.size * s * 2.2, by = py - e.def.size * s * 1.5 - 4; c.fillStyle = '#000c'; c.fillRect(px - w / 2 - 1, by - 1, w + 2, 5); c.fillStyle = e.hp < e.maxHp * 0.5 ? '#ff6a5a' : '#9fe870'; c.fillRect(px - w / 2, by, w * Math.max(0, e.hp / e.maxHp), 3); }
+        }
+      }
+    }
+
     /* one summed number per cluster, so crowds stay readable */
     number(f) {
       for (const n of this.nums) if (n.t < 0.35 && Math.abs(n.x - f.x) < 1.1 && Math.abs(n.y - f.y) < 0.9) {
@@ -2461,6 +2547,8 @@ OMW.MAP = (function () {
           if (e.boss) this.text(e.def.name + (e.adapt ? ' · resists ' + e.adapt : ''), px, by - 8, Math.max(10, s * 0.22), '#ffd0d8');
         }
       }
+
+      this.drawBeams(sim, run, X, Y, T);
 
       /* projectiles */
       for (const p of sim.shots) {

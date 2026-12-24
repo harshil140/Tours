@@ -200,3 +200,19 @@ test('safety: self-triggering listeners cannot recurse forever; cooldowns cannot
   assert.ok(taken <= 1.2001);
   assert.ok(sim.stats4(Object.assign({}, t, { perm: 1e30 })).cooldown >= 0.1);
 });
+
+test('Tesla beams drain health steadily and deliver the whole hit', () => {
+  const run = setup([['tesla', 3, 2]], [], { wave: 8 });
+  const sim = new Sim(run);
+  sim.startWave('normal');
+  let guard = 0;
+  while (!sim.beams.length && guard++ < 2000) sim.step();
+  const beam = sim.beams[0], node = beam.nodes[0], first = node.e;
+  assert.ok(beam.nodes.length > 1, 'chains to more than one enemy');
+  let last = first.hp + first.shield, drops = 0;
+  for (let i = 0; i < 20; i++) { sim.step(); if (node.e !== first) break; const now = first.hp + first.shield; if (now < last) drops++; last = now; }
+  assert.ok(drops >= 15, 'health falls on nearly every frame, got ' + drops);
+  guard = 0;
+  while (sim.beams.includes(beam) && guard++ < 2000) sim.step();
+  for (const n of beam.nodes) assert.ok(n.left < 1e-6 || n.e.dead, 'nothing left undelivered');
+});

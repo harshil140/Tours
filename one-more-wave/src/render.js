@@ -178,6 +178,7 @@
           case 'num': if (this.opts.numbers) this.number(f); if (f.crit) this.burst(f.x, f.y, '#ffe36b', 4, 2.4, 0.05); break;
           case 'boom': if (this.booms.length < 30) this.booms.push({ x: f.x, y: f.y, r: f.r, c: f.c, t: 0 }); this.burst(f.x, f.y, f.c, 12, f.r * 3, 0.09); this.burst(f.x, f.y, '#fff3c0', 4, f.r * 2, 0.05); A.play('boom'); break;
           case 'bolt': if (this.arcs.length < 90) this.arcs.push({ f, t: 0, life: 0.14, jag: true }); A.play('bolt'); break;
+          case 'zap': A.play('bolt'); break;
           case 'arc': if (this.arcs.length < 90) this.arcs.push({ f, t: 0, life: 0.3 }); break;
           case 'drain': if (this.arcs.length < 90) this.arcs.push({ f, t: 0, life: 0.18, drain: true }); break;
           case 'ring': if (this.booms.length < 40) this.booms.push({ x: f.x, y: f.y, r: f.r, c: f.c, t: 0, ring: true }); break;
@@ -192,6 +193,46 @@
       }
       sim.fxq.length = 0;
     }
+    /* continuous lightning beams: tower orb to first target, then link to link */
+    drawBeams(sim, run, X, Y, T) {
+      const c = this.c, s = this.scale, k = s / Art.TILE, latest = new Map();
+      for (const b of sim.beams) if (run.towers.includes(b.tower)) latest.set(b.tower, b);
+      c.lineCap = 'round'; c.lineJoin = 'round';
+      for (const b of latest.values()) {
+        const t = b.tower;
+        let x = X(t.x, t.y), y = Y(t.x, t.y) - (b.tower.type === 'overload' ? 15 : 26) * k;
+        const pts = [[x, y]], hit = [];
+        for (const n of b.nodes) { if (n.e.dead) continue; const px = X(n.e.x, n.e.y), py = Y(n.e.x, n.e.y); pts.push([px, py]); hit.push([px, py, n]); }
+        if (!hit.length) continue;
+        /* a gently writhing ribbon of light */
+        const path = () => {
+          c.beginPath(); c.moveTo(pts[0][0], pts[0][1]);
+          for (let i = 1; i < pts.length; i++) {
+            const [ax, ay] = pts[i - 1], [bx, by] = pts[i], len = Math.hypot(bx - ax, by - ay) || 1;
+            const w = Math.sin(T * 23 + i * 2.1 + t.id) * Math.min(5 * k, len * 0.12);
+            c.quadraticCurveTo((ax + bx) / 2 - (by - ay) / len * w, (ay + by) / 2 + (bx - ax) / len * w, bx, by);
+          }
+        };
+        const pulse = 1 + Math.sin(T * 31 + t.id) * 0.12;
+        path(); c.strokeStyle = 'rgba(22,8,40,.6)'; c.lineWidth = 7 * k; c.stroke();
+        c.globalCompositeOperation = 'lighter';
+        path(); c.strokeStyle = b.c + '55'; c.lineWidth = 11 * k * pulse; c.stroke();
+        c.globalCompositeOperation = 'source-over';
+        path(); c.strokeStyle = b.c; c.lineWidth = 4.4 * k * pulse; c.stroke();
+        path(); c.strokeStyle = '#ffffff'; c.lineWidth = 1.6 * k; c.stroke();
+        this.blob(b.c, pts[0][0], pts[0][1], 9 * k * pulse);
+        for (const [px, py, n] of hit) {
+          this.blob(b.c, px, py, (n.crit ? 19 : 14) * k * pulse, 0.85);
+          this.blob('#ffffff', px, py, 5 * k);
+          c.strokeStyle = n.crit ? '#ffe36b' : '#f0e4ff'; c.lineWidth = 1.2 * k; c.beginPath();
+          for (let i = 0; i < 4; i++) { const a = T * 9 + i * TAU / 4 + n.e.id, r0 = 7 * k, r1 = (11 + Math.sin(T * 40 + i * 3) * 3) * k; c.moveTo(px + Math.cos(a) * r0, py + Math.sin(a) * r0); c.lineTo(px + Math.cos(a) * r1, py + Math.sin(a) * r1); }
+          c.stroke();
+          const e = n.e;
+          if (!e.boss) { const w = e.def.size * s * 2.2, by = py - e.def.size * s * 1.5 - 4; c.fillStyle = '#000c'; c.fillRect(px - w / 2 - 1, by - 1, w + 2, 5); c.fillStyle = e.hp < e.maxHp * 0.5 ? '#ff6a5a' : '#9fe870'; c.fillRect(px - w / 2, by, w * Math.max(0, e.hp / e.maxHp), 3); }
+        }
+      }
+    }
+
     /* one summed number per cluster, so crowds stay readable */
     number(f) {
       for (const n of this.nums) if (n.t < 0.35 && Math.abs(n.x - f.x) < 1.1 && Math.abs(n.y - f.y) < 0.9) {
@@ -311,6 +352,8 @@
           if (e.boss) this.text(e.def.name + (e.adapt ? ' · resists ' + e.adapt : ''), px, by - 8, Math.max(10, s * 0.22), '#ffd0d8');
         }
       }
+
+      this.drawBeams(sim, run, X, Y, T);
 
       /* projectiles */
       for (const p of sim.shots) {

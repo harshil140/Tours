@@ -16,7 +16,7 @@ Commander → starter tower, 150 gold, 20 health → build → pick difficulty �
 | Inferno | stacking burn that leaps | fast enemies |
 | Frost | slow, freeze | low damage |
 | Venom | stacking poison, curbs regen | slow to kill |
-| Tesla | chains; crits chain further | lone armour |
+| Tesla | continuous beam that chains; damage streams over each attack cycle; crits chain further | lone armour |
 | Mortar | long-range blast, cracks boss armour | runners, point-blank |
 | Chronos | haste aura, cooldown rewind | no damage |
 | Midas | marks for gold | weak fighter |

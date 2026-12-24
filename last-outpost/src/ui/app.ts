@@ -175,7 +175,7 @@ export class App implements SceneHost {
       case 'finish': if (w) { this.finishRecord(); store.clearRun(); this.showResults(true); } break;
       case 'again': this.startRun(new World((Math.random() * 2 ** 32) >>> 0)); break;
       case 'portrait': document.body.classList.add('portrait-ok'); break;
-      case 'fullscreen': void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().then(() => (screen.orientation as any)?.lock?.('landscape').catch(() => {}))); break;
+      case 'fullscreen': void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().then(() => (screen.orientation as any)?.lock?.('landscape').catch(() => {})).catch(() => {})); break;
     }
   }
 

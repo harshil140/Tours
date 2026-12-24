@@ -19,6 +19,6 @@ const game = new Phaser.Game({
 // Handles for automated browser tests and balance debugging.
 if (new URLSearchParams(location.search).has('debug')) Object.assign(window, { app, game });
 
-if ('serviceWorker' in navigator && import.meta.env.PROD) {
+if ('serviceWorker' in navigator && import.meta.env.PROD && import.meta.env.MODE !== 'artifact') {
   window.addEventListener('load', () => void navigator.serviceWorker.register('./sw.js'));
 }

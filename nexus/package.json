@@ -1,0 +1,19 @@
+{
+  "name": "nexus-synergy-engine",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "node tools/run.mjs test/engine.test.ts",
+    "balance": "node tools/run.mjs tools/balance.ts",
+    "e2e": "node test/e2e.mjs",
+    "docs": "node tools/run.mjs tools/gen-items.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.1.2"
+  }
+}

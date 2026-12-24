@@ -1,0 +1,3437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Nexus — The Synergy Engine</title>
+<meta name="claude:search" content="Nexus is a mobile roguelike auto-battler where you buy items, place them on a grid and wire them together into feedback loops, then watch automatic fights. Dark fantasy steampunk look with gold, purple and cyan. Includes four heroes, a combat log and a build sandbox; similar in spirit to backpack and bazaar style builders.">
+<meta name="theme-color" content="#0e0d12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>:root{--bg:#0e0d12;--panel:#17151e;--panel2:#201d2a;--line:#342f43;--text:#ece7dc;--dim:#968fa6;--gold:#e8b54a;--purple:#a77bff;--cyan:#4fd8ff;--red:#ff5d6c;--green:#72e08a;
+--serif:ui-serif,Georgia,"Times New Roman",serif}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#07060a}
+body{color:var(--text);font:13px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+#app{height:100vh;height:100dvh;max-width:480px;margin:0 auto;display:flex;flex-direction:column;overflow:hidden;position:relative;
+background:radial-gradient(120% 60% at 50% 0%,#221b33 0%,var(--bg) 60%);padding:env(safe-area-inset-top) 8px env(safe-area-inset-bottom)}
+.ic{width:1.35em;height:1.35em;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle;flex:none}
+.t-weapon{color:#f0d49a}.t-armor{color:#8fb8ff}.t-crystal{color:var(--cyan)}.t-engine{color:var(--purple)}.t-relic{color:#ff9ccd}.t-totem{color:#ffa45c}.t-tonic{color:var(--green)}
+.r-common{--r:#77728a}.r-uncommon{--r:#4cc38a}.r-rare{--r:#5b8cff}.r-legendary{--r:#f2b03d}
+.rar{color:var(--r);text-transform:capitalize;font-weight:700}
+h1,h2{font-family:var(--serif);letter-spacing:.04em}
+h2{font-size:17px;color:var(--gold);margin:6px 0}
+small{display:block;color:var(--dim);font-size:11px}
+.meta{color:var(--dim);font-size:12px;margin:4px 0}
+.win{color:var(--gold)}.lose{color:var(--red)}
+
+/* buttons */
+.btn{min-height:40px;padding:6px 12px;border-radius:9px;border:1px solid var(--line);background:linear-gradient(#2a2638,#1b1825);font-weight:650;display:inline-flex;align-items:center;justify-content:center;gap:5px}
+.btn:active:not(:disabled){transform:translateY(1px);filter:brightness(1.2)}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.primary{background:linear-gradient(#f5cd6b,#b9822a);border-color:#ffe0a0;color:#241703}
+.btn.ghost{background:transparent}
+.btn.danger{border-color:#6e2c38;color:#ff8d98}
+.btn.on{border-color:var(--cyan);color:var(--cyan);box-shadow:0 0 10px #4fd8ff55 inset}
+.btn.small{min-height:36px;padding:4px 10px;font-size:12px}
+.btn.tiny{min-height:32px;padding:2px 9px;font-size:11px;text-transform:capitalize;flex:none}
+.btn.wide{width:100%;margin-top:8px;flex-wrap:wrap}
+.btn.wide small{width:100%;font-weight:400}
+.icbtn{min-width:38px;min-height:38px;display:inline-flex;align-items:center;justify-content:center;border-radius:8px}
+.row{display:flex;gap:6px;align-items:center;justify-content:center}
+.row>.btn:not(.tiny){flex:1;white-space:nowrap}
+.row.wrap{flex-wrap:wrap}
+.row.scrollx{flex-wrap:wrap;justify-content:flex-start;gap:4px}
+.bar{display:flex;gap:6px;padding:6px 0 8px;flex:none}
+.bar .btn{flex:1;min-height:46px}
+.bar .primary{flex:1.5;font-size:16px}
+
+/* title & heroes */
+#app.title{justify-content:center;gap:24px;padding-left:24px;padding-right:24px}
+.logo{text-align:center}
+.logo h1{font-size:52px;letter-spacing:.3em;margin-right:-.3em;background:linear-gradient(#ffe7ad,#c18a2e);-webkit-background-clip:text;background-clip:text;color:transparent}
+.logo p{color:var(--cyan);letter-spacing:.42em;font-size:11px}
+.sigil{width:min(46vw,190px);fill:none;stroke:var(--purple);stroke-width:1.5}
+.sigil .ring{stroke:var(--gold);transform-origin:100px 100px;animation:spin 40s linear infinite}
+.sigil .n{fill:var(--panel);stroke:var(--cyan);stroke-width:3}
+.sigil .core{fill:#2a1d45;stroke:var(--gold);stroke-width:3;animation:glow 2.4s ease-in-out infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes glow{50%{filter:drop-shadow(0 0 10px var(--purple))}}
+.menu .btn{min-height:48px}.menu .meta{text-align:center;margin-top:12px}
+#app.heroes,#app.reward,#app.end{overflow-y:auto;display:block;padding-top:calc(env(safe-area-inset-top) + 8px);padding-bottom:20px}
+.heroes h2,.reward h2,.end h1,.end h2{text-align:center}
+.hero,.choice{display:flex;gap:10px;width:100%;text-align:left;border:1px solid var(--line);border-left:3px solid var(--c,var(--gold));border-radius:12px;background:var(--panel);padding:10px;margin-top:8px}
+.hero .badge{color:var(--c);font-size:26px}
+.hero b{font-family:var(--serif);font-size:17px;color:var(--c)}
+.hero p{font-size:12px;margin:4px 0}
+.kit{display:flex;flex-wrap:wrap;gap:4px}
+.kit i,.syn span,.final span{font-style:normal;font-size:11px;background:var(--panel2);border-radius:6px;padding:2px 6px;display:inline-flex;gap:3px;align-items:center}
+.reward .meta{text-align:center}
+.choice{padding:16px 12px;align-items:center;margin-top:12px;--c:var(--purple)}
+.choice b{font-size:15px}.choice .ic{font-size:26px;color:var(--gold)}
+.end h1{margin-top:28px}.end .meta{text-align:center}
+.final{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin-bottom:14px}
+.final span{border:1px solid var(--r)}
+
+/* prep */
+.top{display:flex;align-items:center;justify-content:space-between;gap:4px;height:42px;flex:none;font-size:12px}
+.hearts{color:var(--red);font-size:15px;letter-spacing:1px}.hearts i{color:#4a3540;font-style:normal}
+.sbx{color:var(--cyan);letter-spacing:.1em}
+.top>span,.top>b,.chip{white-space:nowrap}
+.chip{display:inline-flex;gap:4px;align-items:center;border:1px solid var(--c,var(--line));color:var(--c);border-radius:20px;padding:3px 9px;min-height:30px}
+.gold{color:var(--gold);font-size:15px;display:inline-flex;gap:3px;align-items:center}
+.foe{display:flex;align-items:center;gap:8px;text-align:left;border:1px solid #4a2a3a;border-radius:10px;background:linear-gradient(90deg,#2a1620,var(--panel));padding:3px 8px;flex:none;min-height:46px}
+.foe.boss{border-color:var(--gold)}
+.portrait{width:40px;height:40px;flex:none}.art{width:100%;height:100%;display:block}
+.who{flex:1;min-width:0}.who small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who em,.traits em{font-style:normal;color:#ffb0b8;margin-left:6px}
+.more{font-size:11px;color:var(--dim)}
+.elite{font-style:normal;color:var(--red);font-weight:800;font-size:10px;letter-spacing:.1em}
+.panel{flex:1 1 0;min-height:126px;overflow-y:auto;overflow-x:hidden;margin:6px 0 4px;-webkit-overflow-scrolling:touch}
+.shop{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-bottom:6px}
+.offer{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:82px;padding:5px 2px;border-radius:9px;border:1px solid var(--r,var(--line));background:linear-gradient(var(--panel2),var(--panel));box-shadow:0 -12px 18px -14px var(--r) inset}
+.offer .ic{font-size:21px}
+.offer .nm{font-size:10px;line-height:1.15;text-align:center;flex:1;display:flex;align-items:center;overflow-wrap:anywhere}
+.offer .lv,.lv{font-size:7px;color:var(--gold);letter-spacing:1px}
+.price{font-weight:800;color:var(--gold);font-size:12px}.price.no{color:var(--red)}
+.offer.sold{justify-content:center;color:#4d475c;border-style:dashed;box-shadow:none}
+.upbadge{position:absolute;top:2px;right:4px;font-style:normal;color:var(--green);font-size:11px}
+.tip{color:var(--dim);font-size:11.5px;text-align:center;padding:6px 4px}.tip b{color:var(--cyan)}
+.catalog{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-top:5px}
+.catalog .offer{min-height:66px}
+.sim{background:var(--panel2);border-radius:8px;padding:6px 8px;margin-top:5px}
+pre{white-space:pre-wrap;font:11px/1.45 ui-monospace,Menlo,Consolas,monospace;color:#c9c3d8;user-select:text;-webkit-user-select:text}
+.sim pre{max-height:220px;overflow:auto}
+summary{min-height:30px;padding-top:6px;color:var(--cyan)}
+
+.detail .row{position:sticky;top:0;z-index:2;background:var(--bg);padding-bottom:4px}
+.card{border:1px solid var(--r);border-radius:10px;background:var(--panel);padding:8px 10px;margin-bottom:6px}
+.card-head{display:flex;gap:8px;align-items:center}.card .ic.big{font-size:24px}
+.card b{font-family:var(--serif);font-size:15px}
+.card p{margin-top:5px;font-size:12.5px}
+.card .up{color:var(--gold);font-size:11.5px}
+.pips{color:var(--gold);font-size:9px;letter-spacing:2px}
+.syn{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;font-size:11px;color:var(--cyan);align-items:center}
+.syn span{color:var(--text)}
+.wirelist{list-style:none}
+.wirelist li{display:flex;align-items:center;gap:6px;border-left:3px solid var(--cyan);background:var(--panel);border-radius:6px;padding:4px 8px;margin-bottom:4px}
+.wirelist li.off{border-color:#666}.wirelist li>span{flex:1}
+
+/* grid & wires */
+.bench{flex:none;--cw:min(calc((100vw - 16px) / 5),74px);--ch:min(var(--cw),7.7vh)}
+.bench-head{display:flex;align-items:center;gap:8px;justify-content:space-between;min-height:38px}
+.wirecount{display:inline-flex;gap:4px;align-items:center;color:var(--cyan)}
+.hint{flex:1;text-align:center;font-size:11.5px;color:var(--gold)}
+.board{position:relative;width:calc(var(--cw) * 5);height:calc(var(--ch) * var(--rows));margin:0 auto;touch-action:none}
+.cells{display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(var(--rows),1fr);width:100%;height:100%}
+.cell{margin:2px;border-radius:8px;border:1px solid #2a2636;background:#121019}
+.item{position:absolute;padding:2px;touch-action:none}
+.face{position:relative;overflow:hidden;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:9px;border:1.5px solid var(--r);background:linear-gradient(160deg,#2b2739,#16131f)}
+.face .ic{font-size:clamp(20px,6.6vw,27px);position:relative}
+.face .lv{position:absolute;top:1px;left:4px}
+.face .cd{position:absolute;bottom:0;right:3px;font-size:8.5px;color:var(--dim)}
+.face .nm{font-size:9px;color:var(--dim);position:relative;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;padding:0 2px}
+.item.sel .face{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold),0 0 14px #e8b54a88}
+.item.src .face{box-shadow:0 0 0 2px var(--cyan),0 0 16px var(--cyan)}
+.item.hint .face{animation:hint 1s ease-in-out infinite}
+@keyframes hint{50%{box-shadow:0 0 0 2px var(--purple),0 0 14px var(--purple)}}
+.item.dragging{opacity:.3}
+.item.ghost{position:fixed;z-index:50;pointer-events:none;opacity:.9;--r:var(--gold)}
+.wires{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.wires path{fill:none;stroke-linecap:round}
+.wires .under{stroke:#000a;stroke-width:5}
+.wires .line{stroke:var(--cyan);stroke-width:2;stroke-dasharray:6 5;animation:flow 1s linear infinite;opacity:.85}
+.wires polygon{fill:var(--cyan)}
+.wires .off .line{stroke:#7a748a;animation:none;stroke-dasharray:2 5}.wires .off polygon{fill:#7a748a}
+.wires .hi .line{stroke:var(--gold);opacity:1}.wires .hi polygon{fill:var(--gold)}
+.wires .lit .line{animation:lit .35s ease-out}
+@keyframes flow{to{stroke-dashoffset:-11}}
+@keyframes lit{0%{stroke:#fff;stroke-width:5}}
+.pulse{fill:#fff;filter:drop-shadow(0 0 5px var(--cyan))}
+.stash{display:flex;align-items:center;justify-content:center;gap:5px;padding-top:5px;height:calc(var(--ch) * .82 + 5px)}
+.stash>span{font-size:10px;color:var(--dim);margin-right:4px}
+.stash .item,.slot{position:static;width:var(--cw);height:calc(var(--ch) * .82)}
+.slot{border:1px dashed var(--line);border-radius:8px}
+
+/* combat */
+.hud{flex:none}
+.hud-row{display:flex;justify-content:space-between;align-items:center;min-height:24px;gap:6px}
+.traits{font-size:10.5px;text-align:right}
+.hp{position:relative;height:19px;border-radius:6px;background:#2a1a22;overflow:hidden;border:1px solid #000}
+.hp i{position:absolute;inset:0 auto 0 0;background:linear-gradient(#e8495a,#96202f);transition:width .12s linear}
+.hp.player{background:#16261c}.hp.player i{background:linear-gradient(#5bd27a,#23753b)}
+.hp u{position:absolute;left:0;bottom:0;height:5px;background:#9fd4ff}
+.hp span{position:relative;display:block;text-align:center;font-weight:800;font-size:11.5px;line-height:17px;text-shadow:0 1px 2px #000}
+.chips{display:flex;gap:5px;min-height:20px;align-items:center;flex-wrap:wrap;margin-top:2px}
+.st{display:inline-flex;gap:2px;align-items:center;font-weight:700;font-size:11px;border-radius:10px;padding:0 6px;background:var(--panel2)}
+.st.poison{color:var(--green)}.st.burn{color:#ff9a4d}.st.freeze{color:#bdefff}.st.slow{color:#c4b5ff}.st.soul{color:var(--purple)}.st.gold{color:var(--gold);margin-left:auto}
+.atks{display:flex;gap:5px}
+.atk{flex:1;position:relative;height:13px;background:var(--panel2);border-radius:4px;overflow:hidden}
+.atk i{position:absolute;inset:0 auto 0 0;background:#7c3345}
+.atk span{position:relative;display:block;font-size:9px;line-height:13px;text-align:center}
+.arena{flex:1 1 0;min-height:80px;position:relative;overflow:hidden;border-radius:12px;margin:4px 0;background:radial-gradient(60% 70% at 50% 60%,#2c2142,transparent 70%),repeating-linear-gradient(90deg,#ffffff05 0 1px,transparent 1px 26px)}
+.monster{position:absolute;inset:4px 25% 22px}
+.monster .art{filter:drop-shadow(0 6px 10px #000a)}
+.monster .eyes{animation:blink 3s infinite}
+@keyframes blink{92%{opacity:1}95%{opacity:.1}}
+.monster.frozen .art{filter:sepia(1) hue-rotate(160deg) saturate(3) brightness(1.3)}
+.monster.dead{opacity:0;transform:scale(.6) rotate(12deg);transition:.8s}
+.shake{animation:shake .18s}.crit.monster{animation:critshake .28s}
+@keyframes shake{25%{translate:-4px 0}75%{translate:4px 0}}
+@keyframes critshake{20%{translate:-9px 3px;filter:brightness(2.2)}60%{translate:8px -3px}}
+.monster.lunge{animation:lunge .28s}
+@keyframes lunge{50%{transform:translateY(12px) scale(1.12)}}
+.arena.zap{animation:zap .25s}
+@keyframes zap{40%{background-color:#4fd8ff55}}
+.floats{position:absolute;inset:0;pointer-events:none}
+.float{position:absolute;font-weight:900;font-size:16px;text-shadow:0 2px 3px #000,0 0 2px #000;animation:float .9s ease-out forwards;white-space:nowrap}
+@keyframes float{0%{transform:translateY(6px) scale(.7)}20%{transform:scale(1.15)}100%{transform:translateY(-38px);opacity:0}}
+.float.hit{color:#fff}.float.crit{color:var(--gold);font-size:25px}.float.poison{color:var(--green)}.float.burn{color:#ff9a4d}.float.lightning{color:var(--cyan);font-size:20px}
+.float.storm{color:#c4b5ff}.float.heal{color:var(--green)}.float.shield{color:#9fd4ff}.float.hurt{color:var(--red)}.float.gold{color:var(--gold)}
+.summons{position:absolute;left:2px;right:2px;bottom:2px;display:flex;gap:4px;justify-content:center}
+.unit{position:relative;width:28px;height:28px;border-radius:50%;background:var(--panel2);border:1px solid var(--purple);display:flex;align-items:center;justify-content:center;animation:pop .25s}
+.unit i{position:absolute;left:3px;bottom:-1px;height:3px;background:var(--green);max-width:80%}
+.u-serpent{color:var(--green)}.u-imp{color:#ff9a4d}.u-wraith{color:var(--cyan)}
+@keyframes pop{from{transform:scale(0)}}
+.banner{position:absolute;left:0;right:0;top:40%;text-align:center;font:800 17px var(--serif);color:var(--cyan);text-shadow:0 2px 6px #000;opacity:0;pointer-events:none}
+.banner.show{animation:banner .9s}
+@keyframes banner{15%,70%{opacity:1;transform:scale(1.1)}}
+.banner.end{opacity:1;font-size:36px;letter-spacing:.2em;animation:pop .35s}
+.cdfill{position:absolute;inset:0;background:linear-gradient(#4fd8ff38,#a77bff30);border-top:2px solid var(--cyan);transform-origin:bottom;transform:scaleY(0)}
+.item.fire .face{animation:fire .26s ease-out}
+@keyframes fire{35%{transform:scale(1.13);background:#6b5a2a;border-color:#fff}}
+.fight .me-hud{margin-bottom:2px}
+.live{display:flex;justify-content:space-between;font-size:11px;color:var(--dim);padding:5px 2px 0}
+.live b{color:var(--text)}.live .storm{color:var(--purple);font-weight:800}
+.fight .bench{--ch:min(var(--cw),7.2vh)}
+
+/* report */
+.report h1{text-align:center;font-size:32px;letter-spacing:.15em;margin-top:12px}
+.rewards{text-align:center;color:var(--gold);margin-bottom:8px}
+.tabs{display:flex;gap:4px}.tabs button{flex:1;min-height:38px;text-transform:capitalize;border-bottom:2px solid var(--line);color:var(--dim)}
+.tabs button.on{color:var(--gold);border-color:var(--gold)}
+.report-body{flex:1;overflow-y:auto;padding:8px 0}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0}
+.tiles div{background:var(--panel);border:1px solid var(--line);border-radius:10px;text-align:center;padding:8px 2px}
+.tiles b{font-size:19px;font-family:var(--serif);color:var(--gold)}
+.mvp{text-align:center;margin:10px 0}
+.statlist{list-style:none}
+.statlist li{display:flex;gap:9px;align-items:center;background:var(--panel);border-radius:8px;padding:7px 9px;margin-bottom:5px}
+.statlist li>.ic{color:var(--gold);font-size:19px}.statlist li>span{flex:1;min-width:0}
+.statlist i{display:block;height:4px;border-radius:2px;background:linear-gradient(90deg,var(--purple),var(--gold));margin:2px 0}
+
+/* overlays */
+#modal{position:fixed;inset:0;background:#000b;z-index:40;display:flex;align-items:flex-end;justify-content:center}
+.sheet{width:100%;max-width:480px;max-height:86vh;overflow-y:auto;background:var(--panel);border:1px solid var(--line);border-radius:18px 18px 0 0;padding:14px 14px calc(env(safe-area-inset-bottom) + 14px)}
+.sheet p{margin:6px 0}
+.help{padding-left:18px}.help li{margin:7px 0}
+.relic{display:flex;gap:10px;align-items:center;padding:6px 0}.relic .ic{color:var(--gold);font-size:19px}
+.foe-big{width:110px;height:110px;margin:0 auto}
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 52px);transform:translate(-50%,-8px);width:max-content;max-width:92vw;background:#2b2540;border:1px solid var(--cyan);border-radius:10px;padding:7px 12px;font-size:12px;opacity:0;pointer-events:none;transition:.2s;z-index:60;text-align:center}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>"use strict";
+(() => {
+  // src/data/enemies.ts
+  var TRAITS = {
+    ambush: { name: "Ambush", text: "Deals +80% damage for the first 7s. Punishes slow builds." },
+    critResist: { name: "Adamant", text: "Takes 40% less of the bonus damage from critical hits." },
+    cleanse: { name: "Cleanse", text: "Every 5s removes 40% of its Poison and Burn." },
+    cleave: { name: "Cleave", text: "Every 4s damages all your summons." },
+    pierce: { name: "Pierce", text: "Half of its damage ignores Shield." },
+    antiHeal: { name: "Rot", text: "Your healing is halved." },
+    armor: { name: "Iron Skin", text: "Each hit is reduced by a flat amount. Punishes tiny frequent hits." },
+    burner: { name: "Ember Touch", text: "Its attacks set you Burning." },
+    grow: { name: "Bloodfrenzy", text: "Gains +8% damage every 3s." },
+    haste: { name: "Overwind", text: "Attacks faster the longer the battle lasts." },
+    chill: { name: "Chill", text: "Every 6s slows your items for 2s." },
+    barrier: { name: "Barrier", text: "Raises a Shield every 6s." },
+    regen: { name: "Regrowth", text: "Recovers 2% health every second." },
+    entropy: { name: "Entropy", text: "Every 9s cleanses all statuses and halves the damage bonuses your items gained this battle." },
+    leech: { name: "Leech", text: "Heals for half the health damage it deals." }
+  };
+  var e = (d) => d;
+  var ENEMIES = [
+    e({ id: "goblin", name: "Scrap Goblin", tier: 1, hpMul: 1, atkMul: 1, attacks: [{ name: "Shiv", cd: 2.2, dmg: 9 }], traits: [], art: { body: "goblin", hue: 95, eye: "#ffd34d" } }),
+    e({ id: "berserk", name: "Ashen Raider", tier: 1, hpMul: 0.8, atkMul: 0.9, attacks: [{ name: "Rush", cd: 2, dmg: 8 }], traits: ["ambush"], art: { body: "brute", hue: 12, eye: "#ff7a4d" } }),
+    e({ id: "sentinel", name: "Stone Sentinel", tier: 1, hpMul: 1.15, atkMul: 1, attacks: [{ name: "Slam", cd: 3.2, dmg: 14 }], traits: ["critResist"], art: { body: "golem", hue: 210, eye: "#6ff3ff" } }),
+    e({ id: "doctor", name: "Plague Doctor", tier: 1, hpMul: 1, atkMul: 0.95, attacks: [{ name: "Lancet", cd: 2.4, dmg: 10 }], traits: ["cleanse"], art: { body: "robe", hue: 150, eye: "#c8ff6a" } }),
+    e({ id: "rotpriest", name: "Rot Priest", tier: 1, hpMul: 1.05, atkMul: 0.95, attacks: [{ name: "Curse", cd: 2.8, dmg: 12 }], traits: ["antiHeal"], art: { body: "robe", hue: 280, eye: "#e27bff" } }),
+    e({ id: "warden", name: "Grave Warden", tier: 2, hpMul: 1.1, atkMul: 1, attacks: [{ name: "Spade", cd: 2.6, dmg: 11 }], traits: ["cleave"], art: { body: "brute", hue: 170, eye: "#7dffd0" } }),
+    e({ id: "stalker", name: "Void Stalker", tier: 2, hpMul: 0.9, atkMul: 0.9, attacks: [{ name: "Rend", cd: 2, dmg: 9 }], traits: ["pierce"], art: { body: "wraith", hue: 255, eye: "#b59bff" } }),
+    e({ id: "ironshell", name: "Iron Carapace", tier: 2, hpMul: 1, atkMul: 1, attacks: [{ name: "Crush", cd: 3, dmg: 14 }], traits: ["armor"], art: { body: "construct", hue: 35, eye: "#ffb347" } }),
+    e({ id: "fiend", name: "Ember Fiend", tier: 2, hpMul: 1, atkMul: 0.75, attacks: [{ name: "Sear", cd: 2.4, dmg: 9 }], traits: ["burner"], art: { body: "goblin", hue: 0, eye: "#ffcf3d" } }),
+    e({ id: "wolf", name: "Bloodmoon Wolf", tier: 2, hpMul: 1.05, atkMul: 0.8, attacks: [{ name: "Maul", cd: 1.8, dmg: 8 }], traits: ["grow"], art: { body: "beast", hue: 345, eye: "#ff4d6d" } }),
+    e({ id: "duelist", name: "Clockwork Duelist", tier: 3, hpMul: 1, atkMul: 0.85, attacks: [{ name: "Riposte", cd: 2, dmg: 9 }, { name: "Lunge", cd: 4.5, dmg: 16 }], traits: ["haste"], art: { body: "construct", hue: 190, eye: "#5ee7ff" } }),
+    e({ id: "revenant", name: "Frost Revenant", tier: 3, hpMul: 1.1, atkMul: 0.9, attacks: [{ name: "Rime Blade", cd: 2.6, dmg: 12 }], traits: ["chill"], art: { body: "wraith", hue: 200, eye: "#cdf6ff" } }),
+    e({ id: "shade", name: "Mirror Shade", tier: 3, hpMul: 0.9, atkMul: 0.9, attacks: [{ name: "Glass Edge", cd: 2.2, dmg: 11 }], traits: ["barrier"], art: { body: "wraith", hue: 300, eye: "#ffffff" } }),
+    e({ id: "troll", name: "Bog Troll", tier: 3, hpMul: 1.15, atkMul: 0.9, attacks: [{ name: "Smash", cd: 3.4, dmg: 17 }], traits: ["regen"], art: { body: "brute", hue: 100, eye: "#ffef6a" } }),
+    e({ id: "tyrant", name: "The Brass Tyrant", boss: true, tier: 1, hpMul: 1, atkMul: 1, attacks: [{ name: "Cog Fist", cd: 2.5, dmg: 9 }, { name: "Piston Slam", cd: 6, dmg: 22 }], traits: ["armor", "barrier"], art: { body: "king", hue: 40, eye: "#ffcc33" } }),
+    e({ id: "matriarch", name: "Hollow Matriarch", boss: true, tier: 2, hpMul: 1, atkMul: 0.95, attacks: [{ name: "Kiss", cd: 2.2, dmg: 9 }, { name: "Wail", cd: 5, dmg: 18 }], traits: ["leech", "cleave", "cleanse"], art: { body: "king", hue: 320, eye: "#ff66c4" } }),
+    e({ id: "architect", name: "The Null Architect", boss: true, tier: 3, hpMul: 1, atkMul: 0.9, attacks: [{ name: "Axiom", cd: 2, dmg: 9 }, { name: "Erasure", cd: 7, dmg: 24 }], traits: ["entropy", "pierce", "grow"], art: { body: "king", hue: 265, eye: "#7df9ff" } })
+  ];
+  var ENEMY = Object.fromEntries(ENEMIES.map((x) => [x.id, x]));
+  var BOSSES = ["tyrant", "matriarch", "architect"];
+
+  // src/data/heroes.ts
+  var HEROES = [
+    {
+      id: "chrono",
+      name: "Vesper",
+      title: "Chronomancer",
+      icon: "hourglass",
+      color: "#4fd8ff",
+      passive: "Borrowed Time: every 7th item activation charges all your items by 0.6s.",
+      mods: { chargeEvery: 7 },
+      gold: 9,
+      start: [{ id: "rapid_blade", x: 0, y: 0 }, { id: "blood_crystal", x: 1, y: 0 }, { id: "needle_swarm", x: 0, y: 1 }],
+      leans: ["time_engine", "hourglass", "mirror", "accumulator", "battery", "war_drum"]
+    },
+    {
+      id: "alch",
+      name: "Morrow",
+      title: "Alchemist",
+      icon: "alembic",
+      color: "#9be15d",
+      passive: "Catalyst: statuses are 25% stronger. +3 gold per victory.",
+      mods: { statusInc: 25, goldPerWin: 3 },
+      gold: 12,
+      start: [{ id: "venom_dagger", x: 0, y: 0 }, { id: "toxic_merchant", x: 1, y: 0 }, { id: "mending_salve", x: 2, y: 0 }],
+      leans: ["plague_censer", "alembic", "golden_idol", "gilded_pistol", "serpent_shrine", "lucky_coin"]
+    },
+    {
+      id: "necro",
+      name: "Ilse",
+      title: "Necromancer",
+      icon: "crown",
+      color: "#b07bff",
+      passive: "Undying Court: start each battle with a Skeleton. Fallen summons may rise again (35%).",
+      mods: { startSkeleton: 1, reraise: 35 },
+      gold: 9,
+      start: [{ id: "necro_staff", x: 0, y: 0 }, { id: "death_bomb", x: 1, y: 0 }, { id: "rapid_blade", x: 2, y: 0 }],
+      leans: ["soul_harvester", "sacrifice_altar", "lich_crown", "grave_bell", "reaper_scythe", "ember_totem"]
+    },
+    {
+      id: "jugg",
+      name: "Brannoc",
+      title: "Juggernaut",
+      icon: "shield",
+      color: "#f4b740",
+      passive: "Iron Vigil: +25% max health, start shielded (12%). Half of overhealing becomes Shield.",
+      mods: { maxHpPct: 25, startShieldPct: 12, overhealShield: 50 },
+      gold: 9,
+      start: [{ id: "guardian_shield", x: 0, y: 0 }, { id: "bulwark_ram", x: 1, y: 0 }, { id: "mending_salve", x: 1, y: 1 }],
+      leans: ["spiked_aegis", "retribution_orb", "world_tree", "overflow_chalice", "heartwood", "warhammer"]
+    }
+  ];
+  var HERO = Object.fromEntries(HEROES.map((h) => [h.id, h]));
+
+  // src/data/items.ts
+  var on = (o, fx, extra = {}) => ({ on: o, do: fx, ...extra });
+  var dmg = (v, extra = {}) => ({ k: "damage", v, ...extra });
+  var heal = (v, extra = {}) => ({ k: "heal", v, ...extra });
+  var shield = (v, extra = {}) => ({ k: "shield", v, ...extra });
+  var status = (st, v, extra = {}) => ({ k: "status", st, v, ...extra });
+  var buff = (stat, v, t = "self") => ({ k: "buff", stat, v, t });
+  var charge = (v, t = "out") => ({ k: "charge", v, t });
+  var ITEMS = [
+    // ───────────── Weapons ─────────────
+    {
+      id: "rapid_blade",
+      name: "Rapid Blade",
+      icon: "dagger",
+      rarity: "common",
+      w: 1,
+      h: 1,
+      tags: ["weapon"],
+      cd: 2,
+      crit: 10,
+      abilities: [on("use", [dmg([7, 11, 17])]), on("use", [{ k: "repeat", t: "self" }], { every: 4, min: 3 })],
+      text: "Deals {7|11|17} damage.",
+      up3: "Every 4th strike hits again."
+    },
+    {
+      id: "berserker_axe",
+      name: "Berserker Axe",
+      icon: "axe",
+      rarity: "uncommon",
+      w: 1,
+      h: 2,
+      tags: ["weapon"],
+      cd: 3.2,
+      crit: 5,
+      abilities: [on("use", [dmg([15, 22, 32]), buff("inc", [6, 9, 12])]), on("use", [{ k: "permanent", v: 1 }], { once: true, min: 3 })],
+      text: "Deals {15|22|32} damage. Gains +{6|9|12}% damage each attack.",
+      up3: "Permanently gains +1 damage per battle."
+    },
+    {
+      id: "venom_dagger",
+      name: "Venom Dagger",
+      icon: "fang2",
+      rarity: "common",
+      w: 1,
+      h: 1,
+      tags: ["weapon"],
+      cd: 2.4,
+      crit: 5,
+      abilities: [on("use", [dmg([3, 4, 6]), status("poison", [2, 3, 5])]), on("use", [status("poison", 1, { per: { of: "poison", k: 0.05 } })], { min: 3 })],
+      text: "Deals {3|4|6} damage and applies {2|3|5} Poison.",
+      up3: "Also adds 5% of current Poison."
+    },
+    {
+      id: "flame_brand",
+      name: "Cinder Brand",
+      icon: "torch",
+      rarity: "uncommon",
+      w: 1,
+      h: 2,
+      tags: ["weapon"],
+      cd: 3,
+      crit: 5,
+      abilities: [on("use", [dmg([9, 14, 20]), status("burn", [3, 5, 8])]), on("use", [dmg(0, { per: { of: "burn", k: 2 } })], { min: 3 })],
+      text: "Deals {9|14|20} damage and applies {3|5|8} Burn.",
+      up3: "Also strikes for 2× current Burn."
+    },
+    {
+      id: "frost_bow",
+      name: "Rimebow",
+      icon: "bow",
+      rarity: "uncommon",
+      w: 2,
+      h: 1,
+      tags: ["weapon"],
+      cd: 3.4,
+      crit: 15,
+      abilities: [on("use", [dmg([12, 18, 27]), status("slow", [1.2, 1.6, 2])]), on("use", [status("freeze", 0.7)], { every: 3, min: 3 })],
+      text: "Deals {12|18|27} damage and Slows {1.2|1.6|2}s.",
+      up3: "Every 3rd shot Freezes 0.7s."
+    },
+    {
+      id: "warhammer",
+      name: "Colossus Maul",
+      icon: "hammer",
+      rarity: "rare",
+      w: 2,
+      h: 2,
+      tags: ["weapon"],
+      cd: 5.5,
+      abilities: [on("use", [dmg([48, 72, 110])]), on("use", [shield(10, { per: { of: "maxHp", k: 0.06 } })], { min: 3 })],
+      text: "A crushing blow for {48|72|110} damage.",
+      up3: "Each swing grants shield from max health."
+    },
+    {
+      id: "needle_swarm",
+      name: "Needle Swarm",
+      icon: "needles",
+      rarity: "common",
+      w: 1,
+      h: 1,
+      tags: ["weapon"],
+      cd: 1.2,
+      crit: 20,
+      abilities: [on("use", [dmg([3, 4, 6])]), on("use", [status("poison", 1)], { min: 3 })],
+      text: "Rapid needles: {3|4|6} damage. 20% crit.",
+      up3: "Each volley applies 1 Poison."
+    },
+    {
+      id: "gilded_pistol",
+      name: "Gilded Pistol",
+      icon: "pistol",
+      rarity: "uncommon",
+      w: 1,
+      h: 1,
+      tags: ["weapon"],
+      cd: 2.8,
+      crit: 10,
+      abilities: [on("use", [dmg([5, 8, 12], { per: { of: "gold", k: [0.4, 0.6, 0.9] } })]), on("use", [{ k: "gold", v: 1 }], { every: 5, min: 3 })],
+      text: "Deals {5|8|12} damage, +{0.4|0.6|0.9} per gold you hold.",
+      up3: "Every 5th shot mints 1 gold."
+    },
+    {
+      id: "reaper_scythe",
+      name: "Soul Scythe",
+      icon: "scythe",
+      rarity: "rare",
+      w: 1,
+      h: 2,
+      tags: ["weapon"],
+      cd: 3.6,
+      crit: 10,
+      abilities: [on("use", [dmg([14, 20, 30], { per: { of: "souls", k: [6, 9, 14] } })]), on("use", [{ k: "soul", v: 1 }], { every: 3, min: 3 })],
+      text: "Deals {14|20|30} damage, +{6|9|14} per Soul.",
+      up3: "Every 3rd swing harvests a Soul."
+    },
+    {
+      id: "bulwark_ram",
+      name: "Bulwark Ram",
+      icon: "ram",
+      rarity: "uncommon",
+      w: 2,
+      h: 1,
+      tags: ["weapon", "armor"],
+      cd: 3.5,
+      abilities: [on("use", [dmg([8, 12, 18], { per: { of: "shield", k: [0.3, 0.45, 0.65] } })]), on("use", [shield(15)], { min: 3 })],
+      text: "Deals {8|12|18} + {30|45|65}% of your Shield as damage.",
+      up3: "Also grants 15 Shield."
+    },
+    {
+      id: "thorn_whip",
+      name: "Bloodthorn Whip",
+      icon: "whip",
+      rarity: "uncommon",
+      w: 1,
+      h: 2,
+      tags: ["weapon"],
+      cd: 2.6,
+      crit: 10,
+      abilities: [on("use", [dmg([7, 10, 15], { per: { of: "missingHpPct", k: [0.3, 0.45, 0.7] } })]), on("use", [heal(0, { per: { of: "missingHpPct", k: 0.3 } })], { min: 3 })],
+      text: "Deals {7|10|15} damage, more the lower your health.",
+      up3: "Also heals based on missing health."
+    },
+    // ───────────── Crystals & wire tech ─────────────
+    {
+      id: "blood_crystal",
+      name: "Blood Crystal",
+      icon: "gem",
+      rarity: "common",
+      w: 1,
+      h: 1,
+      tags: ["crystal"],
+      cd: 0,
+      abilities: [on("link:use", [buff("crit", [6, 9, 12], "origin")]), on("link:use", [buff("critMult", 0.08, "origin")], { min: 3 })],
+      text: "WIRE IN: each time the source activates, it gains +{6|9|12}% crit chance.",
+      up3: "Also +8% crit damage per activation."
+    },
+    {
+      id: "time_engine",
+      name: "Time Engine",
+      icon: "gear",
+      rarity: "rare",
+      w: 1,
+      h: 1,
+      tags: ["engine"],
+      cd: 0,
+      abilities: [on("link:crit", [charge([0.7, 0.95, 1.3])], { icd: 0.2 }), on("link:crit", [buff("inc", 3, "out")], { min: 3, icd: 0.2 })],
+      text: "WIRE IN: critical hits charge the item this is wired to by {0.7|0.95|1.3}s (the source if unwired).",
+      up3: "Charged items also gain +3% damage."
+    },
+    {
+      id: "vampire_fang",
+      name: "Vampire Fang",
+      icon: "fang",
+      rarity: "uncommon",
+      w: 1,
+      h: 1,
+      tags: ["relic"],
+      cd: 0,
+      abilities: [on("link:hit", [heal(0, { per: { of: "amount", k: [0.2, 0.3, 0.45] } })]), on("start", [buff("crit", 10, "adjacent")], { min: 3 })],
+      text: "WIRE IN: heals you for {20|30|45}% of the source’s damage.",
+      up3: "Adjacent items gain +10% crit."
+    },
+    {
+      id: "mirror",
+      name: "Mirror of Echoes",
+      icon: "mirror",
+      rarity: "legendary",
+      w: 1,
+      h: 2,
+      tags: ["relic"],
+      cd: 0,
+      abilities: [on("link:use", [{ k: "repeat", t: "origin" }], { every: [5, 4, 3] })],
+      text: "WIRE IN: every {5th|4th|3rd} activation received is repeated.",
+      up3: "Echoes every 3rd activation."
+    },
+    {
+      id: "chaos_dice",
+      name: "Chaos Dice",
+      icon: "dice",
+      rarity: "uncommon",
+      w: 1,
+      h: 1,
+      tags: ["relic"],
+      cd: 0,
+      abilities: [on("link:use", [{ k: "double", t: "origin" }], { chance: [25, 35, 45] }), on("link:use", [charge(0.5, "origin")], { chance: 20, min: 3 })],
+      text: "WIRE IN: {25|35|45}% chance to double the source’s next activation.",
+      up3: "May also charge the source."
+    },
+    {
+      id: "amplifier",
+      name: "Amplifier",
+      icon: "amp",
+      rarity: "uncommon",
+      w: 1,
+      h: 1,
+      tags: ["engine"],
+      cd: 0,
+      relay: [1.6, 1.9, 2.4],
+      abilities: [on("link:use", [charge(0.15, "out")], { min: 3 })],
+      text: "Signals passing through are {1.6|1.9|2.4}× stronger. Wire: source → Amplifier → effect.",
+      up3: "Also adds a small charge."
+    },
+    {
+      id: "splitter",
+      name: "Splitter",
+      icon: "split",
+      rarity: "uncommon",
+      w: 1,
+      h: 1,
+      tags: ["engine"],
+      cd: 0,
+      outputs: [2, 3, 3],
+      abilities: [on("link:use", [charge(0.2, "out")], { min: 3 })],
+      text: "Has {2|3|3} output wires and relays every signal to all of them.",
+      up3: "Also charges its targets 0.2s."
+    },
+    {
+      id: "battery",
+      name: "Aether Battery",
+      icon: "battery",
+      rarity: "uncommon",
+      w: 1,
+      h: 2,
+      tags: ["engine"],
+      cd: 0,
+      abilities: [on("link:use", [{ k: "store", v: [0.4, 0.6, 0.8] }]), on("start", [buff("haste", 10, "adjacent")], { min: 3 })],
+      text: "Stores {0.4|0.6|0.8}s per activation wired in, plus wasted charge. At 2.5s it discharges into its output.",
+      up3: "Adjacent items gain 10% haste."
+    },
+    {
+      id: "accumulator",
+      name: "Accumulator",
+      icon: "coil",
+      rarity: "rare",
+      w: 2,
+      h: 1,
+      tags: ["engine"],
+      cd: 0,
+      abilities: [on("link:use", [{ k: "repeat", t: "out" }, { k: "repeat", t: "out" }], { every: [6, 5, 4] })],
+      text: "WIRE IN: stores triggers. Every {6th|5th|4th}, the item it is wired to activates twice.",
+      up3: "Needs only 4 triggers."
+    },
+    {
+      id: "magnet",
+      name: "Lodestone",
+      icon: "magnet",
+      rarity: "rare",
+      w: 1,
+      h: 1,
+      tags: ["engine"],
+      cd: 0,
+      abilities: [on("link:grow", [buff("inc", 0, "out")]), on("start", [buff("inc", 15, "adjacent")], { min: 3 })],
+      text: "WIRE IN: copies {40|60|80}% of the source’s stat gains to the item this is wired to.",
+      up3: "Adjacent items gain +15% power."
+    },
+    // ───────────── Time & tempo ─────────────
+    {
+      id: "hourglass",
+      name: "Hourglass",
+      icon: "hourglass",
+      rarity: "rare",
+      w: 1,
+      h: 2,
+      tags: ["engine"],
+      cd: 0,
+      abilities: [on("activation", [charge([1, 1.4, 2])], { every: [5, 5, 4] })],
+      text: "Every {5th|5th|4th} item activation charges the item this is wired to by {1|1.4|2}s.",
+      up3: "Triggers every 4th activation."
+    },
+    {
+      id: "war_drum",
+      name: "War Drum",
+      icon: "drum",
+      rarity: "uncommon",
+      w: 2,
+      h: 1,
+      tags: ["totem"],
+      cd: 5,
+      abilities: [on("use", [buff("haste", [12, 18, 25], "adjacent")]), on("use", [buff("inc", 8, "adjacent")], { min: 3 })],
+      text: "Adjacent items gain +{12|18|25}% haste (stacks).",
+      up3: "Also +8% damage."
+    },
+    {
+      id: "phoenix_feather",
+      name: "Phoenix Feather",
+      icon: "feather",
+      rarity: "uncommon",
+      w: 1,
+      h: 1,
+      tags: ["relic"],
+      cd: 0,
+      abilities: [on("lowHp", [buff("haste", [35, 55, 80], "all")], { once: true }), on("lowHp", [heal(0, { per: { of: "maxHp", k: 0.3 } })], { once: true, min: 3 })],
+      text: "Below 50% health, all items gain +{35|55|80}% haste.",
+      up3: "Also restores 30% health."
+    },
+    // ───────────── Positional ─────────────
+    {
+      id: "whetstone",
+      name: "Whetstone",
+      icon: "stone",
+      rarity: "common",
+      w: 1,
+      h: 1,
+      tags: ["tonic"],
+      cd: 0,
+      abilities: [on("start", [buff("flat", [3, 5, 8], "adjacent")]), on("start", [buff("inc", 20, "adjacent")], { min: 3 })],
+      text: "Adjacent items deal +{3|5|8} damage per hit.",
+      up3: "And +20% damage."
+    },
+    {
+      id: "prism",
+      name: "Fortune Prism",
+      icon: "prism",
+      rarity: "common",
+      w: 1,
+      h: 1,
+      tags: ["crystal"],
+      cd: 0,
+      abilities: [on("start", [buff("crit", [12, 18, 25], "adjacent")]), on("start", [buff("critMult", 0.3, "adjacent")], { min: 3 })],
+      text: "Adjacent items gain +{12|18|25}% crit chance.",
+      up3: "And +30% crit damage."
+    },
+    // ───────────── Healing & defence ─────────────
+    {
+      id: "mending_salve",
+      name: "Mending Salve",
+      icon: "flask",
+      rarity: "common",
+      w: 1,
+      h: 1,
+      tags: ["tonic"],
+      cd: 2.8,
+      abilities: [on("use", [heal([11, 17, 26])]), on("use", [{ k: "cleanseSelf", v: 2 }], { min: 3 })],
+      text: "Heals {11|17|26}.",
+      up3: "Also removes 2 Burn from you."
+    },
+    {
+      id: "guardian_shield",
+      name: "Guardian Shield",
+      icon: "shield",
+      rarity: "common",
+      w: 1,
+      h: 2,
+      tags: ["armor"],
+      cd: 3.5,
+      abilities: [on("use", [shield([15, 24, 36])]), on("use", [buff("inc", 10)], { min: 3 })],
+      text: "Grants {15|24|36} Shield.",
+      up3: "Grows 10% stronger every time."
+    },
+    {
+      id: "spiked_aegis",
+      name: "Spiked Aegis",
+      icon: "aegis",
+      rarity: "rare",
+      w: 2,
+      h: 2,
+      tags: ["armor"],
+      cd: 6,
+      abilities: [on("shield", [dmg(0, { per: { of: "amount", k: [0.35, 0.55, 0.8] } })], { icd: 0.25 }), on("use", [shield([18, 28, 42])])],
+      text: "Grants {18|28|42} Shield. Whenever you gain Shield, deals {35|55|80}% of it as damage.",
+      up3: "Retaliates for 80%."
+    },
+    {
+      id: "retribution_orb",
+      name: "Retribution Orb",
+      icon: "orb",
+      rarity: "rare",
+      w: 1,
+      h: 1,
+      tags: ["crystal"],
+      cd: 0,
+      crit: 0,
+      abilities: [on("heal", [dmg(0, { per: { of: "amount", k: [0.8, 1.2, 1.8] } })], { icd: 0.25 })],
+      text: "Effective healing also deals {80|120|180}% of it as damage.",
+      up3: "Deals 180% of healing."
+    },
+    {
+      id: "overflow_chalice",
+      name: "Overflow Chalice",
+      icon: "chalice",
+      rarity: "uncommon",
+      w: 1,
+      h: 1,
+      tags: ["tonic"],
+      cd: 5,
+      abilities: [on("overheal", [shield(0, { per: { of: "amount", k: [0.6, 0.9, 1.3] } })], { icd: 0.1 }), on("use", [heal([8, 12, 18])])],
+      text: "Heals {8|12|18}. Overhealing becomes Shield ({60|90|130}%).",
+      up3: "130% of overheal becomes Shield."
+    },
+    {
+      id: "world_tree",
+      name: "World Tree",
+      icon: "tree",
+      rarity: "legendary",
+      w: 2,
+      h: 2,
+      tags: ["totem"],
+      cd: 4,
+      abilities: [on("use", [heal([14, 22, 34]), { k: "maxHp", v: [6, 10, 16] }]), on("heal", [{ k: "maxHp", v: 0, per: { of: "amount", k: [0.15, 0.22, 0.32] } }])],
+      text: "Heals {14|22|34} and grows max health by {6|10|16}. {15|22|32}% of all healing becomes max health.",
+      up3: "A third of healing becomes max health."
+    },
+    {
+      id: "heartwood",
+      name: "Heartwood Club",
+      icon: "club",
+      rarity: "uncommon",
+      w: 1,
+      h: 2,
+      tags: ["weapon"],
+      cd: 3.8,
+      abilities: [on("use", [dmg([4, 6, 9], { per: { of: "maxHp", k: [0.08, 0.12, 0.18] } })]), on("use", [{ k: "maxHp", v: 8 }], { min: 3 })],
+      text: "Deals {4|6|9} + {8|12|18}% of your max health.",
+      up3: "Each swing adds 8 max health."
+    },
+    // ───────────── Poison, gold & alchemy ─────────────
+    {
+      id: "plague_censer",
+      name: "Plague Censer",
+      icon: "censer",
+      rarity: "uncommon",
+      w: 1,
+      h: 2,
+      tags: ["tonic"],
+      cd: 4,
+      abilities: [on("use", [status("poison", [4, 6, 10]), status("slow", 1)]), on("use", [status("burn", 4)], { min: 3 })],
+      text: "Applies {4|6|10} Poison and Slows 1s.",
+      up3: "Also applies 4 Burn."
+    },
+    {
+      id: "toxic_merchant",
+      name: "Toxic Merchant",
+      icon: "scales",
+      rarity: "uncommon",
+      w: 1,
+      h: 1,
+      tags: ["relic"],
+      cd: 0,
+      abilities: [on("poisonTick", [{ k: "gold", v: 1 }], { every: [4, 3, 2] }), on("gold", [charge(0.6)], { min: 3 })],
+      text: "Every {4th|3rd|2nd} Poison tick pays 1 gold.",
+      up3: "Gold also charges its output."
+    },
+    {
+      id: "golden_idol",
+      name: "Golden Idol",
+      icon: "idol",
+      rarity: "rare",
+      w: 1,
+      h: 2,
+      tags: ["totem"],
+      cd: 0,
+      abilities: [on("start", [{ k: "buff", stat: "inc", t: "weapons", v: 0, per: { of: "gold", k: [1.5, 2.2, 3] } }]), on("gold", [buff("inc", [8, 12, 18], "weapons")])],
+      text: "Weapons gain +{1.5|2.2|3}% damage per gold held, and +{8|12|18}% per gold earned in battle.",
+      up3: "+3% per gold held."
+    },
+    {
+      id: "lucky_coin",
+      name: "Lucky Coin",
+      icon: "coin",
+      rarity: "common",
+      w: 1,
+      h: 1,
+      tags: ["relic"],
+      cd: 6,
+      abilities: [on("use", [{ k: "gold", v: [1, 1, 2] }]), on("link:crit", [{ k: "gold", v: 1 }], { icd: 1.2 })],
+      text: "Mints {1|1|2} gold. WIRE IN: crits mint gold.",
+      up3: "Mints 2 gold."
+    },
+    {
+      id: "serpent_shrine",
+      name: "Serpent Shrine",
+      icon: "snake",
+      rarity: "rare",
+      w: 2,
+      h: 2,
+      tags: ["totem"],
+      cd: 4.5,
+      abilities: [
+        on("use", [{ k: "gold", v: 1 }]),
+        on("gold", [{ k: "summon", unit: "serpent", v: 1 }], { every: [3, 2, 1], icd: 0.3 }),
+        on("start", [{ k: "summon", unit: "serpent", v: 0, per: { of: "gold", k: 0.04 } }])
+      ],
+      text: "Mints gold. Every {3rd|2nd|1st} gold earned summons a venomous Serpent; starts with 1 per 25 gold held.",
+      up3: "Every gold summons a Serpent."
+    },
+    {
+      id: "alembic",
+      name: "Alembic",
+      icon: "alembic",
+      rarity: "uncommon",
+      w: 1,
+      h: 1,
+      tags: ["tonic"],
+      cd: 3.2,
+      abilities: [on("use", [heal(3, { per: { of: "poison", k: [0.6, 0.9, 1.4] } })]), on("use", [shield(0, { per: { of: "poison", k: 0.6 } })], { min: 3 })],
+      text: "Transmutes venom: heals 3 + {60|90|140}% of the enemy’s Poison.",
+      up3: "Also shields from Poison."
+    },
+    // ───────────── Elements ─────────────
+    {
+      id: "frost_crystal",
+      name: "Frost Crystal",
+      icon: "snow",
+      rarity: "uncommon",
+      w: 1,
+      h: 1,
+      tags: ["crystal"],
+      cd: 0,
+      abilities: [on("hit", [status("freeze", [1, 1.3, 1.7])], { every: [8, 6, 5] })],
+      text: "Every {8th|6th|5th} hit Freezes the enemy for {1|1.3|1.7}s.",
+      up3: "Freezes every 5th hit."
+    },
+    {
+      id: "thunder_heart",
+      name: "Thunder Heart",
+      icon: "bolt",
+      rarity: "rare",
+      w: 1,
+      h: 1,
+      tags: ["relic"],
+      cd: 0,
+      abilities: [on("freeze", [{ k: "lightning", v: [35, 55, 85] }], { icd: 0.4 }), on("freeze", [charge(1.5, "adjacent")], { min: 3 })],
+      text: "Freezing an enemy calls Lightning for {35|55|85}.",
+      up3: "Also charges adjacent items."
+    },
+    {
+      id: "storm_rod",
+      name: "Storm Rod",
+      icon: "rod",
+      rarity: "uncommon",
+      w: 1,
+      h: 2,
+      tags: ["totem"],
+      cd: 4.2,
+      crit: 10,
+      abilities: [on("use", [{ k: "lightning", v: [20, 30, 46] }]), on("use", [{ k: "lightning", v: 25 }], { min: 3 })],
+      text: "Calls Lightning for {20|30|46}.",
+      up3: "Strikes twice."
+    },
+    {
+      id: "volcano_core",
+      name: "Volcano Core",
+      icon: "volcano",
+      rarity: "rare",
+      w: 2,
+      h: 1,
+      tags: ["relic"],
+      cd: 0,
+      abilities: [on("lightning", [status("burn", [6, 10, 16])])],
+      text: "Lightning strikes apply {6|10|16} Burn.",
+      up3: "Applies 16 Burn."
+    },
+    {
+      id: "ember_totem",
+      name: "Imp Totem",
+      icon: "imp",
+      rarity: "uncommon",
+      w: 1,
+      h: 1,
+      tags: ["totem"],
+      cd: 0,
+      abilities: [on("statusApplied", [{ k: "summon", unit: "imp", v: 1 }], { every: [5, 4, 3] })],
+      text: "Every {5th|4th|3rd} status you inflict summons a fiery Imp.",
+      up3: "Summons every 3rd status."
+    },
+    {
+      id: "ancient_tome",
+      name: "Ancient Tome",
+      icon: "book",
+      rarity: "uncommon",
+      w: 1,
+      h: 1,
+      tags: ["weapon", "relic"],
+      cd: 3.5,
+      crit: 5,
+      abilities: [on("use", [dmg([9, 13, 20], { per: { of: "uniqueStatus", k: [8, 12, 18] } })]), on("newStatus", [buff("inc", [30, 45, 70])])],
+      text: "Deals {9|13|20} damage, +{8|12|18} per unique status inflicted. Each new status: +{30|45|70}% power.",
+      up3: "+70% per new status."
+    },
+    // ───────────── Summons & death ─────────────
+    {
+      id: "necro_staff",
+      name: "Necromancer Staff",
+      icon: "staff",
+      rarity: "uncommon",
+      w: 1,
+      h: 2,
+      tags: ["totem"],
+      cd: 4,
+      abilities: [on("use", [{ k: "summon", unit: "skeleton", v: 1 }]), on("use", [{ k: "summon", unit: "skeleton", v: 1 }], { min: 3 })],
+      text: "Raises a Skeleton.",
+      up3: "Raises two."
+    },
+    {
+      id: "death_bomb",
+      name: "Death Bomb",
+      icon: "bomb",
+      rarity: "common",
+      w: 1,
+      h: 1,
+      tags: ["relic"],
+      cd: 0,
+      abilities: [on("summonDeath", [dmg([14, 22, 34])]), on("summonDeath", [status("burn", 3)], { min: 3 })],
+      text: "Your summons explode on death for {14|22|34}.",
+      up3: "Explosions apply 3 Burn."
+    },
+    {
+      id: "soul_harvester",
+      name: "Soul Harvester",
+      icon: "lantern",
+      rarity: "uncommon",
+      w: 1,
+      h: 1,
+      tags: ["relic"],
+      cd: 0,
+      abilities: [on("summonDeath", [{ k: "soul", v: 1 }, buff("flat", [1, 2, 3], "weapons")])],
+      text: "Summon deaths yield a Soul; each Soul gives weapons +{1|2|3} damage.",
+      up3: "+3 damage per Soul."
+    },
+    {
+      id: "lich_crown",
+      name: "Lich Crown",
+      icon: "crown",
+      rarity: "legendary",
+      w: 2,
+      h: 1,
+      tags: ["relic"],
+      cd: 0,
+      abilities: [on("soul", [{ k: "summon", unit: "wraith", v: 1 }], { every: [3, 2, 2], icd: 0.3 }), on("summon", [buff("inc", 4, "weapons")], { min: 3 })],
+      text: "Every {3rd|2nd|2nd} Soul raises a mighty Wraith.",
+      up3: "Each summon empowers weapons by 4%."
+    },
+    {
+      id: "sacrifice_altar",
+      name: "Sacrifice Altar",
+      icon: "altar",
+      rarity: "uncommon",
+      w: 2,
+      h: 1,
+      tags: ["totem"],
+      cd: 3.5,
+      abilities: [on("use", [{ k: "sacrifice" }, buff("inc", [18, 28, 42], "weapons"), charge(1, "adjacent")])],
+      text: "Sacrifices a summon: weapons gain +{18|28|42}% damage and adjacent items charge 1s.",
+      up3: "+42% damage per sacrifice."
+    },
+    {
+      id: "grave_bell",
+      name: "Grave Bell",
+      icon: "bell",
+      rarity: "common",
+      w: 1,
+      h: 1,
+      tags: ["totem"],
+      cd: 0,
+      abilities: [on("summon", [charge([0.5, 0.75, 1.1])], { icd: 0.2 }), on("summonDeath", [heal(6)], { min: 3 })],
+      text: "Each summon charges the item this is wired to by {0.5|0.75|1.1}s.",
+      up3: "Summon deaths heal 6."
+    }
+  ];
+  var ITEM = Object.fromEntries(ITEMS.map((i) => [i.id, i]));
+  var MAGNET_COPY = [0.4, 0.6, 0.8];
+  var PRICE = { common: 4, uncommon: 6, rare: 9, legendary: 14 };
+  var val = (v, lvl, d = 0) => v === void 0 ? d : typeof v === "number" ? v : v[Math.max(0, Math.min(2, lvl - 1))];
+  var itemText = (def, lvl) => def.text.replace(/\{([^}]*)\}/g, (_, g) => {
+    var _a;
+    return (_a = g.split("|")[lvl - 1]) != null ? _a : g;
+  });
+
+  // src/data/relics.ts
+  var RELICS = [
+    { id: "wire", name: "Spare Filament", icon: "split", text: "+1 wire connection.", now: { wires: 1 }, weight: 2.2 },
+    { id: "vigor", name: "Titan Marrow", icon: "tree", text: "+25% max health.", mods: { maxHpPct: 25 } },
+    { id: "edge", name: "Honed Edges", icon: "dagger", text: "Weapons deal +25% damage.", mods: { weaponInc: 25 } },
+    { id: "fortune", name: "Loaded Fate", icon: "dice", text: "All items +10% crit chance.", mods: { crit: 10 } },
+    { id: "cruel", name: "Cruel Geometry", icon: "prism", text: "+60% critical damage.", mods: { critMult: 0.6 } },
+    { id: "purse", name: "Deep Purse", icon: "coin", text: "Gain 14 gold now.", now: { gold: 14 } },
+    { id: "tithe", name: "Victory Tithe", icon: "scales", text: "+3 gold after every victory.", mods: { goldPerWin: 3 } },
+    { id: "legion", name: "Bone Standard", icon: "crown", text: "Summons have +60% health and damage.", mods: { summonInc: 60 } },
+    { id: "venom", name: "Black Venom", icon: "censer", text: "Poison is 40% stronger.", mods: { poisonInc: 40 } },
+    { id: "pyre", name: "Everflame", icon: "torch", text: "Burn is 50% stronger.", mods: { burnInc: 50 } },
+    { id: "bastion", name: "Bastion Seal", icon: "shield", text: "Shields are 35% stronger.", mods: { shieldInc: 35 } },
+    { id: "grace", name: "Saint’s Phial", icon: "flask", text: "Healing is 35% stronger.", mods: { healInc: 35 } },
+    { id: "spring", name: "Wound Spring", icon: "gear", text: "Items start battle 50% charged.", mods: { startCharge: 0.5 } },
+    { id: "winter", name: "Deep Winter", icon: "snow", text: "Freezes last 50% longer.", mods: { freezeInc: 50 } },
+    { id: "relay", name: "Long Conduit", icon: "coil", text: "Signals travel 2 wires further and every relay adds +25% power.", mods: { hops: 2 }, unique: true },
+    { id: "braid", name: "Braided Wire", icon: "split", text: "Every item gets a second output wire. +1 wire.", mods: { extraOutput: 1 }, now: { wires: 1 }, unique: true, weight: 0.6 },
+    { id: "echo", name: "Opening Echo", icon: "mirror", text: "Each item’s first activation repeats.", mods: { echoFirst: 1 }, unique: true },
+    { id: "overclock", name: "Overclock", icon: "hourglass", text: "Items can activate far more often (min interval 0.2s).", mods: { minInterval: -0.15 }, unique: true, weight: 0.6 },
+    { id: "leech", name: "Red Thirst", icon: "fang", text: "Heal for 8% of all hit damage.", mods: { lifesteal: 8 } },
+    { id: "forge", name: "Master’s Forge", icon: "hammer", text: "Upgrade a random item on your grid.", now: { upgrade: true }, weight: 1.4 }
+  ];
+  var RELIC = Object.fromEntries(RELICS.map((r) => [r.id, r]));
+
+  // src/engine/rng.ts
+  var Rng = class {
+    constructor(seed) {
+      this.s = seed >>> 0;
+    }
+    next() {
+      this.s = this.s + 1831565813 >>> 0;
+      let t = this.s;
+      t = Math.imul(t ^ t >>> 15, t | 1);
+      t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    }
+    int(n) {
+      return Math.floor(this.next() * n);
+    }
+    pick(a) {
+      return a[this.int(a.length)];
+    }
+    shuffle(a) {
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = this.int(i + 1);
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+  };
+  var hashSeed = (...n) => n.reduce((h, v) => Math.imul(h ^ v >>> 0, 16777619) >>> 0, 2166136261);
+
+  // src/engine/run.ts
+  var COLS = 5;
+  var STORAGE = 4;
+  var FIGHTS = 12;
+  var HEARTS = 3;
+  var SANDBOX_GOLD = 30;
+  var BASE_MODS = {
+    maxHpPct: 0,
+    maxHpFlat: 0,
+    weaponInc: 0,
+    crit: 0,
+    critMult: 0,
+    summonInc: 0,
+    poisonInc: 0,
+    burnInc: 0,
+    shieldInc: 0,
+    healInc: 0,
+    startCharge: 0,
+    freezeInc: 0,
+    hops: 0,
+    minInterval: 0,
+    echoFirst: 0,
+    startShieldPct: 0,
+    overhealShield: 0,
+    statusInc: 0,
+    extraOutput: 0,
+    chargeEvery: 0,
+    startSkeleton: 0,
+    reraise: 0,
+    goldPerWin: 0,
+    lifesteal: 0
+  };
+  function modsOf(r) {
+    var _a, _b;
+    const m = { ...BASE_MODS };
+    const add = (p) => {
+      for (const k in p) m[k] += p[k];
+    };
+    add((_a = HERO[r.hero]) == null ? void 0 : _a.mods);
+    for (const id of r.relics) add((_b = RELIC[id]) == null ? void 0 : _b.mods);
+    return m;
+  }
+  var level = (r) => 1 + Math.floor(r.xp / 3);
+  var maxHp = (r) => Math.round((110 + (level(r) - 1) * 42 + modsOf(r).maxHpFlat) * (1 + modsOf(r).maxHpPct / 100));
+  var act = (fight) => Math.ceil(fight / 4);
+  var isBoss = (fight) => fight % 4 === 0;
+  var size = (id) => ({ w: ITEM[id].w, h: ITEM[id].h });
+  var onGrid = (r) => r.items.filter((i) => i.x >= 0);
+  var stored = (r) => r.items.filter((i) => i.x < 0);
+  function blockers(r, id, x, y, ignore) {
+    const { w, h } = size(id);
+    if (x < 0 || y < 0 || x + w > COLS || y + h > r.rows) return null;
+    return onGrid(r).filter((o) => o.uid !== ignore && x < o.x + ITEM[o.id].w && o.x < x + w && y < o.y + ITEM[o.id].h && o.y < y + h);
+  }
+  function findSpot(r, id, ignore) {
+    var _a;
+    for (let y = 0; y < r.rows; y++) for (let x = 0; x < COLS; x++) if (((_a = blockers(r, id, x, y, ignore)) == null ? void 0 : _a.length) === 0) return { x, y };
+    return null;
+  }
+  function moveItem(r, uid, x, y) {
+    var _a;
+    const it = r.items.find((i) => i.uid === uid);
+    if (!it) return false;
+    const { w, h } = size(it.id);
+    x = Math.max(0, Math.min(x, COLS - w));
+    y = Math.max(0, Math.min(y, r.rows - h));
+    const hit = blockers(r, it.id, x, y, uid);
+    if (!hit) return false;
+    const old = { x: it.x, y: it.y };
+    if (!hit.length) {
+      it.x = x;
+      it.y = y;
+      return dropStoredWires(r);
+    }
+    const snapshot = hit.map((o) => ({ o, x: o.x, y: o.y }));
+    it.x = x;
+    it.y = y;
+    let ok = true;
+    for (const o of hit) {
+      o.x = -1;
+      o.y = -1;
+    }
+    for (const o of hit) {
+      let spot = old.x >= 0 && ((_a = blockers(r, o.id, old.x, old.y, o.uid)) == null ? void 0 : _a.length) === 0 ? old : findSpot(r, o.id, o.uid);
+      if (!spot && old.x < 0 && stored(r).length <= STORAGE) spot = { x: -1, y: -1 };
+      if (!spot) {
+        ok = false;
+        break;
+      }
+      o.x = spot.x;
+      o.y = spot.y;
+    }
+    if (!ok) {
+      for (const s of snapshot) {
+        s.o.x = s.x;
+        s.o.y = s.y;
+      }
+      it.x = old.x;
+      it.y = old.y;
+      return false;
+    }
+    return dropStoredWires(r);
+  }
+  function toStorage(r, uid) {
+    const it = r.items.find((i) => i.uid === uid);
+    if (!it || it.x < 0 || stored(r).length >= STORAGE) return false;
+    it.x = -1;
+    it.y = -1;
+    return dropStoredWires(r);
+  }
+  function dropStoredWires(r) {
+    const live = new Set(onGrid(r).map((i) => i.uid));
+    r.wires = r.wires.filter((w) => live.has(w.from) && live.has(w.to));
+    return true;
+  }
+  var outputsOf = (r, p) => {
+    const o = ITEM[p.id].outputs;
+    const base = o === void 0 ? 1 : typeof o === "number" ? o : o[p.lvl - 1];
+    return base + modsOf(r).extraOutput;
+  };
+  function connect(r, from, to) {
+    const a = r.items.find((i) => i.uid === from), b = r.items.find((i) => i.uid === to);
+    if (!a || !b || a.x < 0 || b.x < 0) return "Both items must be on the grid.";
+    if (from === to) return "An item cannot wire to itself.";
+    const same = r.wires.findIndex((w) => w.from === from && w.to === to);
+    if (same >= 0) {
+      r.wires.splice(same, 1);
+      return null;
+    }
+    const mine = r.wires.filter((w) => w.from === from);
+    if (mine.length >= outputsOf(r, a)) r.wires.splice(r.wires.indexOf(mine[0]), 1);
+    else if (r.wires.length >= r.maxWires) return `All ${r.maxWires} wires are in use. Remove one first.`;
+    r.wires.push({ from, to });
+    return null;
+  }
+  var sellValue = (p) => Math.max(1, Math.floor(PRICE[ITEM[p.id].rarity] * [1, 2, 3][p.lvl - 1] / 2));
+  var price = (o) => PRICE[ITEM[o.id].rarity] * [1, 2, 3][o.lvl - 1];
+  var forgeCost = (p) => Math.round(PRICE[ITEM[p.id].rarity] * (p.lvl === 1 ? 1.5 : 2.5));
+  var mergeTarget = (r, o) => r.items.filter((i) => i.id === o.id && i.lvl < 3 && i.lvl >= o.lvl).sort((a, b) => a.lvl - b.lvl)[0];
+  function addItem(r, id, lvl = 1) {
+    var _a, _b;
+    const spot = findSpot(r, id);
+    if (!spot && stored(r).length >= STORAGE) return null;
+    const p = { uid: r.nextUid++, id, lvl, x: (_a = spot == null ? void 0 : spot.x) != null ? _a : -1, y: (_b = spot == null ? void 0 : spot.y) != null ? _b : -1 };
+    r.items.push(p);
+    return p;
+  }
+  function buy(r, idx, merge) {
+    const o = r.shop[idx];
+    if (!o || o.sold) return { error: "Sold out." };
+    if (r.gold < price(o)) return { error: "Not enough gold." };
+    let uid;
+    const t = merge ? mergeTarget(r, o) : void 0;
+    if (t) {
+      t.lvl++;
+      uid = t.uid;
+    } else {
+      const p = addItem(r, o.id, o.lvl);
+      if (!p) return { error: "No room: sell or move something first." };
+      uid = p.uid;
+    }
+    r.gold -= price(o);
+    o.sold = true;
+    return { uid };
+  }
+  function sell(r, uid) {
+    const i = r.items.findIndex((x) => x.uid === uid);
+    if (i < 0) return;
+    r.gold += sellValue(r.items[i]);
+    r.items.splice(i, 1);
+    dropStoredWires(r);
+  }
+  function forge(r, uid) {
+    const p = r.items.find((x) => x.uid === uid);
+    if (!p || p.lvl >= 3) return "Already at maximum level.";
+    if (r.gold < forgeCost(p)) return "Not enough gold.";
+    r.gold -= forgeCost(p);
+    p.lvl++;
+    return null;
+  }
+  var ODDS = {
+    1: { common: 62, uncommon: 32, rare: 6, legendary: 0 },
+    2: { common: 36, uncommon: 40, rare: 20, legendary: 4 },
+    3: { common: 24, uncommon: 36, rare: 30, legendary: 10 }
+  };
+  function rollShop(r) {
+    const rng = new Rng(hashSeed(r.seed, 17, r.shops++));
+    const hero = HERO[r.hero];
+    const odds = ODDS[act(r.fight)];
+    const n = 5;
+    const offers = [];
+    while (offers.length < n) {
+      let roll = rng.next() * 100;
+      let rarity = "common";
+      for (const k of Object.keys(odds)) {
+        if (roll < odds[k]) {
+          rarity = k;
+          break;
+        }
+        roll -= odds[k];
+      }
+      const pool = [];
+      for (const d of ITEMS) {
+        if (d.rarity !== rarity || offers.some((o) => o.id === d.id)) continue;
+        const w = 2 + ((hero == null ? void 0 : hero.leans.includes(d.id)) ? 1 : 0) + (r.items.some((i) => i.id === d.id && i.lvl < 3) ? 1 : 0);
+        for (let k = 0; k < w; k++) pool.push(d.id);
+      }
+      if (!pool.length) continue;
+      const lvl = act(r.fight) === 3 && rng.next() < 0.18 ? 2 : 1;
+      offers.push({ id: rng.pick(pool), lvl });
+    }
+    r.shop = offers;
+  }
+  var rerollCost = (r) => level(r) >= 3 && r.rerolls === 0 ? 0 : r.rerolls + (level(r) >= 3 ? 0 : 1);
+  function reroll(r) {
+    const c = rerollCost(r);
+    if (r.gold < c) return false;
+    r.gold -= c;
+    r.rerolls++;
+    r.locked = false;
+    rollShop(r);
+    return true;
+  }
+  var SPOOL_COST = 10;
+  function buySpool(r) {
+    if (r.spoolBought >= act(r.fight) || r.gold < SPOOL_COST) return false;
+    r.gold -= SPOOL_COST;
+    r.spoolBought = act(r.fight);
+    r.maxWires++;
+    return true;
+  }
+  function pickEnemy(r) {
+    if (isBoss(r.fight)) {
+      r.enemyId = BOSSES[act(r.fight) - 1];
+      r.elite = false;
+      return;
+    }
+    const rng = new Rng(hashSeed(r.seed, 29, r.fight));
+    const tier = act(r.fight);
+    if (r.fight === 1) {
+      r.enemyId = "goblin";
+      return;
+    }
+    const pool = ENEMIES.filter((e2) => !e2.boss && (e2.tier === tier || e2.tier === tier - 1 && rng.next() < 0.25) && e2.id !== r.enemyId);
+    r.enemyId = rng.pick(pool).id;
+    r.elite = false;
+  }
+  function setupBattle(r) {
+    return {
+      seed: hashSeed(r.seed, 41, r.fight, r.attempt),
+      items: r.items.map((i) => ({ ...i })),
+      wires: r.wires.map((w) => ({ ...w })),
+      maxHp: maxHp(r),
+      gold: r.sandbox ? SANDBOX_GOLD : r.gold,
+      mods: modsOf(r),
+      enemy: ENEMY[r.enemyId],
+      fight: r.fight,
+      elite: r.elite
+    };
+  }
+  function finishBattle(r, b) {
+    var _a;
+    const win = b.win;
+    const boss = isBoss(r.fight);
+    const gold = win ? 6 + Math.floor(r.fight / 2) + (r.elite ? 5 : 0) + (boss ? 5 : 0) + modsOf(r).goldPerWin : 5 + Math.floor(r.fight / 3);
+    const xp = win ? r.elite || boss ? 4 : 3 : 2;
+    r.gold += gold + b.goldEarned;
+    r.xp += xp;
+    r.totals.damage += b.totals.damage;
+    r.totals.activations += b.totals.activations;
+    r.totals.peakDps = Math.max(r.totals.peakDps, b.peakDps);
+    for (const [uid, g] of Object.entries(b.grown)) {
+      const it = r.items.find((i) => i.uid === Number(uid));
+      if (it) it.grown = ((_a = it.grown) != null ? _a : 0) + g;
+    }
+    const out = { win, gold, earned: b.goldEarned, xp, heartLost: !win };
+    if (!win) {
+      r.totals.losses++;
+      r.hearts--;
+      r.attempt++;
+      if (r.hearts <= 0) r.phase = "over";
+      else {
+        r.phase = "shop";
+        newVisit(r);
+      }
+      return out;
+    }
+    r.totals.wins++;
+    if (r.fight >= FIGHTS) {
+      r.phase = "victory";
+      return out;
+    }
+    if (boss) {
+      r.maxWires++;
+      r.rows = 4;
+      r.hearts = Math.min(HEARTS, r.hearts + 1);
+    }
+    r.phase = "reward";
+    r.rewards = rollRewards(r);
+    r.fight++;
+    r.attempt = 0;
+    return out;
+  }
+  function rollRewards(r) {
+    var _a;
+    const rng = new Rng(hashSeed(r.seed, 53, r.fight, r.elite ? 1 : 0));
+    const pool = [];
+    for (const x of RELICS) {
+      if (x.unique && r.relics.includes(x.id)) continue;
+      for (let i = 0; i < Math.round(((_a = x.weight) != null ? _a : 1) * 5); i++) pool.push(x.id);
+    }
+    const out = [];
+    while (out.length < 3) {
+      const id = rng.pick(pool);
+      if (!out.includes(id)) out.push(id);
+    }
+    return out;
+  }
+  function takeReward(r, id) {
+    var _a, _b, _c;
+    const rel = RELIC[id];
+    r.relics.push(id);
+    if ((_a = rel.now) == null ? void 0 : _a.gold) r.gold += rel.now.gold;
+    if ((_b = rel.now) == null ? void 0 : _b.wires) r.maxWires += rel.now.wires;
+    if ((_c = rel.now) == null ? void 0 : _c.upgrade) {
+      const rng = new Rng(hashSeed(r.seed, 61, r.fight));
+      const up = onGrid(r).filter((i) => i.lvl < 3);
+      if (up.length) rng.pick(up).lvl++;
+    }
+    r.rewards = [];
+    r.phase = "shop";
+    newVisit(r);
+  }
+  function newVisit(r) {
+    r.rerolls = 0;
+    if (!r.locked) rollShop(r);
+    else {
+      const keep = r.shop.filter((o) => !o.sold);
+      rollShop(r);
+      r.shop.splice(0, keep.length, ...keep);
+      r.locked = false;
+    }
+    pickEnemy(r);
+  }
+  function newRun(heroId, seed) {
+    const hero = HERO[heroId];
+    const r = {
+      v: 1,
+      seed,
+      hero: heroId,
+      fight: 1,
+      attempt: 0,
+      hearts: HEARTS,
+      gold: hero.gold,
+      xp: 0,
+      rows: 3,
+      items: [],
+      wires: [],
+      maxWires: 3,
+      relics: [],
+      shop: [],
+      shops: 0,
+      rerolls: 0,
+      locked: false,
+      spoolBought: 0,
+      enemyId: "goblin",
+      elite: false,
+      phase: "shop",
+      rewards: [],
+      nextUid: 1,
+      totals: { damage: 0, wins: 0, losses: 0, peakDps: 0, activations: 0, bestHit: 0 }
+    };
+    for (const s of hero.start) r.items.push({ uid: r.nextUid++, id: s.id, lvl: 1, x: s.x, y: s.y });
+    rollShop(r);
+    pickEnemy(r);
+    return r;
+  }
+
+  // src/engine/wiring.ts
+  function emits(def) {
+    const s = /* @__PURE__ */ new Set();
+    if (def.cd > 0) s.add("use");
+    for (const a of def.abilities) {
+      if (a.on.startsWith("link:")) continue;
+      for (const e2 of a.do) {
+        if (e2.k === "damage" || e2.k === "lightning") {
+          s.add("hit");
+          s.add("crit");
+        }
+        if (e2.k === "heal") {
+          s.add("heal");
+          s.add("crit");
+        }
+        if (e2.k === "shield") {
+          s.add("shield");
+          s.add("crit");
+        }
+        if (e2.k === "status") s.add("status");
+        if (e2.k === "summon") s.add("summon");
+      }
+    }
+    if (def.tags.includes("weapon")) s.add("grow");
+    return s;
+  }
+  var listensTo = (def) => [...new Set(def.abilities.filter((a) => a.on.startsWith("link:")).map((a) => a.on.slice(5)))];
+  function wireUseful(from, to) {
+    const out = emits(from);
+    if (listensTo(to).some((k) => out.has(k))) return true;
+    if (to.relay || to.outputs) return true;
+    return from.abilities.some((a) => a.do.some((e2) => e2.t === "out"));
+  }
+  var ITEM_IDS = Object.keys(ITEM);
+  var VERB = {
+    use: "activates",
+    hit: "deals damage",
+    crit: "crits",
+    heal: "heals",
+    shield: "shields",
+    status: "inflicts a status",
+    summon: "summons",
+    grow: "gains stats"
+  };
+  var usesOutput = (d) => d.abilities.some((a) => a.do.some((e2) => e2.t === "out" || e2.k === "store"));
+  function analyzeWires(items, wires, maxHops = 3) {
+    const def = new Map(items.map((i) => [i.uid, ITEM[i.id]]));
+    const info = new Map(wires.map((w) => [`${w.from}>${w.to}`, { active: false, notes: [] }]));
+    const note = (key, text) => {
+      const x = info.get(key);
+      if (!x) return;
+      x.active = true;
+      if (!x.notes.includes(text)) x.notes.push(text);
+    };
+    for (const origin of items) {
+      const od = def.get(origin.uid);
+      const out = emits(od);
+      const seen = /* @__PURE__ */ new Set([origin.uid]);
+      let frontier = wires.filter((w) => w.from === origin.uid).map((w) => ({ node: w.to, path: [`${w.from}>${w.to}`] }));
+      for (let hop = 0; hop < maxHops && frontier.length; hop++) {
+        const next = [];
+        for (const f of frontier) {
+          if (seen.has(f.node)) continue;
+          seen.add(f.node);
+          const nd = def.get(f.node);
+          if (!nd) continue;
+          const heard = listensTo(nd).filter((k) => out.has(k));
+          if (heard.length) for (const key of f.path) note(key, `${nd.name} reacts when ${od.name} ${heard.map((k) => VERB[k]).join(" or ")}`);
+          for (const w of wires) if (w.from === f.node) next.push({ node: w.to, path: [...f.path, `${w.from}>${w.to}`] });
+        }
+        frontier = next;
+      }
+    }
+    for (const w of wires) {
+      const a = def.get(w.from), b = def.get(w.to);
+      if (a && b && usesOutput(a)) note(`${w.from}>${w.to}`, `${b.name} is the target of ${a.name}`);
+    }
+    return info;
+  }
+
+  // src/ui/icons.ts
+  var P = {
+    dagger: "M19 3l2 2-10 10-2-2zM6 12l6 6M8 16l-5 5",
+    axe: "M6 21L15 8M12 4c4-2 8 1 9 6-3-1-5 0-6 3-2-2-4-3-6-3 0-3 1-5 3-6z",
+    fang2: "M18 3L8 13l3 3L21 6zM8 13l-4 4 3 3 4-4M17 15c2 2 3 3.500 1.500 5-1.500 1-3 0-2.500-1.500z",
+    torch: "M12 2c4 4 4 7 0 9-4-2-4-5 0-9zM8 12h8l-2 3h-4zM11 15v7h2v-7",
+    bow: "M5 3c11 1 16 7 16 17M5 3l16 17M3 21L15 9m0 0h-4m4 0v4",
+    hammer: "M13 3l8 8-4 4-8-8zM11 11l-8 8 2 2 8-8",
+    needles: "M4 20L14 4M9 21L19 6M3 13l7-10M14 21l7-10",
+    pistol: "M3 7h18v5h-8l-2 3H9l-2 5H3l3-8H3zM13 12v3",
+    scythe: "M7 22L15 3M15 3C9 2 4 5 2 11c4-3 8-4 12-3",
+    ram: "M12 6c-3-5-10-3-9 2 0 4 5 4 5 1M12 6c3-5 10-3 9 2 0 4-5 4-5 1M8 9l1 9 3 3 3-3 1-9M10 14h.1M14 14h.1",
+    whip: "M4 20l5-5M9 15c6 3 12-1 12-6s-6-7-9-4-1 7 3 6M7 12l2 0M14 18l1 2",
+    gem: "M6 3h12l4 6-10 13L2 9zM2 9h20M9 3L7 9l5 13M15 3l2 6-5 13",
+    gear: "M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2",
+    fang: "M4 4c5 2 11 2 16 0-1 5-2 6-4 7l-1 9-2-8h-2l-2 8-1-9C6 10 5 9 4 4z",
+    mirror: "M12 2c4 0 7 3 7 8s-3 8-7 8-7-3-7-8 3-8 7-8zM12 18v4M8 22h8M9 7l3-2M9 11l6-5",
+    dice: "M4 7l8-4 8 4v10l-8 4-8-4zM4 7l8 4 8-4M12 11v10M8 13h.1M16 12h.1M17 16h.1M12 7h.1",
+    amp: "M3 9h4l7-5v16l-7-5H3zM17 9c1 2 1 4 0 6M20 6c2 4 2 8 0 12",
+    split: "M3 12h7M10 12l9-8M10 12h11M10 12l9 8M10 10a2 2 0 100 4 2 2 0 000-4z",
+    battery: "M7 5h10v17H7zM10 2h4v3M13 9l-3 5h4l-3 5",
+    coil: "M2 12h3c0-8 5-8 5 0s-3 5-2 0 6-8 6 0-3 5-2 0 6-8 6 0h4",
+    magnet: "M4 3h5v9a3 3 0 006 0V3h5v9a8 8 0 01-16 0zM4 8h5M15 8h5",
+    hourglass: "M5 2h14M5 22h14M7 2c0 6 5 7 5 10s-5 4-5 10M17 2c0 6-5 7-5 10s5 4 5 10M10 19h4",
+    drum: "M3 9c0-5 18-5 18 0s-18 5-18 0zM3 9v8c0 5 18 5 18 0V9M7 13l3 7M17 13l-3 7M4 2l6 6M20 2l-6 6",
+    feather: "M20 3C10 3 6 10 6 18l-3 4M6 18c8 0 14-6 14-15M9 14h6M11 10h6",
+    stone: "M3 17l4-11 10-2 5 9-6 7H8zM7 6l5 7 10 0M12 13l-4 7",
+    prism: "M12 3l10 17H2zM1 13l8-1M15 11l8-2M15 13l8 2M9 12l6 1",
+    flask: "M9 2h6M10 2v6L5 18c-1 2 0 4 2 4h10c2 0 3-2 2-4L14 8V2M7 15h10",
+    shield: "M12 2l9 3v7c0 5-4 8-9 10-5-2-9-5-9-10V5zM12 6v12M7 10h10",
+    aegis: "M12 4l7 2v6c0 4-3 6-7 8-4-2-7-4-7-8V6zM12 1v3M2 4l3 3M22 4l-3 3M1 13h4M19 13h4M12 9l3 3-3 4-3-4z",
+    orb: "M12 3a8 8 0 100 16 8 8 0 000-16zM6 22h12M9 19l-1 3M15 19l1 3M8 9c1-2 3-3 5-3M12 10l1 2-1 3-1-3z",
+    chalice: "M5 3h14c0 7-3 10-7 10S5 10 5 3zM12 13v7M7 21h10M7 7c3 2 7-2 10 0",
+    tree: "M12 22v-8M12 14l-5-4M12 16l5-5M7 22h10M6 12a4 4 0 010-7 5 5 0 0112 0 4 4 0 010 7c-2 2-4 0-6 0s-4 2-6 0z",
+    club: "M4 20l8-8M12 12c-2-3 2-10 7-9s3 8-1 10-5 0-6-1zM15 6h.1M18 9h.1M3 18l3 3",
+    censer: "M12 2v5M7 7h10l1 4H6zM6 11c0 6 3 8 6 8s6-2 6-8M9 22h6M12 19v3M9 14h.1M15 14h.1",
+    scales: "M12 3v18M6 21h12M4 7h16M4 7l-3 7c1 3 5 3 6 0zM20 7l-3 7c1 3 5 3 6 0z",
+    idol: "M8 8a4 4 0 018 0c0 3-2 4-4 4s-4-1-4-4zM7 14h10l2 7H5zM10 7h.1M14 7h.1M9 3L7 1M15 3l2-2M12 14v7",
+    coin: "M12 3a9 9 0 100 18 9 9 0 000-18zM15 9c-1-2-6-2-6 0s6 2 6 5-5 3-6 1M12 6v12",
+    snake: "M17 4c-9-3-14 4-6 7s5 9-3 8c-3 0-5-1-5-1M17 4c4 0 5 5 1 5-3 0-4-2-4-2M17 6h.1",
+    alembic: "M8 10a6 6 0 108 6M8 10V4h4v6c3 1 4 3 4 6M12 5c5 0 8 2 9 7M21 12v3M4 22h12",
+    snow: "M12 2v20M3 7l18 10M21 7L3 17M9 3l3 3 3-3M9 21l3-3 3 3M3 11l4-1-1-4M21 13l-4 1 1 4",
+    bolt: "M14 2L4 14h7l-2 8 11-13h-7z",
+    rod: "M12 22V9M8 22h8M12 9a3 3 0 100-6 3 3 0 000 6zM5 3l3 2M19 3l-3 2M3 9l5-1M21 9l-5-1M9 13h6",
+    volcano: "M2 21l6-12h8l6 12zM8 9l2 4 2-2 2 4 2-6M10 5l-1-3M14 5l2-3M12 5V2",
+    imp: "M6 3l2 6M18 3l-2 6M8 9c-3 3-2 10 4 12 6-2 7-9 4-12-2-2-6-2-8 0zM10 13h.1M14 13h.1M9 17c2 1 4 1 6 0",
+    book: "M3 5c4-2 7-1 9 1 2-2 5-3 9-1v14c-4-2-7-1-9 1-2-2-5-3-9-1zM12 6v14M6 9h3M15 9h3M15 13h3",
+    staff: "M12 9v13M12 9a4 4 0 100-8 4 4 0 000 8zM11 4h.1M13 4h.1M11 7h2M7 12c2 0 3 1 5 1s3-1 5-1",
+    bomb: "M10 8a7 7 0 100 14 7 7 0 000-14zM14 10l3-3M16 4l3 3 2-3-3-1zM7 14c0-2 1-3 3-3",
+    lantern: "M9 5a3 3 0 016 0M6 8h12l-1 12H7zM5 8h14M6 22h12M12 11c3 3 2 6 0 6s-3-3 0-6z",
+    crown: "M3 19L2 6l6 5 4-8 4 8 6-5-1 13zM3 22h18M12 14h.1M7 15h.1M17 15h.1",
+    altar: "M3 9h18v3H3zM6 12v8M18 12v8M3 21h18M12 2c3 3 2 5 0 6-2-1-3-3 0-6zM9 16h6",
+    bell: "M12 3c-5 0-6 5-6 10l-3 4h18l-3-4c0-5-1-10-6-10zM12 1v2M10 20c1 2 3 2 4 0",
+    wire: "M6 4a3 3 0 100 6 3 3 0 000-6zM18 14a3 3 0 100 6 3 3 0 000-6zM9 7c8 0-2 10 6 10",
+    heart: "M12 21C5 16 2 12 2 8a5 5 0 0110-1 5 5 0 0110 1c0 4-3 8-10 13z",
+    skull: "M12 3C6 3 3 7 3 11c0 3 2 5 4 6v4h10v-4c2-1 4-3 4-6 0-4-3-8-9-8zM8 10h1v2H8zM15 10h1v2h-1zM10 21v-3M14 21v-3",
+    pause: "M8 5v14M16 5v14",
+    play: "M7 4l13 8-13 8z",
+    menu: "M4 6h16M4 12h16M4 18h16",
+    lock: "M6 11h12v10H6zM8 11V7a4 4 0 018 0v4",
+    unlock: "M6 11h12v10H6zM8 11V7a4 4 0 017.500-2",
+    dice2: "M5 5h14v14H5zM9 9h.1M15 15h.1M12 12h.1",
+    drop: "M12 3c4 6 7 9 7 12a7 7 0 01-14 0c0-3 3-6 7-12z",
+    flame: "M12 2c1 5 7 7 7 13a7 7 0 01-14 0c0-3 1-5 3-6 0 2 1 3 2 3 1-3 0-7 2-10z",
+    sword: "M20 3h1v1L10 15l-1-1zM6 13l5 5M7 17l-4 4"
+  };
+  var icon = (name, cls = "") => {
+    var _a;
+    return `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${(_a = P[name]) != null ? _a : P.orb}"/></svg>`;
+  };
+  var ICON_NAMES = Object.keys(P);
+  function enemyArt(body, hue, eye) {
+    const c1 = `hsl(${hue} 45% 34%)`, c2 = `hsl(${hue} 40% 20%)`, c3 = `hsl(${hue} 55% 52%)`;
+    const eyes = (y, dx = 9) => `<g fill="${eye}" class="eyes"><ellipse cx="${60 - dx}" cy="${y}" rx="4" ry="2.6"/><ellipse cx="${60 + dx}" cy="${y}" rx="4" ry="2.6"/></g>`;
+    const shapes = {
+      goblin: `<path fill="${c2}" d="M38 44L12 26l18 34zM82 44l26-18-18 34z"/><path fill="${c1}" d="M60 22c-20 0-30 16-28 32l10 14h36l10-14c2-16-8-32-28-32z"/><path fill="${c2}" d="M40 70h40l10 40H30z"/><path fill="${c3}" d="M52 58h16l-8 7z"/>${eyes(48, 12)}<path stroke="${c3}" stroke-width="5" d="M92 108L104 60"/>`,
+      brute: `<path fill="${c2}" d="M20 60c4-20 22-24 40-24s36 4 40 24l8 34-14 4-6-24-4 38H36l-4-38-6 24-14-4z"/><circle fill="${c1}" cx="60" cy="40" r="20"/><path fill="${c3}" d="M40 28L30 8l20 14zM80 28L90 8 70 22z"/>${eyes(40, 8)}<path fill="${c3}" d="M46 70h28l-14 24z"/>`,
+      golem: `<path fill="${c1}" d="M38 14h44l8 28H30z"/><path fill="${c2}" d="M22 46h76l-8 40H30z"/><path fill="${c1}" d="M4 50h18l6 48H8zM98 50h18l-4 48H92zM34 88h22v26H30zM64 88h22l4 26H64z"/><path fill="${c3}" d="M60 56l10 12-10 14-10-14z"/>${eyes(30)}`,
+      robe: `<path fill="${c2}" d="M60 8C36 14 34 40 38 52L20 112h80L82 52c4-12 2-38-22-44z"/><path fill="#0b0a12" d="M60 22c-14 2-18 16-14 28h28c4-12 0-26-14-28z"/>${eyes(38, 7)}<path fill="${c3}" d="M52 60h16l-4 52h-8z" opacity=".8"/><path stroke="${c1}" stroke-width="4" d="M100 112V30"/><circle fill="${c3}" cx="100" cy="24" r="8"/>`,
+      beast: `<path fill="${c1}" d="M14 92c0-30 16-44 34-46L40 14l22 20 22-20-6 34c20 6 30 24 28 48l-14 16-4-20-16 20H46L32 92l-6 20z"/><path fill="${c2}" d="M46 66h32L62 92z"/>${eyes(56, 12)}<path fill="#fff" d="M54 80l4 10 4-10zM64 80l4 10 3-11z"/>`,
+      wraith: `<path fill="${c1}" opacity=".9" d="M60 10c-24 0-34 22-32 46L14 112l18-12 8 16 12-18 8 20 10-20 12 18 6-16 18 12-14-56c2-24-8-46-32-46z"/><path fill="#0b0a12" d="M60 24c-14 0-20 14-18 26l18 12 18-12c2-12-4-26-18-26z"/>${eyes(42, 7)}<path stroke="${c3}" stroke-width="3" fill="none" d="M20 40c-10 20-6 30 4 36M100 40c10 20 6 30-4 36"/>`,
+      construct: `<circle fill="${c2}" cx="60" cy="64" r="34"/><path stroke="${c1}" stroke-width="9" d="M60 20v14M60 94v18M16 64h14M90 64h14M30 34l10 10M90 34L80 44M30 96l10-10M90 96L80 86"/><circle fill="${c1}" cx="60" cy="64" r="22"/><circle fill="${c3}" cx="60" cy="74" r="7"/><path fill="${c1}" d="M44 8h32l-4 22H48z"/>${eyes(56, 9)}`,
+      king: `<path fill="${c3}" d="M32 30L28 4l18 14L60 0l14 18L92 4l-4 26z"/><path fill="${c2}" d="M60 26c-20 0-26 18-22 34L8 70l10 48 14-20 6 22h44l6-22 14 20 10-48-30-10c4-16-2-34-22-34z"/><path fill="${c1}" d="M44 36h32l-4 26H48z"/>${eyes(48, 8)}<path fill="${c3}" d="M60 68l12 16-12 22-12-22z"/>`
+    };
+    return `<svg viewBox="0 0 120 120" class="art">${shapes[body]}</svg>`;
+  }
+
+  // src/ui/common.ts
+  var SAVE_KEY = "nexus-save-v1";
+  var SANDBOX_KEY = "nexus-sandbox-v1";
+  var META_KEY = "nexus-meta-v1";
+  var memory = /* @__PURE__ */ new Map();
+  function load(key) {
+    var _a;
+    try {
+      const s = (_a = localStorage.getItem(key)) != null ? _a : memory.get(key);
+      return s ? JSON.parse(s) : null;
+    } catch {
+      const s = memory.get(key);
+      return s ? JSON.parse(s) : null;
+    }
+  }
+  function save(key, value) {
+    const s = JSON.stringify(value);
+    memory.set(key, s);
+    try {
+      localStorage.setItem(key, s);
+    } catch {
+    }
+  }
+  function erase(key) {
+    memory.delete(key);
+    try {
+      localStorage.removeItem(key);
+    } catch {
+    }
+  }
+  function validRun(r) {
+    return !!r && r.v === 1 && !!HERO[r.hero] && !!ENEMY[r.enemyId] && r.relics.every((x) => RELIC[x]) && Array.isArray(r.items) && r.items.every((i) => ITEM[i.id]) && r.shop.every((o) => ITEM[o.id]);
+  }
+  var meta = { runs: 0, wins: 0, bestFight: 0, bestDps: 0, muted: false, ...load(META_KEY) };
+  var saveMeta = () => save(META_KEY, meta);
+  var $ = (sel, root = document) => root.querySelector(sel);
+  var app = () => $("#app");
+  var esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  var fmt = (n) => n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e4 ? (n / 1e3).toFixed(1) + "k" : String(Math.round(n));
+  var actions = {};
+  var setActions = (a) => {
+    actions = a;
+  };
+  var runAction = (name, arg, el) => {
+    var _a;
+    return (_a = actions[name]) == null ? void 0 : _a.call(actions, arg, el);
+  };
+  var toastTimer = 0;
+  function toast(msg) {
+    let t = $("#toast");
+    if (!t) {
+      t = document.createElement("div");
+      t.id = "toast";
+      t.setAttribute("role", "status");
+      document.body.appendChild(t);
+    }
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => t.classList.remove("show"), 2200);
+  }
+  function modal(html) {
+    closeModal();
+    const m = document.createElement("div");
+    m.id = "modal";
+    m.innerHTML = `<div class="sheet">${html}<button class="btn wide ghost" data-act="close">Close</button></div>`;
+    m.addEventListener("click", (e2) => {
+      if (e2.target === m) closeModal();
+    });
+    document.body.appendChild(m);
+  }
+  var closeModal = () => {
+    var _a;
+    return (_a = $("#modal")) == null ? void 0 : _a.remove();
+  };
+  var cdText = (cd) => cd ? `${cd}s` : "passive";
+  function itemCard(id, lvl, extra = "") {
+    const d = ITEM[id];
+    return `<div class="card r-${d.rarity}"><div class="card-head">${icon(d.icon, "big t-" + d.tags[0])}
+    <div><b>${d.name}</b><small><span class="rar">${d.rarity}</span> · ${d.tags.join(", ")} · ${d.w}×${d.h} · ${cdText(d.cd)}${d.crit ? ` · ${d.crit}% crit` : ""}</small>
+    <span class="pips">${"◆".repeat(lvl)}${"◇".repeat(3 - lvl)}</span></div></div>
+    <p>${esc(itemText(d, lvl))}</p>${d.up3 && lvl < 3 ? `<p class="up">◆◆◆ ${esc(d.up3)}</p>` : ""}${extra}</div>`;
+  }
+  var pct = (v, of) => `${v / of * 100}%`;
+  function boardHtml(o) {
+    const cells = Array.from({ length: o.rows * COLS }, (_, i) => `<div class="cell" data-act="cell" data-arg="${i % COLS},${Math.floor(i / COLS)}" style="grid-column:${i % COLS + 1};grid-row:${Math.floor(i / COLS) + 1}"></div>`).join("");
+    const items = o.items.filter((p) => p.x >= 0).map((p) => {
+      var _a;
+      const d = ITEM[p.id];
+      const cls = [`item r-${d.rarity}`, o.selected === p.uid ? "sel" : "", o.wireFrom === p.uid ? "src" : "", ((_a = o.hints) == null ? void 0 : _a.has(p.uid)) ? "hint" : ""].join(" ");
+      return `<button class="${cls}" data-act="item" data-arg="${p.uid}" data-uid="${p.uid}" aria-label="${d.name} level ${p.lvl}"
+      style="left:${pct(p.x, COLS)};top:${pct(p.y, o.rows)};width:${pct(d.w, COLS)};height:${pct(d.h, o.rows)}">
+      <span class="face">${o.live && d.cd ? '<i class="cdfill"></i>' : ""}${icon(d.icon, "t-" + d.tags[0])}
+      <span class="lv">${"◆".repeat(p.lvl)}</span>${d.cd ? `<span class="cd">${d.cd}s</span>` : ""}${d.w + d.h > 2 ? `<span class="nm">${d.name}</span>` : ""}</span></button>`;
+    }).join("");
+    return `<div class="board" style="--rows:${o.rows}"><div class="cells">${cells}</div>${items}<svg class="wires" aria-hidden="true"></svg></div>`;
+  }
+  function drawWires(board, items, wires, selected, hops = 3) {
+    const svg = $(".wires", board);
+    if (!svg) return;
+    const box = board.getBoundingClientRect();
+    svg.setAttribute("viewBox", `0 0 ${box.width} ${box.height}`);
+    const info = analyzeWires(items.filter((i) => i.x >= 0), wires, hops);
+    const center = (uid) => {
+      const el = $(`.item[data-uid="${uid}"]`, board);
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      return { x: r.left - box.left + r.width / 2, y: r.top - box.top + r.height / 2, r: Math.min(r.width, r.height) / 2 };
+    };
+    svg.innerHTML = wires.map((w) => {
+      var _a;
+      const a = center(w.from), b = center(w.to);
+      if (!a || !b) return "";
+      const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1;
+      const bend = Math.min(22, len * 0.18);
+      const cx = (a.x + b.x) / 2 - dy / len * bend, cy = (a.y + b.y) / 2 + dx / len * bend;
+      const trim = (p, d) => {
+        const l = Math.hypot(cx - p.x, cy - p.y) || 1;
+        return { x: p.x + (cx - p.x) / l * d, y: p.y + (cy - p.y) / l * d };
+      };
+      const s = trim(a, a.r * 0.45), e2 = trim(b, b.r * 0.6);
+      const ang = Math.atan2(e2.y - cy, e2.x - cx);
+      const head = [[0, 0], [-9, 5], [-9, -5]].map(([x, y]) => `${e2.x + x * Math.cos(ang) - y * Math.sin(ang)},${e2.y + x * Math.sin(ang) + y * Math.cos(ang)}`).join(" ");
+      const on2 = (_a = info.get(`${w.from}>${w.to}`)) == null ? void 0 : _a.active;
+      const hi = selected !== void 0 && (w.from === selected || w.to === selected);
+      return `<g class="${on2 ? "on" : "off"}${hi ? " hi" : ""}" data-wire="${w.from}>${w.to}"><path class="under" d="M${s.x} ${s.y}Q${cx} ${cy} ${e2.x} ${e2.y}"/><path class="line" d="M${s.x} ${s.y}Q${cx} ${cy} ${e2.x} ${e2.y}"/><polygon points="${head}"/></g>`;
+    }).join("");
+  }
+
+  // src/ui/audio.ts
+  var ctx = null;
+  var muted = false;
+  var last = {};
+  var setMuted = (m) => {
+    muted = m;
+  };
+  function unlockAudio() {
+    try {
+      ctx != null ? ctx : ctx = new (window.AudioContext || window.webkitAudioContext)();
+      if (ctx.state === "suspended") void ctx.resume();
+    } catch {
+    }
+  }
+  function sfx(kind) {
+    var _a;
+    if (muted || !ctx) return;
+    const now = ctx.currentTime;
+    if (now - ((_a = last[kind]) != null ? _a : -1) < 0.07) return;
+    last[kind] = now;
+    const spec = {
+      tap: [420, 420, 0.03, "sine", 0.04],
+      buy: [520, 880, 0.12, "triangle", 0.07],
+      hit: [160, 70, 0.07, "square", 0.02],
+      crit: [700, 180, 0.14, "sawtooth", 0.04],
+      zap: [1400, 200, 0.12, "sawtooth", 0.03],
+      win: [440, 1320, 0.5, "triangle", 0.08],
+      lose: [300, 80, 0.6, "sawtooth", 0.06],
+      wire: [660, 990, 0.1, "sine", 0.06]
+    };
+    const [f0, f1, dur, type, vol] = spec[kind];
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(f0, now);
+    o.frequency.exponentialRampToValueAtTime(f1, now + dur);
+    g.gain.setValueAtTime(vol, now);
+    g.gain.exponentialRampToValueAtTime(1e-4, now + dur);
+    o.connect(g).connect(ctx.destination);
+    o.start(now);
+    o.stop(now + dur);
+  }
+
+  // src/engine/combat.ts
+  var TICK = 0.05;
+  var STORM_AT = 30;
+  var BUDGET = 400;
+  var MAX_SUMMONS = 8;
+  var ENEMY_HP = [75, 135, 240, 560, 650, 1e3, 1550, 3200, 3600, 5200, 7200, 15e3];
+  var ENEMY_ATK = [0.8, 1.15, 1.6, 2.1, 2.6, 3.5, 4.6, 5.6, 6.8, 8.4, 10, 11];
+  var ARMOR = [2, 2, 3, 3, 4, 4, 5, 6, 7, 8, 9, 10];
+  var UNITS = {
+    skeleton: { name: "Skeleton", hp: 18, dmg: 5, cd: 1.8, life: 6 },
+    serpent: { name: "Serpent", hp: 16, dmg: 3, cd: 2, life: 8, poison: 1 },
+    wraith: { name: "Wraith", hp: 45, dmg: 15, cd: 1.6, life: 9 },
+    imp: { name: "Imp", hp: 10, dmg: 3, cd: 1.5, life: 5, burn: 1 }
+  };
+  var produced = () => ({ hit: 0, heal: 0, shield: 0, status: 0, summon: 0, crit: false });
+  var Battle = class {
+    constructor(s, quiet = false) {
+      this.s = s;
+      this.quiet = quiet;
+      this.t = 0;
+      this.done = false;
+      this.win = false;
+      this.items = [];
+      this.summons = [];
+      this.goldEarned = 0;
+      this.souls = 0;
+      this.inflicted = /* @__PURE__ */ new Set();
+      this.grown = {};
+      this.stats = /* @__PURE__ */ new Map();
+      this.links = /* @__PURE__ */ new Map();
+      this.totals = { damage: 0, heal: 0, shield: 0, activations: 0, crits: 0, statusDamage: 0, summonDeaths: 0, dropped: 0 };
+      this.peakDps = 0;
+      this.fx = [];
+      this.log = [];
+      /** Which item abilities have fired ("itemId:index"), for tests and balancing. */
+      this.used = /* @__PURE__ */ new Set();
+      this.queue = [];
+      this.later = [];
+      this.budget = BUDGET;
+      this.nextUnit = 1;
+      this.activations = 0;
+      this.lowHpFired = false;
+      this.shares = { poison: /* @__PURE__ */ new Map(), burn: /* @__PURE__ */ new Map() };
+      this.dmgBuckets = [];
+      this.timers = { poison: 0.5, burn: 1, pburn: 1, cleanse: 5, cleave: 4, chill: 6, barrier: 6, regen: 1, entropy: 9, storm: STORM_AT };
+      const m = s.mods;
+      this.rng = new Rng(s.seed);
+      this.hops = 3 + m.hops;
+      this.minInterval = Math.max(0.15, 0.35 + m.minInterval);
+      this.gold = s.gold;
+      const maxHp2 = Math.round(s.maxHp);
+      this.player = { hp: maxHp2, maxHp: maxHp2, shield: Math.round(maxHp2 * m.startShieldPct / 100), burn: 0, slowT: 0 };
+      const hp = Math.round(ENEMY_HP[s.fight - 1] * s.enemy.hpMul * (s.elite ? 1.35 : 1));
+      this.enemy = { hp, maxHp: hp, shield: 0, poison: 0, burn: 0, freezeT: 0, slowT: 0, thaw: 0, timers: s.enemy.attacks.map(() => 0) };
+      const placed = s.items.filter((i) => i.x >= 0).sort((a, b) => a.y - b.y || a.x - b.x);
+      this.items = placed.map((p) => {
+        var _a, _b;
+        const def = ITEM[p.id];
+        return {
+          uid: p.uid,
+          def,
+          lvl: p.lvl,
+          p,
+          outs: [],
+          adj: [],
+          flat: (_a = p.grown) != null ? _a : 0,
+          inc: def.tags.includes("weapon") ? m.weaponInc : 0,
+          crit: ((_b = def.crit) != null ? _b : 0) + m.crit,
+          critMult: 2 + m.critMult,
+          haste: 0,
+          startInc: 0,
+          progress: def.cd * m.startCharge,
+          last: -9,
+          doubled: false,
+          stored: 0,
+          acts: 0,
+          count: def.abilities.map(() => 0),
+          fired: def.abilities.map(() => -99),
+          done: def.abilities.map(() => false)
+        };
+      });
+      const by = new Map(this.items.map((i) => [i.uid, i]));
+      for (const w of s.wires) {
+        const a = by.get(w.from), b = by.get(w.to);
+        if (a && b) a.outs.push(b);
+      }
+      for (const a of this.items) {
+        a.outs.sort((x, y) => this.items.indexOf(x) - this.items.indexOf(y));
+        a.adj = this.items.filter((b) => b !== a && touching(a, b));
+        this.stats.set(a.uid, { uid: a.uid, id: a.def.id, damage: 0, heal: 0, shield: 0, acts: 0, crits: 0, status: 0, gold: 0 });
+      }
+      this.fire("start", 0, []);
+      this.drain();
+      for (const i of this.items) i.startInc = i.inc;
+      for (let n = 0; n < m.startSkeleton; n++) this.summon("skeleton", void 0, []);
+      this.drain();
+      this.say(`Battle begins: ${s.enemy.name}${s.elite ? " (Elite)" : ""}, ${hp} HP.`);
+    }
+    say(msg) {
+      if (this.quiet || this.log.length >= 3e3) return;
+      this.log.push(`${this.t.toFixed(1).padStart(4)}s  ${msg}`);
+    }
+    show(f) {
+      if (!this.quiet && this.fx.length < 500) this.fx.push(f);
+    }
+    has(t) {
+      return this.s.enemy.traits.includes(t);
+    }
+    name(i) {
+      return i ? i.def.name : "Effect";
+    }
+    // ───────────── main loop ─────────────
+    step() {
+      var _a, _b, _c;
+      if (this.done) return;
+      const m = this.s.mods;
+      this.t = Math.round((this.t + TICK) * 100) / 100;
+      this.budget = BUDGET;
+      const E = this.enemy, P2 = this.player;
+      this.tickStatuses();
+      this.drain();
+      const slow = P2.slowT > 0 ? 0.5 : 1;
+      P2.slowT = Math.max(0, P2.slowT - TICK);
+      for (const it of this.items) {
+        if (!it.def.cd || E.hp <= 0) continue;
+        it.progress += TICK * (1 + Math.min(it.haste, 300) / 100) * slow;
+        if (it.progress >= it.def.cd - 1e-9 && this.t - it.last >= this.minInterval - 1e-9) {
+          it.progress = Math.max(0, it.progress - it.def.cd);
+          this.activate(it, []);
+          if (m.echoFirst && it.acts === 1) this.later.push({ kind: "repeat", item: it, at: this.t + 0.2, chain: [] });
+          this.drain();
+        }
+      }
+      if (this.later.length) {
+        const due = this.later.filter((j) => j.at <= this.t + 1e-9);
+        this.later = this.later.filter((j) => j.at > this.t + 1e-9);
+        for (const j of due) {
+          if (E.hp > 0 && this.budget > 0) this.activate(j.item, j.chain);
+          this.drain();
+        }
+      }
+      for (const u of [...this.summons]) {
+        if (!this.summons.includes(u) || E.hp <= 0) continue;
+        u.timer += TICK;
+        u.life -= TICK;
+        if (u.timer >= u.cd) {
+          u.timer -= u.cd;
+          this.summonAttack(u);
+        }
+        if (u.life <= 0) this.killSummon(u);
+        this.drain();
+      }
+      E.thaw = Math.max(0, E.thaw - TICK / 6);
+      if (E.freezeT > 0) E.freezeT = Math.max(0, E.freezeT - TICK);
+      else if (E.hp > 0) {
+        const rate = (E.slowT > 0 ? 0.5 : 1) * (this.has("haste") ? 1 + this.t * 0.018 : 1);
+        this.s.enemy.attacks.forEach((a, i) => {
+          E.timers[i] += TICK * rate;
+          if (E.timers[i] >= a.cd && P2.hp > 0) {
+            E.timers[i] -= a.cd;
+            this.enemyAttack(a.name, a.dmg);
+            this.drain();
+          }
+        });
+      }
+      E.slowT = Math.max(0, E.slowT - TICK);
+      this.tickTraits();
+      this.drain();
+      if (this.t >= this.timers.storm) {
+        const n = Math.floor(this.t - STORM_AT) + 1;
+        if (n === 1) this.say("The Aether Storm closes in — both sides take rising damage.");
+        this.timers.storm += 1;
+        this.hurtEnemy(E.maxHp * 0.012 * n, void 0, "storm", false);
+        if (E.hp > 0) this.hurtPlayer(P2.maxHp * 0.014 * n, "storm", 0);
+        this.drain();
+      }
+      const now = this.dmgBuckets.length;
+      const bucket = Math.floor(this.t * 2);
+      for (let i = now; i <= bucket; i++) this.dmgBuckets[i] = (_a = this.dmgBuckets[i]) != null ? _a : 0;
+      this.peakDps = Math.max(this.peakDps, ((_b = this.dmgBuckets[bucket]) != null ? _b : 0) + ((_c = this.dmgBuckets[bucket - 1]) != null ? _c : 0));
+      if (E.hp <= 0) this.finish(true);
+      else if (P2.hp <= 0) this.finish(false);
+      else if (this.t >= 75) this.finish(false);
+    }
+    run() {
+      while (!this.done) this.step();
+      return this;
+    }
+    finish(win) {
+      this.done = true;
+      this.win = win;
+      this.say(win ? "Victory!" : "Defeat.");
+    }
+    tickStatuses() {
+      const E = this.enemy, P2 = this.player, T = this.timers;
+      if (this.t >= T.poison) {
+        T.poison += 0.5;
+        if (E.poison >= 0.5 && E.hp > 0) {
+          this.hurtEnemy(E.poison / 2 * (1 + this.s.mods.poisonInc / 100), void 0, "poison", false);
+          this.fire("poisonTick", E.poison, []);
+        }
+      }
+      if (this.t >= T.burn) {
+        T.burn += 1;
+        if (E.burn >= 0.5 && E.hp > 0) {
+          this.hurtEnemy(E.burn * 1.5 * (1 + this.s.mods.burnInc / 100), void 0, "burn", false);
+          E.burn = E.burn < 1.5 ? 0 : E.burn * 0.75;
+        }
+      }
+      if (this.t >= T.pburn) {
+        T.pburn += 1;
+        if (P2.burn >= 0.5) {
+          this.hurtPlayer(P2.burn, "burn", 0);
+          P2.burn = P2.burn < 1.5 ? 0 : P2.burn * 0.75;
+        }
+      }
+    }
+    tickTraits() {
+      const E = this.enemy, T = this.timers;
+      if (E.hp <= 0) return;
+      if (this.has("cleanse") && this.t >= T.cleanse) {
+        T.cleanse += 5;
+        if (E.poison + E.burn > 0) {
+          E.poison *= 0.6;
+          E.burn *= 0.6;
+          this.tag("enemy", "Cleanse");
+        }
+      }
+      if (this.has("cleave") && this.t >= T.cleave) {
+        T.cleave += 4;
+        if (this.summons.length) {
+          this.tag("enemy", "Cleave");
+          const d = 8 * ENEMY_ATK[this.s.fight - 1];
+          for (const u of [...this.summons]) {
+            u.hp -= d;
+            if (u.hp <= 0) this.killSummon(u);
+          }
+        }
+      }
+      if (this.has("chill") && this.t >= T.chill) {
+        T.chill += 6;
+        this.player.slowT = 2;
+        this.tag("player", "Chilled");
+      }
+      if (this.has("barrier") && this.t >= T.barrier) {
+        T.barrier += 6;
+        E.shield += E.maxHp * 0.07;
+        this.tag("enemy", "Barrier");
+      }
+      if (this.has("regen") && this.t >= T.regen) {
+        T.regen += 1;
+        E.hp = Math.min(E.maxHp, E.hp + E.maxHp * 0.02);
+      }
+      if (this.has("entropy") && this.t >= T.entropy) {
+        T.entropy += 9;
+        E.poison = 0;
+        E.burn = 0;
+        E.freezeT = 0;
+        E.slowT = 0;
+        this.shares.poison.clear();
+        this.shares.burn.clear();
+        for (const it of this.items) if (it.inc > it.startInc) it.inc = it.startInc + (it.inc - it.startInc) / 2;
+        this.tag("enemy", "Entropy");
+      }
+    }
+    tag(who, text) {
+      this.show({ k: "tag", who, text });
+      this.say(`${who === "enemy" ? this.s.enemy.name : "You"}: ${text}`);
+    }
+    // ───────────── activation & reactions ─────────────
+    activate(it, chain) {
+      const out = produced();
+      it.last = this.t;
+      it.acts++;
+      this.budget--;
+      this.totals.activations++;
+      this.stats.get(it.uid).acts++;
+      this.show({ k: "act", uid: it.uid });
+      const double = it.doubled ? 2 : 1;
+      it.doubled = false;
+      const ctx2 = { origin: it, amount: 0, power: 1, chain: [...chain], depth: 0, out, double };
+      it.def.abilities.forEach((a, ai) => {
+        if (a.on === "use" && this.ready(it, a, ai)) this.effects(it, a, ctx2);
+      });
+      this.fire("activation", 0, [...chain]);
+      this.emit(it, "use", 0, chain, 0);
+      this.emitProduced(it, out, chain, 0);
+      if (!chain.length && this.s.mods.chargeEvery && ++this.activations % this.s.mods.chargeEvery === 0) {
+        for (const o of this.items) if (o.def.cd) this.addCharge(o, 0.6);
+        this.say("Borrowed Time charges every item.");
+      }
+    }
+    emitProduced(it, o, chain, depth) {
+      if (o.hit > 0) this.emit(it, "hit", o.hit, chain, depth);
+      if (o.crit) this.emit(it, "crit", o.hit || o.heal || o.shield, chain, depth);
+      if (o.heal > 0) this.emit(it, "heal", o.heal, chain, depth);
+      if (o.shield > 0) this.emit(it, "shield", o.shield, chain, depth);
+      if (o.status > 0) this.emit(it, "status", o.status, chain, depth);
+      if (o.summon > 0) this.emit(it, "summon", o.summon, chain, depth);
+    }
+    /** Send a signal down the wires from `origin` (breadth first, each item once). */
+    emit(origin, kind, amount, chain, depth, stat) {
+      if (!origin.outs.length) return;
+      const trigger = `link:${kind}`;
+      const seen = /* @__PURE__ */ new Set([origin.uid]);
+      let frontier = origin.outs.map((node) => ({ from: origin, node, power: 1, path: [[origin.uid, node.uid]] }));
+      for (let hop = 0; hop < this.hops && frontier.length; hop++) {
+        const next = [];
+        for (const f of frontier) {
+          const n = f.node;
+          if (seen.has(n.uid)) continue;
+          seen.add(n.uid);
+          if (!chain.includes(n.uid)) {
+            n.def.abilities.forEach((a, ai) => {
+              if (a.on !== trigger) return;
+              const key = `${f.from.uid}>${n.uid}`;
+              let link = this.links.get(key);
+              if (!link) this.links.set(key, link = { from: f.from.uid, to: n.uid, fires: 0, damage: 0, heal: 0, charge: 0, crit: 0, buff: 0, repeats: 0, gold: 0 });
+              this.queue.push({ kind: "react", item: n, ai, path: f.path, ctx: { origin, amount, power: f.power, chain: [...chain], depth: depth + 1, link, stat, double: 1 } });
+            });
+          }
+          const boost = (n.def.relay ? val(n.def.relay, n.lvl) : 1) * (this.s.mods.hops ? 1.25 : 1);
+          for (const o of n.outs) next.push({ from: n, node: o, power: f.power * boost, path: [...f.path, [n.uid, o.uid]] });
+        }
+        frontier = next;
+      }
+    }
+    /** Global trigger: every item with a matching ability reacts (once per chain). */
+    fire(on2, amount, chain, depth = 0) {
+      for (const it of this.items) {
+        if (chain.includes(it.uid)) continue;
+        const abs = it.def.abilities;
+        for (let ai = 0; ai < abs.length; ai++) {
+          if (abs[ai].on === on2) this.queue.push({ kind: "react", item: it, ai, ctx: { amount, power: 1, chain, depth: depth + 1, double: 1 } });
+        }
+      }
+    }
+    ready(it, a, ai) {
+      if (a.min && it.lvl < a.min) return false;
+      if (a.once && it.done[ai]) return false;
+      if (a.icd && this.t - it.fired[ai] < a.icd - 1e-9) return false;
+      if (a.every) {
+        if (++it.count[ai] < val(a.every, it.lvl)) return false;
+        it.count[ai] = 0;
+      }
+      if (a.chance && this.rng.next() * 100 >= val(a.chance, it.lvl)) return false;
+      this.used.add(`${it.def.id}:${ai}`);
+      it.done[ai] = true;
+      it.fired[ai] = this.t;
+      return true;
+    }
+    drain() {
+      for (let i = 0; i < this.queue.length; i++) {
+        const j = this.queue[i];
+        if (this.budget <= 0) {
+          this.totals.dropped += this.queue.length - i;
+          break;
+        }
+        const a = j.item.def.abilities[j.ai];
+        if (!this.ready(j.item, a, j.ai)) continue;
+        this.budget--;
+        const out = produced();
+        const ctx2 = { ...j.ctx, out, chain: j.ctx.chain.concat(j.item.uid) };
+        if (ctx2.link) {
+          ctx2.link.fires++;
+          for (const [from, to] of j.path) this.show({ k: "pulse", from, to });
+        }
+        this.effects(j.item, a, ctx2);
+        if (ctx2.depth <= 2) this.emitProduced(j.item, out, ctx2.chain, ctx2.depth);
+      }
+      this.queue.length = 0;
+    }
+    targets(it, e2, ctx2) {
+      var _a;
+      switch ((_a = e2.t) != null ? _a : "self") {
+        case "self":
+          return [it];
+        case "origin":
+          return ctx2.origin ? [ctx2.origin] : [];
+        case "adjacent":
+          return it.adj;
+        case "all":
+          return this.items;
+        case "weapons":
+          return this.items.filter((i) => i.def.tags.includes("weapon"));
+        case "out": {
+          const outs = e2.k === "charge" || e2.k === "repeat" ? it.outs.filter((o) => o.def.cd > 0) : it.outs;
+          if (outs.length) return outs;
+          return ctx2.origin ? [ctx2.origin] : [];
+        }
+      }
+    }
+    perValue(of, ctx2) {
+      const E = this.enemy, P2 = this.player;
+      switch (of) {
+        case "amount":
+          return ctx2.amount;
+        case "gold":
+          return this.gold;
+        case "uniqueStatus":
+          return this.inflicted.size;
+        case "souls":
+          return this.souls;
+        case "summons":
+          return this.summons.length;
+        case "shield":
+          return P2.shield;
+        case "poison":
+          return E.poison;
+        case "burn":
+          return E.burn;
+        case "maxHp":
+          return P2.maxHp;
+        case "missingHpPct":
+          return Math.max(0, (1 - P2.hp / P2.maxHp) * 100);
+      }
+    }
+    critFactor(it) {
+      const c = it.crit;
+      const tiers = Math.floor(c / 100) + (this.rng.next() * 100 < c % 100 ? 1 : 0);
+      if (!tiers) return 1;
+      let bonus = tiers * (it.critMult - 1);
+      if (this.has("critResist")) bonus *= 0.6;
+      return 1 + bonus;
+    }
+    effects(it, a, ctx2) {
+      var _a;
+      const m = this.s.mods;
+      const st = this.stats.get(it.uid);
+      const lk = ctx2.link;
+      for (const e2 of a.do) {
+        let v = val(e2.v, it.lvl);
+        if (e2.per) v += val(e2.per.k, it.lvl) * this.perValue(e2.per.of, ctx2);
+        const scaled = () => v * (1 + it.inc / 100) * ctx2.power * ctx2.double;
+        const crit = (x) => {
+          const f = it.crit > 0 ? this.critFactor(it) : 1;
+          if (f > 1) {
+            st.crits++;
+            this.totals.crits++;
+            if (ctx2.out) ctx2.out.crit = true;
+          }
+          return { x: x * f, crit: f > 1 };
+        };
+        switch (e2.k) {
+          case "damage":
+          case "lightning": {
+            if (this.enemy.hp <= 0) break;
+            const c = crit((v + it.flat) * (1 + it.inc / 100) * ctx2.power * ctx2.double);
+            if (c.x <= 0) break;
+            const dealt = this.hurtEnemy(c.x, it, e2.k === "lightning" ? "lightning" : "hit", c.crit);
+            if (ctx2.out) ctx2.out.hit += dealt;
+            if (lk) lk.damage += dealt;
+            this.say(`${this.name(it)} ${c.crit ? "CRITS" : e2.k === "lightning" ? "zaps" : "hits"} for ${Math.round(dealt)}.`);
+            if (e2.k === "lightning") this.fire("lightning", dealt, ctx2.chain, ctx2.depth);
+            this.fire("hit", dealt, ctx2.chain, ctx2.depth);
+            if (m.lifesteal && dealt > 0) this.heal(dealt * m.lifesteal / 100, it, ctx2);
+            break;
+          }
+          case "heal": {
+            const c = crit(scaled() * (1 + m.healInc / 100));
+            const got = this.heal(c.x, it, ctx2);
+            if (lk) lk.heal += got;
+            break;
+          }
+          case "shield": {
+            const c = crit(scaled() * (1 + m.shieldInc / 100));
+            if (c.x > 0) {
+              this.addShield(c.x, it, ctx2);
+              if (ctx2.out) ctx2.out.shield += c.x;
+            }
+            break;
+          }
+          case "status": {
+            if (this.enemy.hp <= 0) break;
+            const timed = e2.st === "freeze" || e2.st === "slow";
+            let x = v * ctx2.power * ctx2.double;
+            if (!timed) x = crit(x * (1 + it.inc / 100) * (1 + m.statusInc / 100)).x;
+            else x *= 1 + (e2.st === "freeze" ? m.freezeInc : m.statusInc) / 100;
+            this.inflict(e2.st, x, it, ctx2);
+            break;
+          }
+          case "charge": {
+            const secs = v * ctx2.power;
+            for (const t of this.targets(it, e2, ctx2)) {
+              if (!t.def.cd) continue;
+              this.addCharge(t, secs);
+              if (lk) lk.charge += secs;
+            }
+            break;
+          }
+          case "buff": {
+            const copy = ctx2.stat !== void 0;
+            const stat = copy ? ctx2.stat : e2.stat;
+            const x = copy ? ctx2.amount * MAGNET_COPY[it.lvl - 1] * ctx2.power + v : v * ctx2.power;
+            if (x <= 0) break;
+            for (const t of this.targets(it, e2, ctx2)) {
+              t[stat] += x;
+              if (lk) {
+                if (stat === "crit") lk.crit += x;
+                else if (stat !== "critMult") lk.buff += x;
+              }
+              if (!copy && this.t > 0 && (stat === "inc" || stat === "flat" || stat === "crit")) this.emit(t, "grow", x, ctx2.chain.concat(it.uid === t.uid ? [] : [it.uid]), ctx2.depth, stat);
+            }
+            break;
+          }
+          case "gold": {
+            const x = Math.round(v * ctx2.double);
+            this.gold += x;
+            this.goldEarned += x;
+            st.gold += x;
+            if (lk) lk.gold += x;
+            this.show({ k: "num", who: "player", v: x, type: "gold", uid: it.uid });
+            this.fire("gold", x, ctx2.chain, ctx2.depth);
+            break;
+          }
+          case "summon": {
+            const n = Math.floor(v + 1e-9) * ctx2.double;
+            for (let i = 0; i < Math.min(n, MAX_SUMMONS); i++) this.summon(e2.unit, it, ctx2.chain);
+            if (ctx2.out) ctx2.out.summon += n;
+            break;
+          }
+          case "soul":
+            this.souls += v;
+            this.fire("soul", v, ctx2.chain.filter((u) => u !== it.uid), ctx2.depth);
+            break;
+          case "maxHp": {
+            const x = v * ctx2.power;
+            this.player.maxHp += x;
+            this.player.hp += x;
+            break;
+          }
+          case "repeat":
+            for (const t of this.targets(it, e2, ctx2)) {
+              if (!t.def.cd || ctx2.chain.length > 4) continue;
+              this.later.push({ kind: "repeat", item: t, at: this.t + 0.15 + 0.1 * this.later.length, chain: ctx2.chain.includes(it.uid) ? ctx2.chain : ctx2.chain.concat(it.uid) });
+              if (lk) lk.repeats++;
+            }
+            break;
+          case "double":
+            for (const t of this.targets(it, e2, ctx2)) {
+              t.doubled = true;
+              if (lk) lk.repeats++;
+            }
+            break;
+          case "sacrifice": {
+            if (!this.summons.length) return;
+            this.say(`${this.name(it)} sacrifices a ${UNITS[this.summons[0].type].name}.`);
+            this.killSummon(this.summons[0]);
+            break;
+          }
+          case "permanent":
+            this.grown[it.uid] = ((_a = this.grown[it.uid]) != null ? _a : 0) + v;
+            break;
+          case "store":
+            it.stored += v * ctx2.power;
+            if (lk) lk.charge += v * ctx2.power;
+            this.discharge(it, ctx2);
+            break;
+          case "cleanseSelf":
+            this.player.burn = Math.max(0, this.player.burn - v);
+            break;
+        }
+      }
+    }
+    discharge(bat, ctx2) {
+      var _a;
+      if (bat.stored < 2.5) return;
+      const ready = bat.outs.filter((o) => o.def.cd > 0);
+      const targets = ready.length ? ready : ((_a = ctx2.origin) == null ? void 0 : _a.def.cd) ? [ctx2.origin] : [];
+      if (!targets.length) {
+        bat.stored = 2.5;
+        return;
+      }
+      for (const t of targets) this.addCharge(t, bat.stored);
+      this.say(`${bat.def.name} discharges ${bat.stored.toFixed(1)}s.`);
+      bat.stored = 0;
+      for (const t of targets) this.show({ k: "pulse", from: bat.uid, to: t.uid });
+    }
+    addCharge(t, secs) {
+      t.progress += secs;
+      const cap = t.def.cd * 2;
+      if (t.progress > cap) {
+        const waste = t.progress - cap;
+        t.progress = cap;
+        for (const b of this.items) if (b.def.id === "battery") b.stored = Math.min(8, b.stored + waste * 0.5);
+      }
+    }
+    // ───────────── damage, healing, statuses ─────────────
+    hurtEnemy(x, src, type, crit, unitOwner) {
+      var _a, _b;
+      const E = this.enemy;
+      if (E.hp <= 0) return 0;
+      if (this.has("armor") && (type === "hit" || type === "lightning")) x = Math.max(1, x - ARMOR[this.s.fight - 1]);
+      let toHp = x;
+      if (E.shield > 0 && type !== "poison") {
+        const eff = type === "burn" ? 0.5 : 1;
+        const absorbed = Math.min(E.shield, x * eff);
+        E.shield -= absorbed;
+        toHp = x - absorbed / eff;
+      }
+      E.hp = Math.max(0, E.hp - toHp);
+      if (type !== "storm") {
+        this.totals.damage += x;
+        const b = Math.floor(this.t * 2);
+        this.dmgBuckets[b] = ((_a = this.dmgBuckets[b]) != null ? _a : 0) + x;
+      }
+      if (type === "poison" || type === "burn") {
+        this.totals.statusDamage += x;
+        const sh = this.shares[type];
+        let sum = 0;
+        for (const n of sh.values()) sum += n;
+        if (sum > 0) for (const [uid, n] of sh) {
+          const s = this.stats.get(uid);
+          if (s) {
+            s.status += x * n / sum;
+            s.damage += x * n / sum;
+          }
+        }
+      } else {
+        const uid = (_b = src == null ? void 0 : src.uid) != null ? _b : unitOwner;
+        const s = uid !== void 0 ? this.stats.get(uid) : void 0;
+        if (s) s.damage += x;
+      }
+      this.show({ k: "num", who: "enemy", v: x, type: crit ? "crit" : type, uid: src == null ? void 0 : src.uid });
+      return x;
+    }
+    hurtPlayer(x, type, pierce) {
+      const P2 = this.player;
+      let through = x * pierce;
+      let rest = x - through;
+      if (P2.shield > 0) {
+        const absorbed = Math.min(P2.shield, rest);
+        P2.shield -= absorbed;
+        rest -= absorbed;
+      }
+      through += rest;
+      P2.hp = Math.max(0, P2.hp - through);
+      this.show({ k: "num", who: "player", v: x, type });
+      if (!this.lowHpFired && P2.hp > 0 && P2.hp < P2.maxHp * 0.5) {
+        this.lowHpFired = true;
+        this.fire("lowHp", 0, []);
+      }
+      return through;
+    }
+    heal(x, src, ctx2) {
+      if (x <= 0) return 0;
+      const P2 = this.player;
+      if (this.has("antiHeal")) x *= 0.5;
+      const got = Math.min(x, Math.max(0, P2.maxHp - P2.hp));
+      const over = x - got;
+      P2.hp += got;
+      if (got >= 0.5) {
+        this.totals.heal += got;
+        if (src) this.stats.get(src.uid).heal += got;
+        if (ctx2.out) ctx2.out.heal += got;
+        this.show({ k: "num", who: "player", v: got, type: "heal" });
+        this.say(`${this.name(src)} heals ${Math.round(got)}.`);
+        this.fire("heal", got, ctx2.chain, ctx2.depth);
+      }
+      if (over >= 0.5) {
+        if (this.s.mods.overhealShield) this.addShield(over * this.s.mods.overhealShield / 100, src, ctx2);
+        this.fire("overheal", over, ctx2.chain, ctx2.depth);
+      }
+      return got;
+    }
+    addShield(x, src, ctx2) {
+      this.player.shield += x;
+      this.totals.shield += x;
+      if (src) this.stats.get(src.uid).shield += x;
+      this.show({ k: "num", who: "player", v: x, type: "shield" });
+      this.fire("shield", x, ctx2.chain, ctx2.depth);
+    }
+    inflict(st, x, it, ctx2) {
+      var _a;
+      const E = this.enemy;
+      if (x <= 0) return;
+      if (st === "freeze") {
+        x *= Math.pow(0.7, E.thaw);
+        if (x < 0.15) return;
+        E.thaw += 1;
+        E.freezeT = Math.min(3, E.freezeT + x);
+        this.tag("enemy", "Frozen");
+      } else if (st === "slow") E.slowT = Math.min(8, E.slowT + x);
+      else {
+        E[st] += x;
+        this.shares[st].set(it.uid, ((_a = this.shares[st].get(it.uid)) != null ? _a : 0) + x);
+      }
+      if (ctx2.out) ctx2.out.status += x;
+      const isNew = !this.inflicted.has(st);
+      this.inflicted.add(st);
+      this.fire("statusApplied", x, ctx2.chain, ctx2.depth);
+      if (isNew) this.fire("newStatus", x, ctx2.chain, ctx2.depth);
+      if (st === "burn") this.fire("burnApplied", x, ctx2.chain, ctx2.depth);
+      if (st === "freeze") this.fire("freeze", x, ctx2.chain, ctx2.depth);
+    }
+    // ───────────── summons & enemy ─────────────
+    summon(type, owner, chain) {
+      var _a, _b;
+      const d = UNITS[type];
+      const scale = (1 + (this.s.fight - 1) * 0.22) * (1 + this.s.mods.summonInc / 100) * (1 + ((_a = owner == null ? void 0 : owner.inc) != null ? _a : 0) / 100) * (owner ? 1 + (owner.lvl - 1) * 0.4 : 1);
+      if (this.summons.length >= MAX_SUMMONS) this.killSummon(this.summons[0]);
+      this.summons.push({ uid: this.nextUnit++, type, hp: d.hp * scale, maxHp: d.hp * scale, dmg: d.dmg * scale, cd: d.cd, timer: 0, life: d.life, owner: (_b = owner == null ? void 0 : owner.uid) != null ? _b : -1 });
+      this.say(`${d.name} summoned.`);
+      this.fire("summon", 1, chain);
+    }
+    killSummon(u) {
+      const i = this.summons.indexOf(u);
+      if (i < 0) return;
+      this.summons.splice(i, 1);
+      this.totals.summonDeaths++;
+      this.fire("summonDeath", 1, []);
+      if (this.s.mods.reraise && this.rng.next() * 100 < this.s.mods.reraise && u.type !== "skeleton") this.summon("skeleton", void 0, []);
+      else if (this.s.mods.reraise && u.type === "skeleton" && this.rng.next() * 100 < this.s.mods.reraise / 2) this.summon("skeleton", void 0, []);
+    }
+    summonAttack(u) {
+      const d = UNITS[u.type];
+      const owner = this.items.find((i) => i.uid === u.owner);
+      const dealt = this.hurtEnemy(u.dmg, void 0, "hit", false, u.owner);
+      this.fire("hit", dealt, []);
+      if (d.poison && owner) this.inflict("poison", d.poison * (1 + this.s.mods.statusInc / 100), owner, { amount: 0, power: 1, chain: [], depth: 1, double: 1 });
+      if (d.burn && owner) this.inflict("burn", d.burn * (1 + this.s.mods.statusInc / 100), owner, { amount: 0, power: 1, chain: [], depth: 1, double: 1 });
+    }
+    enemyAttack(name, base) {
+      let d = base * this.s.enemy.atkMul * ENEMY_ATK[this.s.fight - 1] * (this.s.elite ? 1.2 : 1);
+      if (this.has("ambush") && this.t <= 7) d *= 1.8;
+      if (this.has("grow")) d *= 1 + 0.08 * Math.floor(this.t / 3);
+      this.show({ k: "enemyAtk", name });
+      if (this.summons.length && this.rng.next() < 0.35) {
+        const u = this.summons[0];
+        u.hp -= d;
+        this.say(`${this.s.enemy.name} strikes your ${UNITS[u.type].name}.`);
+        if (u.hp <= 0) this.killSummon(u);
+        return;
+      }
+      const through = this.hurtPlayer(d, "hit", this.has("pierce") ? 0.5 : 0);
+      this.say(`${this.s.enemy.name} uses ${name} for ${Math.round(d)}.`);
+      if (this.has("burner")) this.player.burn += 0.25 * d;
+      if (this.has("leech") && through > 0) this.enemy.hp = Math.min(this.enemy.maxHp, this.enemy.hp + through * 0.5);
+    }
+  };
+  var touching = (a, b) => {
+    const ax2 = a.p.x + a.def.w, ay2 = a.p.y + a.def.h, bx2 = b.p.x + b.def.w, by2 = b.p.y + b.def.h;
+    const xo = a.p.x < bx2 && b.p.x < ax2, yo = a.p.y < by2 && b.p.y < ay2;
+    return xo && (ay2 === b.p.y || by2 === a.p.y) || yo && (ax2 === b.p.x || bx2 === a.p.x);
+  };
+
+  // src/ui/fight.ts
+  var speed = 1;
+  var raf = 0;
+  var stopFight = () => cancelAnimationFrame(raf);
+  function playFight(setup, rows, onDone) {
+    stopFight();
+    const b = new Battle(setup);
+    const e2 = setup.enemy;
+    let paused = false;
+    let acc = 0;
+    let prev = performance.now();
+    let endedAt = 0;
+    const pulses = [];
+    const pulsing = /* @__PURE__ */ new Set();
+    app().className = "fight";
+    app().innerHTML = `
+  <header class="hud foe-hud">
+    <div class="hud-row"><b>${e2.name}${setup.elite ? ' <em class="elite">ELITE</em>' : ""}</b><span class="traits">${e2.traits.map((t) => `<em>${TRAITS[t].name}</em>`).join("")}</span></div>
+    <div class="hp enemy"><i></i><u></u><span></span></div>
+    <div class="chips" id="echips"></div>
+    <div class="atks">${e2.attacks.map((a) => `<div class="atk"><i></i><span>${a.name}</span></div>`).join("")}</div>
+  </header>
+  <section class="arena">
+    <div class="monster">${enemyArt(e2.art.body, e2.art.hue, e2.art.eye)}</div>
+    <div class="floats" id="floats"></div>
+    <div class="summons" id="summons"></div>
+    <div class="banner" id="banner"></div>
+  </section>
+  <section class="hud me-hud">
+    <div class="hp player"><i></i><u></u><span></span></div>
+    <div class="chips" id="pchips"></div>
+  </section>
+  <section class="bench">${boardHtml({ items: setup.items, wires: setup.wires, rows, live: true })}</section>
+  <div class="live" id="live"></div>
+  <footer class="bar">
+    <button class="btn" id="pause" data-act="pause" aria-label="Pause">${icon("pause")}</button>
+    ${[1, 2, 4].map((s) => `<button class="btn speed ${speed === s ? "on" : ""}" data-act="speed" data-arg="${s}">${s}×</button>`).join("")}
+    <button class="btn ghost" data-act="skip">Skip</button>
+  </footer>`;
+    const board = $(".board");
+    const items = new Map([...board.querySelectorAll(".item")].map((el) => [Number(el.dataset.uid), el]));
+    const floats = $("#floats");
+    const monster = $(".monster");
+    let svg;
+    requestAnimationFrame(() => {
+      drawWires(board, setup.items, setup.wires, void 0, 3 + setup.mods.hops);
+      svg = $(".wires", board);
+    });
+    setActions({
+      close: () => closeModal(),
+      pause: () => {
+        paused = !paused;
+        $("#pause").innerHTML = icon(paused ? "play" : "pause");
+      },
+      speed: (s) => {
+        speed = Number(s);
+        paused = false;
+        $("#pause").innerHTML = icon("pause");
+        app().querySelectorAll(".speed").forEach((x) => x.classList.toggle("on", x.dataset.arg === s));
+      },
+      skip: () => {
+        stopFight();
+        b.fx.length = 0;
+        while (!b.done) {
+          b.step();
+          b.fx.length = 0;
+        }
+        onDone(b);
+      },
+      item: (a) => {
+        const it = b.items.find((i) => i.uid === Number(a));
+        if (!it) return;
+        const s = b.stats.get(it.uid);
+        paused = true;
+        $("#pause").innerHTML = icon("play");
+        modal(`<h2>${it.def.name}</h2><p class="meta">Live: +${Math.round(it.inc)}% power · ${Math.round(it.crit)}% crit · +${Math.round(it.flat)} dmg · +${Math.round(it.haste)}% haste</p>
+        <p>${s.acts} activations · ${fmt(s.damage)} damage · ${fmt(s.heal)} healing · ${fmt(s.shield)} shield · ${s.crits} crits</p>`);
+      }
+    });
+    let floatCount = 0;
+    const float = (where, text, cls, uid) => {
+      if (floatCount > 28) return;
+      const el = document.createElement("span");
+      el.className = `float ${cls}`;
+      el.textContent = text;
+      if (where === "enemy") {
+        el.style.left = `${28 + Math.random() * 44}%`;
+        el.style.top = `${18 + Math.random() * 40}%`;
+      } else {
+        el.style.left = `${8 + Math.random() * 76}%`;
+        el.style.top = "78%";
+      }
+      if (where === "item" && uid !== void 0) el.style.left = "50%";
+      floatCount++;
+      floats.appendChild(el);
+      setTimeout(() => {
+        el.remove();
+        floatCount--;
+      }, 900);
+    };
+    const restart = (el, cls) => {
+      el.classList.remove(cls);
+      void el.offsetWidth;
+      el.classList.add(cls);
+    };
+    function consume(fx) {
+      var _a;
+      const sums = /* @__PURE__ */ new Map();
+      for (const f of fx) {
+        if (f.k === "num") {
+          if (f.type === "gold") {
+            float("player", `+${f.v}g`, "gold");
+            continue;
+          }
+          const key = f.who + f.type;
+          const s = (_a = sums.get(key)) != null ? _a : { who: f.who === "enemy" ? "enemy" : "player", type: f.type, v: 0 };
+          s.v += f.v;
+          sums.set(key, s);
+        } else if (f.k === "act") {
+          const el = items.get(f.uid);
+          if (el) restart(el, "fire");
+        } else if (f.k === "pulse") {
+          const key = `${f.from}>${f.to}`;
+          const g = svg == null ? void 0 : svg.querySelector(`[data-wire="${key}"]`);
+          if (g && !pulsing.has(key) && pulses.length < 24) {
+            pulsing.add(key);
+            const dot = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+            dot.setAttribute("r", "4.5");
+            dot.setAttribute("class", "pulse");
+            dot.dataset.key = key;
+            svg.appendChild(dot);
+            pulses.push({ path: g.querySelector(".line"), t: 0, dot });
+            restart(g, "lit");
+          }
+        } else if (f.k === "enemyAtk") restart(monster, "lunge");
+        else if (f.k === "tag") {
+          const bn = $("#banner");
+          bn.textContent = `${f.who === "enemy" ? "" : "You: "}${f.text}!`;
+          restart(bn, "show");
+        }
+      }
+      for (const s of sums.values()) {
+        if (s.v < 0.5) continue;
+        const n = fmt(s.v);
+        if (s.who === "enemy") {
+          float("enemy", s.type === "crit" ? `${n}!` : n, s.type);
+          if (s.type === "crit") {
+            restart(monster, "crit");
+            sfx("crit");
+          } else if (s.type === "hit") {
+            restart(monster, "shake");
+            sfx("hit");
+          } else if (s.type === "lightning") {
+            restart($(".arena"), "zap");
+            sfx("zap");
+          }
+        } else {
+          float("player", (s.type === "heal" ? "+" : s.type === "shield" ? "🛡" : "−") + n, s.type === "heal" || s.type === "shield" ? s.type : "hurt");
+          if (s.type === "hit") restart($(".me-hud"), "shake");
+        }
+      }
+    }
+    const bar = (sel, hp, max, shield2) => {
+      const el = $(sel);
+      el.children[0].style.width = `${Math.max(0, hp) / max * 100}%`;
+      el.children[1].style.width = `${Math.min(1, shield2 / max) * 100}%`;
+      el.children[2].textContent = `${fmt(Math.ceil(hp))} / ${fmt(max)}${shield2 >= 1 ? `  🛡 ${fmt(shield2)}` : ""}`;
+    };
+    let lastSlow = 0;
+    function paint(now) {
+      var _a;
+      const E = b.enemy, P2 = b.player;
+      bar(".hp.enemy", E.hp, E.maxHp, E.shield);
+      bar(".hp.player", P2.hp, P2.maxHp, P2.shield);
+      for (const it of b.items) {
+        const fill = (_a = items.get(it.uid)) == null ? void 0 : _a.querySelector(".cdfill");
+        if (fill) fill.style.transform = `scaleY(${Math.min(1, it.progress / it.def.cd)})`;
+      }
+      app().querySelectorAll(".atk i").forEach((el, i) => {
+        el.style.width = `${Math.min(100, E.timers[i] / e2.attacks[i].cd * 100)}%`;
+      });
+      monster.classList.toggle("frozen", E.freezeT > 0);
+      if (now - lastSlow < 120) return;
+      lastSlow = now;
+      const chip = (cls, ic, v) => `<span class="st ${cls}">${icon(ic)}${v}</span>`;
+      $("#echips").innerHTML = [
+        E.poison >= 0.5 && chip("poison", "drop", fmt(E.poison)),
+        E.burn >= 0.5 && chip("burn", "flame", fmt(E.burn)),
+        E.freezeT > 0 && chip("freeze", "snow", E.freezeT.toFixed(1)),
+        E.slowT > 0 && chip("slow", "hourglass", E.slowT.toFixed(1))
+      ].filter(Boolean).join("");
+      $("#pchips").innerHTML = [
+        P2.burn >= 0.5 && chip("burn", "flame", fmt(P2.burn)),
+        P2.slowT > 0 && chip("slow", "hourglass", "slowed"),
+        b.souls > 0 && chip("soul", "lantern", String(b.souls)),
+        chip("gold", "coin", String(b.gold))
+      ].filter(Boolean).join("");
+      $("#summons").innerHTML = b.summons.map((u) => `<span class="unit u-${u.type}" title="${UNITS[u.type].name}">${icon(u.type === "serpent" ? "snake" : u.type === "imp" ? "imp" : u.type === "wraith" ? "lantern" : "skull")}<i style="width:${u.hp / u.maxHp * 100}%"></i></span>`).join("");
+      const t = Math.max(b.t, 1);
+      $("#live").innerHTML = `<span><b>${fmt(b.totals.damage / t)}</b> DPS</span><span><b>${fmt(b.totals.damage)}</b> dmg</span><span><b>${fmt(b.totals.heal)}</b> healed</span><span><b>${fmt(b.totals.shield)}</b> shield</span><span class="${b.t >= 30 ? "storm" : ""}">${b.t.toFixed(0)}s</span>`;
+    }
+    function frame(now) {
+      const dt = Math.min(0.1, (now - prev) / 1e3);
+      prev = now;
+      if (!paused && !b.done) {
+        acc += dt * speed;
+        while (acc >= TICK && !b.done) {
+          b.step();
+          acc -= TICK;
+        }
+      }
+      consume(b.fx.splice(0));
+      for (let i = pulses.length - 1; i >= 0; i--) {
+        const p = pulses[i];
+        if (!paused) p.t += dt * (1 + speed / 2) / 0.3;
+        if (p.t >= 1 || !p.path.isConnected) {
+          pulsing.delete(p.dot.dataset.key);
+          p.dot.remove();
+          pulses.splice(i, 1);
+          continue;
+        }
+        const pt = p.path.getPointAtLength(p.path.getTotalLength() * p.t);
+        p.dot.setAttribute("cx", String(pt.x));
+        p.dot.setAttribute("cy", String(pt.y));
+      }
+      paint(now);
+      if (b.done) {
+        if (!endedAt) {
+          endedAt = now;
+          const bn = $("#banner");
+          bn.textContent = b.win ? "VICTORY" : "DEFEAT";
+          bn.className = `banner end ${b.win ? "win" : "lose"}`;
+          sfx(b.win ? "win" : "lose");
+          monster.classList.toggle("dead", b.win);
+        } else if (now - endedAt > 1100) return onDone(b);
+      }
+      raf = requestAnimationFrame(frame);
+    }
+    raf = requestAnimationFrame(frame);
+  }
+  function reportHtml(b, tab) {
+    const name = (uid) => ITEM[b.stats.get(uid).id].name;
+    if (tab === "log") return `<pre class="log">${esc(b.log.join("\n"))}</pre>`;
+    if (tab === "items") {
+      const rows = [...b.stats.values()].sort((a, c) => c.damage + c.heal + c.shield - (a.damage + a.heal + a.shield));
+      const max = Math.max(1, ...rows.map((s) => s.damage));
+      return `<ul class="statlist">${rows.map((s) => `<li>${icon(ITEM[s.id].icon)}<span><b>${ITEM[s.id].name}</b><i style="width:${s.damage / max * 100}%"></i>
+      <small>${[s.damage && `${fmt(s.damage)} dmg`, s.status && `${fmt(s.status)} from status`, s.heal && `${fmt(s.heal)} heal`, s.shield && `${fmt(s.shield)} shield`, s.acts && `${s.acts}× active`, s.crits && `${s.crits} crits`, s.gold && `${s.gold} gold`].filter(Boolean).join(" · ") || "passive support"}</small></span></li>`).join("")}</ul>`;
+    }
+    if (tab === "wires") {
+      const score = (l) => l.damage + l.heal + l.charge * 25 + l.repeats * 30 + l.crit + l.buff + l.gold * 10;
+      const rows = [...b.links.values()].sort((a, c) => score(c) - score(a));
+      if (!rows.length) return '<p class="meta">No wire did anything this fight. Wire an item into something that glows.</p>';
+      return `<ul class="statlist">${rows.map((l) => `<li>${icon("wire")}<span><b>${name(l.from)} → ${name(l.to)}</b>
+      <small>${[`${l.fires} triggers`, l.charge && `${l.charge.toFixed(1)}s charge`, l.crit && `+${Math.round(l.crit)}% crit`, l.buff && `+${Math.round(l.buff)} power`, l.repeats && `${l.repeats} echoes`, l.damage && `${fmt(l.damage)} dmg`, l.heal && `${fmt(l.heal)} heal`, l.gold && `${l.gold} gold`].filter(Boolean).join(" · ")}</small></span></li>`).join("")}</ul>`;
+    }
+    const t = b.totals;
+    const best = [...b.stats.values()].sort((a, c) => c.damage - a.damage)[0];
+    return `<div class="tiles">
+    <div><b>${fmt(b.peakDps)}</b><small>peak DPS</small></div><div><b>${fmt(t.damage)}</b><small>damage</small></div><div><b>${b.t.toFixed(1)}s</b><small>duration</small></div>
+    <div><b>${fmt(t.heal)}</b><small>healed</small></div><div><b>${fmt(t.shield)}</b><small>shielded</small></div><div><b>${t.activations}</b><small>activations</small></div>
+    <div><b>${t.crits}</b><small>critical hits</small></div><div><b>${fmt(t.statusDamage)}</b><small>status damage</small></div><div><b>${t.summonDeaths}</b><small>summons fallen</small></div></div>
+    ${best && best.damage > 0 ? `<p class="mvp">${icon(ITEM[best.id].icon)} <b>${ITEM[best.id].name}</b> did ${Math.round(best.damage / Math.max(1, t.damage) * 100)}% of your damage.</p>` : ""}
+    ${!b.win ? `<p class="meta">Enemy had ${Math.round(b.enemy.hp / b.enemy.maxHp * 100)}% health left. ${b.t > 30 ? "The fight ran long: you need more damage scaling." : "You fell fast: add shield, healing or burst."}</p>` : ""}`;
+  }
+
+  // src/ui/prep.ts
+  var view = { wireMode: false, filter: "all", level: 1, simText: "" };
+  var resetView = () => {
+    Object.assign(view, { selected: void 0, offer: void 0, wireMode: false, wireFrom: void 0, simText: "" });
+  };
+  var run;
+  var hooks;
+  function renderPrep(r, h) {
+    var _a, _b;
+    run = r;
+    hooks = h;
+    if (view.selected !== void 0 && !run.items.some((i) => i.uid === view.selected)) view.selected = void 0;
+    const sb = !!run.sandbox;
+    const hero = HERO[run.hero];
+    const enemy = ENEMY[run.enemyId];
+    const eb = new Battle(setupBattle(run), true);
+    const wireHints = view.wireFrom !== void 0 ? hintsFor(view.wireFrom) : void 0;
+    const scroll = (_b = (_a = $(".panel")) == null ? void 0 : _a.scrollTop) != null ? _b : 0;
+    app().className = "prep";
+    app().innerHTML = `
+  <header class="top">
+    ${sb ? '<b class="sbx">SANDBOX</b>' : `<span class="hearts" aria-label="${run.hearts} lives">${"♥".repeat(run.hearts)}<i>${"♥".repeat(HEARTS - run.hearts)}</i></span>`}
+    <span>Fight <b>${run.fight}</b>/${FIGHTS}</span>
+    <button class="chip" data-act="hero" style="--c:${hero.color}">${icon(hero.icon)} ${sb ? hero.title : "Lv " + level(run)}</button>
+    <span class="gold">${icon("coin")} <b>${sb ? "∞" : run.gold}</b></span>
+    <button class="icbtn" data-act="menu" aria-label="Menu">${icon("menu")}</button>
+  </header>
+  <button class="foe ${enemy.boss ? "boss" : ""}" data-act="foe">
+    <span class="portrait">${enemyArt(enemy.art.body, enemy.art.hue, enemy.art.eye)}</span>
+    <span class="who"><b>${enemy.name}</b><small>${eb.enemy.maxHp} HP ${enemy.traits.map((t) => `<em>${TRAITS[t].name}</em>`).join("")}</small></span>
+    <span class="more">${run.elite ? '<em class="elite">ELITE</em>' : sb ? "change" : "details"} ›</span>
+  </button>
+  <section class="panel">${view.selected !== void 0 ? detailHtml() : view.offer !== void 0 ? offerHtml() : sb ? catalogHtml() : shopHtml()}</section>
+  <section class="bench">
+    <div class="bench-head">
+      <span class="wirecount">${icon("wire")} Wires <b>${run.wires.length}</b>/${sb ? "∞" : run.maxWires}</span>
+      <span class="hint">${view.wireMode ? view.wireFrom === void 0 ? "Tap a source item" : "Now tap the destination" : ""}</span>
+      <button class="btn small ${view.wireMode ? "on" : ""}" data-act="wiremode">${view.wireMode ? "Done" : "Wire"}</button>
+    </div>
+    ${boardHtml({ items: run.items, wires: run.wires, rows: run.rows, selected: view.selected, wireFrom: view.wireFrom, hints: wireHints })}
+    <div class="stash" data-act="stashzone"><span>Storage</span>${Array.from({ length: STORAGE }, (_, i) => {
+      const p = stored(run)[i];
+      return p ? `<button class="item r-${ITEM[p.id].rarity} ${view.selected === p.uid ? "sel" : ""}" data-act="item" data-arg="${p.uid}" data-uid="${p.uid}" aria-label="${ITEM[p.id].name} in storage"><span class="face">${icon(ITEM[p.id].icon, "t-" + ITEM[p.id].tags[0])}<span class="lv">${"◆".repeat(p.lvl)}</span></span></button>` : '<button class="slot" data-act="store" aria-label="Empty storage slot"></button>';
+    }).join("")}</div>
+  </section>
+  <footer class="bar">
+    <button class="btn ghost" data-act="relics">${icon("gem")} ${sb ? "Setup" : `Relics ${run.relics.length}`}</button>
+    ${sb ? `<button class="btn ghost" data-act="simulate">${icon("dice2")} Simulate</button>` : `<button class="btn ghost" data-act="foe">${icon("skull")} Enemy</button>`}
+    <button class="btn primary" data-act="fight">${icon("sword")} Fight</button>
+  </footer>`;
+    const panel = $(".panel");
+    panel.scrollTop = scroll;
+    requestAnimationFrame(redrawWires);
+    bindActions();
+    bindDrag();
+  }
+  function redrawWires() {
+    const b = $(".prep .board");
+    if (b) drawWires(b, run.items, run.wires, view.selected, 3 + modsOf(run).hops);
+  }
+  function hintsFor(from) {
+    const a = run.items.find((i) => i.uid === from);
+    return new Set(onGrid(run).filter((b) => b.uid !== from && wireUseful(ITEM[a.id], ITEM[b.id])).map((b) => b.uid));
+  }
+  function shopHtml() {
+    const spool = run.spoolBought < act(run.fight);
+    const cost = rerollCost(run);
+    return `<div class="shop">${run.shop.map((o, i) => {
+      const d = ITEM[o.id];
+      if (o.sold) return '<div class="offer sold">Sold</div>';
+      const up = mergeTarget(run, o);
+      return `<button class="offer r-${d.rarity}" data-act="offer" data-arg="${i}">
+      ${up ? '<em class="upbadge">▲</em>' : ""}${icon(d.icon, "t-" + d.tags[0])}<span class="nm">${d.name}</span>
+      <span class="lv">${"◆".repeat(o.lvl)}</span><span class="price ${run.gold < price(o) ? "no" : ""}">${price(o)}g</span></button>`;
+    }).join("")}</div>
+  <div class="row">
+    <button class="btn small" data-act="reroll" ${run.gold < cost ? "disabled" : ""}>${icon("dice")} Reroll ${cost ? cost + "g" : "free"}</button>
+    <button class="btn small ${run.locked ? "on" : ""}" data-act="lock">${icon(run.locked ? "lock" : "unlock")} ${run.locked ? "Held" : "Hold"}</button>
+    <button class="btn small" data-act="spool" ${spool && run.gold >= SPOOL_COST ? "" : "disabled"}>${icon("wire")} ${spool ? `+1 wire ${SPOOL_COST}g` : "Wire sold"}</button>
+  </div>
+  <p class="tip">${tip()}</p>`;
+  }
+  function tip() {
+    if (!run.wires.length) return "Tap <b>Wire</b>, then a source and a destination. Glowing items react to the source.";
+    const info = analyzeWires(onGrid(run), run.wires, 3 + modsOf(run).hops);
+    const dead = run.wires.filter((w) => {
+      var _a;
+      return !((_a = info.get(`${w.from}>${w.to}`)) == null ? void 0 : _a.active);
+    }).length;
+    if (dead) return `${dead} grey wire${dead > 1 ? "s do" : " does"} nothing yet. Tap an item to see why.`;
+    return "Buy a duplicate to upgrade an item. Level 3 changes how it behaves.";
+  }
+  function offerHtml() {
+    const o = run.shop[view.offer];
+    if (!o || o.sold) {
+      view.offer = void 0;
+      return shopHtml();
+    }
+    const up = mergeTarget(run, o);
+    const poor = run.gold < price(o);
+    return `<div class="detail">${itemCard(o.id, o.lvl, wirePreview(o.id))}
+    <div class="row">
+      <button class="btn ghost" data-act="back">Back</button>
+      ${up ? `<button class="btn primary" data-act="buy" data-arg="merge" ${poor ? "disabled" : ""}>Upgrade ▲ ${price(o)}g</button>` : ""}
+      <button class="btn ${up ? "" : "primary"}" data-act="buy" data-arg="new" ${poor ? "disabled" : ""}>Buy ${up ? "copy" : ""} ${price(o)}g</button>
+    </div></div>`;
+  }
+  function wirePreview(id) {
+    const d = ITEM[id];
+    const owned = [...new Set(run.items.filter((i) => i.id !== id).map((i) => i.id))].map((i) => ITEM[i]);
+    const into = owned.filter((o) => listensTo(d).length && wireUseful(o, d)).slice(0, 4);
+    const from = owned.filter((o) => listensTo(o).length && wireUseful(d, o)).slice(0, 4);
+    const line = (label, l) => l.length ? `<div class="syn">${label} ${l.map((o) => `<span>${icon(o.icon)} ${o.name}</span>`).join("")}</div>` : "";
+    return line("Wire in from", into) + line("Wire out to", from);
+  }
+  function detailHtml() {
+    const p = run.items.find((i) => i.uid === view.selected);
+    const d = ITEM[p.id];
+    const info = analyzeWires(onGrid(run), run.wires, 3 + modsOf(run).hops);
+    const name = (uid) => ITEM[run.items.find((i) => i.uid === uid).id].name;
+    const wires = run.wires.filter((w) => w.from === p.uid || w.to === p.uid).map((w) => {
+      const i = info.get(`${w.from}>${w.to}`);
+      return `<li class="${i.active ? "on" : "off"}"><span><b>${name(w.from)} → ${name(w.to)}</b><small>${i.active ? esc(i.notes.join(". ")) : "Inactive: nothing here reacts yet."}</small></span>
+      <button class="icbtn" data-act="unwire" data-arg="${w.from},${w.to}" aria-label="Remove wire">✕</button></li>`;
+    }).join("");
+    const grown = p.grown ? `<p class="up">Permanent growth: +${p.grown} damage</p>` : "";
+    return `<div class="detail">
+    <div class="row">
+      ${p.x >= 0 ? `<button class="btn primary" data-act="wirefrom">${icon("wire")} Wire</button><button class="btn" data-act="store">Store</button>` : '<button class="btn primary" data-act="equip">Equip</button>'}
+      ${p.lvl < 3 ? `<button class="btn" data-act="forge" ${!run.sandbox && run.gold < forgeCost(p) ? "disabled" : ""}>Forge ${run.sandbox ? "" : forgeCost(p) + "g"}</button>` : ""}
+      <button class="btn danger" data-act="sell">${run.sandbox ? "Remove" : `Sell ${sellValue(p)}g`}</button>
+      <button class="icbtn" data-act="back" aria-label="Close details">✕</button>
+    </div>
+    ${itemCard(p.id, p.lvl, grown + `<p class="meta">Outputs ${run.wires.filter((w) => w.from === p.uid).length}/${outputsOf(run, p)}${d.cd ? "" : " · passive"}</p>`)}
+    ${wires ? `<ul class="wirelist">${wires}</ul>` : ""}
+    <p class="tip">Tap an empty cell (or drag) to move this item.</p></div>`;
+  }
+  var FILTERS = ["all", "weapon", "crystal", "engine", "relic", "totem", "tonic", "armor"];
+  function catalogHtml() {
+    const list = ITEMS.filter((d) => view.filter === "all" || d.tags.includes(view.filter));
+    return `<div class="row scrollx">${FILTERS.map((f) => `<button class="btn tiny ${view.filter === f ? "on" : ""}" data-act="filter" data-arg="${f}">${f}</button>`).join("")}
+    <button class="btn tiny" data-act="level">◆×${view.level}</button><button class="btn tiny danger" data-act="clear">Clear</button></div>
+    ${view.simText ? `<div class="sim">${view.simText}</div>` : ""}
+    <div class="catalog">${list.map((d) => `<button class="offer r-${d.rarity}" data-act="add" data-arg="${d.id}">${icon(d.icon, "t-" + d.tags[0])}<span class="nm">${d.name}</span></button>`).join("")}</div>`;
+  }
+  function commit(sound) {
+    if (sound) sfx(sound);
+    hooks.persist();
+    renderPrep(run, hooks);
+  }
+  function doConnect(from, to) {
+    if (run.sandbox) run.maxWires = 99;
+    const had = run.wires.length;
+    const err = connect(run, from, to);
+    if (err) toast(err);
+    else {
+      const i = analyzeWires(onGrid(run), run.wires, 3 + modsOf(run).hops).get(`${from}>${to}`);
+      if (i) toast(i.active ? i.notes[0] : "Wired, but nothing reacts to this yet.");
+      else if (run.wires.length < had) toast("Wire removed.");
+    }
+  }
+  function tapItem(uid) {
+    const p = run.items.find((i) => i.uid === uid);
+    if (view.wireMode) {
+      if (p.x < 0) return toast("Stored items cannot be wired.");
+      if (view.wireFrom === void 0) view.wireFrom = uid;
+      else if (view.wireFrom === uid) view.wireFrom = void 0;
+      else {
+        doConnect(view.wireFrom, uid);
+        view.wireFrom = void 0;
+        view.selected = void 0;
+        return commit("wire");
+      }
+      return commit("tap");
+    }
+    view.offer = void 0;
+    view.selected = view.selected === uid ? void 0 : uid;
+    commit("tap");
+  }
+  function place(uid, x, y) {
+    if (!moveItem(run, uid, x, y)) toast("It does not fit there.");
+    commit("tap");
+  }
+  function bindActions() {
+    setActions({
+      close: () => closeModal(),
+      item: (a) => tapItem(Number(a)),
+      cell: (a) => {
+        if (view.selected === void 0 || view.wireMode) return;
+        const [x, y] = a.split(",").map(Number);
+        const p = run.items.find((i) => i.uid === view.selected);
+        place(p.uid, x, y);
+      },
+      offer: (a) => {
+        view.offer = Number(a);
+        view.selected = void 0;
+        commit("tap");
+      },
+      back: () => {
+        view.offer = void 0;
+        view.selected = void 0;
+        commit("tap");
+      },
+      buy: (a) => {
+        const res = buy(run, view.offer, a === "merge");
+        if (res.error) return toast(res.error);
+        view.offer = void 0;
+        if (a === "merge") {
+          view.selected = res.uid;
+          toast("Upgraded!");
+        }
+        commit("buy");
+      },
+      reroll: () => {
+        if (reroll(run)) commit("buy");
+      },
+      lock: () => {
+        run.locked = !run.locked;
+        toast(run.locked ? "Unsold offers will stay after the fight." : "Shop released.");
+        commit("tap");
+      },
+      spool: () => {
+        if (buySpool(run)) commit("wire");
+      },
+      wiremode: () => {
+        view.wireMode = !view.wireMode;
+        view.wireFrom = void 0;
+        view.selected = void 0;
+        view.offer = void 0;
+        commit("tap");
+      },
+      wirefrom: () => {
+        view.wireMode = true;
+        view.wireFrom = view.selected;
+        view.selected = void 0;
+        commit("tap");
+      },
+      unwire: (a) => {
+        const [f, t] = a.split(",").map(Number);
+        run.wires = run.wires.filter((w) => w.from !== f || w.to !== t);
+        commit("tap");
+      },
+      store: () => {
+        if (view.selected === void 0) return;
+        if (!toStorage(run, view.selected)) toast("Storage is full or item is already stored.");
+        commit("tap");
+      },
+      stashzone: () => {
+      },
+      equip: () => {
+        const p = run.items.find((i) => i.uid === view.selected);
+        const s = findSpot(run, p.id);
+        if (!s) return toast("No room: tap a grid cell to swap it in.");
+        place(p.uid, s.x, s.y);
+      },
+      forge: () => {
+        if (run.sandbox) {
+          const p = run.items.find((i) => i.uid === view.selected);
+          p.lvl = Math.min(3, p.lvl + 1);
+          return commit("buy");
+        }
+        const err = forge(run, view.selected);
+        if (err) return toast(err);
+        commit("buy");
+      },
+      sell: () => {
+        sell(run, view.selected);
+        if (run.sandbox) run.gold = 999999;
+        view.selected = void 0;
+        commit("buy");
+      },
+      fight: () => {
+        if (!onGrid(run).length) return toast("Put at least one item on the grid.");
+        resetView();
+        hooks.fight();
+      },
+      foe: () => run.sandbox ? sandboxFoes() : foeModal(),
+      elite: () => {
+        run.elite = !run.elite;
+        closeModal();
+        commit("tap");
+      },
+      hero: () => {
+        const h = HERO[run.hero];
+        modal(`<h2 style="color:${h.color}">${h.name}, ${h.title}</h2><p>${h.passive}</p>${run.sandbox ? "" : `<p class="meta">Level ${level(run)} · ${maxHp(run)} max health · XP ${run.xp % 3}/3<br>Each level adds health. From level 3 the first reroll in every shop is free.</p>`}`);
+      },
+      relics: () => run.sandbox ? sandboxSetup() : modal(`<h2>Relics</h2>${run.relics.length ? run.relics.map((id) => `<div class="relic">${icon(RELIC[id].icon)}<span><b>${RELIC[id].name}</b><small>${RELIC[id].text}</small></span></div>`).join("") : "<p>Win fights to choose relics.</p>"}`),
+      menu: () => modal(`<h2>Menu</h2>
+      <button class="btn wide" data-act="help">How to play</button>
+      <button class="btn wide" data-act="mute">Sound: ${meta.muted ? "off" : "on"}</button>
+      <button class="btn wide" data-act="home">Save & return to title</button>`),
+      help: () => {
+        closeModal();
+        hooks.help();
+      },
+      mute: () => {
+        meta.muted = !meta.muted;
+        setMuted(meta.muted);
+        saveMeta();
+        save(META_KEY, meta);
+        closeModal();
+      },
+      home: () => {
+        closeModal();
+        resetView();
+        hooks.home();
+      },
+      // sandbox
+      filter: (a) => {
+        view.filter = a;
+        commit();
+      },
+      level: () => {
+        view.level = view.level % 3 + 1;
+        commit();
+      },
+      clear: () => {
+        run.items = [];
+        run.wires = [];
+        view.simText = "";
+        commit();
+      },
+      add: (a) => {
+        if (!addItem(run, a, view.level)) toast("Grid and storage are full.");
+        commit("buy");
+      },
+      pickfoe: (a) => {
+        run.enemyId = a;
+        closeModal();
+        commit();
+      },
+      fightnum: (a) => {
+        run.fight = Math.max(1, Math.min(FIGHTS, run.fight + Number(a)));
+        commit();
+        sandboxFoes();
+      },
+      pickhero: (a) => {
+        run.hero = a;
+        commit();
+        sandboxSetup();
+      },
+      togglerelic: (a) => {
+        run.relics = run.relics.includes(a) ? run.relics.filter((x) => x !== a) : [...run.relics, a];
+        commit();
+        sandboxSetup();
+      },
+      simulate: () => simulate()
+    });
+  }
+  function foeModal() {
+    const e2 = ENEMY[run.enemyId];
+    const b = new Battle(setupBattle(run), true);
+    modal(`<div class="foe-big">${enemyArt(e2.art.body, e2.art.hue, e2.art.eye)}</div><h2>${e2.name}${e2.boss ? " — Boss" : ""}</h2>
+    <p class="meta">${b.enemy.maxHp} HP · ${e2.attacks.map((a) => `${a.name} every ${a.cd}s`).join(" · ")}</p>
+    ${e2.traits.length ? e2.traits.map((t) => `<div class="relic">${icon("skull")}<span><b>${TRAITS[t].name}</b><small>${TRAITS[t].text}</small></span></div>`).join("") : "<p>No special tricks.</p>"}
+    ${e2.boss ? "" : `<button class="btn wide ${run.elite ? "on" : ""}" data-act="elite">${run.elite ? "Elite chosen: tap to back down" : "Challenge Elite: tougher foe, +5 gold, +1 XP"}</button>`}
+    <p class="meta">After ${30}s the Aether Storm damages both sides.</p>`);
+  }
+  function sandboxFoes() {
+    modal(`<h2>Enemy</h2><div class="row"><button class="btn" data-act="fightnum" data-arg="-1">−</button><b>Fight ${run.fight} scaling</b><button class="btn" data-act="fightnum" data-arg="1">+</button>
+    <button class="btn ${run.elite ? "on" : ""}" data-act="elite">Elite</button></div>
+    <div class="list">${ENEMIES.map((e2) => `<button class="btn wide ${run.enemyId === e2.id ? "on" : ""}" data-act="pickfoe" data-arg="${e2.id}">${e2.name}<small>${e2.traits.map((t) => TRAITS[t].name).join(", ") || "no traits"}</small></button>`).join("")}</div>`);
+  }
+  function sandboxSetup() {
+    modal(`<h2>Hero</h2><div class="row wrap">${HEROES.map((h) => `<button class="btn small ${run.hero === h.id ? "on" : ""}" data-act="pickhero" data-arg="${h.id}">${h.title}</button>`).join("")}</div>
+    <h2>Relics</h2><div class="list">${RELICS.filter((r) => r.mods).map((r) => `<button class="btn wide ${run.relics.includes(r.id) ? "on" : ""}" data-act="togglerelic" data-arg="${r.id}">${r.name}<small>${r.text}</small></button>`).join("")}</div>`);
+  }
+  function simulate() {
+    var _a;
+    if (!onGrid(run).length) return toast("Add items first.");
+    const N = 25;
+    let wins = 0, time = 0, dps = 0, hp = 0, dropped = 0;
+    const by = /* @__PURE__ */ new Map();
+    const t0 = performance.now();
+    let last2;
+    for (let i = 0; i < N; i++) {
+      const setup = setupBattle(run);
+      setup.seed = 5e3 + i;
+      const b = new Battle(setup, i > 0).run();
+      if (i === 0) last2 = b;
+      wins += b.win ? 1 : 0;
+      time += b.t;
+      dps += b.totals.damage / b.t;
+      hp += Math.max(0, b.player.hp / b.player.maxHp);
+      dropped += b.totals.dropped;
+      for (const s of b.stats.values()) by.set(s.id, ((_a = by.get(s.id)) != null ? _a : 0) + s.damage / N);
+    }
+    const top = [...by].sort((a, b) => b[1] - a[1]).slice(0, 4);
+    view.selected = void 0;
+    view.offer = void 0;
+    view.simText = `<b>${Math.round(wins / N * 100)}% wins</b> · ${(time / N).toFixed(1)}s · ${fmt(dps / N)} DPS · ${Math.round(hp / N * 100)}% HP left
+    <small>${N} battles in ${Math.round(performance.now() - t0)}ms${dropped ? ` · ${dropped} events over budget` : ""}<br>${top.map(([id, d]) => `${ITEM[id].name} ${fmt(d)}`).join(" · ")}</small>
+    <details><summary>Combat log (battle 1)</summary><pre>${esc(last2.log.join("\n"))}</pre></details>`;
+    commit();
+  }
+  function bindDrag() {
+    for (const el of app().querySelectorAll(".bench .item")) {
+      el.addEventListener("pointerdown", (ev) => {
+        if (view.wireMode || !ev.isPrimary) return;
+        const uid = Number(el.dataset.uid);
+        const sx = ev.clientX, sy = ev.clientY;
+        const box = el.getBoundingClientRect();
+        let ghost = null;
+        const move = (m) => {
+          if (!ghost) {
+            if (Math.hypot(m.clientX - sx, m.clientY - sy) < 10) return;
+            ghost = el.cloneNode(true);
+            ghost.classList.add("ghost");
+            ghost.style.width = `${box.width}px`;
+            ghost.style.height = `${box.height}px`;
+            document.body.appendChild(ghost);
+            el.classList.add("dragging");
+          }
+          ghost.style.left = `${m.clientX - (sx - box.left)}px`;
+          ghost.style.top = `${m.clientY - (sy - box.top)}px`;
+        };
+        const up = (u) => {
+          window.removeEventListener("pointermove", move);
+          window.removeEventListener("pointerup", up);
+          window.removeEventListener("pointercancel", up);
+          if (!ghost) return;
+          const g = ghost.getBoundingClientRect();
+          ghost.remove();
+          window.addEventListener("click", swallow, { capture: true, once: true });
+          setTimeout(() => window.removeEventListener("click", swallow, true), 50);
+          if (u.type === "pointercancel") return renderPrep(run, hooks);
+          const board = $(".bench .board").getBoundingClientRect();
+          const stash = $(".stash").getBoundingClientRect();
+          view.selected = void 0;
+          if (u.clientY >= stash.top && u.clientY <= stash.bottom) {
+            toStorage(run, uid);
+            return commit("tap");
+          }
+          const cw = board.width / COLS, ch = board.height / run.rows;
+          if (u.clientX < board.left || u.clientX > board.right || u.clientY < board.top || u.clientY > board.bottom) return renderPrep(run, hooks);
+          place(uid, Math.round((g.left - board.left) / cw), Math.round((g.top - board.top) / ch));
+        };
+        window.addEventListener("pointermove", move);
+        window.addEventListener("pointerup", up);
+        window.addEventListener("pointercancel", up);
+      });
+    }
+  }
+  var swallow = (e2) => {
+    e2.stopPropagation();
+    e2.preventDefault();
+  };
+
+  // src/ui/app.ts
+  var run2 = null;
+  var persist = () => {
+    if (run2) save(run2.sandbox ? SANDBOX_KEY : SAVE_KEY, run2);
+  };
+  var hooks2 = { persist, fight: () => startFight(), home: () => title(), help: () => help() };
+  function prep() {
+    if (!run2) return title();
+    renderPrep(run2, hooks2);
+  }
+  function route() {
+    if (!run2) return title();
+    if (run2.phase === "reward") return reward();
+    if (run2.phase === "over" || run2.phase === "victory") return end();
+    prep();
+  }
+  function title() {
+    stopFight();
+    run2 = null;
+    const saved = load(SAVE_KEY);
+    const can = validRun(saved) && saved.phase !== "over" && saved.phase !== "victory";
+    app().className = "title";
+    app().innerHTML = `<div class="logo"><svg viewBox="0 0 200 200" class="sigil" aria-hidden="true">
+      <g class="ring"><circle cx="100" cy="100" r="78"/><circle cx="100" cy="100" r="64" stroke-dasharray="4 10"/></g>
+      <path d="M100 34L157 133H43z"/><path d="M100 166L43 67h114z"/>
+      <circle class="n" cx="100" cy="34" r="9"/><circle class="n" cx="157" cy="133" r="9"/><circle class="n" cx="43" cy="133" r="9"/><circle class="core" cx="100" cy="100" r="17"/></svg>
+    <h1>NEXUS</h1><p>THE SYNERGY ENGINE</p></div>
+  <div class="menu">
+    ${can ? `<button class="btn primary wide" data-act="continue">Continue · Fight ${saved.fight}</button>` : ""}
+    <button class="btn ${can ? "" : "primary"} wide" data-act="new">New run</button>
+    <button class="btn wide" data-act="sandbox">Sandbox</button>
+    <button class="btn wide ghost" data-act="help">How to play</button>
+    ${meta.runs ? `<p class="meta">${meta.runs} runs · ${meta.wins} wins · best fight ${meta.bestFight} · peak ${fmt(meta.bestDps)} DPS</p>` : ""}
+  </div>`;
+    setActions({
+      close: closeModal,
+      continue: () => {
+        run2 = saved;
+        resetView();
+        route();
+      },
+      new: () => heroes(),
+      sandbox: () => {
+        const s = load(SANDBOX_KEY);
+        if (validRun(s)) run2 = s;
+        else {
+          run2 = newRun("chrono", 1);
+          Object.assign(run2, { sandbox: true, gold: 999999, rows: 4, maxWires: 99, fight: 6, enemyId: "goblin" });
+        }
+        resetView();
+        prep();
+      },
+      help
+    });
+  }
+  function heroes() {
+    app().className = "heroes";
+    app().innerHTML = `<h2>Choose your engineer</h2>${HEROES.map((h) => `<button class="hero" data-act="pick" data-arg="${h.id}" style="--c:${h.color}">
+    <span class="badge">${icon(h.icon)}</span><span><b>${h.title}</b><small>${h.name}</small><p>${h.passive}</p>
+    <span class="kit">${h.start.map((s) => `<i>${icon(ITEM[s.id].icon)}${ITEM[s.id].name}</i>`).join("")}</span></span></button>`).join("")}
+    <button class="btn ghost wide" data-act="home">Back</button>`;
+    setActions({
+      home: title,
+      pick: (id) => {
+        run2 = newRun(id, (Date.now() ^ Math.random() * 2 ** 31) >>> 0);
+        meta.runs++;
+        saveMeta();
+        persist();
+        resetView();
+        sfx("buy");
+        prep();
+        if (meta.runs === 1) help();
+      }
+    });
+  }
+  function help() {
+    modal(`<h2>How to play</h2>
+    <ol class="help">
+      <li><b>Buy items</b> in the shop. Items on the grid fight for you automatically.</li>
+      <li><b>Wire them.</b> Tap <b>Wire</b>, then a source, then a destination. A wire carries the source’s events (attacks, crits, healing…) into the destination.</li>
+      <li><b>Chain them.</b> Signals keep travelling down the chain. Try <i>Rapid Blade → Blood Crystal → Time Engine</i>, then wire the Engine back to the Blade.</li>
+      <li><b>Position matters.</b> Whetstone, Prism and War Drum boost their neighbours.</li>
+      <li><b>Upgrade</b> by buying a duplicate or using Forge. Level 3 changes behaviour.</li>
+      <li>Win 12 fights. Bosses at 4, 8 and 12. You have 3 lives.</li>
+    </ol>`);
+  }
+  function startFight() {
+    const r = run2;
+    persist();
+    playFight(setupBattle(r), r.rows, (b) => finish(b));
+  }
+  function finish(b) {
+    stopFight();
+    closeModal();
+    const r = run2;
+    let outcome = null;
+    if (!r.sandbox) {
+      const fought = r.fight;
+      outcome = finishBattle(r, b);
+      meta.bestFight = Math.max(meta.bestFight, b.win ? fought : fought - 1);
+      meta.bestDps = Math.max(meta.bestDps, b.peakDps);
+      if (r.phase === "victory") meta.wins++;
+      saveMeta();
+      persist();
+    }
+    report(b, outcome, "summary");
+  }
+  function report(b, o, tab) {
+    app().className = "report";
+    app().innerHTML = `<h1 class="${b.win ? "win" : "lose"}">${b.win ? "Victory" : "Defeat"}</h1>
+    ${o ? `<p class="rewards">${icon("coin")} +${o.gold}g${o.earned ? ` (+${o.earned} mined)` : ""} · +${o.xp} XP${o.heartLost ? ' · <span class="lose">−1 life</span>' : ""}</p>` : '<p class="rewards">Sandbox battle</p>'}
+    <nav class="tabs">${["summary", "items", "wires", "log"].map((t) => `<button class="${t === tab ? "on" : ""}" data-act="tab" data-arg="${t}">${t}</button>`).join("")}</nav>
+    <div class="report-body">${reportHtml(b, tab)}</div>
+    <footer class="bar">${!o ? '<button class="btn" data-act="again">Replay</button>' : ""}<button class="btn primary" data-act="next">Continue</button></footer>`;
+    setActions({ close: closeModal, tab: (t) => report(b, o, t), next: () => route(), again: () => startFight() });
+  }
+  function reward() {
+    const r = run2;
+    app().className = "reward";
+    app().innerHTML = `<h2>Choose one reward</h2><p class="meta">${r.fight % 4 === 1 && r.fight > 1 ? "Boss felled: +1 wire, +1 life, and your grid grew a row." : "Relics last for the whole run."}</p>
+    ${r.rewards.map((id) => `<button class="choice" data-act="take" data-arg="${id}">${icon(RELIC[id].icon, "big")}<span><b>${RELIC[id].name}</b><small>${RELIC[id].text}</small></span></button>`).join("")}`;
+    setActions({ take: (id) => {
+      takeReward(r, id);
+      persist();
+      sfx("buy");
+      toast(`${RELIC[id].name} acquired`);
+      resetView();
+      prep();
+    } });
+  }
+  function end() {
+    const r = run2;
+    const won = r.phase === "victory";
+    app().className = "end";
+    app().innerHTML = `<h1 class="${won ? "win" : "lose"}">${won ? "The Nexus is yours" : "The engine falls silent"}</h1>
+    <p class="meta">${won ? "All twelve fights won." : `Stopped at fight ${r.fight}.`}</p>
+    <div class="tiles"><div><b>${fmt(r.totals.damage)}</b><small>total damage</small></div><div><b>${fmt(r.totals.peakDps)}</b><small>peak DPS</small></div><div><b>${r.totals.activations}</b><small>activations</small></div>
+    <div><b>${r.totals.wins}</b><small>wins</small></div><div><b>${r.totals.losses}</b><small>losses</small></div><div><b>${r.wires.length}</b><small>wires</small></div></div>
+    <h2>Final engine</h2><div class="final">${r.items.filter((i) => i.x >= 0).map((i) => `<span class="r-${ITEM[i.id].rarity}">${icon(ITEM[i.id].icon)} ${ITEM[i.id].name} ${"◆".repeat(i.lvl)}</span>`).join("")}</div>
+    <button class="btn primary wide" data-act="new">Run again</button><button class="btn ghost wide" data-act="home">Title</button>`;
+    setActions({ new: () => {
+      erase(SAVE_KEY);
+      heroes();
+    }, home: title });
+  }
+  document.addEventListener("click", (e2) => {
+    var _a;
+    unlockAudio();
+    const el = e2.target.closest("[data-act]");
+    if (!el || el.disabled) return;
+    runAction(el.dataset.act, (_a = el.dataset.arg) != null ? _a : "", el);
+  });
+  var resizeTimer = 0;
+  window.addEventListener("resize", () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = window.setTimeout(() => {
+      if (app().className === "prep") redrawWires();
+    }, 150);
+  });
+  setMuted(meta.muted);
+  title();
+  window.__nexus = { get run() {
+    return run2;
+  }, $ };
+})();
+</script>
+</body>
+</html>

@@ -62,6 +62,16 @@ h4{font-family:var(--head);font-size:10.5px;text-transform:uppercase;letter-spac
 .cmd h3{color:var(--c);font-size:16px}.cmd em{font-size:12px;color:var(--dim)}
 .cmd p{font-size:13.5px;line-height:1.3}
 .cmd .tag{margin-top:auto;font-family:var(--head);font-size:10px;color:var(--c);text-transform:uppercase;letter-spacing:.1em}
+@media (orientation:landscape){
+  .cmds{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(min-content,1fr);gap:8px;padding:4px 10px 10px;overflow-y:auto;max-width:1200px;width:100%;margin:0 auto}
+  .cmd{max-width:none;display:grid;grid-template-columns:clamp(44px,6vw,76px) minmax(0,1fr);grid-template-rows:auto auto auto 1fr auto;column-gap:8px;row-gap:3px;text-align:left;padding:7px 8px;align-content:start;overflow:visible}
+  .cmd .art{grid-row:1/3;height:auto;min-height:clamp(48px,7vw,84px)}
+  .cmd .art>svg{position:absolute;inset:0}
+  .cmd .art .ticon{width:100%;height:80%;right:0;bottom:0}
+  .cmd h3{font-size:clamp(12px,1.7vw,17px);align-self:end;line-height:1.15}.cmd em{font-size:11px;align-self:start;line-height:1.2}
+  .cmd p,.cmd .tag{grid-column:1/3}.cmd p{font-size:clamp(11.5px,1.4vw,14px);line-height:1.25}
+}
+@media (orientation:landscape) and (max-height:480px){.cmd .dim{display:none}}
 @media (orientation:portrait){.cmds{flex-direction:column;overflow-y:auto;justify-content:flex-start;align-items:center}.cmd{flex:none;width:100%;max-width:440px;display:grid;grid-template-columns:96px 1fr;text-align:left;column-gap:10px;overflow:visible}.cmd .art{grid-row:1/6;height:100%}.cmd .art .ticon{right:50%;transform:translateX(50%);bottom:4px}}
 
 /* battlefields */
@@ -183,6 +193,9 @@ div.fusion p{font-size:12.5px;margin:4px 0}div.fusion li.ok{color:#9fe6a8}div.fu
 }
 @media (orientation:landscape){
   #game.inspecting #dock{width:clamp(250px,37vw,400px);justify-self:end}
+  .shopgrid{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(52px,1fr);gap:4px;padding:4px}
+  .shop{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto;justify-items:center;align-content:center;padding:2px 1px 1px}
+  .shop .ticon{grid-row:auto;width:28px;height:28px}.shop span{font-size:10px;max-width:100%;letter-spacing:-.01em;line-height:1.15}.shop b{font-size:11px;line-height:1.15}
 }
 .inspecting .panel-body{padding:6px}
 .inspecting .stats{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:6px}
@@ -191,8 +204,9 @@ div.fusion p{font-size:12.5px;margin:4px 0}div.fusion li.ok{color:#9fe6a8}div.fu
 .inspecting .up{padding:2px 9px;min-height:42px;line-height:1.2}
 @media (orientation:landscape) and (max-height:480px){
   #hud{min-height:40px;padding-block:1px}.hbtn{height:36px}
-  .shopgrid{grid-auto-rows:minmax(42px,1fr);gap:5px;padding:4px 5px}
-  .shop .ticon{width:30px;height:34px}
+  .shopgrid{grid-auto-rows:minmax(48px,1fr);gap:3px;padding:3px}
+  .shop .ticon{width:24px;height:22px}
+  .shopgrid+.dockfoot{flex-direction:row}.shopgrid+.dockfoot .btn{min-width:0}.shopgrid+.dockfoot .btn.small{flex:0 1 42%;line-height:1.15;font-size:10px;padding-inline:3px}.shopgrid+.dockfoot .call{flex:1;font-size:12px;padding-inline:4px}
   .call em{display:none}.dockfoot{padding:3px 5px 5px;gap:4px}.dockfoot .btn.small{min-height:40px;padding-block:3px}.call{min-height:40px}
   .phead .ticon{width:34px;height:34px}.x{height:36px}
 }

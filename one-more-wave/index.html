@@ -270,6 +270,16 @@ h4{font-family:var(--head);font-size:10.5px;text-transform:uppercase;letter-spac
 .cmd h3{color:var(--c);font-size:16px}.cmd em{font-size:12px;color:var(--dim)}
 .cmd p{font-size:13.5px;line-height:1.3}
 .cmd .tag{margin-top:auto;font-family:var(--head);font-size:10px;color:var(--c);text-transform:uppercase;letter-spacing:.1em}
+@media (orientation:landscape){
+  .cmds{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(min-content,1fr);gap:8px;padding:4px 10px 10px;overflow-y:auto;max-width:1200px;width:100%;margin:0 auto}
+  .cmd{max-width:none;display:grid;grid-template-columns:clamp(44px,6vw,76px) minmax(0,1fr);grid-template-rows:auto auto auto 1fr auto;column-gap:8px;row-gap:3px;text-align:left;padding:7px 8px;align-content:start;overflow:visible}
+  .cmd .art{grid-row:1/3;height:auto;min-height:clamp(48px,7vw,84px)}
+  .cmd .art>svg{position:absolute;inset:0}
+  .cmd .art .ticon{width:100%;height:80%;right:0;bottom:0}
+  .cmd h3{font-size:clamp(12px,1.7vw,17px);align-self:end;line-height:1.15}.cmd em{font-size:11px;align-self:start;line-height:1.2}
+  .cmd p,.cmd .tag{grid-column:1/3}.cmd p{font-size:clamp(11.5px,1.4vw,14px);line-height:1.25}
+}
+@media (orientation:landscape) and (max-height:480px){.cmd .dim{display:none}}
 @media (orientation:portrait){.cmds{flex-direction:column;overflow-y:auto;justify-content:flex-start;align-items:center}.cmd{flex:none;width:100%;max-width:440px;display:grid;grid-template-columns:96px 1fr;text-align:left;column-gap:10px;overflow:visible}.cmd .art{grid-row:1/6;height:100%}.cmd .art .ticon{right:50%;transform:translateX(50%);bottom:4px}}
 
 /* battlefields */
@@ -391,6 +401,9 @@ div.fusion p{font-size:12.5px;margin:4px 0}div.fusion li.ok{color:#9fe6a8}div.fu
 }
 @media (orientation:landscape){
   #game.inspecting #dock{width:clamp(250px,37vw,400px);justify-self:end}
+  .shopgrid{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(52px,1fr);gap:4px;padding:4px}
+  .shop{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto;justify-items:center;align-content:center;padding:2px 1px 1px}
+  .shop .ticon{grid-row:auto;width:28px;height:28px}.shop span{font-size:10px;max-width:100%;letter-spacing:-.01em;line-height:1.15}.shop b{font-size:11px;line-height:1.15}
 }
 .inspecting .panel-body{padding:6px}
 .inspecting .stats{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:6px}
@@ -399,8 +412,9 @@ div.fusion p{font-size:12.5px;margin:4px 0}div.fusion li.ok{color:#9fe6a8}div.fu
 .inspecting .up{padding:2px 9px;min-height:42px;line-height:1.2}
 @media (orientation:landscape) and (max-height:480px){
   #hud{min-height:40px;padding-block:1px}.hbtn{height:36px}
-  .shopgrid{grid-auto-rows:minmax(42px,1fr);gap:5px;padding:4px 5px}
-  .shop .ticon{width:30px;height:34px}
+  .shopgrid{grid-auto-rows:minmax(48px,1fr);gap:3px;padding:3px}
+  .shop .ticon{width:24px;height:22px}
+  .shopgrid+.dockfoot{flex-direction:row}.shopgrid+.dockfoot .btn{min-width:0}.shopgrid+.dockfoot .btn.small{flex:0 1 42%;line-height:1.15;font-size:10px;padding-inline:3px}.shopgrid+.dockfoot .call{flex:1;font-size:12px;padding-inline:4px}
   .call em{display:none}.dockfoot{padding:3px 5px 5px;gap:4px}.dockfoot .btn.small{min-height:40px;padding-block:3px}.call{min-height:40px}
   .phead .ticon{width:34px;height:34px}.x{height:36px}
 }
@@ -703,6 +717,47 @@ OMW.useMap('citadel');
       ]
     },
 
+    barracks: {
+      name: 'Barracks', cost: 75, color: '#c9ced8', kind: 'guard', tags: ['physical', 'control'],
+      dmg: 18, cd: 0.9, range: 1.6, crit: 0.05, ex: { guards: 2, holdDur: 0.8, armorPen: 0 },
+      desc: 'Soldiers hold enemies on the road and cut them down. Bosses cannot be held.',
+      good: 'Stalling in your other towers\' range', bad: 'Short reach, bosses', target: 'first',
+      paths: [
+        { name: 'Steel', tiers: [T('Sharp Blades', '+50% damage', 60, { dmg: 0.5 }), T('War Hammers', 'Ignores 8 armour, +40% damage', 110, { dmg: 0.4, ex: { armorPen: 8 } }), T('Champions', 'Damage x2', 220, { mul: 2 })] },
+        { name: 'Muster', tiers: [T('Recruits', 'One more soldier', 60, { ex: { guards: 1 } }), T('Shield Wall', 'Holds longer, +0.3 range', 110, { range: 0.3, ex: { holdDur: 0.35 } }), T('Legion', 'Two more soldiers', 210, { ex: { guards: 2 } })] }
+      ]
+    },
+    mirror: {
+      name: 'Sun Mirror', cost: 90, color: '#ffe27a', kind: 'ray', tags: ['light', 'fire'],
+      dmg: 8, cd: 0.5, range: 3.0, crit: 0.05, ex: { focus: 0.15, focusMax: 12, rays: 1 },
+      desc: 'A sunbeam that burns hotter the longer it stays on one enemy.',
+      good: 'Giants and bosses', bad: 'Armour and crowds', target: 'strong',
+      paths: [
+        { name: 'Lens', tiers: [T('Ground Glass', '+40% damage', 70, { dmg: 0.4 }), T('Burning Lens', 'Focus builds higher', 120, { ex: { focusMax: 8 } }), T('Solar Lance', 'Damage x1.8', 240, { mul: 1.8 })] },
+        { name: 'Array', tiers: [T('Tall Frame', '+0.5 range', 50, { range: 0.5 }), T('Split Pane', 'A second beam', 140, { ex: { rays: 1 } }), T('Sun Choir', 'A third beam, faster', 230, { rate: 0.3, ex: { rays: 1 } })] }
+      ]
+    },
+    gale: {
+      name: 'Gale Spire', cost: 80, color: '#8fe8d8', kind: 'gust', tags: ['wind', 'control'],
+      dmg: 7, cd: 1.7, range: 2.0, crit: 0.05, ex: { push: 0.55 },
+      desc: 'Blows everything nearby back down the road. Each enemy resists more every time.',
+      good: 'Runners and leaks', bad: 'Low damage, bosses barely move', target: 'first',
+      paths: [
+        { name: 'Tempest', tiers: [T('Sharp Winds', '+80% damage', 60, { dmg: 0.8 }), T('Cutting Air', 'Damage x1.8', 120, { mul: 1.8 }), T('Hurricane', 'Damage x2', 230, { mul: 2 })] },
+        { name: 'Squall', tiers: [T('Wide Vanes', '+0.4 range', 50, { range: 0.4 }), T('Strong Gusts', 'Pushes farther', 110, { ex: { push: 0.3 } }), T('Endless Storm', '+50% gust speed', 200, { rate: 0.5 })] }
+      ]
+    },
+    bone: {
+      name: 'Bone Shrine', cost: 85, color: '#d8d2b8', kind: 'bone', tags: ['death', 'explosive'],
+      dmg: 14, cd: 1.0, range: 2.5, crit: 0.05, ex: { souls: 6, skull: 4.5, radius: 0.9 },
+      desc: 'Collects souls from nearby deaths, and by striking bosses, then raises skeletons that march back and explode.',
+      good: 'Big crowds', bad: 'Lone bosses', target: 'first',
+      paths: [
+        { name: 'Legion', tiers: [T('Grave Dust', 'Needs 1 fewer soul', 60, { ex: { souls: -1 } }), T('Mass Grave', 'Needs 2 fewer souls', 120, { ex: { souls: -2 } }), T('Bone Tide', '+60% speed and damage', 220, { rate: 0.6, dmg: 0.6 })] },
+        { name: 'Ruin', tiers: [T('Cursed Bones', 'Skeletons hit 40% harder', 70, { ex: { skull: 2 } }), T('Bone Bombs', 'Bigger blasts', 110, { ex: { radius: 0.35 } }), T('Dread Host', 'Damage x1.8', 240, { mul: 1.8 })] }
+      ]
+    },
+
     /* ---------- Fusions ---------- */
     plaguefire: {
       name: 'Plaguefire', cost: 0, color: '#c8f03a', kind: 'plaguefire', fused: true, tags: ['fire', 'poison', 'status', 'explosive'],
@@ -728,17 +783,41 @@ OMW.useMap('citadel');
       name: 'Frozen Infection', cost: 0, color: '#8fb8ff', kind: 'spores', fused: true, tags: ['blood', 'infect', 'frost', 'status'],
       dmg: 14, cd: 0.5, range: 2.8, crit: 0.08, ex: { pct: 0.01, growth: 0.03, slow: 0.4, freezeNeed: 5, freezeDur: 1.1 },
       desc: 'Infects with ice parasites. Infected deaths burst into spores that infect and chill others, a living epidemic.', good: 'Dense waves, giants', bad: 'Thin, fast trickles', target: 'uninfected', paths: []
+    },
+    royalguard: {
+      name: 'Royal Guard', cost: 0, color: '#ffd86b', kind: 'guard', fused: true, tags: ['physical', 'control', 'gold', 'economy'],
+      dmg: 55, cd: 0.8, range: 2.0, crit: 0.1, ex: { guards: 5, holdDur: 1.1, armorPen: 10, bounty: 3 },
+      desc: 'Gilded knights hold the road, and everything they touch drops extra gold.', good: 'Stalling while you grow rich', bad: 'Bosses', target: 'first', paths: []
+    },
+    prism: {
+      name: 'Prism', cost: 0, color: '#bff4ff', kind: 'ray', fused: true, tags: ['light', 'frost', 'status'],
+      dmg: 18, cd: 0.45, range: 3.3, crit: 0.1, ex: { focus: 0.12, focusMax: 20, rays: 4, slow: 0.3, freezeNeed: 6, freezeDur: 1 },
+      desc: 'Splits sunlight into four freezing beams, each burning hotter the longer it holds.', good: 'Tough packs', bad: 'Heavy armour', target: 'strong', paths: []
+    },
+    cyclone: {
+      name: 'Fire Cyclone', cost: 0, color: '#ffa04a', kind: 'gust', fused: true, tags: ['wind', 'fire', 'control', 'status'],
+      dmg: 30, cd: 1.3, range: 2.6, crit: 0.1, ex: { push: 0.7, burn: 4, burnDps: 6, burnMax: 40 },
+      desc: 'A burning whirlwind that flings enemies back and leaves them alight.', good: 'Crowds and runners', bad: 'Bosses', target: 'first', paths: []
+    },
+    plaguecrypt: {
+      name: 'Plague Crypt', cost: 0, color: '#a8d86a', kind: 'bone', fused: true, tags: ['death', 'poison', 'explosive', 'status'],
+      dmg: 32, cd: 0.7, range: 2.9, crit: 0.1, ex: { souls: 5, skull: 5, radius: 1.2, poison: 3, poisonDps: 1.2, poisonDur: 6, poisonMax: 100 },
+      desc: 'Raises rotting dead whose blasts poison everything around them.', good: 'Endless hordes', bad: 'Lone bosses', target: 'first', paths: []
     }
   };
 
-  OMW.BASE_TOWERS = ['ballista', 'inferno', 'frost', 'venom', 'tesla', 'mortar', 'chronos', 'midas', 'parasite', 'reactor'];
+  OMW.BASE_TOWERS = ['ballista', 'inferno', 'frost', 'venom', 'tesla', 'mortar', 'chronos', 'midas', 'parasite', 'reactor', 'barracks', 'mirror', 'gale', 'bone'];
 
   OMW.FUSIONS = [
     { result: 'plaguefire', a: 'inferno', b: 'venom' },
     { result: 'thunderstorm', a: 'frost', b: 'tesla' },
     { result: 'goldcannon', a: 'mortar', b: 'midas' },
     { result: 'overload', a: 'reactor', b: 'tesla' },
-    { result: 'frozeninfection', a: 'parasite', b: 'frost' }
+    { result: 'frozeninfection', a: 'parasite', b: 'frost' },
+    { result: 'royalguard', a: 'barracks', b: 'midas' },
+    { result: 'prism', a: 'mirror', b: 'frost' },
+    { result: 'cyclone', a: 'gale', b: 'inferno' },
+    { result: 'plaguecrypt', a: 'bone', b: 'venom' }
   ];
   OMW.FUSION_COST = 120;
   OMW.FUSION_TIERS = 2;      /* upgrade tiers each ingredient needs */
@@ -778,7 +857,13 @@ OMW.useMap('citadel');
   add('rampart', 'common', 'Old Ramparts', ['health'], '+6 maximum health and heal 6.', { max: 3, take(run) { run.maxHp += 6; run.hp = Math.min(run.maxHp, run.hp + 6); } });
   add('lens', 'common', 'Seer\'s Lens', ['crit'], 'All towers gain +8% critical chance.', { max: 3, mod(s, c) { s.crit += 0.08 * c.n; } });
 
+  add('drill', 'common', 'Drill Sergeant', ['physical', 'control'], 'Barracks field one more soldier and deal +20% damage.', { tower: 'barracks', max: 2, mod(s, c) { if (s.ex.guards) { s.ex.guards += c.n; s.add += 0.2 * c.n; } } });
+  add('polished', 'common', 'Polished Bronze', ['light'], 'Sunbeams can heat 8 steps higher.', { tower: 'mirror', max: 2, mod(s, c) { if (s.ex.focusMax) s.ex.focusMax += 8 * c.n; } });
+  add('jetstream', 'common', 'Jet Stream', ['wind'], 'Gusts push farther and deal +40% damage.', { tower: 'gale', max: 2, mod(s, c) { if (s.ex.push) { s.ex.push += 0.15 * c.n; s.add += 0.4 * c.n; } } });
+  add('ossuary', 'common', 'Deep Ossuary', ['death'], 'Shrines need 1 fewer soul.', { tower: 'bone', max: 2, mod(s, c) { if (s.ex.souls) s.ex.souls -= c.n; } });
+
   /* ----- rare ----- */
+  add('anvil', 'rare', 'Hammer and Anvil', ['control', 'physical'], 'Held or frozen enemies take +40% damage from explosions and lightning.', { max: 2, taken(sim, e, info, n) { return (e.holdT > 0 || e.frozen > 0) && (info.type === 'explosion' || info.type === 'lightning') ? 1 + 0.4 * n : 1; } });
   add('contagion', 'rare', 'Contagion', ['poison'], 'Poisoned enemies pass their poison stacks to nearby enemies on death.', { max: 2, on: { onKill(sim, ev, n) {
     const e = ev.enemy; if (e.poisonN <= 0) return;
     const near = sim.enemiesNear(e.x, e.y, 1.4, e).slice(0, 4);
@@ -833,6 +918,8 @@ OMW.useMap('citadel');
   add('portfolio', 'epic', 'Investment Portfolio', ['economy', 'gold'], 'Permanently +1% damage for every 30 gold earned from now on.', { mod(s, c) { s.mul *= 1 + (c.sim.run.invested || 0) / 3000; }, on: { onGoldEarned(sim, ev) { sim.run.invested = Math.min(1e7, (sim.run.invested || 0) + ev.amount); } } });
   add('overcharge_reset', 'epic', 'Zero-Point Loop', ['energy', 'time'], 'Reactor discharges instantly rewind adjacent cooldowns by 1s.', { on: { onEnergyGenerated(sim, ev) { if (!ev.discharge) return; let any = 0; for (const t of sim.neighbors(ev.tower)) any += sim.reduceCooldown(t, 1); if (any) sim.synergy('Zero-Point Loop', ev.tower.x, ev.tower.y); } } });
 
+  add('sunflare', 'epic', 'Sunflare', ['light', 'fire'], 'Enemies killed by sunbeams burst into flame, burning and damaging those nearby.', { tower: 'mirror', on: { onKill(sim, ev) { if (ev.type !== 'light') return; const e = ev.enemy; sim.synergy('Sunflare', e.x, e.y); sim.explode({ x: e.x, y: e.y, radius: 1.1, dmg: e.baseHp * 0.15, tower: ev.tower, chain: ev.chain, burn: 3, burnDps: 2 + sim.wave * 0.4, color: '#ffe27a' }); } } });
+
   /* ----- legendary ----- */
   add('philosopher', 'legendary', 'Philosopher\'s Stone', ['status'], 'Burn and poison applications have a 25% chance to also inflict the other one and a chill.', { on: {
     onBurn(sim, ev) { if (!ev.spread && sim.rng.chance(0.25)) { sim.synergy('Philosopher\'s Stone', ev.enemy.x, ev.enemy.y); sim.applyPoison(ev.enemy, 3, 2 + sim.wave * 0.3, ev.tower, 6, true); sim.applyChill(ev.enemy, 0.3, ev.tower, 5, 1); } },
@@ -879,6 +966,31 @@ OMW.useMap('citadel');
       style: 'Hoard, invest, and weaponise your wealth.', tags: ['gold', 'economy'],
       bonus: 1.2,
       mod(s, c) { s.add += Math.min(0.6, c.sim.run.gold / 2500); }
+    },
+    marshal: {
+      name: 'The Marshal', title: 'Captain of the Last Watch', color: '#c9ced8', starter: 'barracks',
+      passive: 'Discipline: physical hits deal +20% damage. Held enemies take +25% damage from everything, and bosses +25%.',
+      style: 'Stop them on the road and finish them there.', tags: ['physical', 'control'],
+      taken(sim, e, info) { return (info.type === 'physical' ? 1.2 : 1) * (e.holdT > 0 ? 1.25 : 1) * (e.boss ? 1.25 : 1); }
+    },
+    sunpriest: {
+      name: 'The Sunpriest', title: 'Keeper of the Noon Flame', color: '#ffe27a', starter: 'mirror',
+      passive: 'Radiance: all towers gain +0.4 range. Sun Mirrors and Prisms cast one extra beam that heats up 20% faster.',
+      style: 'Reach far and burn one thing at a time.', tags: ['light', 'fire'],
+      mod(s) { s.range += 0.4; if (s.ex.focus) { s.ex.focus *= 1.2; s.ex.rays += 1; } }
+    },
+    tempest: {
+      name: 'The Tempest', title: 'Voice of the High Winds', color: '#8fe8d8', starter: 'gale',
+      passive: 'Slipstream: gusts push 30% farther. Enemies blown back take +30% damage for 2 seconds.',
+      style: 'Never let them arrive.', tags: ['wind', 'control'],
+      mod(s) { if (s.ex.push) s.ex.push *= 1.3; },
+      taken(sim, e) { return e.reelT > 0 ? 1.3 : 1; }
+    },
+    necromancer: {
+      name: 'The Necromancer', title: 'Warden of the Ossuary', color: '#b8a8ff', starter: 'bone',
+      passive: 'Dominion: shrines need 1 fewer soul and skeletons hit 20% harder. All towers gain +1% damage per 40 kills (max +50%).',
+      style: 'Every death feeds the next.', tags: ['death', 'explosive'],
+      mod(s, c) { if (s.ex.souls) { s.ex.souls -= 1; s.ex.skull *= 1.2; } s.add += Math.min(0.5, (c.sim.run.totals.kills + c.sim.stats.kills) / 4000); }
     }
   };
 
@@ -1002,6 +1114,14 @@ OMW.useMap('citadel');
       }
     },
     onKill(sim, ev) {
+      const dead = ev.enemy;
+      for (const t of sim.run.towers) {
+        if (OMW.TOWERS[t.type].kind !== 'bone') continue;
+        const s = sim.stats4(t);
+        if ((dead.x - t.x) ** 2 + (dead.y - t.y) ** 2 > s.range * s.range) continue;
+        const r = sim.rt(t);
+        if (++r.souls >= s.ex.souls) { r.souls = 0; sim.raise(t, s); }
+      }
       const e = ev.enemy;
       if (e.infectT > 0 && e.infectSrc) {
         const src = e.infectSrc, s = sim.stats4(src);
@@ -1033,7 +1153,7 @@ OMW.useMap('citadel');
       this.fxq = [];
       this.time = 0;
       this.active = false;
-      this.enemies = []; this.shots = []; this.beams = []; this.booms = []; this.pending = [];
+      this.enemies = []; this.shots = []; this.beams = []; this.booms = []; this.pending = []; this.minions = [];
       this.rng = new OMW.Rng(OMW.hash(run.seed + ':sim' + run.wave));
       this.stats = this.emptyStats();
       this.counters = { collapse: 0, explosions: 0 };
@@ -1056,7 +1176,7 @@ OMW.useMap('citadel');
 
     rt(t) {
       let r = this.rts.get(t.id);
-      if (!r) { r = { cd: 0.2, lock: 0, attacks: 0, ramp: 0, last: -1, charge: 0, evo: 0, boost: 0, boostRate: 0, boostDmg: 0, energy: 0, bank: 1, angle: -Math.PI / 2, anim: 0, dcd: 0 }; this.rts.set(t.id, r); }
+      if (!r) { r = { cd: 0.2, lock: 0, attacks: 0, ramp: 0, last: -1, charge: 0, evo: 0, boost: 0, boostRate: 0, boostDmg: 0, energy: 0, bank: 1, angle: -Math.PI / 2, anim: 0, dcd: 0, souls: 0, heat: {} }; this.rts.set(t.id, r); }
       return r;
     }
     trueNeighbors(t) {
@@ -1100,6 +1220,7 @@ OMW.useMap('citadel');
       const r = this.rts.get(t.id);
       if (r && r.boost > 0) { s.rate += r.boostRate; s.add += r.boostDmg; }
       if (s.ex.freezeNeed) s.ex.freezeNeed = Math.max(2, s.ex.freezeNeed);
+      if (s.ex.souls !== undefined) s.ex.souls = Math.max(2, s.ex.souls);
       s.damage = safe(s.dmg * (1 + s.add) * s.mul);
       s.cooldown = Math.max(0.1, s.cd / (1 + Math.min(s.rate, 4)));
       return s;
@@ -1116,7 +1237,7 @@ OMW.useMap('citadel');
       this.rng = new OMW.Rng(OMW.hash(run.seed + ':sim' + run.wave + this.diffId));
       this.stats = this.emptyStats();
       this.counters = { collapse: 0, explosions: 0 };
-      this.enemies = []; this.shots = []; this.beams = []; this.booms = []; this.pending = []; this.fxq = [];
+      this.enemies = []; this.shots = []; this.beams = []; this.booms = []; this.pending = []; this.minions = []; this.fxq = [];
       this.rts = new Map(); this.time = 0; this.active = true; this.lost = false; this.nextEnemy = 1; this.goldFrac = 0; this.lastLabel = {};
       const queue = [];
       let at = 0.6;
@@ -1140,7 +1261,7 @@ OMW.useMap('citadel');
         speed: d.speed * diff.speed * (0.95 + this.rng.next() * 0.1),
         burnN: 0, burnT: 0, burnDps: 0, burnSrc: null, poisonN: 0, poisonT: 0, poisonDps: 0, poisonSrc: null, poisonMax: 60,
         chillT: 0, chillN: 0, slow: 0, frozen: 0, freezes: 0, freezeSrc: null, mark: 0, markGold: 0, infectT: 0, infectSrc: null, pyreT: 0,
-        guard: false, hurry: false, adapt: null, seen: {}, timer: 0, timer2: 0, haste: 0, phase: 0, dot: 0, numAcc: 0, flash: 0, dead: false
+        guard: false, hurry: false, holdT: 0, holdAgain: 0, reelT: 0, pushes: 0, adapt: null, seen: {}, timer: 0, timer2: 0, haste: 0, phase: 0, dot: 0, numAcc: 0, flash: 0, dead: false
       };
       e.maxShield = e.shield; e.armor0 = e.armor;
       MAP.pos(e.d, e);
@@ -1214,6 +1335,31 @@ OMW.useMap('citadel');
       this.bus.emit('onEnergyGenerated', this, { tower: t, amount: 0, discharge: true });
     }
 
+    /* a skeleton starts at the stretch of road nearest the gate that its shrine can see, and walks back to the portal */
+    raise(t, s) {
+      if (this.minions.length >= 40) return;
+      const p = {};
+      let d = -1;
+      for (let q = MAP.length; q > 0; q -= 0.25) { MAP.pos(q, p); if ((p.x - t.x) ** 2 + (p.y - t.y) ** 2 <= s.range * s.range) { d = q; break; } }
+      if (d < 0) return;
+      const m = { d, x: 0, y: 0, tower: t, dmg: s.damage * s.ex.skull, ex: s.ex };
+      MAP.pos(d, m);
+      this.minions.push(m);
+      this.synergy('Raise Dead', t.x, t.y);
+    }
+    stepMinions(dt) {
+      for (const m of this.minions) {
+        m.d -= 1.3 * dt;
+        if (m.d <= 0) { m.done = true; continue; }
+        MAP.pos(m.d, m);
+        if (!this.enemiesNear(m.x, m.y, 0.4).length) continue;
+        m.done = true;
+        const x = m.ex;
+        this.explode({ x: m.x, y: m.y, radius: x.radius, dmg: m.dmg, tower: m.tower, fromTower: true, delay: 0, color: OMW.TOWERS[m.tower.type].color, poison: x.poison, poisonDps: x.poison ? x.poisonDps + this.wave * 0.2 : 0 });
+      }
+      this.minions = this.minions.filter(m => !m.done);
+    }
+
     applyPoison(e, n, dps, tower, dur, spread) {
       if (e.dead || n <= 0) return;
       const s = tower && tower.type ? OMW.TOWERS[tower.type].ex : null;
@@ -1284,6 +1430,8 @@ OMW.useMap('citadel');
       /* poison and fire bite harder into toughened foes, so ailment builds keep pace on higher risk levels */
       if (this.diff.hp > 1) {
         if (info.dot) amt *= Math.pow(this.diff.hp, 0.85);
+        /* soldiers who pin a foe find the gaps in its armour */
+        else if (e.holdT > 0 || (this.run.commander === 'marshal' && info.type === 'physical')) amt *= Math.pow(this.diff.hp, 0.4);
         /* cold makes toughened foes brittle and parasites feast on them */
         else if (e.chillT > 0 || e.frozen > 0 || e.infectT > 0) amt *= Math.pow(this.diff.hp, OMW.RISK_AILING);
       }
@@ -1480,6 +1628,38 @@ OMW.useMap('citadel');
         this.infect(target, t);
         if (kind === 'spores') this.applyChill(target, ex.slow, t, ex.freezeNeed, ex.freezeDur);
         this.hit(t, target, shot.dmg + drain, s, { type: 'blood' });
+      } else if (kind === 'guard') {
+        const front = list.slice().sort((a, b) => b.d - a.d);
+        const picked = front.filter(e => e.holdT <= 0 && e.holdAgain <= this.time && !e.boss).slice(0, ex.guards);
+        for (const e of front) if (picked.length < ex.guards && !picked.includes(e)) picked.push(e);
+        for (const e of picked) {
+          if (!e.boss && e.holdAgain <= this.time) { e.holdT = ex.holdDur; e.holdAgain = this.time + ex.holdDur + 1.8; }
+          if (ex.bounty) { e.mark = 9; e.markGold = Math.max(e.markGold, ex.bounty); }
+          this.fx('clash', { x: e.x, y: e.y, x2: t.x, y2: t.y, c: color });
+          this.hit(t, e, shot.dmg, s, { type: 'physical' });
+        }
+      } else if (kind === 'ray') {
+        const aim = [target].concat(list.filter(e => e !== target).sort((a, b) => b.d - a.d)).slice(0, ex.rays);
+        const heat = {};
+        for (const e of aim) {
+          const n = heat[e.id] = Math.min(ex.focusMax, r.heat[e.id] === undefined ? 0 : r.heat[e.id] + 1);
+          this.fx('ray', { x: t.x, y: t.y, x2: e.x, y2: e.y, c: color, w: n / Math.max(1, ex.focusMax), life: s.cooldown });
+          if (ex.slow) this.applyChill(e, ex.slow, t, ex.freezeNeed, ex.freezeDur);
+          this.hit(t, e, shot.dmg * (1 + n * ex.focus), s, { type: 'light' });
+        }
+        r.heat = heat;
+      } else if (kind === 'gust') {
+        this.fx('gust', { x: t.x, y: t.y, r: s.range, c: color });
+        for (const e of list) {
+          const push = ex.push / (1 + 0.6 * e.pushes) * (e.boss ? 0.15 : 1);
+          e.pushes++; e.reelT = 2;
+          e.d = Math.max(0, e.d - push);
+          MAP.pos(e.d, e);
+          if (ex.burn) this.applyBurn(e, ex.burn, ex.burnDps * (1 + s.add * 0.5) * Math.sqrt(s.mul), t);
+          this.hit(t, e, shot.dmg, s, { type: 'wind' });
+        }
+      } else if (kind === 'bone') {
+        fire(target, 9);
       } else if (kind === 'pulse') {
         let any = 0;
         for (const o of this.neighbors(t)) if (o.type !== 'chronos') any += this.reduceCooldown(o, ex.rewind);
@@ -1502,6 +1682,7 @@ OMW.useMap('citadel');
       if (!e || e.dead) e = this.enemiesNear(p.tx, p.ty, 0.8)[0];
       if (!e) return;
       this.fx('impact', { x: e.x, y: e.y, kind: p.kind });
+      if (p.kind === 'bone') { this.hit(t, e, p.dmg, s, { type: 'death' }); if (e.boss) { const r = this.rt(t); if (++r.souls >= s.ex.souls) { r.souls = 0; this.raise(t, s); } } if (ex.poison) this.applyPoison(e, ex.poison, ex.poisonDps + this.wave * 0.2, t, ex.poisonDur); }
       if (p.kind === 'bolt') this.hit(t, e, p.dmg, s, { type: 'physical' });
       else if (p.kind === 'midas') { e.mark = 9; e.markGold = Math.max(e.markGold, ex.bounty); this.hit(t, e, p.dmg, s, { type: 'gold' }); }
       else if (p.kind === 'flame' || p.kind === 'plaguefire') {
@@ -1571,6 +1752,7 @@ OMW.useMap('citadel');
 
       this.stepBeams(dt);
       if (!this.active) return;
+      this.stepMinions(dt);
 
       for (let i = 0; i < this.shots.length; i++) {
         const p = this.shots[i];
@@ -1616,6 +1798,8 @@ OMW.useMap('citadel');
         if (e.mark > 0) e.mark -= dt;
         if (e.infectT > 0) e.infectT -= dt;
         if (e.pyreT > 0) e.pyreT -= dt;
+        if (e.holdT > 0) e.holdT -= dt;
+        if (e.reelT > 0) e.reelT -= dt;
         if (e.def.regen) e.hp = Math.min(e.maxHp, e.hp + e.maxHp * e.def.regen * dt * (e.poisonN > 0 ? 0.5 : 1));
         if (e.boss) this.bossStep(e, dt);
         /* damage over time, ticking 4x a second */
@@ -1641,6 +1825,7 @@ OMW.useMap('citadel');
         if (e.haste > 0) e.haste -= dt;
         if (e.frozen > 0) e.frozen -= dt;
         else {
+          if (e.holdT > 0) continue;
           e.d += e.speed * (1 - (e.chillT > 0 ? e.slow : 0)) * (e.hurry ? 1.15 : 1) * (e.haste > 0 ? 1.8 : 1) * dt;
         }
         MAP.pos(e.d, e);
@@ -1691,7 +1876,7 @@ OMW.useMap('citadel');
       const bonus = Math.round((26 + 5 * this.wave) * this.diff.gold * (this.commander.bonus || 1));
       this.gold(bonus, null);
       this.bonus = bonus;
-      this.shots = []; this.beams = []; this.pending = [];
+      this.shots = []; this.beams = []; this.pending = []; this.minions = [];
       this.rts = new Map();
       this.active = false;
     }
@@ -1921,7 +2106,7 @@ OMW.useMap('citadel');
         for (const m of pool) per[m.rarity] = (per[m.rarity] || 0) + 1;
         const ws = pool.map(m => {
           let v = weights[m.rarity] / per[m.rarity];
-          if (m.tower) v *= owned.has(m.tower) ? 2.2 : 0.35;
+          if (m.tower) v *= owned.has(m.tower) ? 2.2 : 0.08;
           if (m.tags.some(g => commander.tags.includes(g))) v *= 1.5;
           if (m.tags.some(g => run.towers.some(t => TOWERS[t.type].tags.includes(g)))) v *= 1.4;
           if (run.muts[m.id]) v *= 0.8;
@@ -2051,6 +2236,44 @@ OMW.useMap('citadel');
     });
 
     switch (type) {
+      case 'barracks': case 'royalguard': {
+        const gold = type === 'royalguard';
+        path([[-15, 9], [-15, -12], [15, -12], [15, 9]]); F(metal(-15, 15, '#4a4658', '#8a86a0', '#2c2a38')); S('#100e17', 1.5);
+        for (let x = -15; x < 12; x += 8) { rect(x, -18, 6, 7, '#8a86a0'); c.strokeStyle = '#100e17'; c.lineWidth = 1; c.strokeRect(x, -18, 6, 7); }
+        path([[-5, 9], [-5, -1], [0, -6], [5, -1], [5, 9]]); F('#14100e'); S(gold ? '#ffd86b' : '#8a5f2e', 1.4);
+        path([[0, -17], [0, -37]], false); S('#3a2a1a', 2); path([[1, -37], [15 + w * 2, -33], [1, -27]]); F(gold ? '#ffd24a' : '#b3202e'); S('#1c0a0a', 1);
+        for (const s of [-1, 1]) { ell(s * 10, -1, 4.5, 6); F(gold ? '#ffe48a' : '#c8d2e2'); S('#100e17', 1.2); path([[s * 10, -5], [s * 10, 3]], false); S(gold ? '#8a5a08' : '#b3202e', 1.6); }
+        break;
+      }
+      case 'mirror': case 'prism': {
+        const ice = type === 'prism';
+        glow(0, -18, 27, ice ? '#bff4ff' : '#ffd24a', .7 + w * .12);
+        path([[-9, 8], [-3, -8], [3, -8], [9, 8]]); F(bronze()); S('#2a1c0a', 1);
+        if (ice) { const sh = [[0, -36], [13, -13], [0, -5], [-13, -13]]; path(sh); F(lg(-12, -34, 12, -6, [[0, '#ffffff'], [.5, '#bff4ff'], [1, '#6a8ae0']])); S('#2a4a80', 1.2); path([[0, -36], [0, -5]], false); S('#ffffffaa', 1); [['#ff8a8a', -19], ['#ffe27a', -14], ['#8affb0', -9]].forEach(([col, y], i) => { path([[9, y], [19 + w * 2, y - 3 + i * 2]], false); S(col, 1.6); }); }
+        else { c.save(); c.translate(0, -20); c.rotate(a + Math.PI / 2); ell(0, 0, 14, 11); F(lg(-12, -10, 12, 10, [[0, '#ffffff'], [.45, '#ffe27a'], [1, '#b87010']])); S('#5a3a04', 1.8); ell(0, 0, 9, 6.5); S('#fff9', 1); c.restore();
+          for (let i = 0; i < 8; i++) { const q = i * TAU / 8 + t * TAU / 8; path([[Math.cos(q) * 16, -20 + Math.sin(q) * 14], [Math.cos(q) * 20, -20 + Math.sin(q) * 18]], false); S('#ffd24a', 1.4); } }
+        break;
+      }
+      case 'gale': case 'cyclone': {
+        const fire = type === 'cyclone', blade = fire ? '#ffb05a' : '#c8fff2';
+        glow(0, -22, 25, fire ? '#ff7a2f' : '#8fe8d8', .65);
+        path([[-10, 8], [-4, -20], [4, -20], [10, 8]]); F('#38404a'); S('#10141a', 1.5); [2, -8].forEach(y => rect(-7, y, 14, 2.4, '#d9b06a'));
+        for (let i = 0; i < 4; i++) { const q = t * TAU / 4 * (fire ? 2 : 1) + i * TAU / 4; c.save(); c.translate(0, -23); c.rotate(q); path([[2, -2], [17, -6], [13, 3], [2, 2]]); F(blade); S('#1c3a3a', 1); c.restore(); }
+        circ(0, -23, 4.5); F(bronze()); S('#2a1c0a', 1);
+        for (const [y, r] of [[-6, 15], [1, 18]]) { c.beginPath(); c.ellipse(0, y, r, 4, 0, t * TAU + y, t * TAU + y + 3.6); S(fire ? '#ff8a1fcc' : '#c8fff2aa', 1.6); }
+        break;
+      }
+      case 'bone': case 'plaguecrypt': {
+        const rot = type === 'plaguecrypt';
+        glow(0, -14, 26, rot ? '#a8d86a' : '#b8a8ff', .7 + w * .1);
+        path([[-15, 9], [-13, -4], [13, -4], [15, 9]]); F('#3a3644'); S('#100e17', 1.5);
+        for (const s of [-1, 1]) { path([[s * 12, -2], [s * 21, -14], [s * 17, -29], [s * 14, -17], [s * 8, -6]]); F('#e8e0c8'); S('#4a4430', 1.2); }
+        ell(0, -17 - w, 10, 10); F(rot ? '#d8e8a8' : '#f4ecd4'); S('#4a4430', 1.4); rect(-5, -10 - w, 10, 5, rot ? '#d8e8a8' : '#f4ecd4');
+        for (const s of [-1, 1]) { ell(s * 4, -17 - w, 2.8, 3.2); F('#14100e'); circ(s * 4, -17 - w, 1.3); F(rot ? '#a8ff4a' : '#b8a8ff'); }
+        path([[-3, -9 - w], [-3, -5 - w]], false); S('#4a4430', 1); path([[2, -9 - w], [2, -5 - w]], false); S('#4a4430', 1);
+        for (let i = 0; i < 3; i++) { const p = (t + i / 3) % 1; circ(-12 + i * 12, -4 - p * 26, 2.2 * (1 - p)); F(rot ? '#a8ff4a' : '#d8ccff'); }
+        break;
+      }
       case 'ballista':
         path([[-9, 7], [-5, -6], [5, -6], [9, 7]]); F('#6b472a'); S('#1d120a', 1.5);
         c.save(); c.translate(0, -6); c.rotate(a + Math.PI / 2); c.translate(0, 6);
@@ -2173,6 +2396,10 @@ OMW.useMap('citadel');
 
   /* ---------- SVG ---------- */
   const G = {
+    control: 'M20 20L80 20L80 50Q80 76 50 92Q20 76 20 50ZM36 46H64',
+    light: 'M50 30a20 20 0 1 0 .1 0ZM50 6V18M50 82V94M6 50H18M82 50H94M19 19L28 28M72 72L81 81M19 81L28 72M72 28L81 19',
+    wind: 'M8 34H62a13 13 0 1 0-13-13M8 52H80a13 13 0 1 1-13 13M8 70H44a10 10 0 1 1-10 10',
+    death: 'M50 8C24 8 14 28 18 48C20 58 28 60 30 66V80H70V66C72 60 80 58 82 48C86 28 76 8 50 8ZM36 40v8M64 40v8M42 80V70M58 80V70',
     fire: 'M50 8C62 30 80 40 74 66C70 86 30 90 26 66C23 48 38 40 40 26C50 36 46 46 54 50C62 40 56 24 50 8Z',
     frost: 'M50 8V92M14 29L86 71M86 29L14 71M38 14L50 26L62 14M38 86L50 74L62 86M14 44L30 38L26 22M86 56L70 62L74 78M14 56L30 62L26 78M86 44L70 38L74 22',
     poison: 'M50 8C60 30 78 46 78 64C78 80 65 92 50 92C35 92 22 80 22 64C22 46 40 30 50 8ZM38 64a12 12 0 0 0 12 12',
@@ -2196,7 +2423,7 @@ OMW.useMap('citadel');
     skull: 'M50 8C24 8 14 28 18 48C20 58 28 60 30 66V80H70V66C72 60 80 58 82 48C86 28 76 8 50 8ZM36 40v8M64 40v8M42 80V70M58 80V70'
   };
   const FILLED = { fire: 1, lightning: 1, explosive: 1, crit: 1, health: 1, single: 1, tempo: 1 };
-  const TAGCOL = { fire: '#ff7a2f', frost: '#7fd8ff', poison: '#8ee04a', lightning: '#b58cff', explosive: '#ff9a3a', gold: '#ffd24a', time: '#6ef2d0', energy: '#4ac8ff', physical: '#d9b27c', blood: '#e0489c', crit: '#ffe36b', adjacency: '#9aa8ff', duplicate: '#c9d6ff', status: '#b6f08a', economy: '#ffd24a', health: '#ff6b7a', support: '#6ef2d0', infect: '#e0489c', single: '#ffb02e', tempo: '#ffa25c', skull: '#e8e2d4' };
+  const TAGCOL = { control: '#c9ced8', light: '#ffe27a', wind: '#8fe8d8', death: '#b8a8ff', fire: '#ff7a2f', frost: '#7fd8ff', poison: '#8ee04a', lightning: '#b58cff', explosive: '#ff9a3a', gold: '#ffd24a', time: '#6ef2d0', energy: '#4ac8ff', physical: '#d9b27c', blood: '#e0489c', crit: '#ffe36b', adjacency: '#9aa8ff', duplicate: '#c9d6ff', status: '#b6f08a', economy: '#ffd24a', health: '#ff6b7a', support: '#6ef2d0', infect: '#e0489c', single: '#ffb02e', tempo: '#ffa25c', skull: '#e8e2d4' };
 
   function glyph(tag, color, x, y, s, extra) {
     const f = FILLED[tag];
@@ -2453,7 +2680,7 @@ OMW.useMap('citadel');
     }
     drawTowerAt(t, type, angle, anim, time, tier) {
       const c = this.c, k = this.scale / Art.TILE, d = TOWERS[type];
-      const aims = type === 'ballista' || type === 'mortar' || type === 'goldcannon' || type === 'parasite' || type === 'frozeninfection';
+      const aims = type === 'mirror' || type === 'ballista' || type === 'mortar' || type === 'goldcannon' || type === 'parasite' || type === 'frozeninfection';
       const bucket = aims ? ((Math.round(angle / TAU * 16) % 16) + 16) % 16 : 0;
       const frame = type === 'ballista' || type === 'mortar' || type === 'goldcannon' ? 0 : Math.floor((time * 0.8 % 1) * 8);
       const img = this.sprite(type + ':' + Math.min(4, tier) + ':' + bucket + ':' + frame, 84, 92, 42, 54, g => Art.drawTower(g, type, bucket / 16 * TAU, frame / 8, tier));
@@ -2490,6 +2717,7 @@ OMW.useMap('citadel');
           case 'bolt': if (this.arcs.length < 90) this.arcs.push({ f, t: 0, life: 0.14, jag: true }); A.play('bolt'); break;
           case 'impact': case 'pulse': case 'storm': case 'hex': this.strikeFx(f); break;
           case 'zap': A.play('bolt'); break;
+          case 'ray': case 'gust': case 'clash': this.strikeFx(f); break;
           case 'arc': if (this.arcs.length < 90) this.arcs.push({ f, t: 0, life: 0.3 }); break;
           case 'drain': if (this.arcs.length < 90) this.arcs.push({ f, t: 0, life: 0.18, drain: true }); break;
           case 'ring': if (this.booms.length < 40) this.booms.push({ x: f.x, y: f.y, r: f.r, c: f.c, t: 0, ring: true }); break;
@@ -2641,6 +2869,17 @@ OMW.useMap('citadel');
         if (r.stun > 0) { this.blob('#ff4a5a', px, py, s * 0.6, 0.7); this.text('STUN', px, py - s * 0.4, s * 0.2, '#fff'); }
       }
 
+      /* skeletons marching back to the portal */
+      for (const m of sim.minions) {
+        const px = X(m.x, m.y), py = Y(m.x, m.y) + Math.sin(T * 14 + m.d * 9) * 2 * k, rot = m.tower.type === 'plaguecrypt';
+        this.blob(rot ? '#8ee04a' : '#b8a8ff', px, py, s * 0.34, 0.6);
+        c.strokeStyle = '#e8e0c8'; c.lineWidth = s * 0.05; c.lineCap = 'round'; c.beginPath();
+        const step = Math.sin(T * 14 + m.d * 9) * 0.07 * s;
+        c.moveTo(px, py - s * 0.08); c.lineTo(px, py + s * 0.08); c.moveTo(px, py + s * 0.08); c.lineTo(px - s * 0.07 - step, py + s * 0.2); c.moveTo(px, py + s * 0.08); c.lineTo(px + s * 0.07 + step, py + s * 0.2); c.moveTo(px - s * 0.11, py); c.lineTo(px + s * 0.11, py - s * 0.03); c.stroke();
+        c.fillStyle = '#f4ecd4'; c.beginPath(); c.arc(px, py - s * 0.15, s * 0.08, 0, TAU); c.fill();
+        c.fillStyle = '#14100e'; c.fillRect(px - s * 0.045, py - s * 0.17, s * 0.03, s * 0.035); c.fillRect(px + s * 0.015, py - s * 0.17, s * 0.03, s * 0.035);
+      }
+
       /* enemies */
       for (const e of sim.enemies) {
         if (e.dead) continue;
@@ -2658,6 +2897,15 @@ OMW.useMap('citadel');
         if (e.flash > 0) this.blob('#ffffff', px, py, r * 1.2, 0.6);
         if (e.frozen > 0) { c.fillStyle = 'rgba(170,230,255,.55)'; c.strokeStyle = '#e8fbff'; c.lineWidth = 1.5; c.beginPath(); for (let i = 0; i < 6; i++) { const a = i * TAU / 6 + 0.3; const rr = r * (i % 2 ? 1.15 : 1.45); c[i ? 'lineTo' : 'moveTo'](px + Math.cos(a) * rr, py + Math.sin(a) * rr); } c.closePath(); c.fill(); c.stroke(); }
         else if (e.chillT > 0) this.blob('#7fd8ff', px, py + r * 0.6, r, 0.6);
+        /* a held enemy has a soldier in its face */
+        if (e.holdT > 0) {
+          const sx = px + r + s * 0.05, sy = py + s * 0.05, swing = Math.sin(T * 16 + e.id);
+          c.fillStyle = '#c8d2e2'; c.strokeStyle = '#100e17'; c.lineWidth = 1.2;
+          c.beginPath(); c.ellipse(sx, sy, s * 0.09, s * 0.13, 0, 0, TAU); c.fill(); c.stroke();
+          c.beginPath(); c.arc(sx, sy - s * 0.17, s * 0.07, 0, TAU); c.fill(); c.stroke();
+          c.fillStyle = '#b3202e'; c.fillRect(sx - s * 0.015, sy - s * 0.28, s * 0.03, s * 0.06);
+          c.strokeStyle = '#eef3fa'; c.lineWidth = s * 0.04; c.beginPath(); c.moveTo(sx - s * 0.06, sy); c.lineTo(sx - s * 0.22, sy - s * 0.12 - swing * s * 0.1); c.stroke();
+        }
         if (e.shield > 0) { c.strokeStyle = 'rgba(140,180,255,.85)'; c.lineWidth = 2; c.beginPath(); c.arc(px, py, r * 1.35, 0, TAU * Math.min(1, e.shield / e.maxShield)); c.stroke(); }
         if (e.guard) { c.fillStyle = '#e8d27a'; c.fillRect(px + r, py - r, s * 0.07, s * 0.07); }
         if (e.mark > 0) { c.fillStyle = '#ffd24a'; c.beginPath(); c.moveTo(px, py - r * 1.9); c.lineTo(px + s * 0.07, py - r * 1.9 + s * 0.08); c.lineTo(px, py - r * 1.9 + s * 0.16); c.lineTo(px - s * 0.07, py - r * 1.9 + s * 0.08); c.fill(); }
@@ -2746,7 +2994,7 @@ OMW.useMap('citadel');
   const R = OMW.Renderer.prototype;
   const rand = (a, b) => a + Math.random() * (b - a);
 
-  R.addDecal = function (d) { if (this.decals.length >= 40) this.decals.shift(); d.t = 0; this.decals.push(d); };
+  R.addDecal = function (d) { if (this.decals.length >= 90) this.decals.shift(); d.t = 0; this.decals.push(d); };
   R.addSpark = function (p) { if (this.parts.length < 260) this.parts.push(Object.assign({ vx: 0, vy: 0, g: 0, t: 0 }, p)); };
 
   /* what a hit leaves behind */
@@ -2757,7 +3005,8 @@ OMW.useMap('citadel');
       const c = kind === 'flame' ? '#ff7a1f' : '#a8e82a';
       for (let i = 0; i < 6; i++) this.addSpark({ x: x + rand(-0.15, 0.15), y: y + rand(-0.1, 0.1), vx: rand(-0.3, 0.3), vy: rand(-1.4, -0.4), life: rand(0.25, 0.55), c: i % 3 ? c : '#ffe9a0', s: rand(0.05, 0.11) });
       this.addDecal({ kind: 'scorch', x, y, life: 0.9, r: 0.24, c });
-    } else if (kind === 'frost') this.addDecal({ kind: 'ice', x, y, life: 0.55, a: rand(0, TAU) });
+    } else if (kind === 'bone') this.burst(x, y, '#d8ccff', 7, 1.6, 0.06, 2);
+    else if (kind === 'frost') this.addDecal({ kind: 'ice', x, y, life: 0.55, a: rand(0, TAU) });
     else if (kind === 'venom') { this.addDecal({ kind: 'splat', x, y, life: 1.4, seed: rand(0, 99) }); this.burst(x, y, '#b8f86a', 6, 1.5, 0.06, 4); }
     else if (kind === 'midas') { this.addDecal({ kind: 'glint', x, y, life: 0.35 }); this.burst(x, y, '#ffd24a', 5, 1.8, 0.05, 5); }
     else if (kind === 'mortar') {
@@ -2824,6 +3073,22 @@ OMW.useMap('citadel');
         const r = d.r * s * Math.sqrt(k);
         c.strokeStyle = d.c; c.lineWidth = 1 + fade * 5;
         for (const q of [1, 0.7]) { c.beginPath(); for (let i = 0; i <= 6; i++) { const a = i * TAU / 6 + k; c[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r * q, Math.sin(a) * r * q); } c.stroke(); }
+      } else if (d.kind === 'ray') {
+        const tx = X(d.x2, d.y2) - x, ty = Y(d.x2, d.y2) - y, w = (0.05 + 0.12 * d.w) * s;
+        c.globalAlpha = Math.min(1, fade * 2.5); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
+        c.beginPath(); c.moveTo(0, -0.45 * s); c.lineTo(tx, ty);
+        c.strokeStyle = d.c; c.lineWidth = w * 2; c.globalAlpha *= 0.45; c.stroke(); c.globalAlpha = Math.min(1, fade * 2.5);
+        c.lineWidth = w; c.stroke(); c.strokeStyle = '#ffffff'; c.lineWidth = w * 0.35; c.stroke();
+        this.blob(d.c, tx, ty, s * (0.18 + 0.2 * d.w), 0.9);
+      } else if (d.kind === 'gust') {
+        const fire = d.c === '#ffa04a';
+        c.strokeStyle = d.c; c.lineCap = 'round';
+        for (let i = 0; i < 5; i++) { const r = d.r * s * (0.25 + 0.75 * k) * (0.7 + (i % 3) * 0.15), a = i * TAU / 5 + k * 5; c.lineWidth = (fire ? 5 : 3) * fade + 0.5; c.beginPath(); c.arc(0, 0, r, a, a + 1.1); c.stroke(); }
+        if (fire) this.blob('#ff6a1f', 0, 0, d.r * s * k, fade * 0.7);
+      } else if (d.kind === 'clash') {
+        c.strokeStyle = '#ffffff'; c.lineWidth = 2; c.beginPath();
+        const r = (0.12 + k * 0.2) * s; c.moveTo(-r, -r); c.lineTo(r, r); c.moveTo(r, -r); c.lineTo(-r, r); c.stroke();
+        c.strokeStyle = d.c; c.lineWidth = 1.5; c.setLineDash([3, 4]); c.beginPath(); c.moveTo(0, 0); c.lineTo(X(d.x2, d.y2) - x, Y(d.x2, d.y2) - y); c.stroke(); c.setLineDash([]);
       } else if (d.kind === 'storm') {
         c.globalAlpha = Math.min(1, fade * 2);
         c.fillStyle = '#3c4468';
@@ -2890,6 +3155,10 @@ OMW.useMap('citadel');
         c.fillStyle = gold ? '#ffd24a' : '#2c2a34'; c.strokeStyle = gold ? '#5a3a04' : '#e8605a'; c.lineWidth = 2; c.beginPath(); c.arc(px, py, rad, 0, TAU); c.fill(); c.stroke();
         this.blob(gold ? '#fff3b8' : '#ff9a4a', px, py - rad, rad * 0.9);
         if (Math.random() < 0.6) this.addSpark({ x: p.x, y: p.y - h, vy: -0.2, life: 0.4, c: gold ? '#ffd24a' : '#8a8494', s: 0.08 });
+      } else if (p.kind === 'bone') {
+        this.blob(type === 'plaguecrypt' ? '#8ee04a' : '#b8a8ff', px, py, s * 0.26, 0.85);
+        c.save(); c.translate(px, py); c.rotate(T * 14); c.strokeStyle = '#f4ecd4'; c.lineWidth = s * 0.055; c.lineCap = 'round'; c.beginPath(); c.moveTo(-0.13 * s, 0); c.lineTo(0.13 * s, 0); c.stroke();
+        c.fillStyle = '#f4ecd4'; for (const q of [-1, 1]) for (const w of [-1, 1]) { c.beginPath(); c.arc(q * 0.14 * s, w * 0.035 * s, 0.035 * s, 0, TAU); c.fill(); } c.restore();
       } else { this.blob(p.c, px, py, s * 0.2); this.blob('#ffffff', px, py, s * 0.06); }
     }
   };
@@ -2908,6 +3177,9 @@ OMW.useMap('citadel');
 
   R.strikeFx = function (f) {
     if (f.k === 'impact') this.impact(f);
+    else if (f.k === 'ray') this.addDecal({ kind: 'ray', x: f.x, y: f.y, x2: f.x2, y2: f.y2, w: f.w, c: f.c, life: f.life + 0.05 });
+    else if (f.k === 'gust') this.addDecal({ kind: 'gust', x: f.x, y: f.y, r: f.r, c: f.c, life: 0.55 });
+    else if (f.k === 'clash') this.addDecal({ kind: 'clash', x: f.x, y: f.y, x2: f.x2, y2: f.y2, c: f.c, life: 0.2 });
     else if (f.k === 'pulse') this.addDecal({ kind: 'clock', x: f.x, y: f.y, r: 1.4, life: 0.6 });
     else if (f.k === 'storm') this.addDecal({ kind: 'storm', x: f.x, y: f.y, life: 0.4 });
     else if (f.k === 'hex') this.addDecal({ kind: 'hex', x: f.x, y: f.y, r: f.r, c: f.c, life: 0.5 });
@@ -3107,7 +3379,7 @@ OMW.useMap('citadel');
     },
     showCommanders() {
       this.closeModal();
-      const art = { alchemist: ['poison', 'fire'], engineer: ['energy', 'lightning'], merchant: ['gold', 'economy'] };
+      const art = { alchemist: ['poison', 'fire'], engineer: ['energy', 'lightning'], merchant: ['gold', 'economy'], marshal: ['control', 'physical'], sunpriest: ['light', 'fire'], tempest: ['wind', 'control'], necromancer: ['death', 'explosive'] };
       $('#commanders').innerHTML = `<header><button class="btn small" data-a="menu">Back</button><h2>Choose your Commander</h2></header><div class="cmds">` +
         Object.entries(COMMANDERS).map(([id, c]) => `<button class="cmd" data-a="start" data-v="${id}" style="--c:${c.color}">
           <div class="art">${Art.card(id, art[id])}${towerImg(c.starter)}</div>

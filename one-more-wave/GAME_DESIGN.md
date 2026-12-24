@@ -22,15 +22,23 @@ Commander → starter tower, 150 gold, 20 health → build → pick difficulty �
 | Midas | marks for gold | weak fighter |
 | Parasite | % current health drain, permanent growth | small targets |
 | Reactor | energy from neighbours → overcharge | useless alone |
+| Barracks | holds enemies on the road; each enemy can be re-held only after a pause | bosses, reach |
+| Sun Mirror | beam that heats up on the same target | armour, crowds |
+| Gale Spire | blows enemies back; each enemy resists more every time | damage |
+| Bone Shrine | souls from nearby deaths (or boss hits) raise exploding skeletons | lone bosses early |
 
 Two upgrade paths of 3 tiers; after one passes tier 1 with the other at 2, it locks. At 4 tiers (or fused) a repeatable Mastery upgrade (+35%, max 8) opens.
 
-**Fusions** (adjacent, 2+ upgrades each, 120g): Plaguefire (poison multiplies burn; eruptions), Thunderstorm (multi-strike; frozen targets fork), Golden Cannon (coin ammo; damage from treasury; loot), Overload Engine (field-wide discharge; permanent growth), Frozen Infection (spore bursts that re-infect).
+**Fusions** (adjacent, 2+ upgrades each, 120g): Plaguefire (poison multiplies burn; eruptions), Thunderstorm (multi-strike; frozen targets fork), Golden Cannon (coin ammo; damage from treasury; loot), Overload Engine (field-wide discharge; permanent growth), Frozen Infection (spore bursts that re-infect), Royal Guard (Barracks + Midas), Prism (Sun Mirror + Frost), Fire Cyclone (Gale + Inferno), Plague Crypt (Bone + Venom).
 
 ## Commanders
 - **Alchemist** (Venom): burn/poison +20%; two ailments → +20% damage taken.
 - **Engineer** (Tesla): +8% speed per neighbour (max 48%); +50% energy.
 - **Merchant** (Midas): damage from held gold (max +60%); +20% wave bounty.
+- **Marshal** (Barracks): physical +20%; held enemies and bosses take +25%.
+- **Sunpriest** (Sun Mirror): +0.4 range; one extra beam that heats faster.
+- **Tempest** (Gale): stronger gusts; blown-back enemies take +30%.
+- **Necromancer** (Bone Shrine): cheaper, stronger skeletons; damage grows with kills.
 
 ## Synergy events
 onAttack, onHit, onCriticalHit, onKill, onBurn, onPoison, onFreeze, onExplosion, onTowerActivation, onGoldEarned, onEnergyGenerated, onWaveStart, onWaveEnd.
@@ -43,6 +51,10 @@ A mutation is data plus optional `mod` (stats), `taken` (damage multiplier), `on
 - **Economic Empire:** Midas, Compound Interest, War Chest, Investment Portfolio → Golden Cannon.
 - **One Punch:** Mortar ringed by support, Siege Choir, Aftershock, Apex.
 - **Permafrost:** Frost, Brittle Ice, Shatter, Glacial Clock → Thunderstorm.
+- **Iron Line:** Barracks, Drill Sergeant, Hammer and Anvil → Royal Guard.
+- **Noon:** Sun Mirror, Polished Bronze, Sunflare → Prism.
+- **Whirlwind:** Gale, Inferno, Jet Stream, Wildfire → Fire Cyclone.
+- **Grave Tide:** Bone Shrine, Venom, Deep Ossuary → Plague Crypt.
 
 ## Risk
 Risk levels climb with the run (`OMW.diffAt`): gentle at wave 1, full around wave 10, then compounding.
@@ -67,7 +79,7 @@ Husk, Skitter, Bulwark (armour), Mite (swarm), Troll (regen), Warden (shield), M
 ## Balance
 Health scale: `1.1^(w-1) · (1+0.16(w-1)) · 1.11^max(0,w-10)` (×1.12 per wave past 20). Gentle while the engine is assembled, steep once it should be running. Tower price rises 22% per copy owned.
 
-Bot results, 48 seeds on Citadel Walk, win % (Normal / Reinforced / Elite / Nightmare): Infection 75/79/67/54, Machine Gun 52/65/90/85, Economy 92/94/88/100, One Punch 54/75/98/88, Permafrost 52/60/56/44, Parasite 67/67/48/63. Single-tower spam and no-mutation play never win. Economy, One Punch and Machine Gun are now the strongest on high risk. Bots are crude, so treat these as relative signals. `node tools/maps.js` compares maps (means 60–77% on Normal; Permafrost is weak on The Gorge).
+Bot results, 48 seeds on Citadel Walk, win % (Normal / Reinforced / Elite / Nightmare): Infection 75/79/67/54, Machine Gun 52/65/90/85, Economy 92/94/88/100, One Punch 54/75/98/88, Permafrost 52/60/56/44, Parasite 67/67/48/63. No-mutation play never wins; single-tower spam rarely does (Parasite and Mortar sometimes). New commanders, 24 seeds (Normal / Nightmare): Marshal 46/54, Sunpriest 83/79, Tempest 88/75, Necromancer 46/83. Economy, One Punch and Machine Gun are now the strongest on high risk. Bots are crude, so treat these as relative signals. `node tools/maps.js` compares maps (means 60–77% on Normal; Permafrost is weak on The Gorge).
 
 ## Safeguards
 Event depth 6 and 900 events per step; explosions queued (24 per step, queue 160, chain 80); enemy cap 320; cooldown-reduction bank and 0.08s attack lockout; 0.1s cooldown floor; numbers clamped to 1e15; capped particles and labels; a wave is force-ended after 600s.

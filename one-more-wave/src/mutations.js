@@ -29,7 +29,13 @@
   add('rampart', 'common', 'Old Ramparts', ['health'], '+6 maximum health and heal 6.', { max: 3, take(run) { run.maxHp += 6; run.hp = Math.min(run.maxHp, run.hp + 6); } });
   add('lens', 'common', 'Seer\'s Lens', ['crit'], 'All towers gain +8% critical chance.', { max: 3, mod(s, c) { s.crit += 0.08 * c.n; } });
 
+  add('drill', 'common', 'Drill Sergeant', ['physical', 'control'], 'Barracks field one more soldier and deal +20% damage.', { tower: 'barracks', max: 2, mod(s, c) { if (s.ex.guards) { s.ex.guards += c.n; s.add += 0.2 * c.n; } } });
+  add('polished', 'common', 'Polished Bronze', ['light'], 'Sunbeams can heat 8 steps higher.', { tower: 'mirror', max: 2, mod(s, c) { if (s.ex.focusMax) s.ex.focusMax += 8 * c.n; } });
+  add('jetstream', 'common', 'Jet Stream', ['wind'], 'Gusts push farther and deal +40% damage.', { tower: 'gale', max: 2, mod(s, c) { if (s.ex.push) { s.ex.push += 0.15 * c.n; s.add += 0.4 * c.n; } } });
+  add('ossuary', 'common', 'Deep Ossuary', ['death'], 'Shrines need 1 fewer soul.', { tower: 'bone', max: 2, mod(s, c) { if (s.ex.souls) s.ex.souls -= c.n; } });
+
   /* ----- rare ----- */
+  add('anvil', 'rare', 'Hammer and Anvil', ['control', 'physical'], 'Held or frozen enemies take +40% damage from explosions and lightning.', { max: 2, taken(sim, e, info, n) { return (e.holdT > 0 || e.frozen > 0) && (info.type === 'explosion' || info.type === 'lightning') ? 1 + 0.4 * n : 1; } });
   add('contagion', 'rare', 'Contagion', ['poison'], 'Poisoned enemies pass their poison stacks to nearby enemies on death.', { max: 2, on: { onKill(sim, ev, n) {
     const e = ev.enemy; if (e.poisonN <= 0) return;
     const near = sim.enemiesNear(e.x, e.y, 1.4, e).slice(0, 4);
@@ -83,6 +89,8 @@
   add('superconductor', 'epic', 'Superconductor', ['lightning', 'frost'], 'Lightning always crits chilled or frozen enemies.', {});
   add('portfolio', 'epic', 'Investment Portfolio', ['economy', 'gold'], 'Permanently +1% damage for every 30 gold earned from now on.', { mod(s, c) { s.mul *= 1 + (c.sim.run.invested || 0) / 3000; }, on: { onGoldEarned(sim, ev) { sim.run.invested = Math.min(1e7, (sim.run.invested || 0) + ev.amount); } } });
   add('overcharge_reset', 'epic', 'Zero-Point Loop', ['energy', 'time'], 'Reactor discharges instantly rewind adjacent cooldowns by 1s.', { on: { onEnergyGenerated(sim, ev) { if (!ev.discharge) return; let any = 0; for (const t of sim.neighbors(ev.tower)) any += sim.reduceCooldown(t, 1); if (any) sim.synergy('Zero-Point Loop', ev.tower.x, ev.tower.y); } } });
+
+  add('sunflare', 'epic', 'Sunflare', ['light', 'fire'], 'Enemies killed by sunbeams burst into flame, burning and damaging those nearby.', { tower: 'mirror', on: { onKill(sim, ev) { if (ev.type !== 'light') return; const e = ev.enemy; sim.synergy('Sunflare', e.x, e.y); sim.explode({ x: e.x, y: e.y, radius: 1.1, dmg: e.baseHp * 0.15, tower: ev.tower, chain: ev.chain, burn: 3, burnDps: 2 + sim.wave * 0.4, color: '#ffe27a' }); } } });
 
   /* ----- legendary ----- */
   add('philosopher', 'legendary', 'Philosopher\'s Stone', ['status'], 'Burn and poison applications have a 25% chance to also inflict the other one and a chill.', { on: {

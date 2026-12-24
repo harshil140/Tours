@@ -23,14 +23,14 @@ function fight(run, diff) { const sim = new Sim(run); sim.startWave(diff || 'nor
 const ROW2 = types => types.map((t, i) => [t, 1 + i, 2]);
 
 test('content meets the design minimums', () => {
-  assert.strictEqual(OMW.BASE_TOWERS.length, 10);
+  assert.strictEqual(OMW.BASE_TOWERS.length, 14);
   assert.ok(MUTATIONS.length >= 30);
   for (const r of ['common', 'rare', 'epic', 'legendary']) assert.ok(MUTATIONS.some(m => m.rarity === r), r);
   assert.strictEqual(new Set(MUTATIONS.map(m => m.id)).size, MUTATIONS.length);
   assert.ok(FUSIONS.length >= 5);
   assert.strictEqual(Object.values(ENEMIES).filter(e => e.boss).length, 4);
   assert.ok(Object.values(ENEMIES).filter(e => !e.boss).length >= 8);
-  assert.strictEqual(Object.keys(OMW.COMMANDERS).length, 3);
+  assert.strictEqual(Object.keys(OMW.COMMANDERS).length, 7);
   for (const m of MUTATIONS) for (const ev in m.on || {}) assert.ok(OMW.EVENTS.includes(ev), m.id + ' ' + ev);
   for (const t of OMW.BASE_TOWERS) assert.strictEqual(TOWERS[t].paths.length, 2);
 });
@@ -260,4 +260,33 @@ test('higher risk rewards ailments; Normal is untouched', () => {
   };
   assert.strictEqual(dealt('normal', true), dealt('normal', false));
   assert.ok(dealt('nightmare', true) > dealt('nightmare', false));
+});
+
+test('the four new towers hold, burn, push and raise', () => {
+  const one = (type) => {
+    const sim = new Sim(setup([[type, 3, 2]]));
+    sim.startWave('normal');
+    sim.queue = [{ at: 1e9, type: 'grunt' }];
+    return sim;
+  };
+  const put = (sim, d) => { const e = sim.spawn('grunt', d); e.hp = e.maxHp = 1e6; return e; };
+  const near = sim => { const t = sim.run.towers[0]; let best = 0, bd = 1e9; const p = {}; for (let d = 0; d < OMW.MAP.length; d += 0.2) { OMW.MAP.pos(d, p); const q = (p.x - t.x) ** 2 + (p.y - t.y) ** 2; if (q < bd) { bd = q; best = d; } } return best; };
+  const run = (sim, secs) => { for (let i = 0; i < secs / OMW.DT; i++) sim.step(OMW.DT); };
+
+  let sim = one('barracks'), e = put(sim, near(sim)), d0 = e.d;
+  run(sim, 0.5);
+  assert.ok(e.holdT > 0 && e.d < d0 + 0.3, 'held');
+
+  sim = one('mirror'); e = put(sim, near(sim)); e.speed = 0;
+  run(sim, 0.4); const first = 1e6 - e.hp; run(sim, 3); const before = e.hp; run(sim, 0.5);
+  assert.ok(before - e.hp > first * 1.5, 'beam heats up');
+
+  sim = one('gale'); e = put(sim, near(sim)); d0 = e.d; e.speed = 0;
+  run(sim, 0.4);
+  assert.ok(e.d < d0 - 0.3, 'pushed back');
+
+  sim = one('bone');
+  for (let i = 0; i < 12; i++) { const g = sim.spawn('grunt', near(sim)); g.hp = g.maxHp = 1; g.speed = 0; }
+  let raised = 0; for (let i = 0; i < 600 && !raised; i++) { sim.step(OMW.DT); raised = sim.minions.length; }
+  assert.ok(raised > 0, 'skeleton raised');
 });

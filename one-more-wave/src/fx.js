@@ -7,7 +7,7 @@
   const R = OMW.Renderer.prototype;
   const rand = (a, b) => a + Math.random() * (b - a);
 
-  R.addDecal = function (d) { if (this.decals.length >= 40) this.decals.shift(); d.t = 0; this.decals.push(d); };
+  R.addDecal = function (d) { if (this.decals.length >= 90) this.decals.shift(); d.t = 0; this.decals.push(d); };
   R.addSpark = function (p) { if (this.parts.length < 260) this.parts.push(Object.assign({ vx: 0, vy: 0, g: 0, t: 0 }, p)); };
 
   /* what a hit leaves behind */
@@ -18,7 +18,8 @@
       const c = kind === 'flame' ? '#ff7a1f' : '#a8e82a';
       for (let i = 0; i < 6; i++) this.addSpark({ x: x + rand(-0.15, 0.15), y: y + rand(-0.1, 0.1), vx: rand(-0.3, 0.3), vy: rand(-1.4, -0.4), life: rand(0.25, 0.55), c: i % 3 ? c : '#ffe9a0', s: rand(0.05, 0.11) });
       this.addDecal({ kind: 'scorch', x, y, life: 0.9, r: 0.24, c });
-    } else if (kind === 'frost') this.addDecal({ kind: 'ice', x, y, life: 0.55, a: rand(0, TAU) });
+    } else if (kind === 'bone') this.burst(x, y, '#d8ccff', 7, 1.6, 0.06, 2);
+    else if (kind === 'frost') this.addDecal({ kind: 'ice', x, y, life: 0.55, a: rand(0, TAU) });
     else if (kind === 'venom') { this.addDecal({ kind: 'splat', x, y, life: 1.4, seed: rand(0, 99) }); this.burst(x, y, '#b8f86a', 6, 1.5, 0.06, 4); }
     else if (kind === 'midas') { this.addDecal({ kind: 'glint', x, y, life: 0.35 }); this.burst(x, y, '#ffd24a', 5, 1.8, 0.05, 5); }
     else if (kind === 'mortar') {
@@ -85,6 +86,22 @@
         const r = d.r * s * Math.sqrt(k);
         c.strokeStyle = d.c; c.lineWidth = 1 + fade * 5;
         for (const q of [1, 0.7]) { c.beginPath(); for (let i = 0; i <= 6; i++) { const a = i * TAU / 6 + k; c[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r * q, Math.sin(a) * r * q); } c.stroke(); }
+      } else if (d.kind === 'ray') {
+        const tx = X(d.x2, d.y2) - x, ty = Y(d.x2, d.y2) - y, w = (0.05 + 0.12 * d.w) * s;
+        c.globalAlpha = Math.min(1, fade * 2.5); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
+        c.beginPath(); c.moveTo(0, -0.45 * s); c.lineTo(tx, ty);
+        c.strokeStyle = d.c; c.lineWidth = w * 2; c.globalAlpha *= 0.45; c.stroke(); c.globalAlpha = Math.min(1, fade * 2.5);
+        c.lineWidth = w; c.stroke(); c.strokeStyle = '#ffffff'; c.lineWidth = w * 0.35; c.stroke();
+        this.blob(d.c, tx, ty, s * (0.18 + 0.2 * d.w), 0.9);
+      } else if (d.kind === 'gust') {
+        const fire = d.c === '#ffa04a';
+        c.strokeStyle = d.c; c.lineCap = 'round';
+        for (let i = 0; i < 5; i++) { const r = d.r * s * (0.25 + 0.75 * k) * (0.7 + (i % 3) * 0.15), a = i * TAU / 5 + k * 5; c.lineWidth = (fire ? 5 : 3) * fade + 0.5; c.beginPath(); c.arc(0, 0, r, a, a + 1.1); c.stroke(); }
+        if (fire) this.blob('#ff6a1f', 0, 0, d.r * s * k, fade * 0.7);
+      } else if (d.kind === 'clash') {
+        c.strokeStyle = '#ffffff'; c.lineWidth = 2; c.beginPath();
+        const r = (0.12 + k * 0.2) * s; c.moveTo(-r, -r); c.lineTo(r, r); c.moveTo(r, -r); c.lineTo(-r, r); c.stroke();
+        c.strokeStyle = d.c; c.lineWidth = 1.5; c.setLineDash([3, 4]); c.beginPath(); c.moveTo(0, 0); c.lineTo(X(d.x2, d.y2) - x, Y(d.x2, d.y2) - y); c.stroke(); c.setLineDash([]);
       } else if (d.kind === 'storm') {
         c.globalAlpha = Math.min(1, fade * 2);
         c.fillStyle = '#3c4468';
@@ -151,6 +168,10 @@
         c.fillStyle = gold ? '#ffd24a' : '#2c2a34'; c.strokeStyle = gold ? '#5a3a04' : '#e8605a'; c.lineWidth = 2; c.beginPath(); c.arc(px, py, rad, 0, TAU); c.fill(); c.stroke();
         this.blob(gold ? '#fff3b8' : '#ff9a4a', px, py - rad, rad * 0.9);
         if (Math.random() < 0.6) this.addSpark({ x: p.x, y: p.y - h, vy: -0.2, life: 0.4, c: gold ? '#ffd24a' : '#8a8494', s: 0.08 });
+      } else if (p.kind === 'bone') {
+        this.blob(type === 'plaguecrypt' ? '#8ee04a' : '#b8a8ff', px, py, s * 0.26, 0.85);
+        c.save(); c.translate(px, py); c.rotate(T * 14); c.strokeStyle = '#f4ecd4'; c.lineWidth = s * 0.055; c.lineCap = 'round'; c.beginPath(); c.moveTo(-0.13 * s, 0); c.lineTo(0.13 * s, 0); c.stroke();
+        c.fillStyle = '#f4ecd4'; for (const q of [-1, 1]) for (const w of [-1, 1]) { c.beginPath(); c.arc(q * 0.14 * s, w * 0.035 * s, 0.035 * s, 0, TAU); c.fill(); } c.restore();
       } else { this.blob(p.c, px, py, s * 0.2); this.blob('#ffffff', px, py, s * 0.06); }
     }
   };
@@ -169,6 +190,9 @@
 
   R.strikeFx = function (f) {
     if (f.k === 'impact') this.impact(f);
+    else if (f.k === 'ray') this.addDecal({ kind: 'ray', x: f.x, y: f.y, x2: f.x2, y2: f.y2, w: f.w, c: f.c, life: f.life + 0.05 });
+    else if (f.k === 'gust') this.addDecal({ kind: 'gust', x: f.x, y: f.y, r: f.r, c: f.c, life: 0.55 });
+    else if (f.k === 'clash') this.addDecal({ kind: 'clash', x: f.x, y: f.y, x2: f.x2, y2: f.y2, c: f.c, life: 0.2 });
     else if (f.k === 'pulse') this.addDecal({ kind: 'clock', x: f.x, y: f.y, r: 1.4, life: 0.6 });
     else if (f.k === 'storm') this.addDecal({ kind: 'storm', x: f.x, y: f.y, life: 0.4 });
     else if (f.k === 'hex') this.addDecal({ kind: 'hex', x: f.x, y: f.y, r: f.r, c: f.c, life: 0.5 });

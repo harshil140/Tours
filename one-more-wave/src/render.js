@@ -143,7 +143,7 @@
     }
     drawTowerAt(t, type, angle, anim, time, tier) {
       const c = this.c, k = this.scale / Art.TILE, d = TOWERS[type];
-      const aims = type === 'ballista' || type === 'mortar' || type === 'goldcannon' || type === 'parasite' || type === 'frozeninfection';
+      const aims = type === 'mirror' || type === 'ballista' || type === 'mortar' || type === 'goldcannon' || type === 'parasite' || type === 'frozeninfection';
       const bucket = aims ? ((Math.round(angle / TAU * 16) % 16) + 16) % 16 : 0;
       const frame = type === 'ballista' || type === 'mortar' || type === 'goldcannon' ? 0 : Math.floor((time * 0.8 % 1) * 8);
       const img = this.sprite(type + ':' + Math.min(4, tier) + ':' + bucket + ':' + frame, 84, 92, 42, 54, g => Art.drawTower(g, type, bucket / 16 * TAU, frame / 8, tier));
@@ -180,6 +180,7 @@
           case 'bolt': if (this.arcs.length < 90) this.arcs.push({ f, t: 0, life: 0.14, jag: true }); A.play('bolt'); break;
           case 'impact': case 'pulse': case 'storm': case 'hex': this.strikeFx(f); break;
           case 'zap': A.play('bolt'); break;
+          case 'ray': case 'gust': case 'clash': this.strikeFx(f); break;
           case 'arc': if (this.arcs.length < 90) this.arcs.push({ f, t: 0, life: 0.3 }); break;
           case 'drain': if (this.arcs.length < 90) this.arcs.push({ f, t: 0, life: 0.18, drain: true }); break;
           case 'ring': if (this.booms.length < 40) this.booms.push({ x: f.x, y: f.y, r: f.r, c: f.c, t: 0, ring: true }); break;
@@ -331,6 +332,17 @@
         if (r.stun > 0) { this.blob('#ff4a5a', px, py, s * 0.6, 0.7); this.text('STUN', px, py - s * 0.4, s * 0.2, '#fff'); }
       }
 
+      /* skeletons marching back to the portal */
+      for (const m of sim.minions) {
+        const px = X(m.x, m.y), py = Y(m.x, m.y) + Math.sin(T * 14 + m.d * 9) * 2 * k, rot = m.tower.type === 'plaguecrypt';
+        this.blob(rot ? '#8ee04a' : '#b8a8ff', px, py, s * 0.34, 0.6);
+        c.strokeStyle = '#e8e0c8'; c.lineWidth = s * 0.05; c.lineCap = 'round'; c.beginPath();
+        const step = Math.sin(T * 14 + m.d * 9) * 0.07 * s;
+        c.moveTo(px, py - s * 0.08); c.lineTo(px, py + s * 0.08); c.moveTo(px, py + s * 0.08); c.lineTo(px - s * 0.07 - step, py + s * 0.2); c.moveTo(px, py + s * 0.08); c.lineTo(px + s * 0.07 + step, py + s * 0.2); c.moveTo(px - s * 0.11, py); c.lineTo(px + s * 0.11, py - s * 0.03); c.stroke();
+        c.fillStyle = '#f4ecd4'; c.beginPath(); c.arc(px, py - s * 0.15, s * 0.08, 0, TAU); c.fill();
+        c.fillStyle = '#14100e'; c.fillRect(px - s * 0.045, py - s * 0.17, s * 0.03, s * 0.035); c.fillRect(px + s * 0.015, py - s * 0.17, s * 0.03, s * 0.035);
+      }
+
       /* enemies */
       for (const e of sim.enemies) {
         if (e.dead) continue;
@@ -348,6 +360,15 @@
         if (e.flash > 0) this.blob('#ffffff', px, py, r * 1.2, 0.6);
         if (e.frozen > 0) { c.fillStyle = 'rgba(170,230,255,.55)'; c.strokeStyle = '#e8fbff'; c.lineWidth = 1.5; c.beginPath(); for (let i = 0; i < 6; i++) { const a = i * TAU / 6 + 0.3; const rr = r * (i % 2 ? 1.15 : 1.45); c[i ? 'lineTo' : 'moveTo'](px + Math.cos(a) * rr, py + Math.sin(a) * rr); } c.closePath(); c.fill(); c.stroke(); }
         else if (e.chillT > 0) this.blob('#7fd8ff', px, py + r * 0.6, r, 0.6);
+        /* a held enemy has a soldier in its face */
+        if (e.holdT > 0) {
+          const sx = px + r + s * 0.05, sy = py + s * 0.05, swing = Math.sin(T * 16 + e.id);
+          c.fillStyle = '#c8d2e2'; c.strokeStyle = '#100e17'; c.lineWidth = 1.2;
+          c.beginPath(); c.ellipse(sx, sy, s * 0.09, s * 0.13, 0, 0, TAU); c.fill(); c.stroke();
+          c.beginPath(); c.arc(sx, sy - s * 0.17, s * 0.07, 0, TAU); c.fill(); c.stroke();
+          c.fillStyle = '#b3202e'; c.fillRect(sx - s * 0.015, sy - s * 0.28, s * 0.03, s * 0.06);
+          c.strokeStyle = '#eef3fa'; c.lineWidth = s * 0.04; c.beginPath(); c.moveTo(sx - s * 0.06, sy); c.lineTo(sx - s * 0.22, sy - s * 0.12 - swing * s * 0.1); c.stroke();
+        }
         if (e.shield > 0) { c.strokeStyle = 'rgba(140,180,255,.85)'; c.lineWidth = 2; c.beginPath(); c.arc(px, py, r * 1.35, 0, TAU * Math.min(1, e.shield / e.maxShield)); c.stroke(); }
         if (e.guard) { c.fillStyle = '#e8d27a'; c.fillRect(px + r, py - r, s * 0.07, s * 0.07); }
         if (e.mark > 0) { c.fillStyle = '#ffd24a'; c.beginPath(); c.moveTo(px, py - r * 1.9); c.lineTo(px + s * 0.07, py - r * 1.9 + s * 0.08); c.lineTo(px, py - r * 1.9 + s * 0.16); c.lineTo(px - s * 0.07, py - r * 1.9 + s * 0.08); c.fill(); }

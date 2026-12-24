@@ -50,6 +50,44 @@
     });
 
     switch (type) {
+      case 'barracks': case 'royalguard': {
+        const gold = type === 'royalguard';
+        path([[-15, 9], [-15, -12], [15, -12], [15, 9]]); F(metal(-15, 15, '#4a4658', '#8a86a0', '#2c2a38')); S('#100e17', 1.5);
+        for (let x = -15; x < 12; x += 8) { rect(x, -18, 6, 7, '#8a86a0'); c.strokeStyle = '#100e17'; c.lineWidth = 1; c.strokeRect(x, -18, 6, 7); }
+        path([[-5, 9], [-5, -1], [0, -6], [5, -1], [5, 9]]); F('#14100e'); S(gold ? '#ffd86b' : '#8a5f2e', 1.4);
+        path([[0, -17], [0, -37]], false); S('#3a2a1a', 2); path([[1, -37], [15 + w * 2, -33], [1, -27]]); F(gold ? '#ffd24a' : '#b3202e'); S('#1c0a0a', 1);
+        for (const s of [-1, 1]) { ell(s * 10, -1, 4.5, 6); F(gold ? '#ffe48a' : '#c8d2e2'); S('#100e17', 1.2); path([[s * 10, -5], [s * 10, 3]], false); S(gold ? '#8a5a08' : '#b3202e', 1.6); }
+        break;
+      }
+      case 'mirror': case 'prism': {
+        const ice = type === 'prism';
+        glow(0, -18, 27, ice ? '#bff4ff' : '#ffd24a', .7 + w * .12);
+        path([[-9, 8], [-3, -8], [3, -8], [9, 8]]); F(bronze()); S('#2a1c0a', 1);
+        if (ice) { const sh = [[0, -36], [13, -13], [0, -5], [-13, -13]]; path(sh); F(lg(-12, -34, 12, -6, [[0, '#ffffff'], [.5, '#bff4ff'], [1, '#6a8ae0']])); S('#2a4a80', 1.2); path([[0, -36], [0, -5]], false); S('#ffffffaa', 1); [['#ff8a8a', -19], ['#ffe27a', -14], ['#8affb0', -9]].forEach(([col, y], i) => { path([[9, y], [19 + w * 2, y - 3 + i * 2]], false); S(col, 1.6); }); }
+        else { c.save(); c.translate(0, -20); c.rotate(a + Math.PI / 2); ell(0, 0, 14, 11); F(lg(-12, -10, 12, 10, [[0, '#ffffff'], [.45, '#ffe27a'], [1, '#b87010']])); S('#5a3a04', 1.8); ell(0, 0, 9, 6.5); S('#fff9', 1); c.restore();
+          for (let i = 0; i < 8; i++) { const q = i * TAU / 8 + t * TAU / 8; path([[Math.cos(q) * 16, -20 + Math.sin(q) * 14], [Math.cos(q) * 20, -20 + Math.sin(q) * 18]], false); S('#ffd24a', 1.4); } }
+        break;
+      }
+      case 'gale': case 'cyclone': {
+        const fire = type === 'cyclone', blade = fire ? '#ffb05a' : '#c8fff2';
+        glow(0, -22, 25, fire ? '#ff7a2f' : '#8fe8d8', .65);
+        path([[-10, 8], [-4, -20], [4, -20], [10, 8]]); F('#38404a'); S('#10141a', 1.5); [2, -8].forEach(y => rect(-7, y, 14, 2.4, '#d9b06a'));
+        for (let i = 0; i < 4; i++) { const q = t * TAU / 4 * (fire ? 2 : 1) + i * TAU / 4; c.save(); c.translate(0, -23); c.rotate(q); path([[2, -2], [17, -6], [13, 3], [2, 2]]); F(blade); S('#1c3a3a', 1); c.restore(); }
+        circ(0, -23, 4.5); F(bronze()); S('#2a1c0a', 1);
+        for (const [y, r] of [[-6, 15], [1, 18]]) { c.beginPath(); c.ellipse(0, y, r, 4, 0, t * TAU + y, t * TAU + y + 3.6); S(fire ? '#ff8a1fcc' : '#c8fff2aa', 1.6); }
+        break;
+      }
+      case 'bone': case 'plaguecrypt': {
+        const rot = type === 'plaguecrypt';
+        glow(0, -14, 26, rot ? '#a8d86a' : '#b8a8ff', .7 + w * .1);
+        path([[-15, 9], [-13, -4], [13, -4], [15, 9]]); F('#3a3644'); S('#100e17', 1.5);
+        for (const s of [-1, 1]) { path([[s * 12, -2], [s * 21, -14], [s * 17, -29], [s * 14, -17], [s * 8, -6]]); F('#e8e0c8'); S('#4a4430', 1.2); }
+        ell(0, -17 - w, 10, 10); F(rot ? '#d8e8a8' : '#f4ecd4'); S('#4a4430', 1.4); rect(-5, -10 - w, 10, 5, rot ? '#d8e8a8' : '#f4ecd4');
+        for (const s of [-1, 1]) { ell(s * 4, -17 - w, 2.8, 3.2); F('#14100e'); circ(s * 4, -17 - w, 1.3); F(rot ? '#a8ff4a' : '#b8a8ff'); }
+        path([[-3, -9 - w], [-3, -5 - w]], false); S('#4a4430', 1); path([[2, -9 - w], [2, -5 - w]], false); S('#4a4430', 1);
+        for (let i = 0; i < 3; i++) { const p = (t + i / 3) % 1; circ(-12 + i * 12, -4 - p * 26, 2.2 * (1 - p)); F(rot ? '#a8ff4a' : '#d8ccff'); }
+        break;
+      }
       case 'ballista':
         path([[-9, 7], [-5, -6], [5, -6], [9, 7]]); F('#6b472a'); S('#1d120a', 1.5);
         c.save(); c.translate(0, -6); c.rotate(a + Math.PI / 2); c.translate(0, 6);
@@ -172,6 +210,10 @@
 
   /* ---------- SVG ---------- */
   const G = {
+    control: 'M20 20L80 20L80 50Q80 76 50 92Q20 76 20 50ZM36 46H64',
+    light: 'M50 30a20 20 0 1 0 .1 0ZM50 6V18M50 82V94M6 50H18M82 50H94M19 19L28 28M72 72L81 81M19 81L28 72M72 28L81 19',
+    wind: 'M8 34H62a13 13 0 1 0-13-13M8 52H80a13 13 0 1 1-13 13M8 70H44a10 10 0 1 1-10 10',
+    death: 'M50 8C24 8 14 28 18 48C20 58 28 60 30 66V80H70V66C72 60 80 58 82 48C86 28 76 8 50 8ZM36 40v8M64 40v8M42 80V70M58 80V70',
     fire: 'M50 8C62 30 80 40 74 66C70 86 30 90 26 66C23 48 38 40 40 26C50 36 46 46 54 50C62 40 56 24 50 8Z',
     frost: 'M50 8V92M14 29L86 71M86 29L14 71M38 14L50 26L62 14M38 86L50 74L62 86M14 44L30 38L26 22M86 56L70 62L74 78M14 56L30 62L26 78M86 44L70 38L74 22',
     poison: 'M50 8C60 30 78 46 78 64C78 80 65 92 50 92C35 92 22 80 22 64C22 46 40 30 50 8ZM38 64a12 12 0 0 0 12 12',
@@ -195,7 +237,7 @@
     skull: 'M50 8C24 8 14 28 18 48C20 58 28 60 30 66V80H70V66C72 60 80 58 82 48C86 28 76 8 50 8ZM36 40v8M64 40v8M42 80V70M58 80V70'
   };
   const FILLED = { fire: 1, lightning: 1, explosive: 1, crit: 1, health: 1, single: 1, tempo: 1 };
-  const TAGCOL = { fire: '#ff7a2f', frost: '#7fd8ff', poison: '#8ee04a', lightning: '#b58cff', explosive: '#ff9a3a', gold: '#ffd24a', time: '#6ef2d0', energy: '#4ac8ff', physical: '#d9b27c', blood: '#e0489c', crit: '#ffe36b', adjacency: '#9aa8ff', duplicate: '#c9d6ff', status: '#b6f08a', economy: '#ffd24a', health: '#ff6b7a', support: '#6ef2d0', infect: '#e0489c', single: '#ffb02e', tempo: '#ffa25c', skull: '#e8e2d4' };
+  const TAGCOL = { control: '#c9ced8', light: '#ffe27a', wind: '#8fe8d8', death: '#b8a8ff', fire: '#ff7a2f', frost: '#7fd8ff', poison: '#8ee04a', lightning: '#b58cff', explosive: '#ff9a3a', gold: '#ffd24a', time: '#6ef2d0', energy: '#4ac8ff', physical: '#d9b27c', blood: '#e0489c', crit: '#ffe36b', adjacency: '#9aa8ff', duplicate: '#c9d6ff', status: '#b6f08a', economy: '#ffd24a', health: '#ff6b7a', support: '#6ef2d0', infect: '#e0489c', single: '#ffb02e', tempo: '#ffa25c', skull: '#e8e2d4' };
 
   function glyph(tag, color, x, y, s, extra) {
     const f = FILLED[tag];

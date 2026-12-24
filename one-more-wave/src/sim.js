@@ -32,6 +32,14 @@
       }
     },
     onKill(sim, ev) {
+      const dead = ev.enemy;
+      for (const t of sim.run.towers) {
+        if (OMW.TOWERS[t.type].kind !== 'bone') continue;
+        const s = sim.stats4(t);
+        if ((dead.x - t.x) ** 2 + (dead.y - t.y) ** 2 > s.range * s.range) continue;
+        const r = sim.rt(t);
+        if (++r.souls >= s.ex.souls) { r.souls = 0; sim.raise(t, s); }
+      }
       const e = ev.enemy;
       if (e.infectT > 0 && e.infectSrc) {
         const src = e.infectSrc, s = sim.stats4(src);
@@ -63,7 +71,7 @@
       this.fxq = [];
       this.time = 0;
       this.active = false;
-      this.enemies = []; this.shots = []; this.beams = []; this.booms = []; this.pending = [];
+      this.enemies = []; this.shots = []; this.beams = []; this.booms = []; this.pending = []; this.minions = [];
       this.rng = new OMW.Rng(OMW.hash(run.seed + ':sim' + run.wave));
       this.stats = this.emptyStats();
       this.counters = { collapse: 0, explosions: 0 };
@@ -86,7 +94,7 @@
 
     rt(t) {
       let r = this.rts.get(t.id);
-      if (!r) { r = { cd: 0.2, lock: 0, attacks: 0, ramp: 0, last: -1, charge: 0, evo: 0, boost: 0, boostRate: 0, boostDmg: 0, energy: 0, bank: 1, angle: -Math.PI / 2, anim: 0, dcd: 0 }; this.rts.set(t.id, r); }
+      if (!r) { r = { cd: 0.2, lock: 0, attacks: 0, ramp: 0, last: -1, charge: 0, evo: 0, boost: 0, boostRate: 0, boostDmg: 0, energy: 0, bank: 1, angle: -Math.PI / 2, anim: 0, dcd: 0, souls: 0, heat: {} }; this.rts.set(t.id, r); }
       return r;
     }
     trueNeighbors(t) {
@@ -130,6 +138,7 @@
       const r = this.rts.get(t.id);
       if (r && r.boost > 0) { s.rate += r.boostRate; s.add += r.boostDmg; }
       if (s.ex.freezeNeed) s.ex.freezeNeed = Math.max(2, s.ex.freezeNeed);
+      if (s.ex.souls !== undefined) s.ex.souls = Math.max(2, s.ex.souls);
       s.damage = safe(s.dmg * (1 + s.add) * s.mul);
       s.cooldown = Math.max(0.1, s.cd / (1 + Math.min(s.rate, 4)));
       return s;
@@ -146,7 +155,7 @@
       this.rng = new OMW.Rng(OMW.hash(run.seed + ':sim' + run.wave + this.diffId));
       this.stats = this.emptyStats();
       this.counters = { collapse: 0, explosions: 0 };
-      this.enemies = []; this.shots = []; this.beams = []; this.booms = []; this.pending = []; this.fxq = [];
+      this.enemies = []; this.shots = []; this.beams = []; this.booms = []; this.pending = []; this.minions = []; this.fxq = [];
       this.rts = new Map(); this.time = 0; this.active = true; this.lost = false; this.nextEnemy = 1; this.goldFrac = 0; this.lastLabel = {};
       const queue = [];
       let at = 0.6;
@@ -170,7 +179,7 @@
         speed: d.speed * diff.speed * (0.95 + this.rng.next() * 0.1),
         burnN: 0, burnT: 0, burnDps: 0, burnSrc: null, poisonN: 0, poisonT: 0, poisonDps: 0, poisonSrc: null, poisonMax: 60,
         chillT: 0, chillN: 0, slow: 0, frozen: 0, freezes: 0, freezeSrc: null, mark: 0, markGold: 0, infectT: 0, infectSrc: null, pyreT: 0,
-        guard: false, hurry: false, adapt: null, seen: {}, timer: 0, timer2: 0, haste: 0, phase: 0, dot: 0, numAcc: 0, flash: 0, dead: false
+        guard: false, hurry: false, holdT: 0, holdAgain: 0, reelT: 0, pushes: 0, adapt: null, seen: {}, timer: 0, timer2: 0, haste: 0, phase: 0, dot: 0, numAcc: 0, flash: 0, dead: false
       };
       e.maxShield = e.shield; e.armor0 = e.armor;
       MAP.pos(e.d, e);
@@ -244,6 +253,31 @@
       this.bus.emit('onEnergyGenerated', this, { tower: t, amount: 0, discharge: true });
     }
 
+    /* a skeleton starts at the stretch of road nearest the gate that its shrine can see, and walks back to the portal */
+    raise(t, s) {
+      if (this.minions.length >= 40) return;
+      const p = {};
+      let d = -1;
+      for (let q = MAP.length; q > 0; q -= 0.25) { MAP.pos(q, p); if ((p.x - t.x) ** 2 + (p.y - t.y) ** 2 <= s.range * s.range) { d = q; break; } }
+      if (d < 0) return;
+      const m = { d, x: 0, y: 0, tower: t, dmg: s.damage * s.ex.skull, ex: s.ex };
+      MAP.pos(d, m);
+      this.minions.push(m);
+      this.synergy('Raise Dead', t.x, t.y);
+    }
+    stepMinions(dt) {
+      for (const m of this.minions) {
+        m.d -= 1.3 * dt;
+        if (m.d <= 0) { m.done = true; continue; }
+        MAP.pos(m.d, m);
+        if (!this.enemiesNear(m.x, m.y, 0.4).length) continue;
+        m.done = true;
+        const x = m.ex;
+        this.explode({ x: m.x, y: m.y, radius: x.radius, dmg: m.dmg, tower: m.tower, fromTower: true, delay: 0, color: OMW.TOWERS[m.tower.type].color, poison: x.poison, poisonDps: x.poison ? x.poisonDps + this.wave * 0.2 : 0 });
+      }
+      this.minions = this.minions.filter(m => !m.done);
+    }
+
     applyPoison(e, n, dps, tower, dur, spread) {
       if (e.dead || n <= 0) return;
       const s = tower && tower.type ? OMW.TOWERS[tower.type].ex : null;
@@ -314,6 +348,8 @@
       /* poison and fire bite harder into toughened foes, so ailment builds keep pace on higher risk levels */
       if (this.diff.hp > 1) {
         if (info.dot) amt *= Math.pow(this.diff.hp, 0.85);
+        /* soldiers who pin a foe find the gaps in its armour */
+        else if (e.holdT > 0 || (this.run.commander === 'marshal' && info.type === 'physical')) amt *= Math.pow(this.diff.hp, 0.4);
         /* cold makes toughened foes brittle and parasites feast on them */
         else if (e.chillT > 0 || e.frozen > 0 || e.infectT > 0) amt *= Math.pow(this.diff.hp, OMW.RISK_AILING);
       }
@@ -510,6 +546,38 @@
         this.infect(target, t);
         if (kind === 'spores') this.applyChill(target, ex.slow, t, ex.freezeNeed, ex.freezeDur);
         this.hit(t, target, shot.dmg + drain, s, { type: 'blood' });
+      } else if (kind === 'guard') {
+        const front = list.slice().sort((a, b) => b.d - a.d);
+        const picked = front.filter(e => e.holdT <= 0 && e.holdAgain <= this.time && !e.boss).slice(0, ex.guards);
+        for (const e of front) if (picked.length < ex.guards && !picked.includes(e)) picked.push(e);
+        for (const e of picked) {
+          if (!e.boss && e.holdAgain <= this.time) { e.holdT = ex.holdDur; e.holdAgain = this.time + ex.holdDur + 1.8; }
+          if (ex.bounty) { e.mark = 9; e.markGold = Math.max(e.markGold, ex.bounty); }
+          this.fx('clash', { x: e.x, y: e.y, x2: t.x, y2: t.y, c: color });
+          this.hit(t, e, shot.dmg, s, { type: 'physical' });
+        }
+      } else if (kind === 'ray') {
+        const aim = [target].concat(list.filter(e => e !== target).sort((a, b) => b.d - a.d)).slice(0, ex.rays);
+        const heat = {};
+        for (const e of aim) {
+          const n = heat[e.id] = Math.min(ex.focusMax, r.heat[e.id] === undefined ? 0 : r.heat[e.id] + 1);
+          this.fx('ray', { x: t.x, y: t.y, x2: e.x, y2: e.y, c: color, w: n / Math.max(1, ex.focusMax), life: s.cooldown });
+          if (ex.slow) this.applyChill(e, ex.slow, t, ex.freezeNeed, ex.freezeDur);
+          this.hit(t, e, shot.dmg * (1 + n * ex.focus), s, { type: 'light' });
+        }
+        r.heat = heat;
+      } else if (kind === 'gust') {
+        this.fx('gust', { x: t.x, y: t.y, r: s.range, c: color });
+        for (const e of list) {
+          const push = ex.push / (1 + 0.6 * e.pushes) * (e.boss ? 0.15 : 1);
+          e.pushes++; e.reelT = 2;
+          e.d = Math.max(0, e.d - push);
+          MAP.pos(e.d, e);
+          if (ex.burn) this.applyBurn(e, ex.burn, ex.burnDps * (1 + s.add * 0.5) * Math.sqrt(s.mul), t);
+          this.hit(t, e, shot.dmg, s, { type: 'wind' });
+        }
+      } else if (kind === 'bone') {
+        fire(target, 9);
       } else if (kind === 'pulse') {
         let any = 0;
         for (const o of this.neighbors(t)) if (o.type !== 'chronos') any += this.reduceCooldown(o, ex.rewind);
@@ -532,6 +600,7 @@
       if (!e || e.dead) e = this.enemiesNear(p.tx, p.ty, 0.8)[0];
       if (!e) return;
       this.fx('impact', { x: e.x, y: e.y, kind: p.kind });
+      if (p.kind === 'bone') { this.hit(t, e, p.dmg, s, { type: 'death' }); if (e.boss) { const r = this.rt(t); if (++r.souls >= s.ex.souls) { r.souls = 0; this.raise(t, s); } } if (ex.poison) this.applyPoison(e, ex.poison, ex.poisonDps + this.wave * 0.2, t, ex.poisonDur); }
       if (p.kind === 'bolt') this.hit(t, e, p.dmg, s, { type: 'physical' });
       else if (p.kind === 'midas') { e.mark = 9; e.markGold = Math.max(e.markGold, ex.bounty); this.hit(t, e, p.dmg, s, { type: 'gold' }); }
       else if (p.kind === 'flame' || p.kind === 'plaguefire') {
@@ -601,6 +670,7 @@
 
       this.stepBeams(dt);
       if (!this.active) return;
+      this.stepMinions(dt);
 
       for (let i = 0; i < this.shots.length; i++) {
         const p = this.shots[i];
@@ -646,6 +716,8 @@
         if (e.mark > 0) e.mark -= dt;
         if (e.infectT > 0) e.infectT -= dt;
         if (e.pyreT > 0) e.pyreT -= dt;
+        if (e.holdT > 0) e.holdT -= dt;
+        if (e.reelT > 0) e.reelT -= dt;
         if (e.def.regen) e.hp = Math.min(e.maxHp, e.hp + e.maxHp * e.def.regen * dt * (e.poisonN > 0 ? 0.5 : 1));
         if (e.boss) this.bossStep(e, dt);
         /* damage over time, ticking 4x a second */
@@ -671,6 +743,7 @@
         if (e.haste > 0) e.haste -= dt;
         if (e.frozen > 0) e.frozen -= dt;
         else {
+          if (e.holdT > 0) continue;
           e.d += e.speed * (1 - (e.chillT > 0 ? e.slow : 0)) * (e.hurry ? 1.15 : 1) * (e.haste > 0 ? 1.8 : 1) * dt;
         }
         MAP.pos(e.d, e);
@@ -721,7 +794,7 @@
       const bonus = Math.round((26 + 5 * this.wave) * this.diff.gold * (this.commander.bonus || 1));
       this.gold(bonus, null);
       this.bonus = bonus;
-      this.shots = []; this.beams = []; this.pending = [];
+      this.shots = []; this.beams = []; this.pending = []; this.minions = [];
       this.rts = new Map();
       this.active = false;
     }

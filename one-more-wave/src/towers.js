@@ -105,6 +105,47 @@
       ]
     },
 
+    barracks: {
+      name: 'Barracks', cost: 75, color: '#c9ced8', kind: 'guard', tags: ['physical', 'control'],
+      dmg: 18, cd: 0.9, range: 1.6, crit: 0.05, ex: { guards: 2, holdDur: 0.8, armorPen: 0 },
+      desc: 'Soldiers hold enemies on the road and cut them down. Bosses cannot be held.',
+      good: 'Stalling in your other towers\' range', bad: 'Short reach, bosses', target: 'first',
+      paths: [
+        { name: 'Steel', tiers: [T('Sharp Blades', '+50% damage', 60, { dmg: 0.5 }), T('War Hammers', 'Ignores 8 armour, +40% damage', 110, { dmg: 0.4, ex: { armorPen: 8 } }), T('Champions', 'Damage x2', 220, { mul: 2 })] },
+        { name: 'Muster', tiers: [T('Recruits', 'One more soldier', 60, { ex: { guards: 1 } }), T('Shield Wall', 'Holds longer, +0.3 range', 110, { range: 0.3, ex: { holdDur: 0.35 } }), T('Legion', 'Two more soldiers', 210, { ex: { guards: 2 } })] }
+      ]
+    },
+    mirror: {
+      name: 'Sun Mirror', cost: 90, color: '#ffe27a', kind: 'ray', tags: ['light', 'fire'],
+      dmg: 8, cd: 0.5, range: 3.0, crit: 0.05, ex: { focus: 0.15, focusMax: 12, rays: 1 },
+      desc: 'A sunbeam that burns hotter the longer it stays on one enemy.',
+      good: 'Giants and bosses', bad: 'Armour and crowds', target: 'strong',
+      paths: [
+        { name: 'Lens', tiers: [T('Ground Glass', '+40% damage', 70, { dmg: 0.4 }), T('Burning Lens', 'Focus builds higher', 120, { ex: { focusMax: 8 } }), T('Solar Lance', 'Damage x1.8', 240, { mul: 1.8 })] },
+        { name: 'Array', tiers: [T('Tall Frame', '+0.5 range', 50, { range: 0.5 }), T('Split Pane', 'A second beam', 140, { ex: { rays: 1 } }), T('Sun Choir', 'A third beam, faster', 230, { rate: 0.3, ex: { rays: 1 } })] }
+      ]
+    },
+    gale: {
+      name: 'Gale Spire', cost: 80, color: '#8fe8d8', kind: 'gust', tags: ['wind', 'control'],
+      dmg: 7, cd: 1.7, range: 2.0, crit: 0.05, ex: { push: 0.55 },
+      desc: 'Blows everything nearby back down the road. Each enemy resists more every time.',
+      good: 'Runners and leaks', bad: 'Low damage, bosses barely move', target: 'first',
+      paths: [
+        { name: 'Tempest', tiers: [T('Sharp Winds', '+80% damage', 60, { dmg: 0.8 }), T('Cutting Air', 'Damage x1.8', 120, { mul: 1.8 }), T('Hurricane', 'Damage x2', 230, { mul: 2 })] },
+        { name: 'Squall', tiers: [T('Wide Vanes', '+0.4 range', 50, { range: 0.4 }), T('Strong Gusts', 'Pushes farther', 110, { ex: { push: 0.3 } }), T('Endless Storm', '+50% gust speed', 200, { rate: 0.5 })] }
+      ]
+    },
+    bone: {
+      name: 'Bone Shrine', cost: 85, color: '#d8d2b8', kind: 'bone', tags: ['death', 'explosive'],
+      dmg: 14, cd: 1.0, range: 2.5, crit: 0.05, ex: { souls: 6, skull: 4.5, radius: 0.9 },
+      desc: 'Collects souls from nearby deaths, and by striking bosses, then raises skeletons that march back and explode.',
+      good: 'Big crowds', bad: 'Lone bosses', target: 'first',
+      paths: [
+        { name: 'Legion', tiers: [T('Grave Dust', 'Needs 1 fewer soul', 60, { ex: { souls: -1 } }), T('Mass Grave', 'Needs 2 fewer souls', 120, { ex: { souls: -2 } }), T('Bone Tide', '+60% speed and damage', 220, { rate: 0.6, dmg: 0.6 })] },
+        { name: 'Ruin', tiers: [T('Cursed Bones', 'Skeletons hit 40% harder', 70, { ex: { skull: 2 } }), T('Bone Bombs', 'Bigger blasts', 110, { ex: { radius: 0.35 } }), T('Dread Host', 'Damage x1.8', 240, { mul: 1.8 })] }
+      ]
+    },
+
     /* ---------- Fusions ---------- */
     plaguefire: {
       name: 'Plaguefire', cost: 0, color: '#c8f03a', kind: 'plaguefire', fused: true, tags: ['fire', 'poison', 'status', 'explosive'],
@@ -130,17 +171,41 @@
       name: 'Frozen Infection', cost: 0, color: '#8fb8ff', kind: 'spores', fused: true, tags: ['blood', 'infect', 'frost', 'status'],
       dmg: 14, cd: 0.5, range: 2.8, crit: 0.08, ex: { pct: 0.01, growth: 0.03, slow: 0.4, freezeNeed: 5, freezeDur: 1.1 },
       desc: 'Infects with ice parasites. Infected deaths burst into spores that infect and chill others, a living epidemic.', good: 'Dense waves, giants', bad: 'Thin, fast trickles', target: 'uninfected', paths: []
+    },
+    royalguard: {
+      name: 'Royal Guard', cost: 0, color: '#ffd86b', kind: 'guard', fused: true, tags: ['physical', 'control', 'gold', 'economy'],
+      dmg: 55, cd: 0.8, range: 2.0, crit: 0.1, ex: { guards: 5, holdDur: 1.1, armorPen: 10, bounty: 3 },
+      desc: 'Gilded knights hold the road, and everything they touch drops extra gold.', good: 'Stalling while you grow rich', bad: 'Bosses', target: 'first', paths: []
+    },
+    prism: {
+      name: 'Prism', cost: 0, color: '#bff4ff', kind: 'ray', fused: true, tags: ['light', 'frost', 'status'],
+      dmg: 18, cd: 0.45, range: 3.3, crit: 0.1, ex: { focus: 0.12, focusMax: 20, rays: 4, slow: 0.3, freezeNeed: 6, freezeDur: 1 },
+      desc: 'Splits sunlight into four freezing beams, each burning hotter the longer it holds.', good: 'Tough packs', bad: 'Heavy armour', target: 'strong', paths: []
+    },
+    cyclone: {
+      name: 'Fire Cyclone', cost: 0, color: '#ffa04a', kind: 'gust', fused: true, tags: ['wind', 'fire', 'control', 'status'],
+      dmg: 30, cd: 1.3, range: 2.6, crit: 0.1, ex: { push: 0.7, burn: 4, burnDps: 6, burnMax: 40 },
+      desc: 'A burning whirlwind that flings enemies back and leaves them alight.', good: 'Crowds and runners', bad: 'Bosses', target: 'first', paths: []
+    },
+    plaguecrypt: {
+      name: 'Plague Crypt', cost: 0, color: '#a8d86a', kind: 'bone', fused: true, tags: ['death', 'poison', 'explosive', 'status'],
+      dmg: 32, cd: 0.7, range: 2.9, crit: 0.1, ex: { souls: 5, skull: 5, radius: 1.2, poison: 3, poisonDps: 1.2, poisonDur: 6, poisonMax: 100 },
+      desc: 'Raises rotting dead whose blasts poison everything around them.', good: 'Endless hordes', bad: 'Lone bosses', target: 'first', paths: []
     }
   };
 
-  OMW.BASE_TOWERS = ['ballista', 'inferno', 'frost', 'venom', 'tesla', 'mortar', 'chronos', 'midas', 'parasite', 'reactor'];
+  OMW.BASE_TOWERS = ['ballista', 'inferno', 'frost', 'venom', 'tesla', 'mortar', 'chronos', 'midas', 'parasite', 'reactor', 'barracks', 'mirror', 'gale', 'bone'];
 
   OMW.FUSIONS = [
     { result: 'plaguefire', a: 'inferno', b: 'venom' },
     { result: 'thunderstorm', a: 'frost', b: 'tesla' },
     { result: 'goldcannon', a: 'mortar', b: 'midas' },
     { result: 'overload', a: 'reactor', b: 'tesla' },
-    { result: 'frozeninfection', a: 'parasite', b: 'frost' }
+    { result: 'frozeninfection', a: 'parasite', b: 'frost' },
+    { result: 'royalguard', a: 'barracks', b: 'midas' },
+    { result: 'prism', a: 'mirror', b: 'frost' },
+    { result: 'cyclone', a: 'gale', b: 'inferno' },
+    { result: 'plaguecrypt', a: 'bone', b: 'venom' }
   ];
   OMW.FUSION_COST = 120;
   OMW.FUSION_TIERS = 2;      /* upgrade tiers each ingredient needs */

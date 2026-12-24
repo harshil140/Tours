@@ -22,6 +22,31 @@
       style: 'Hoard, invest, and weaponise your wealth.', tags: ['gold', 'economy'],
       bonus: 1.2,
       mod(s, c) { s.add += Math.min(0.6, c.sim.run.gold / 2500); }
+    },
+    marshal: {
+      name: 'The Marshal', title: 'Captain of the Last Watch', color: '#c9ced8', starter: 'barracks',
+      passive: 'Discipline: physical hits deal +20% damage. Held enemies take +25% damage from everything, and bosses +25%.',
+      style: 'Stop them on the road and finish them there.', tags: ['physical', 'control'],
+      taken(sim, e, info) { return (info.type === 'physical' ? 1.2 : 1) * (e.holdT > 0 ? 1.25 : 1) * (e.boss ? 1.25 : 1); }
+    },
+    sunpriest: {
+      name: 'The Sunpriest', title: 'Keeper of the Noon Flame', color: '#ffe27a', starter: 'mirror',
+      passive: 'Radiance: all towers gain +0.4 range. Sun Mirrors and Prisms cast one extra beam that heats up 20% faster.',
+      style: 'Reach far and burn one thing at a time.', tags: ['light', 'fire'],
+      mod(s) { s.range += 0.4; if (s.ex.focus) { s.ex.focus *= 1.2; s.ex.rays += 1; } }
+    },
+    tempest: {
+      name: 'The Tempest', title: 'Voice of the High Winds', color: '#8fe8d8', starter: 'gale',
+      passive: 'Slipstream: gusts push 30% farther. Enemies blown back take +30% damage for 2 seconds.',
+      style: 'Never let them arrive.', tags: ['wind', 'control'],
+      mod(s) { if (s.ex.push) s.ex.push *= 1.3; },
+      taken(sim, e) { return e.reelT > 0 ? 1.3 : 1; }
+    },
+    necromancer: {
+      name: 'The Necromancer', title: 'Warden of the Ossuary', color: '#b8a8ff', starter: 'bone',
+      passive: 'Dominion: shrines need 1 fewer soul and skeletons hit 20% harder. All towers gain +1% damage per 40 kills (max +50%).',
+      style: 'Every death feeds the next.', tags: ['death', 'explosive'],
+      mod(s, c) { if (s.ex.souls) { s.ex.souls -= 1; s.ex.skull *= 1.2; } s.add += Math.min(0.5, (c.sim.run.totals.kills + c.sim.stats.kills) / 4000); }
     }
   };
 

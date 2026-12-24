@@ -215,7 +215,7 @@
         for (const m of pool) per[m.rarity] = (per[m.rarity] || 0) + 1;
         const ws = pool.map(m => {
           let v = weights[m.rarity] / per[m.rarity];
-          if (m.tower) v *= owned.has(m.tower) ? 2.2 : 0.35;
+          if (m.tower) v *= owned.has(m.tower) ? 2.2 : 0.08;
           if (m.tags.some(g => commander.tags.includes(g))) v *= 1.5;
           if (m.tags.some(g => run.towers.some(t => TOWERS[t.type].tags.includes(g)))) v *= 1.4;
           if (run.muts[m.id]) v *= 0.8;

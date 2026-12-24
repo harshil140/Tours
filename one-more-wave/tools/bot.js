@@ -17,6 +17,14 @@ const STRATEGIES = {
     likes: ['brittle', 'shatter', 'permashard', 'glacial_clock', 'frostbite', 'superconductor'] },
   parasite: { commander: 'alchemist', build: ['venom', 'parasite', 'frost', 'parasite', 'ballista', 'chronos', 'parasite', 'frost', 'parasite'], fuse: ['frozeninfection'],
     likes: ['frostbite', 'blood_contract', 'kinship', 'overkill', 'pathogen'] },
+  marshal: { commander: 'marshal', build: ['barracks', 'ballista', 'midas', 'barracks', 'ballista', 'mortar', 'barracks', 'ballista', 'mortar'], fuse: ['royalguard'],
+    likes: ['drill', 'anvil', 'aftershock', 'honed', 'apex', 'midas_touch'] },
+  sunpriest: { commander: 'sunpriest', build: ['mirror', 'inferno', 'mirror', 'frost', 'inferno', 'mirror', 'venom', 'mirror', 'chronos'], fuse: ['prism'],
+    likes: ['polished', 'sunflare', 'wildfire', 'kindling', 'critical_mass', 'lens', 'brittle'] },
+  tempest: { commander: 'tempest', build: ['gale', 'inferno', 'venom', 'ballista', 'gale', 'inferno', 'venom', 'ballista', 'chronos', 'inferno'], fuse: ['cyclone'],
+    likes: ['jetstream', 'wildfire', 'kindling', 'contagion', 'honed', 'toxic_flame'] },
+  necro: { commander: 'necromancer', build: ['bone', 'venom', 'bone', 'frost', 'venom', 'chronos', 'bone', 'tesla', 'venom'], fuse: ['plaguecrypt'],
+    likes: ['ossuary', 'aftershock', 'necrotic_bloom', 'contagion', 'doomsday', 'shrapnel'] },
   ballistaspam: { commander: 'merchant', build: ['ballista', 'ballista', 'ballista', 'ballista', 'ballista', 'ballista', 'ballista', 'ballista', 'ballista', 'ballista', 'ballista'], fuse: [], likes: [] },
   nomut: { commander: 'engineer', build: ['tesla', 'ballista', 'inferno', 'tesla', 'venom', 'mortar', 'frost', 'ballista'], fuse: [], likes: [], skip: true }
 };

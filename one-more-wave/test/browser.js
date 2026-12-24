@@ -1,0 +1,150 @@
+'use strict';
+/* End-to-end test in real Chromium with touch. Needs Playwright (dev only): node test/browser.js [screenshotDir] */
+const path = require('path'), fs = require('fs');
+const { chromium } = require('playwright');
+const url = 'file://' + path.join(__dirname, '..', 'index.html');
+const out = process.argv[2];
+let failures = 0;
+const check = (ok, msg) => { console.log((ok ? '  ok   ' : '  FAIL ') + msg); if (!ok) failures++; };
+
+async function tapTile(page, x, y, touch = true) {
+  const p = await page.evaluate(([x, y]) => { const r = OMW.App.r, b = document.querySelector('#board').getBoundingClientRect(); return { x: b.left + r.sx(x, y), y: b.top + r.sy(x, y) }; }, [x, y]);
+  if (touch) await page.touchscreen.tap(p.x, p.y); else await page.mouse.click(p.x, p.y);
+}
+const shot = async (page, name) => { if (out) await page.screenshot({ path: path.join(out, name + '.png') }); };
+
+/* no control may stick out of the viewport or be covered when it should be tappable */
+async function layout(page, label) {
+  const bad = await page.evaluate(() => {
+    const W = innerWidth, H = innerHeight, out = [];
+    if (document.documentElement.scrollWidth > W) out.push('horizontal overflow');
+    for (const b of document.querySelectorAll('.screen.on button, #overlay.on footer button, #overlay.on header button')) {
+      if (b.closest('.scroll, .panel-body, .shopgrid, .cmds, #menu')) continue;
+      if (document.querySelector('#overlay.on') && !b.closest('#overlay')) continue;
+      const r = b.getBoundingClientRect();
+      if (!r.width) continue;
+      if (r.right > W + 1 || r.bottom > H + 1 || r.left < -1 || r.top < -1) out.push('off screen: ' + (b.textContent || b.getAttribute('aria-label')).trim().slice(0, 30));
+      else if (r.height < 34 || r.width < 36) out.push('small target: ' + (b.textContent || b.getAttribute('aria-label')).trim().slice(0, 30) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height));
+    }
+    return out;
+  });
+  check(!bad.length, label + ' layout ' + bad.join('; '));
+}
+
+async function run(browser, name, viewport, touch) {
+  console.log('\n== ' + name + ' ' + viewport.width + 'x' + viewport.height);
+  const ctx = await browser.newContext({ viewport, hasTouch: touch, isMobile: touch, deviceScaleFactor: 2 });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  await page.goto(url);
+  const tap = sel => (touch ? page.tap(sel) : page.click(sel));
+  await layout(page, 'menu'); await shot(page, name + '-1menu');
+  await tap('[data-a=new]'); await layout(page, 'commanders'); await shot(page, name + '-2commanders');
+  await tap('[data-v=alchemist]');
+  check(await page.evaluate(() => OMW.App.run.towers.length === 1 && OMW.App.run.gold === 150 && OMW.App.run.hp === 20), 'run starts with 1 tower, 150 gold, 20 health');
+  await page.waitForTimeout(300);
+  await layout(page, 'build phase');
+
+  /* buy a tower by tapping: card, tile, tile again */
+  await tap('[data-v=frost]');
+  const spot = await page.evaluate(() => { const t = OMW.App.run.towers[0]; for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) if (OMW.Run.canPlace(OMW.App.run, t.x + dx, t.y + dy)) return [t.x + dx, t.y + dy]; });
+  await tapTile(page, ...spot, touch);
+  check(await page.evaluate(() => !!OMW.App.ghost && OMW.App.run.towers.length === 1), 'first tap previews without buying');
+  await page.waitForTimeout(100); await shot(page, name + '-3placing'); await layout(page, 'placing');
+  await tap('[data-a=place]');
+  check(await page.evaluate(() => OMW.App.run.towers.length === 2 && OMW.App.run.gold === 80), 'placing spends gold');
+
+  /* inspect, move, sell */
+  await tapTile(page, ...spot, touch);
+  check(await page.evaluate(() => OMW.App.sel && OMW.App.sel.type === 'frost'), 'tap selects tower');
+  await shot(page, name + '-4inspect'); await layout(page, 'inspect');
+  await tap('[data-a=up][data-v="0"]');
+  check(await page.evaluate(() => OMW.App.sel.a === 1), 'upgrade from the panel');
+  const free = await page.evaluate(() => { for (let x = 0; x < 12; x++) if (OMW.Run.canPlace(OMW.App.run, x, 6)) return [x, 6]; });
+  await tap('[data-a=move]'); await tapTile(page, ...free, touch);
+  check(await page.evaluate(([x, y]) => OMW.App.sel.x === x && OMW.App.sel.y === y, free), 'move between waves');
+  await tap('[data-a=sell]'); await tap('[data-a=sell]');
+  check(await page.evaluate(() => OMW.App.run.towers.length === 1), 'sell needs a confirm tap');
+
+  /* wave */
+  await tap('[data-a=warroom]'); await layout(page, 'war room'); await shot(page, name + '-5war');
+  await tap('[data-a=diff][data-v=elite]'); await tap('[data-a=diff][data-v=normal]');
+  await tap('[data-a=go]');
+  check(await page.evaluate(() => OMW.App.sim.active), 'wave starts');
+  await tap('#speed'); await tap('#speed');
+  await page.waitForTimeout(2500);
+  await shot(page, name + '-6combat'); await layout(page, 'combat');
+  await tap('#pause');
+  const t0 = await page.evaluate(() => OMW.App.sim.time); await page.waitForTimeout(300);
+  check(t0 === await page.evaluate(() => OMW.App.sim.time), 'pause freezes the simulation');
+  await tap('#pause');
+  await page.waitForSelector('#overlay.on [data-a=reward]', { timeout: 60000 });
+  await shot(page, name + '-7report'); await layout(page, 'report');
+  await tap('[data-a=reward]'); await page.waitForTimeout(600); await shot(page, name + '-8reward'); await layout(page, 'reward');
+
+  /* reload restores the pending reward */
+  const before = await page.evaluate(() => JSON.stringify([OMW.App.run.gold, OMW.App.run.rewards, OMW.App.run.towers.length]));
+  await page.reload(); await tap('[data-a=continue]');
+  check(before === await page.evaluate(() => JSON.stringify([OMW.App.run.gold, OMW.App.run.rewards, OMW.App.run.towers.length])), 'reload resumes the exact reward choice');
+  await page.locator('#overlay .card').first().click();
+  await tap('#take');
+  check(await page.evaluate(() => OMW.App.run.wave === 2 && OMW.App.run.phase === 'build'), 'reward leads to wave 2');
+
+  /* quit mid-wave, resume at the start of the wave */
+  await tap('[data-a=warroom]'); await tap('[data-a=go]'); await page.waitForTimeout(800);
+  await page.reload(); await tap('[data-a=continue]');
+  check(await page.evaluate(() => OMW.App.run.wave === 2 && !OMW.App.sim.active), 'mid-wave reload returns to the start of the wave');
+
+  /* a mid/late-game board for visuals and performance */
+  await page.evaluate(() => {
+    const A = OMW.App, run = A.run;
+    run.wave = 17; run.gold = 99999; run.hp = run.maxHp = 999;
+    const list = ['venom', 'frost', 'tesla', 'reactor', 'chronos', 'mortar', 'inferno', 'midas', 'parasite', 'ballista', 'tesla', 'venom', 'inferno'];
+    for (const type of list) { let best, bv = -1; for (let y = 0; y < 7; y++) for (let x = 0; x < 12; x++) if (OMW.Run.canPlace(run, x, y)) { const v = OMW.MAP.coverage(x, y, 2.4) + run.towers.filter(t => Math.abs(t.x - x) < 2 && Math.abs(t.y - y) < 2).length; if (v > bv) { bv = v; best = [x, y]; } } const t = OMW.Run.buy(run, type, ...best); if (t) { OMW.Run.upgrade(run, t, 0); OMW.Run.upgrade(run, t, 0); OMW.Run.upgrade(run, t, 1); } }
+    for (const m of ['contagion', 'necrotic_bloom', 'shatter', 'wildfire', 'static_harvest', 'cold_rot', 'pathogen', 'echo', 'shrapnel']) run.muts[m] = 1;
+    A.changed();
+  });
+  await tap('[data-a=warroom]'); await tap('[data-a=go]');
+  const perf = await page.evaluate(() => new Promise(res => { OMW.App.speed = 2; let n = 0, worst = 0, last = performance.now(); const t0 = last; const f = now => { worst = Math.max(worst, now - last); last = now; n++; if (now - t0 < 5000) requestAnimationFrame(f); else res({ fps: n / ((now - t0) / 1000), worst }); }; requestAnimationFrame(f); }));
+  console.log('  info stress fps ' + perf.fps.toFixed(0) + ' (worst frame ' + perf.worst.toFixed(0) + 'ms, software rendering)');
+  await shot(page, name + '-9big');
+  await tap('#buildToggle'); await layout(page, 'combat build panel');
+
+  /* defeat */
+  await page.evaluate(() => { OMW.App.run.hp = 1; OMW.App.run.towers.length = 0; OMW.App.sim.refresh(); OMW.App.speed = 4; });
+  await page.waitForSelector('#overlay.on [data-a=restart]', { timeout: 90000 });
+  check(await page.evaluate(() => !localStorage.getItem('omw.run')), 'defeat clears the save');
+  await layout(page, 'defeat'); await shot(page, name + '-10defeat');
+  await tap('[data-a=restart]');
+  check(await page.evaluate(() => OMW.App.run.wave === 1 && OMW.App.run.hp === 20), 'restart');
+
+  /* victory and endless */
+  await page.evaluate(() => { const A = OMW.App; A.run.wave = 20; A.run.hp = A.run.maxHp = 1e6; A.speed = 4; A.startWave('normal'); const s = A.sim; s.queue = s.queue.slice(0, 1); s.queue[0].at = 0; });
+  await page.waitForSelector('#overlay.on [data-a=end-win]', { timeout: 90000 });
+  await tap('[data-a=end-win]'); await layout(page, 'victory'); await shot(page, name + '-11victory');
+  await tap('[data-a=endless]');
+  check(await page.evaluate(() => OMW.App.run.endless && OMW.App.run.phase === 'reward'), 'endless mode continues');
+  await page.locator('#overlay .card').first().click(); await tap('#take');
+  check(await page.evaluate(() => OMW.App.run.wave === 21), 'wave 21');
+
+  /* menus */
+  await tap('[data-a=gamemenu]'); await layout(page, 'pause menu'); await tap('[data-a=menu]');
+  await tap('[data-a=codex]'); await tap('[data-a=tab][data-v=mutations]'); await page.waitForTimeout(400); await shot(page, name + '-12codex'); await layout(page, 'codex');
+  await tap('#overlay [data-a=close]'); await tap('[data-a=settings]'); await layout(page, 'settings'); await tap('#overlay [data-a=close]');
+  await tap('[data-a=help]'); await tap('#overlay [data-a=close]'); await tap('[data-a=stats]'); await tap('#overlay [data-a=close]');
+  check(!errors.length, 'no console errors ' + errors.slice(0, 3).join(' | '));
+  await ctx.close();
+}
+
+(async () => {
+  const browser = await chromium.launch();
+  await run(browser, 'land', { width: 844, height: 390 }, true);
+  await run(browser, 'port', { width: 390, height: 844 }, true);
+  await run(browser, 'small', { width: 640, height: 360 }, true);
+  await run(browser, 'desk', { width: 1366, height: 768 }, false);
+  await browser.close();
+  console.log('\n' + (failures ? failures + ' FAILURES' : 'all browser checks passed'));
+  process.exit(failures ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });

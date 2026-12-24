@@ -1,0 +1,147 @@
+'use strict';
+/* Tower definitions. `ex` holds behaviour numbers that upgrades, mutations and relics may modify.
+   Tier mods: dmg / rate are additive bonuses, mul is multiplicative, range is in tiles, ex adds to `ex`. */
+(function () {
+  const T = (name, desc, cost, mod) => ({ name, desc, cost, mod });
+  OMW.TOWERS = {
+    ballista: {
+      name: 'Ballista', cost: 60, color: '#d9b27c', kind: 'bolt', tags: ['physical'],
+      dmg: 15, cd: 0.85, range: 3.2, crit: 0.08, ex: { ramp: 0.12, rampMax: 8, pierce: 0, armorPen: 0 },
+      desc: 'Heavy bolts. Each repeat hit on the same enemy deals more.',
+      good: 'Bosses and single tough targets', bad: 'Swarms', target: 'strong',
+      paths: [
+        { name: 'Siege', tiers: [T('Barbed Bolts', '+40% damage', 50, { dmg: 0.4 }), T('Armour Piercer', 'Ignores 10 armour, +30% damage', 90, { dmg: 0.3, ex: { armorPen: 10 } }), T('Giant Slayer', 'Ramp grows twice as fast and higher', 180, { dmg: 0.5, ex: { ramp: 0.12, rampMax: 8 } })] },
+        { name: 'Rapid', tiers: [T('Windlass', '+30% attack speed', 50, { rate: 0.3 }), T('Twin Bolts', 'Bolts pierce a second enemy', 100, { rate: 0.2, ex: { pierce: 1 } }), T('Repeater', '+60% attack speed', 180, { rate: 0.6 })] }
+      ]
+    },
+    inferno: {
+      name: 'Inferno', cost: 75, color: '#ff7a2f', kind: 'flame', tags: ['fire', 'status'],
+      dmg: 5, cd: 0.6, range: 2.3, crit: 0.05, ex: { burn: 1, burnDps: 3.2, burnMax: 20, spread: 0.2 },
+      desc: 'Stacks burn. Flames leap between close enemies.',
+      good: 'Packed groups', bad: 'Fast enemies slipping past', target: 'first',
+      paths: [
+        { name: 'Heat', tiers: [T('Stoked Coals', 'Burn damage +50%', 60, { ex: { burnDps: 1.6 } }), T('White Flame', '+1 burn stack per hit', 110, { ex: { burn: 1, burnMax: 10 } }), T('Sunforge', 'Burn damage more than doubles', 210, { ex: { burnDps: 4, burnMax: 15 } })] },
+        { name: 'Spread', tiers: [T('Bellows', '+0.4 range', 50, { range: 0.4 }), T('Embers', 'Flames leap far more often', 90, { ex: { spread: 0.35 }, rate: 0.15 }), T('Firestorm', '+50% attack speed, flames always leap', 180, { rate: 0.5, ex: { spread: 0.45 } })] }
+      ]
+    },
+    frost: {
+      name: 'Frost', cost: 70, color: '#7fd8ff', kind: 'frost', tags: ['frost', 'status'],
+      dmg: 9, cd: 0.9, range: 2.5, crit: 0.05, ex: { slow: 0.3, freezeNeed: 4, freezeDur: 1.2, splash: 0 },
+      desc: 'Chills and slows. Repeated chills freeze solid.',
+      good: 'Runners, holding crowds in range', bad: 'Little damage of its own', target: 'first',
+      paths: [
+        { name: 'Glacier', tiers: [T('Biting Cold', 'Stronger slow', 50, { ex: { slow: 0.12 } }), T('Deep Freeze', 'Freezes after one fewer chill, lasts longer', 120, { ex: { freezeNeed: -1, freezeDur: 0.4 } }), T('Absolute Zero', '+150% damage, longer freeze', 200, { dmg: 1.5, ex: { freezeDur: 0.6 } })] },
+        { name: 'Blizzard', tiers: [T('Long Winter', '+0.4 range', 50, { range: 0.4 }), T('Hail Burst', 'Shards chill an area', 110, { ex: { splash: 0.9 } }), T('Whiteout', '+50% attack speed, wider area', 190, { rate: 0.5, ex: { splash: 0.4 } })] }
+      ]
+    },
+    venom: {
+      name: 'Venom', cost: 70, color: '#8ee04a', kind: 'venom', tags: ['poison', 'status'],
+      dmg: 4, cd: 0.85, range: 2.7, crit: 0.05, ex: { poison: 2, poisonDps: 1.5, poisonDur: 6, poisonMax: 60, cloud: 0 },
+      desc: 'Stacking poison that ignores armour and curbs regeneration.',
+      good: 'Tanks, regenerators, long paths', bad: 'Slow to start killing', target: 'healthy',
+      paths: [
+        { name: 'Toxin', tiers: [T('Fang Extract', '+1 stack per hit', 60, { ex: { poison: 1 } }), T('Black Ichor', 'Poison damage +60%', 110, { ex: { poisonDps: 1 } }), T('Plague Doctor', '+2 stacks, higher stack cap', 210, { ex: { poison: 2, poisonMax: 60 } })] },
+        { name: 'Miasma', tiers: [T('Atomiser', '+25% attack speed', 50, { rate: 0.25 }), T('Gas Cloud', 'Poisons a small area', 120, { ex: { cloud: 0.8 } }), T('Choking Fog', 'Wider cloud, +0.5 range', 180, { range: 0.5, ex: { cloud: 0.5 } })] }
+      ]
+    },
+    tesla: {
+      name: 'Tesla', cost: 90, color: '#b58cff', kind: 'chain', tags: ['lightning', 'crit'],
+      dmg: 12, cd: 1.0, range: 2.6, crit: 0.15, ex: { chains: 3, falloff: 0.8, critChains: 2 },
+      desc: 'Lightning leaps between foes. Criticals leap further.',
+      good: 'Shields, groups', bad: 'Lone armoured targets', target: 'first',
+      paths: [
+        { name: 'Arc', tiers: [T('Copper Coil', '+1 chain', 60, { ex: { chains: 1 } }), T('Forked Arc', '+2 chains, less falloff', 120, { ex: { chains: 2, falloff: 0.1 } }), T('Storm Lattice', '+80% damage, +2 chains', 220, { dmg: 0.8, ex: { chains: 2 } })] },
+        { name: 'Surge', tiers: [T('Capacitor', '+10% critical chance', 60, { crit: 0.1 }), T('Overvolt', '+35% attack speed', 110, { rate: 0.35 }), T('Ion Cannon', '+20% crit, criticals hit harder', 210, { crit: 0.2, critMul: 1 })] }
+      ]
+    },
+    mortar: {
+      name: 'Mortar', cost: 100, color: '#e8605a', kind: 'mortar', tags: ['explosive', 'physical'],
+      dmg: 40, cd: 2.8, range: 4.6, minRange: 1.0, crit: 0.05, ex: { radius: 1.1 },
+      desc: 'Slow shells that blast an area. Cannot hit point-blank.',
+      good: 'Clumps of enemies, long range', bad: 'Runners, adjacent path', target: 'first',
+      paths: [
+        { name: 'Payload', tiers: [T('Black Powder', '+45% damage', 80, { dmg: 0.45 }), T('High Explosive', '+60% damage', 140, { dmg: 0.6 }), T('Doom Shell', 'Damage x1.8, bigger blast', 260, { mul: 1.8, ex: { radius: 0.35 } })] },
+        { name: 'Barrage', tiers: [T('Quick Loader', '+25% attack speed', 70, { rate: 0.25 }), T('Wide Charge', 'Bigger blast', 110, { ex: { radius: 0.4 } }), T('Artillery Line', '+55% attack speed', 220, { rate: 0.55 })] }
+      ]
+    },
+    chronos: {
+      name: 'Chronos', cost: 90, color: '#6ef2d0', kind: 'pulse', tags: ['time', 'support'],
+      dmg: 0, cd: 3, range: 1.5, crit: 0, ex: { haste: 0.18, rewind: 0.35 },
+      desc: 'Hastens adjacent towers and rewinds their cooldowns.',
+      good: 'Multiplying slow, strong neighbours', bad: 'Deals no damage', target: 'first',
+      paths: [
+        { name: 'Haste', tiers: [T('Fine Gears', 'Aura speed +10%', 60, { ex: { haste: 0.1 } }), T('Time Dilation', 'Aura speed +14%', 130, { ex: { haste: 0.14 } }), T('Eternity Wheel', 'Aura speed +25%', 250, { ex: { haste: 0.25 } })] },
+        { name: 'Rewind', tiers: [T('Loose Spring', 'Pulses 25% more often', 60, { rate: 0.25 }), T('Backstep', 'Rewinds much more', 120, { ex: { rewind: 0.35 } }), T('Stopped Clock', 'Pulses slow all nearby enemies', 200, { rate: 0.3, range: 1, ex: { stasis: 1 } })] }
+      ]
+    },
+    midas: {
+      name: 'Midas', cost: 80, color: '#ffd24a', kind: 'midas', tags: ['gold', 'economy'],
+      dmg: 8, cd: 1.0, range: 2.7, crit: 0.05, ex: { bounty: 2 },
+      desc: 'Marks enemies. Marked enemies drop extra gold.',
+      good: 'Building wealth', bad: 'Weak fighter', target: 'unmarked',
+      paths: [
+        { name: 'Greed', tiers: [T('Gilded Seal', '+1 gold per marked kill', 70, { ex: { bounty: 1 } }), T('Tax Collector', '+25% attack speed, +0.3 range', 100, { rate: 0.25, range: 0.3 }), T('Golden Age', '+3 gold per marked kill', 230, { ex: { bounty: 3 } })] },
+        { name: 'Weight', tiers: [T('Heavy Coins', '+80% damage', 60, { dmg: 0.8 }), T('Minted Edge', 'Coins hit 2.2x harder', 120, { mul: 2.2 }), T('Bullion Rain', '+50% attack speed, damage x1.6', 200, { rate: 0.5, mul: 1.6 })] }
+      ]
+    },
+    parasite: {
+      name: 'Parasite', cost: 85, color: '#e0489c', kind: 'drain', tags: ['blood', 'infect', 'status'],
+      dmg: 11, cd: 0.45, range: 2.6, crit: 0.05, ex: { pct: 0.011, growth: 0.025 },
+      desc: 'Drains a share of current health. Grows forever as infected die.',
+      good: 'Giants, long runs', bad: 'Weak early, small targets', target: 'strong',
+      paths: [
+        { name: 'Hunger', tiers: [T('Barbed Maw', 'Drains more current health', 60, { ex: { pct: 0.003 } }), T('Gorge', '+60% damage', 120, { dmg: 0.6 }), T('Devourer', 'Drain x2, damage x1.5', 230, { mul: 1.5, ex: { pct: 0.008 } })] },
+        { name: 'Brood', tiers: [T('Fertile Host', 'Grows twice as fast', 70, { ex: { growth: 0.015 } }), T('Long Tendrils', '+0.5 range', 90, { range: 0.5 }), T('Hive Mind', '+60% speed, faster growth', 200, { rate: 0.6, ex: { growth: 0.02 } })] }
+      ]
+    },
+    reactor: {
+      name: 'Reactor', cost: 95, color: '#4ac8ff', kind: 'reactor', tags: ['energy', 'support'],
+      dmg: 12, cd: 1, range: 2.0, crit: 0, ex: { capacity: 8, boostRate: 0.5, boostDmg: 0.2, boostDur: 3 },
+      desc: 'Gathers energy from adjacent attacks, then overcharges those towers.',
+      good: 'Dense clusters of fast towers', bad: 'Useless alone', target: 'first',
+      paths: [
+        { name: 'Core', tiers: [T('Heat Sink', 'Needs 2 less energy', 60, { ex: { capacity: -2 } }), T('Fusion Core', 'Overcharge +30% speed', 130, { ex: { boostRate: 0.3 } }), T('Singularity Core', 'Overcharge damage +60%', 260, { ex: { boostDmg: 0.6 } })] },
+        { name: 'Field', tiers: [T('Wide Field', 'Overcharge lasts 1s longer', 60, { ex: { boostDur: 1 } }), T('Feedback', 'Discharge arcs deal 4x damage', 110, { mul: 4 }), T('Perpetuum', 'Needs 3 less energy, lasts longer', 220, { ex: { capacity: -3, boostDur: 1 } })] }
+      ]
+    },
+
+    /* ---------- Fusions ---------- */
+    plaguefire: {
+      name: 'Plaguefire', cost: 0, color: '#c8f03a', kind: 'plaguefire', fused: true, tags: ['fire', 'poison', 'status', 'explosive'],
+      dmg: 12, cd: 0.55, range: 2.8, crit: 0.08, ex: { burn: 2, burnDps: 6, burnMax: 40, poison: 3, poisonDps: 3, poisonDur: 6, poisonMax: 120, spread: 0.35 },
+      desc: 'Poison fuels its flames: burn damage multiplies with poison stacks. Victims erupt, spreading both.', good: 'Crowds of anything', bad: 'First strike on lone targets', target: 'healthy', paths: []
+    },
+    thunderstorm: {
+      name: 'Thunderstorm', cost: 0, color: '#9fb4ff', kind: 'storm', fused: true, tags: ['lightning', 'frost', 'crit', 'status'],
+      dmg: 26, cd: 0.9, range: 3.4, crit: 0.2, ex: { strikes: 4, slow: 0.35, freezeNeed: 3, freezeDur: 1.2 },
+      desc: 'A storm strikes many foes at once, chilling them. Frozen targets are struck critically and burst into forked lightning.', good: 'Shields, swarms, runners', bad: 'Single armoured bosses', target: 'first', paths: []
+    },
+    goldcannon: {
+      name: 'Golden Cannon', cost: 0, color: '#ffc02e', kind: 'mortar', fused: true, tags: ['explosive', 'gold', 'economy', 'physical'],
+      dmg: 90, cd: 2.6, range: 5, minRange: 0.8, crit: 0.1, ex: { radius: 1.4, ammo: 3, wealth: 0.0015, loot: 1 },
+      desc: 'Fires coin shot (3 gold each). Damage grows with your treasury and blast kills drop loot.', good: 'Rich economies', bad: 'Empty pockets', target: 'first', paths: []
+    },
+    overload: {
+      name: 'Overload Engine', cost: 0, color: '#d06bff', kind: 'overload', fused: true, tags: ['lightning', 'energy', 'crit', 'support'],
+      dmg: 22, cd: 0.6, range: 2.8, crit: 0.2, ex: { chains: 5, falloff: 0.9, critChains: 2, capacity: 20, boostRate: 0.6, boostDmg: 0.3, boostDur: 3, growth: 0.04 },
+      desc: 'Charges from its own hits and neighbours. At full charge it lashes every enemy on the field and permanently grows.', good: 'Dense tower grids', bad: 'Isolated placement', target: 'first', paths: []
+    },
+    frozeninfection: {
+      name: 'Frozen Infection', cost: 0, color: '#8fb8ff', kind: 'spores', fused: true, tags: ['blood', 'infect', 'frost', 'status'],
+      dmg: 14, cd: 0.5, range: 2.8, crit: 0.08, ex: { pct: 0.01, growth: 0.03, slow: 0.4, freezeNeed: 5, freezeDur: 1.1 },
+      desc: 'Infects with ice parasites. Infected deaths burst into spores that infect and chill others, a living epidemic.', good: 'Dense waves, giants', bad: 'Thin, fast trickles', target: 'uninfected', paths: []
+    }
+  };
+
+  OMW.BASE_TOWERS = ['ballista', 'inferno', 'frost', 'venom', 'tesla', 'mortar', 'chronos', 'midas', 'parasite', 'reactor'];
+
+  OMW.FUSIONS = [
+    { result: 'plaguefire', a: 'inferno', b: 'venom' },
+    { result: 'thunderstorm', a: 'frost', b: 'tesla' },
+    { result: 'goldcannon', a: 'mortar', b: 'midas' },
+    { result: 'overload', a: 'reactor', b: 'tesla' },
+    { result: 'frozeninfection', a: 'parasite', b: 'frost' }
+  ];
+  OMW.FUSION_COST = 120;
+  OMW.FUSION_TIERS = 2;      /* upgrade tiers each ingredient needs */
+})();

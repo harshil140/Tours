@@ -1,0 +1,676 @@
+'use strict';
+/* Deterministic, DOM-free combat simulation with an event-driven synergy engine.
+   Safeguards: event depth + per-step budget, queued (never recursive) explosions with a queue cap,
+   chain length cap, cooldown-reduction bank and attack lockout, clamped numbers, enemy cap. */
+(function () {
+  const { safe, clamp, MAP } = OMW;
+  const LIMIT = { depth: 6, budget: 900, explosionsPerStep: 24, queue: 160, chain: 80, enemies: 320, fx: 260, lockout: 0.08 };
+  OMW.LIMIT = LIMIT;
+  OMW.DT = 1 / 30;
+  OMW.EVENTS = ['onAttack', 'onHit', 'onCriticalHit', 'onKill', 'onBurn', 'onPoison', 'onFreeze', 'onExplosion', 'onTowerActivation', 'onGoldEarned', 'onEnergyGenerated', 'onWaveStart', 'onWaveEnd'];
+
+  class Bus {
+    constructor() { this.subs = {}; this.depth = 0; this.used = 0; this.dropped = 0; for (const e of OMW.EVENTS) this.subs[e] = []; }
+    on(evt, fn, n) { if (!this.subs[evt]) throw new Error('Unknown event ' + evt); this.subs[evt].push({ fn, n }); }
+    emit(evt, sim, payload) {
+      const list = this.subs[evt];
+      if (!list.length) return;
+      if (this.depth >= LIMIT.depth || this.used >= LIMIT.budget) { this.dropped++; return; }
+      this.depth++; this.used++;
+      try { for (let i = 0; i < list.length; i++) list[i].fn(sim, payload, list[i].n); }
+      finally { this.depth--; }
+    }
+  }
+  OMW.Bus = Bus;
+
+  /* Tower-intrinsic behaviour expressed as ordinary subscribers. */
+  const INTRINSIC = {
+    onTowerActivation(sim, ev) {
+      for (const t of sim.run.towers) {
+        if (t === ev.tower || (t.type !== 'reactor' && t.type !== 'overload')) continue;
+        if (sim.isAdjacent(t, ev.tower)) sim.addEnergy(t, 1);
+      }
+    },
+    onKill(sim, ev) {
+      const e = ev.enemy;
+      if (e.infectT > 0 && e.infectSrc) {
+        const src = e.infectSrc, s = sim.stats4(src);
+        if (s.ex.growth) src.perm = Math.min(6, src.perm + s.ex.growth * (e.boss ? 10 : 1));
+        if (src.type === 'frozeninfection') {
+          sim.synergy('Spore Burst', e.x, e.y);
+          sim.explode({ x: e.x, y: e.y, radius: 1.2, dmg: e.maxHp * 0.12 + s.damage, tower: src, chain: ev.chain, chill: 1, infect: src, color: '#8fb8ff' });
+        }
+      }
+      const b = e.burnSrc;
+      if (e.burnN > 0 && b) {
+        if (b.type === 'plaguefire') {
+          sim.synergy('Plague Eruption', e.x, e.y);
+          sim.explode({ x: e.x, y: e.y, radius: 1.3, dmg: (e.burnN * e.burnDps + e.poisonN * e.poisonDps) * 0.8 + e.maxHp * 0.06, tower: b, chain: ev.chain, burn: Math.ceil(e.burnN * 0.4), burnDps: e.burnDps, poison: Math.min(20, Math.ceil(e.poisonN * 0.4)), poisonDps: e.poisonDps, color: '#c8f03a' });
+        } else if (b.type === 'inferno') {
+          const near = sim.enemiesNear(e.x, e.y, 1.2, e).slice(0, 2);
+          for (const o of near) sim.applyBurn(o, Math.ceil(e.burnN / 2), e.burnDps, b, true);
+        }
+      }
+    }
+  };
+
+  class Sim {
+    constructor(run, opts = {}) {
+      this.run = run;
+      this.visual = !!opts.visual;
+      this.rts = new Map();
+      this.fxq = [];
+      this.time = 0;
+      this.active = false;
+      this.enemies = []; this.shots = []; this.booms = []; this.pending = [];
+      this.rng = new OMW.Rng(OMW.hash(run.seed + ':sim' + run.wave));
+      this.stats = this.emptyStats();
+      this.counters = { collapse: 0, explosions: 0 };
+      this.wave = run.wave;
+      this.refresh();
+    }
+    emptyStats() { return { dmgByTower: {}, dmgByType: {}, crits: 0, gold: 0, syn: {}, maxChain: 0, kills: 0, leaks: 0, hpLost: 0, duration: 0, explosions: 0, energy: 0 }; }
+
+    /* Call whenever towers or mutations change. */
+    refresh() {
+      const run = this.run;
+      this.muts = Object.keys(run.muts).filter(id => OMW.MUT[id]).map(id => [OMW.MUT[id], run.muts[id]]);
+      this.commander = OMW.COMMANDERS[run.commander];
+      this.bus = new Bus();
+      for (const k in INTRINSIC) this.bus.on(k, INTRINSIC[k], 1);
+      for (const [m, n] of this.muts) if (m.on) for (const k in m.on) this.bus.on(k, m.on[k], n);
+      this._adj = new Map(); this._true = new Map(); this._apex = undefined;
+    }
+    mut(id) { return this.run.muts[id] || 0; }
+
+    rt(t) {
+      let r = this.rts.get(t.id);
+      if (!r) { r = { cd: 0.2, lock: 0, attacks: 0, ramp: 0, last: -1, charge: 0, evo: 0, boost: 0, boostRate: 0, boostDmg: 0, energy: 0, bank: 1, angle: -Math.PI / 2, anim: 0, dcd: 0 }; this.rts.set(t.id, r); }
+      return r;
+    }
+    trueNeighbors(t) {
+      let l = this._true.get(t.id);
+      if (!l) { l = this.run.towers.filter(o => o.id !== t.id && Math.max(Math.abs(o.x - t.x), Math.abs(o.y - t.y)) <= 1); this._true.set(t.id, l); }
+      return l;
+    }
+    neighbors(t) {
+      if (!this.mut('ley_lines')) return this.trueNeighbors(t);
+      let l = this._adj.get(t.id);
+      if (!l) { l = this.run.towers.filter(o => o.id !== t.id); this._adj.set(t.id, l); }
+      return l;
+    }
+    isAdjacent(a, b) { return a !== b && (this.mut('ley_lines') > 0 || Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)) <= 1); }
+    apex() {
+      if (this._apex === undefined) this._apex = this.run.towers.reduce((m, t) => (OMW.TOWERS[t.type].dmg && (!m || t.spent > m.spent) ? t : m), null);
+      return this._apex;
+    }
+
+    /* Stats from definition + upgrade tiers only (cheap, no recursion). */
+    baseStats(t) {
+      const d = OMW.TOWERS[t.type];
+      const s = { dmg: d.dmg, add: 0, mul: 1, rate: 0, range: d.range, minRange: d.minRange || 0, crit: d.crit, critMul: 2, cd: d.cd, ex: Object.assign({}, d.ex) };
+      const tiers = [t.a || 0, t.b || 0];
+      for (let p = 0; p < d.paths.length; p++) for (let i = 0; i < tiers[p]; i++) {
+        const m = d.paths[p].tiers[i].mod;
+        if (m.dmg) s.add += m.dmg; if (m.mul) s.mul *= m.mul; if (m.rate) s.rate += m.rate;
+        if (m.range) s.range += m.range; if (m.crit) s.crit += m.crit; if (m.critMul) s.critMul += m.critMul;
+        if (m.ex) for (const k in m.ex) s.ex[k] = (s.ex[k] || 0) + m.ex[k];
+      }
+      return s;
+    }
+    stats4(t) {
+      const s = this.baseStats(t);
+      if (t.fusion) { s.add += 0.18 * t.fusion; }
+      s.add += t.perm || 0;
+      if (t.emp) s.mul *= 1 + 0.35 * t.emp;
+      for (const [m, n] of this.muts) if (m.mod) m.mod(s, { sim: this, tower: t, n });
+      if (this.commander.mod) this.commander.mod(s, { sim: this, tower: t });
+      for (const o of this.neighbors(t)) if (o.type === 'chronos') s.rate += this.baseStats(o).ex.haste;
+      const r = this.rts.get(t.id);
+      if (r && r.boost > 0) { s.rate += r.boostRate; s.add += r.boostDmg; }
+      if (s.ex.freezeNeed) s.ex.freezeNeed = Math.max(2, s.ex.freezeNeed);
+      s.damage = safe(s.dmg * (1 + s.add) * s.mul);
+      s.cooldown = Math.max(0.1, s.cd / (1 + Math.min(s.rate, 4)));
+      return s;
+    }
+
+    /* ---------- waves ---------- */
+    startWave(diffId) {
+      const run = this.run;
+      this.wave = run.wave;
+      this.diffId = diffId || 'normal';
+      this.diff = OMW.DIFFICULTIES[this.diffId];
+      this.refresh();
+      this.rng = new OMW.Rng(OMW.hash(run.seed + ':sim' + run.wave + this.diffId));
+      this.stats = this.emptyStats();
+      this.counters = { collapse: 0, explosions: 0 };
+      this.enemies = []; this.shots = []; this.booms = []; this.pending = []; this.fxq = [];
+      this.rts = new Map(); this.time = 0; this.active = true; this.lost = false; this.nextEnemy = 1; this.goldFrac = 0; this.lastLabel = {};
+      const queue = [];
+      let at = 0.6;
+      for (const g of OMW.wavePlan(run.seed, run.wave, this.diffId)) {
+        const gap = g.type === 'swarm' ? 0.17 : g.type === 'runner' ? 0.38 : g.type === 'tank' ? 1.0 : 0.65;
+        if (g.boss) at += 1.5;
+        for (let i = 0; i < g.count; i++) { queue.push({ at, type: g.type }); at += gap; }
+        at += 0.9;
+      }
+      this.queue = queue; this.qi = 0;
+      this.total = queue.length;
+      this.bus.emit('onWaveStart', this, { wave: run.wave });
+    }
+    spawn(type, dist) {
+      if (this.enemies.length >= LIMIT.enemies) return null;
+      const d = OMW.ENEMIES[type], diff = this.diff;
+      const hp = safe(d.hp * OMW.hpScale(this.wave) * diff.hp);
+      const e = {
+        id: this.nextEnemy++, type, def: d, boss: d.boss || null, d: dist || 0, x: 0, y: 0,
+        hp, maxHp: hp, shield: hp * ((d.shield || 0) + diff.shield), armor: d.armor * (1 + 0.14 * (this.wave - 1)),
+        speed: d.speed * diff.speed * (0.95 + this.rng.next() * 0.1),
+        burnN: 0, burnT: 0, burnDps: 0, burnSrc: null, poisonN: 0, poisonT: 0, poisonDps: 0, poisonSrc: null, poisonMax: 60,
+        chillT: 0, chillN: 0, slow: 0, frozen: 0, freezes: 0, freezeSrc: null, mark: 0, markGold: 0, infectT: 0, infectSrc: null, pyreT: 0,
+        guard: false, hurry: false, adapt: null, seen: {}, timer: 0, timer2: 0, haste: 0, phase: 0, dot: 0, numAcc: 0, flash: 0, dead: false
+      };
+      e.maxShield = e.shield; e.armor0 = e.armor;
+      MAP.pos(e.d, e);
+      this.enemies.push(e);
+      return e;
+    }
+
+    /* ---------- effects API used by mutations ---------- */
+    fx(k, o) { if (this.visual && this.fxq.length < LIMIT.fx) { o.k = k; this.fxq.push(o); } }
+    synergy(name, x, y) {
+      this.stats.syn[name] = (this.stats.syn[name] || 0) + 1;
+      if (!this.visual || x === undefined) return;
+      if (this.time - (this.lastLabel[name] === undefined ? -9 : this.lastLabel[name]) > 1.8) { this.lastLabel[name] = this.time; this.fx('label', { x, y, text: name }); }
+    }
+    enemiesNear(x, y, r, except) {
+      const out = [], r2 = r * r;
+      for (const e of this.enemies) if (!e.dead && e !== except && (e.x - x) * (e.x - x) + (e.y - y) * (e.y - y) <= r2) out.push(e);
+      return out;
+    }
+    gold(amount, tower) {
+      amount = safe(amount);
+      if (!amount) return;
+      this.run.gold = safe(this.run.gold + amount);
+      this.stats.gold += amount;
+      if (this._earning) return;
+      this._earning = true;
+      this.bus.emit('onGoldEarned', this, { amount, tower });
+      this._earning = false;
+    }
+    spend(n) { this.run.gold = Math.max(0, this.run.gold - n); }
+    reduceCooldown(t, sec) {
+      const r = this.rt(t);
+      if (r.cd <= 0) return 0;
+      const take = Math.min(sec, r.bank, r.cd);
+      if (take <= 0.001) return 0;
+      r.bank -= take; r.cd -= take;
+      return take;
+    }
+    feedNearest(from, n) {
+      let best = null, bd = 1e9;
+      for (const t of this.run.towers) {
+        if (t.type !== 'reactor' && t.type !== 'overload') continue;
+        const q = (t.x - from.x) ** 2 + (t.y - from.y) ** 2;
+        if (q < bd) { bd = q; best = t; }
+      }
+      if (!best) return false;
+      this.addEnergy(best, n);
+      return true;
+    }
+    addEnergy(t, n) {
+      if (!this.active) return;
+      const r = this.rt(t), s = this.stats4(t);
+      n *= this.commander.energy || 1;
+      r.energy = Math.min(s.ex.capacity * 2, r.energy + n);
+      this.stats.energy += n;
+      this.bus.emit('onEnergyGenerated', this, { tower: t, amount: n });
+      if (r.energy >= s.ex.capacity && r.dcd <= 0) this.discharge(t, r, s);
+    }
+    discharge(t, r, s) {
+      const all = t.type === 'overload';
+      const targets = all ? this.enemies.filter(e => !e.dead).slice(0, 40) : this.inRange(t, s).slice(0, 3);
+      const friends = this.neighbors(t);
+      if (!targets.length && !friends.length) return;
+      r.energy -= s.ex.capacity; r.dcd = 0.7; r.anim = 0.4;
+      for (const o of friends) { const q = this.rt(o); q.boost = s.ex.boostDur; q.boostRate = s.ex.boostRate; q.boostDmg = s.ex.boostDmg; this.fx('arc', { x: t.x, y: t.y, x2: o.x, y2: o.y, c: '#4ac8ff' }); }
+      for (const e of targets) { this.fx('bolt', { x: t.x, y: t.y, x2: e.x, y2: e.y, c: all ? '#e29bff' : '#7fd8ff' }); this.hit(t, e, s.damage * (all ? 2.2 : 1), s, { type: 'lightning' }); }
+      if (all) { t.perm = Math.min(6, t.perm + s.ex.growth); this.fx('shake', { a: 4 }); }
+      this.synergy(all ? 'Overload Discharge' : 'Overcharge', t.x, t.y);
+      this.fx('ring', { x: t.x, y: t.y, r: all ? 3 : 1.6, c: all ? '#d06bff' : '#4ac8ff' });
+      this.bus.emit('onEnergyGenerated', this, { tower: t, amount: 0, discharge: true });
+    }
+
+    applyPoison(e, n, dps, tower, dur, spread) {
+      if (e.dead || n <= 0) return;
+      const s = tower && tower.type ? OMW.TOWERS[tower.type].ex : null;
+      e.poisonMax = Math.max(e.poisonMax, (tower && tower._pmax) || (s && s.poisonMax) || 60);
+      e.poisonN = Math.min(e.poisonMax, e.poisonN + n);
+      e.poisonDps = safe(Math.max(e.poisonDps, dps));
+      e.poisonT = Math.max(e.poisonT, dur || 6);
+      e.poisonSrc = tower || e.poisonSrc;
+      this.bus.emit('onPoison', this, { enemy: e, tower, stacks: n, spread });
+    }
+    applyBurn(e, n, dps, tower, spread) {
+      if (e.dead || n <= 0) return;
+      const max = (tower && tower._bmax) || (tower && tower.type && OMW.TOWERS[tower.type].ex.burnMax) || 20;
+      e.burnN = Math.min(Math.max(max, e.burnN), e.burnN + n);
+      e.burnDps = safe(Math.max(e.burnDps, dps));
+      e.burnT = 3.2;
+      e.burnSrc = tower || e.burnSrc;
+      this.bus.emit('onBurn', this, { enemy: e, tower, stacks: n, spread });
+    }
+    applyChill(e, slow, tower, need, dur) {
+      if (e.dead) return;
+      e.chillT = 2.2;
+      e.slow = clamp(Math.max(e.slow, slow * (e.boss ? 0.5 : 1)), 0, 0.75);
+      if (e.frozen > 0) return;
+      if (++e.chillN >= need) {
+        e.chillN = 0;
+        const d = dur * (e.boss ? 0.35 : 1) * Math.pow(0.82, e.freezes);
+        if (d < 0.12) return;
+        e.frozen = d; e.freezes++; e.freezeSrc = tower;
+        this.fx('freeze', { x: e.x, y: e.y });
+        this.bus.emit('onFreeze', this, { enemy: e, tower });
+      }
+    }
+    infect(e, tower) { e.infectT = 5; e.infectSrc = tower; }
+
+    explode(o) {
+      o.dmg = safe(o.dmg);
+      if (!o.chain) o.chain = { n: 0 };
+      if (o.chain.n >= LIMIT.chain) return;
+      o.delay = o.delay === undefined ? 0.08 : o.delay;
+      if (this.booms.length >= LIMIT.queue) { const l = this.booms[this.booms.length - 1]; l.dmg = safe(l.dmg + o.dmg * 0.5); return; }
+      this.booms.push(o);
+    }
+    runBoom(o) {
+      if (o.chain.n >= LIMIT.chain) return;
+      o.chain.n++;
+      this.stats.maxChain = Math.max(this.stats.maxChain, o.chain.n);
+      this.stats.explosions++;
+      const doom = this.mut('doomsday') ? Math.min(5, 1 + 0.06 * this.counters.explosions) : 1;
+      this.counters.explosions++;
+      const dmg = safe(o.dmg * doom), radius = Math.min(3.5, o.radius);
+      const hit = this.enemiesNear(o.x, o.y, radius + 0.15);
+      this.fx('boom', { x: o.x, y: o.y, r: radius, c: o.color || '#ff9a3a' });
+      if (radius > 1.8) this.fx('shake', { a: 5 });
+      for (const e of hit) {
+        if (o.poison) this.applyPoison(e, o.poison, o.poisonDps, o.tower, 5, true);
+        if (o.burn) this.applyBurn(e, o.burn, o.burnDps, o.tower, true);
+        if (o.chill) for (let i = 0; i < o.chill; i++) this.applyChill(e, 0.3, o.tower, 3, 0.9);
+        if (o.infect) this.infect(e, o.infect);
+      }
+      this.bus.emit('onExplosion', this, { x: o.x, y: o.y, radius, dmg: o.dmg, tower: o.tower, chain: o.chain, hit, echoed: o.echoed, fromTower: o.fromTower, color: o.color });
+      for (const e of hit) if (!e.dead) this.damage(e, dmg, { tower: o.tower, type: 'explosion', chain: o.chain, loot: o.loot });
+    }
+
+    damage(e, amt, info) {
+      if (e.dead || !(amt > 0)) return 0;
+      const type = info.type;
+      for (const [m, n] of this.muts) if (m.taken) amt *= m.taken(this, e, info, n);
+      if (this.commander.taken) amt *= this.commander.taken(this, e, info);
+      if (e.guard) amt *= 0.75;
+      if (e.adapt === type) amt *= 0.6;
+      if (!info.dot) {
+        let armor = e.armor - (info.pierce || 0);
+        if (armor > 0) amt = Math.max(amt * 0.2, amt - armor);
+        e.flash = 0.1;
+      }
+      amt = safe(amt);
+      const before = e.hp + e.shield;
+      let rest = amt;
+      if (e.shield > 0) {
+        const k = type === 'lightning' ? 2 : 1;
+        const soak = Math.min(e.shield, rest * k);
+        e.shield -= soak; rest -= soak / k;
+      }
+      e.hp -= rest;
+      const dealt = Math.min(amt, before);
+      const t = info.tower;
+      if (t) {
+        const rec = this.stats.dmgByTower[t.id] || (this.stats.dmgByTower[t.id] = { type: t.type, dmg: 0 });
+        rec.dmg = safe(rec.dmg + dealt);
+        t.dealt = safe((t.dealt || 0) + dealt);
+      }
+      this.stats.dmgByType[type] = safe((this.stats.dmgByType[type] || 0) + dealt);
+      if (e.boss === 'colossus' && type === 'explosion') e.armor = Math.max(e.armor0 * 0.3, e.armor - e.armor0 * 0.05);
+      if (e.boss === 'devourer') e.seen[type] = (e.seen[type] || 0) + dealt;
+      if (info.dot) e.numAcc += amt; else this.fx('num', { x: e.x, y: e.y, v: amt, crit: info.crit, c: info.crit ? '#ffe36b' : '#fff' });
+      if (e.hp <= 0) this.kill(e, info, -e.hp);
+      return dealt;
+    }
+
+    kill(e, info, excess) {
+      e.dead = true;
+      this.stats.kills++;
+      const t = info.tower;
+      if (t) t.kills = (t.kills || 0) + 1;
+      let g = e.def.bounty * this.diff.gold * (1 + 0.025 * (this.wave - 1)) + (e.mark > 0 ? e.markGold : 0);
+      if (info.loot) g += 2;
+      this.goldFrac += g;
+      const whole = Math.floor(this.goldFrac);
+      if (whole) { this.goldFrac -= whole; this.gold(whole, t); }
+      if (e.mark > 0) this.fx('coin', { x: e.x, y: e.y });
+      this.fx('die', { x: e.x, y: e.y, c: e.def.color, s: e.def.size, boss: !!e.boss });
+      if (e.def.split) for (let i = 0; i < e.def.split; i++) this.spawn('shard', Math.max(0, e.d - i * 0.35));
+      this.bus.emit('onKill', this, { enemy: e, tower: t, type: info.type, dot: info.dot, excess, overflow: info.overflow, chain: info.chain });
+    }
+
+    hit(t, e, dmg, s, opts = {}) {
+      if (!e || e.dead) return;
+      const type = opts.type || 'physical';
+      let crit = !!opts.forceCrit || this.rng.next() < s.crit;
+      if (type === 'lightning' && this.mut('superconductor') && (e.chillT > 0 || e.frozen > 0)) crit = true;
+      if (crit) {
+        dmg *= s.critMul;
+        if (s.crit > 1 && this.rng.next() < s.crit - 1) dmg *= 2;
+      }
+      this.damage(e, dmg, { tower: t, type, crit, pierce: s.ex.armorPen, chain: opts.chain });
+      this.bus.emit('onHit', this, { enemy: e, tower: t, damage: dmg });
+      if (crit) { this.stats.crits++; this.bus.emit('onCriticalHit', this, { enemy: e, tower: t }); }
+      return crit;
+    }
+
+    inRange(t, s) {
+      const r2 = s.range * s.range, m2 = s.minRange * s.minRange, out = [];
+      for (const e of this.enemies) {
+        if (e.dead || e.x < -0.4) continue;
+        const q = (e.x - t.x) ** 2 + (e.y - t.y) ** 2;
+        if (q <= r2 && q >= m2) out.push(e);
+      }
+      return out;
+    }
+    pickTarget(t, list) {
+      const mode = t.target || OMW.TOWERS[t.type].target;
+      let best = null, score = -Infinity;
+      for (const e of list) {
+        let v;
+        if (mode === 'strong') v = e.hp + e.shield + e.d * 0.001;
+        else if (mode === 'healthy') v = (e.poisonN < 8 ? 1000 - e.poisonN * 50 : 0) + e.d;
+        else if (mode === 'unmarked') v = (e.mark > 0 ? 0 : 1000) + e.d;
+        else if (mode === 'uninfected') v = (e.infectT > 0 ? 0 : 1000) + e.d;
+        else if (mode === 'last') v = -e.d;
+        else if (mode === 'close') v = -((e.x - t.x) ** 2 + (e.y - t.y) ** 2);
+        else v = e.d;
+        if (v > score) { score = v; best = e; }
+      }
+      return best;
+    }
+
+    /* ---------- tower actions ---------- */
+    attack(t, r, s, target, list, echo) {
+      const def = OMW.TOWERS[t.type], ex = s.ex, kind = def.kind;
+      const shot = { dmg: s.damage, golden: false };
+      t._pmax = ex.poisonMax; t._bmax = ex.burnMax;
+      if (kind === 'mortar') {
+        if (r.charge > 0) { shot.dmg *= 1 + 0.12 * r.charge; ex.radius *= 1 + Math.min(1, 0.025 * r.charge); this.synergy('Siege Choir Volley', t.x, t.y); if (!echo) r.charge = 0; }
+        if (ex.ammo) {
+          if (this.run.gold >= ex.ammo) { this.spend(ex.ammo); shot.dmg *= 1 + Math.min(4, this.run.gold * ex.wealth); shot.golden = true; }
+          else shot.dmg *= 0.4;
+        }
+      }
+      r.anim = 0.18;
+      if (target) r.angle = Math.atan2(target.y - t.y, target.x - t.x);
+      this.bus.emit('onAttack', this, { tower: t, target, shot, echo });
+      const color = def.color;
+      const fire = (e, speed, extra) => this.shots.push(Object.assign({ x: t.x, y: t.y, tx: e.x, ty: e.y, target: e, speed, tower: t, s, dmg: shot.dmg, kind, c: shot.golden ? '#ffd24a' : color }, extra));
+
+      if (kind === 'bolt') {
+        if (r.last === target.id) r.ramp = Math.min(ex.rampMax, r.ramp + 1); else { r.ramp = 0; r.last = target.id; }
+        shot.dmg *= 1 + r.ramp * ex.ramp;
+        fire(target, 15);
+        if (ex.pierce) { const o = list.filter(e => e !== target).sort((a, b) => b.d - a.d)[0]; if (o) fire(o, 15); }
+      } else if (kind === 'flame' || kind === 'plaguefire' || kind === 'frost' || kind === 'venom' || kind === 'midas') {
+        fire(target, kind === 'midas' ? 11 : 9);
+      } else if (kind === 'mortar') {
+        const flight = 0.55, v = target.frozen > 0 ? 0 : target.speed * (1 - (target.chillT > 0 ? target.slow : 0));
+        const p = MAP.pos(Math.min(MAP.length, target.d + v * flight), {});
+        this.shots.push({ x: t.x, y: t.y, sx: t.x, sy: t.y, tx: p.x, ty: p.y, t: 0, flight, tower: t, s, dmg: shot.dmg, kind, c: shot.golden ? '#ffd24a' : '#ff8a5a' });
+      } else if (kind === 'chain' || kind === 'overload') {
+        const seen = new Set(); let cur = target, px = t.x, py = t.y, dmg = shot.dmg, left = ex.chains, hits = 0, crits = 0;
+        while (cur && hits < Math.min(24, 1 + left)) {
+          seen.add(cur.id);
+          this.fx('bolt', { x: px, y: py, x2: cur.x, y2: cur.y, c: color });
+          px = cur.x; py = cur.y;
+          if (this.hit(t, cur, dmg, s, { type: 'lightning' }) && crits < 4) { left += ex.critChains; crits++; }
+          hits++; dmg *= Math.min(1, ex.falloff);
+          let next = null, nd = 2.2 * 2.2;
+          for (const e of this.enemies) if (!e.dead && !seen.has(e.id)) { const q = (e.x - px) ** 2 + (e.y - py) ** 2; if (q < nd) { nd = q; next = e; } }
+          cur = next;
+        }
+        if (kind === 'overload') this.addEnergy(t, Math.min(4, hits));
+      } else if (kind === 'storm') {
+        const pool = list.slice();
+        for (let i = 0; i < ex.strikes && pool.length; i++) {
+          const e = pool.splice(this.rng.int(pool.length), 1)[0];
+          const wasFrozen = e.frozen > 0;
+          this.fx('bolt', { x: e.x + 0.3, y: e.y - 2, x2: e.x, y2: e.y, c: '#cfe0ff' });
+          this.hit(t, e, shot.dmg, s, { type: 'lightning', forceCrit: wasFrozen });
+          if (wasFrozen) {
+            this.synergy('Forked Ice', e.x, e.y);
+            for (const o of this.enemiesNear(e.x, e.y, 1.3, e).slice(0, 3)) { this.fx('bolt', { x: e.x, y: e.y, x2: o.x, y2: o.y, c: '#9fe6ff' }); this.hit(t, o, shot.dmg * 0.6, s, { type: 'lightning' }); this.applyChill(o, ex.slow, t, ex.freezeNeed, ex.freezeDur); }
+          }
+          this.applyChill(e, ex.slow, t, ex.freezeNeed, ex.freezeDur);
+        }
+      } else if (kind === 'drain' || kind === 'spores') {
+        const drain = target.hp * ex.pct * (target.boss ? 0.3 : 1);
+        this.fx('drain', { x: target.x, y: target.y, x2: t.x, y2: t.y, c: color });
+        this.infect(target, t);
+        if (kind === 'spores') this.applyChill(target, ex.slow, t, ex.freezeNeed, ex.freezeDur);
+        this.hit(t, target, shot.dmg + drain, s, { type: 'blood' });
+      } else if (kind === 'pulse') {
+        let any = 0;
+        for (const o of this.neighbors(t)) if (o.type !== 'chronos') any += this.reduceCooldown(o, ex.rewind);
+        if (any) this.synergy('Rewind', t.x, t.y);
+        if (ex.stasis) for (const e of list) { e.chillT = 1.5; e.slow = Math.max(e.slow, e.boss ? 0.2 : 0.4); }
+        this.fx('ring', { x: t.x, y: t.y, r: 1.4, c: color });
+      }
+      this.bus.emit('onTowerActivation', this, { tower: t, echo });
+    }
+
+    land(p) {
+      const t = p.tower, s = p.s, ex = s.ex;
+      let e = p.target;
+      if (p.kind === 'mortar') {
+        const radius = ex.radius;
+        this.explode({ x: p.tx, y: p.ty, radius, dmg: p.dmg * (this.rng.next() < s.crit ? s.critMul : 1), tower: t, delay: 0, fromTower: true, color: p.c, loot: ex.loot });
+        return;
+      }
+      if (!e || e.dead) e = this.enemiesNear(p.tx, p.ty, 0.8)[0];
+      if (!e) return;
+      if (p.kind === 'bolt') this.hit(t, e, p.dmg, s, { type: 'physical' });
+      else if (p.kind === 'midas') { e.mark = 9; e.markGold = Math.max(e.markGold, ex.bounty); this.hit(t, e, p.dmg, s, { type: 'gold' }); }
+      else if (p.kind === 'flame' || p.kind === 'plaguefire') {
+        this.applyBurn(e, ex.burn, ex.burnDps * (1 + s.add * 0.5) * Math.sqrt(s.mul), t);
+        if (p.kind === 'plaguefire') this.applyPoison(e, ex.poison, ex.poisonDps * (1 + s.add * 0.5) * Math.sqrt(s.mul), t, ex.poisonDur);
+        if (this.rng.next() < ex.spread) { const o = this.enemiesNear(e.x, e.y, 1.1, e)[0]; if (o) { this.applyBurn(o, ex.burn, ex.burnDps, t, true); if (p.kind === 'plaguefire') this.applyPoison(o, ex.poison, ex.poisonDps, t, ex.poisonDur, true); this.fx('arc', { x: e.x, y: e.y, x2: o.x, y2: o.y, c: '#ff7a2f' }); } }
+        this.hit(t, e, p.dmg, s, { type: 'fire' });
+      } else if (p.kind === 'frost') {
+        const list = ex.splash > 0 ? this.enemiesNear(e.x, e.y, ex.splash) : [e];
+        for (const o of list) { this.hit(t, o, p.dmg, s, { type: 'frost' }); this.applyChill(o, ex.slow, t, ex.freezeNeed, ex.freezeDur); }
+        if (ex.splash > 0) this.fx('ring', { x: e.x, y: e.y, r: ex.splash, c: '#9fe6ff' });
+      } else if (p.kind === 'venom') {
+        const list = ex.cloud > 0 ? this.enemiesNear(e.x, e.y, ex.cloud) : [e];
+        const dps = ex.poisonDps * (1 + s.add * 0.6) * Math.sqrt(s.mul);
+        for (const o of list) this.applyPoison(o, ex.poison, dps, t, ex.poisonDur);
+        if (ex.cloud > 0) this.fx('cloud', { x: e.x, y: e.y, r: ex.cloud });
+        this.hit(t, e, p.dmg, s, { type: 'physical' });
+      }
+    }
+
+    /* ---------- main loop ---------- */
+    step(dt = OMW.DT) {
+      if (!this.active) return;
+      this.time += dt;
+      this.stats.duration = this.time;
+      this.bus.used = 0;
+      while (this.qi < this.queue.length && this.queue[this.qi].at <= this.time) this.spawn(this.queue[this.qi++].type, 0);
+
+      this.stepEnemies(dt);
+      if (!this.active) return;
+
+      for (const t of this.run.towers) {
+        const r = this.rt(t);
+        r.bank = Math.min(1.2, r.bank + dt * 0.7);
+        if (r.anim > 0) r.anim -= dt;
+        if (r.dcd > 0) r.dcd -= dt;
+        if (r.boost > 0) r.boost -= dt;
+        if (r.lock > 0) r.lock -= dt;
+        if (r.stun > 0) { r.stun -= dt; continue; }
+        if (t.type === 'reactor') { if (r.energy >= 1 && r.dcd <= 0) { const s = this.stats4(t); if (r.energy >= s.ex.capacity) this.discharge(t, r, s); } continue; }
+        r.cd -= dt;
+        if (r.cd > 0 || r.lock > 0) continue;
+        const s = this.stats4(t);
+        const list = this.inRange(t, s);
+        const support = t.type === 'chronos';
+        if (!list.length && !(support && this.enemies.length)) { r.cd = 0; continue; }
+        const target = support ? null : this.pickTarget(t, list);
+        r.cd = s.cooldown; r.lock = LIMIT.lockout;
+        r.attacks++;
+        this.attack(t, r, s, target, list, false);
+        if (!support) {
+          const echo = this.mut('echo');
+          let extra = 0;
+          if (echo && r.attacks % (echo > 1 ? 5 : 7) === 0) { extra++; this.synergy('Echo', t.x, t.y); }
+          if (this.mut('hydra') && r.attacks % 3 === 0) { extra++; this.synergy('Hydra Protocol', t.x, t.y); }
+          for (let i = 0; i < extra; i++) this.pending.push({ at: this.time + 0.14 * (i + 1), tower: t });
+        }
+      }
+
+      for (let i = this.pending.length - 1; i >= 0; i--) {
+        const p = this.pending[i];
+        if (p.at > this.time) continue;
+        this.pending.splice(i, 1);
+        const t = p.tower, s = this.stats4(t), list = this.inRange(t, s);
+        if (list.length) this.attack(t, this.rt(t), s, this.pickTarget(t, list), list, true);
+      }
+
+      for (let i = 0; i < this.shots.length; i++) {
+        const p = this.shots[i];
+        if (p.kind === 'mortar') {
+          p.t += dt;
+          const k = Math.min(1, p.t / p.flight);
+          p.x = p.sx + (p.tx - p.sx) * k; p.y = p.sy + (p.ty - p.sy) * k; p.h = Math.sin(k * Math.PI) * 1.2;
+          if (k >= 1) p.done = true;
+        } else {
+          if (p.target && !p.target.dead) { p.tx = p.target.x; p.ty = p.target.y; }
+          const dx = p.tx - p.x, dy = p.ty - p.y, d = Math.hypot(dx, dy), m = p.speed * dt;
+          if (d <= m) { p.x = p.tx; p.y = p.ty; p.done = true; } else { p.x += dx / d * m; p.y += dy / d * m; }
+        }
+        if (p.done) this.land(p);
+      }
+      this.shots = this.shots.filter(p => !p.done);
+
+      let n = 0;
+      const later = [];
+      const q = this.booms; this.booms = [];
+      for (const b of q) {
+        if (b.delay > 0) { b.delay -= dt; later.push(b); }
+        else if (n < LIMIT.explosionsPerStep) { n++; this.runBoom(b); }
+        else later.push(b);
+      }
+      this.booms = later.concat(this.booms);
+
+      this.enemies = this.enemies.filter(e => !e.dead);
+      if (this.run.hp <= 0) { this.run.hp = 0; this.lost = true; this.active = false; return; }
+      if (this.qi >= this.queue.length && !this.enemies.length && !this.booms.length) this.endWave();
+      /* hard stop: a wave can never run forever */
+      else if (this.time > 600) { for (const e of this.enemies) this.run.hp -= e.def.leak; this.enemies = []; this.queue = []; this.qi = 0; if (this.run.hp <= 0) { this.run.hp = 0; this.lost = true; this.active = false; } else this.endWave(); }
+    }
+
+    stepEnemies(dt) {
+      const supports = this.enemies.filter(e => !e.dead && e.def.aura);
+      const coldRot = this.mut('cold_rot');
+      for (const e of this.enemies) {
+        if (e.dead) continue;
+        e.guard = false; e.hurry = false;
+        for (const s of supports) if (s !== e && (s.x - e.x) ** 2 + (s.y - e.y) ** 2 < s.def.aura ** 2) { e.guard = e.hurry = true; break; }
+        if (e.flash > 0) e.flash -= dt;
+        if (e.mark > 0) e.mark -= dt;
+        if (e.infectT > 0) e.infectT -= dt;
+        if (e.pyreT > 0) e.pyreT -= dt;
+        if (e.def.regen) e.hp = Math.min(e.maxHp, e.hp + e.maxHp * e.def.regen * dt * (e.poisonN > 0 ? 0.5 : 1));
+        if (e.boss) this.bossStep(e, dt);
+        /* damage over time, ticking 4x a second */
+        e.dot += dt;
+        if (e.dot >= 0.25) {
+          const tick = e.dot; e.dot = 0;
+          if (e.burnN > 0) {
+            let dmg = e.burnN * e.burnDps * tick;
+            if (e.burnSrc && e.burnSrc.type === 'plaguefire') dmg *= 1 + e.poisonN / 25;
+            this.damage(e, dmg, { tower: e.burnSrc, type: 'burn', dot: true });
+          }
+          if (!e.dead && e.poisonN > 0) {
+            let dmg = e.poisonN * e.poisonDps * tick;
+            if (coldRot && (e.chillT > 0 || e.frozen > 0)) { dmg *= 1 + 0.75 * coldRot; if (!e.rotted) { e.rotted = true; this.synergy('Cold Rot', e.x, e.y); } }
+            this.damage(e, dmg, { tower: e.poisonSrc, type: 'poison', dot: true });
+          }
+          if (e.numAcc >= 1) { this.fx('num', { x: e.x, y: e.y, v: e.numAcc, c: e.poisonN > e.burnN ? '#a6f05a' : '#ffa04a', small: true }); e.numAcc = 0; }
+          if (e.dead) continue;
+        }
+        if (e.burnN > 0 && (e.burnT -= dt) <= 0) { e.burnN = 0; e.burnDps = 0; }
+        if (e.poisonN > 0 && (e.poisonT -= dt) <= 0) { e.poisonN = 0; e.poisonDps = 0; }
+        if (e.chillT > 0 && (e.chillT -= dt) <= 0) { e.slow = 0; e.chillN = 0; }
+        if (e.haste > 0) e.haste -= dt;
+        if (e.frozen > 0) e.frozen -= dt;
+        else {
+          e.d += e.speed * (1 - (e.chillT > 0 ? e.slow : 0)) * (e.hurry ? 1.15 : 1) * (e.haste > 0 ? 1.8 : 1) * dt;
+        }
+        MAP.pos(e.d, e);
+        if (e.d >= MAP.length) {
+          e.dead = true;
+          this.stats.leaks++;
+          const lost = Math.min(this.run.hp, e.def.leak);
+          this.stats.hpLost += lost;
+          this.run.hp -= e.def.leak;
+          this.fx('leak', { x: e.x, y: e.y });
+        }
+      }
+    }
+
+    bossStep(e, dt) {
+      e.timer += dt; e.timer2 += dt;
+      const frac = e.hp / e.maxHp;
+      if (e.boss === 'colossus') {
+        const phase = frac < 0.33 ? 2 : frac < 0.66 ? 1 : 0;
+        if (phase > e.phase) { e.phase = phase; for (let i = 0; i < 4; i++) this.spawn('grunt', Math.max(0, e.d - 0.3 * i)); this.fx('label', { x: e.x, y: e.y, text: 'Guards!' }); }
+      } else if (e.boss === 'brood') {
+        if (e.timer >= 3.2) { e.timer = 0; for (let i = 0; i < 4; i++) this.spawn('swarm', Math.max(0, e.d - 0.25 * i)); }
+      } else if (e.boss === 'shade') {
+        if (e.timer >= 6) {
+          e.timer = 0; e.burnN = Math.floor(e.burnN / 2); e.poisonN = Math.floor(e.poisonN / 2); e.chillT = 0; e.slow = 0; e.frozen = 0;
+          e.shield = Math.min(e.maxShield, e.shield + e.maxShield * 0.4); e.haste = 1.2;
+          this.fx('ring', { x: e.x, y: e.y, r: 1.5, c: '#8a7bff' }); this.fx('label', { x: e.x, y: e.y, text: 'Unbinding' });
+        }
+      } else if (e.boss === 'devourer') {
+        if (e.timer >= 6) {
+          e.timer = 0;
+          let top = null, v = 0;
+          for (const k in e.seen) if (e.seen[k] > v) { v = e.seen[k]; top = k; }
+          e.seen = {}; e.adapt = top;
+          if (top) this.fx('label', { x: e.x, y: e.y, text: 'Adapted: ' + top });
+        }
+        if (e.timer2 >= 8) {
+          e.timer2 = 0;
+          const pool = this.run.towers.slice();
+          for (let i = 0; i < 2 && pool.length; i++) { const t = pool.splice(this.rng.int(pool.length), 1)[0]; this.rt(t).stun = 2.5; this.fx('ring', { x: t.x, y: t.y, r: 0.8, c: '#ff4a5a' }); this.fx('label', { x: t.x, y: t.y, text: 'Stunned' }); }
+        }
+      }
+    }
+
+    endWave() {
+      this.bus.used = 0;
+      this.bus.emit('onWaveEnd', this, { wave: this.wave });
+      const bonus = Math.round((26 + 5 * this.wave) * this.diff.gold * (this.commander.bonus || 1));
+      this.gold(bonus, null);
+      this.bonus = bonus;
+      this.shots = []; this.pending = [];
+      this.rts = new Map();
+      this.active = false;
+    }
+    /* run the current wave to completion without rendering (tests, balance bots) */
+    resolve() { let n = 0; while (this.active && n++ < 30000) this.step(OMW.DT); return this; }
+  }
+  OMW.Sim = Sim;
+})();

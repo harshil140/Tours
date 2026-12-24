@@ -1,0 +1,202 @@
+'use strict';
+/* node --test test/   — engine, synergy, economy, persistence and safety tests. */
+const test = require('node:test');
+const assert = require('node:assert');
+const load = require('./load');
+const OMW = load();
+const { Run, Sim, TOWERS, MUTATIONS, FUSIONS, ENEMIES, MAP } = OMW;
+
+/* a run with an explicit board */
+function setup(types, muts = [], opts = {}) {
+  const run = Run.create(opts.commander || 'alchemist', opts.seed || 1);
+  run.towers = []; run.gold = opts.gold === undefined ? 0 : opts.gold; run.wave = opts.wave || 8;
+  run.hp = run.maxHp = opts.hp || 1000;
+  for (const t of types) {
+    const [type, x, y] = t;
+    assert.ok(Run.canPlace(run, x, y), `cannot place ${type} at ${x},${y}`);
+    run.towers.push(Run.newTower(run, type, x, y, 0));
+  }
+  for (const m of muts) run.muts[m] = (run.muts[m] || 0) + 1;
+  return run;
+}
+function fight(run, diff) { const sim = new Sim(run); sim.startWave(diff || 'normal'); sim.resolve(); assert.ok(!sim.active, 'wave ends'); return sim; }
+const ROW2 = types => types.map((t, i) => [t, 1 + i, 2]);
+
+test('content meets the design minimums', () => {
+  assert.strictEqual(OMW.BASE_TOWERS.length, 10);
+  assert.ok(MUTATIONS.length >= 30);
+  for (const r of ['common', 'rare', 'epic', 'legendary']) assert.ok(MUTATIONS.some(m => m.rarity === r), r);
+  assert.strictEqual(new Set(MUTATIONS.map(m => m.id)).size, MUTATIONS.length);
+  assert.ok(FUSIONS.length >= 5);
+  assert.strictEqual(Object.values(ENEMIES).filter(e => e.boss).length, 4);
+  assert.ok(Object.values(ENEMIES).filter(e => !e.boss).length >= 8);
+  assert.strictEqual(Object.keys(OMW.COMMANDERS).length, 3);
+  for (const m of MUTATIONS) for (const ev in m.on || {}) assert.ok(OMW.EVENTS.includes(ev), m.id + ' ' + ev);
+  for (const t of OMW.BASE_TOWERS) assert.strictEqual(TOWERS[t].paths.length, 2);
+});
+
+test('path is valid and boards have room', () => {
+  let free = 0;
+  for (let x = 0; x < MAP.cols; x++) for (let y = 0; y < MAP.rows; y++) if (!MAP.isPath(x, y)) free++;
+  assert.ok(free >= 40);
+});
+
+test('same seed and same actions give the same result', () => {
+  const go = () => { const r = setup(ROW2(['venom', 'tesla', 'frost', 'mortar']), ['contagion', 'midas_touch'], { seed: 42 }); const s = fight(r); return JSON.stringify([s.stats.kills, s.stats.dmgByType, r.gold, r.hp]); };
+  assert.strictEqual(go(), go());
+});
+
+test('Infinite Infection chain: poison, explode, spread, cooldowns', () => {
+  const s = fight(setup(ROW2(['venom', 'frost', 'venom', 'venom']), ['cold_rot', 'necrotic_bloom', 'contagion', 'pathogen'], { wave: 3 }));
+  for (const k of ['Necrotic Bloom', 'Contagion', 'Pathogen Clock', 'Cold Rot']) assert.ok(s.stats.syn[k] > 0, k);
+  assert.ok(s.stats.maxChain >= 3, 'chain ' + s.stats.maxChain);
+});
+
+test('Machine Gun chain: crits feed the reactor which overcharges', () => {
+  const s = fight(setup(ROW2(['tesla', 'reactor', 'tesla']), ['static_harvest', 'crit_evolution', 'lens'], { commander: 'engineer' }));
+  assert.ok(s.stats.crits > 0 && s.stats.energy > 0);
+  assert.ok(s.stats.syn['Overcharge'] > 0);
+  assert.ok(s.stats.syn['Critical Evolution'] > 0);
+});
+
+test('Economic Empire: marks pay, interest accrues, wealth adds damage', () => {
+  const run = setup(ROW2(['midas', 'ballista', 'midas']), ['interest', 'war_chest'], { commander: 'merchant', gold: 500 });
+  const sim = new Sim(run);
+  const rich = sim.stats4(run.towers[1]).damage; run.gold = 0;
+  assert.ok(rich > sim.stats4(run.towers[1]).damage);
+  run.gold = 500;
+  const s = fight(run);
+  assert.ok(s.stats.syn['Compound Interest'] === 1 && run.gold > 560);
+});
+
+test('One Punch: adjacent activations charge the mortar', () => {
+  const s = fight(setup([['mortar', 3, 2], ['ballista', 2, 2], ['chronos', 4, 2], ['inferno', 3, 0]], ['resonance'], {}));
+  assert.ok(s.stats.syn['Siege Choir Volley'] > 0);
+});
+
+test('Permafrost: freeze, shatter, rewind', () => {
+  const run = setup([['frost', 2, 2], ['frost', 3, 2], ['frost', 4, 2], ['ballista', 2, 0], ['ballista', 3, 0], ['tesla', 4, 0]], ['brittle', 'shatter', 'glacial_clock', 'permashard'], { wave: 8 });
+  const s = fight(run);
+  assert.ok(s.stats.syn['Shatter'] > 0 && s.stats.syn['Glacial Clock'] > 0);
+});
+
+test('every fusion can be forged and uses its mechanic', () => {
+  const proof = { plaguefire: 'Plague Eruption', thunderstorm: 'Forked Ice', goldcannon: null, overload: 'Overload Discharge', frozeninfection: 'Spore Burst' };
+  for (const f of FUSIONS) {
+    const run = setup([[f.a, 3, 2], [f.b, 4, 2]], [], { gold: 1000, wave: 4 });
+    const [a, b] = run.towers;
+    assert.strictEqual(Run.fuse(run, a, f.result), null, 'needs upgrades');
+    for (const t of [a, b]) { t.a = 1; t.b = 1; }
+    const n = Run.fuse(run, a, f.result);
+    assert.ok(n && n.type === f.result && run.towers.length === 1);
+    run.towers.push(Run.newTower(run, 'ballista', 6, 2, 0));
+    const s = fight(run);
+    assert.ok(s.stats.dmgByTower[n.id].dmg > 0, f.result);
+    if (proof[f.result]) assert.ok(s.stats.syn[proof[f.result]] > 0, f.result + ' ' + JSON.stringify(s.stats.syn));
+  }
+});
+
+test('mutations: overkill, echo, golden ammo, blood contract, isolation, recycling', () => {
+  let s = fight(setup(ROW2(['ballista', 'ballista', 'ballista', 'ballista']), ['overkill', 'echo', 'golden_ammo'], { gold: 400, wave: 2 }));
+  for (const k of ['Overkill', 'Echo', 'Golden Ammunition']) assert.ok(s.stats.syn[k] > 0, k);
+  const run = Run.create('engineer', 3);
+  run.phase = 'reward'; run.picks = 1; run.rewards = [{ kind: 'mut', id: 'blood_contract' }];
+  Run.takeReward(run, 0);
+  assert.strictEqual(run.maxHp, 15);
+  const iso = setup([['ballista', 0, 0], ['ballista', 6, 6], ['ballista', 7, 6]], ['isolation']);
+  const sim = new Sim(iso);
+  assert.ok(sim.stats4(iso.towers[0]).damage > sim.stats4(iso.towers[1]).damage * 1.9);
+  iso.muts.recycling = 1;
+  iso.towers[1].perm = 1;
+  const heir = iso.towers[2];
+  Run.sell(iso, iso.towers[1]);
+  assert.ok(heir.perm >= 1);
+});
+
+test('upgrade paths, pricing, selling and movement rules', () => {
+  const run = setup(ROW2(['ballista']), [], { gold: 1e5 });
+  const t = run.towers[0];
+  for (let i = 0; i < 3; i++) assert.ok(Run.upgrade(run, t, 0));
+  assert.ok(!Run.upgrade(run, t, 0), 'tier 3 is max');
+  assert.ok(Run.upgrade(run, t, 1));
+  assert.ok(!Run.upgrade(run, t, 1), 'other path locked');
+  assert.ok(Run.upgrade(run, t, 'emp'));
+  assert.ok(Run.price(run, 'ballista') > TOWERS.ballista.cost);
+  assert.ok(!Run.buy(run, 'ballista', 0, 1), 'not on the road');
+  assert.ok(!Run.buy(run, 'plaguefire', 5, 6), 'fusions are not for sale');
+  run.phase = 'combat'; assert.ok(!Run.move(run, t, 5, 6));
+  run.phase = 'build'; assert.ok(Run.move(run, t, 5, 6));
+  const gold = run.gold; Run.sell(run, t); assert.ok(run.gold > gold);
+  run.gold = 0; assert.ok(!Run.buy(run, 'ballista', 5, 6));
+});
+
+test('save and load round-trips; garbage is rejected', () => {
+  const run = Run.create('merchant', 9);
+  Run.buy(run, 'frost', 4, 2); run.muts.lens = 2; run.wave = 6;
+  const back = Run.deserialize(Run.serialize(run));
+  assert.strictEqual(Run.serialize(back), Run.serialize(run));
+  run.phase = 'combat';
+  assert.strictEqual(Run.deserialize(Run.serialize(run)).phase, 'build');
+  for (const bad of ['', '{', 'null', '{"v":99}', '{"v":1,"commander":"x","towers":[]}']) assert.strictEqual(Run.deserialize(bad), null);
+});
+
+test('victory on wave 20, endless afterwards, defeat at zero health', () => {
+  let run = setup(ROW2(['ballista']), [], { wave: 20, hp: 1e9 });
+  let sim = fight(run); Run.finishWave(run, sim);
+  assert.strictEqual(run.phase, 'won');
+  Run.goEndless(run);
+  assert.ok(run.endless && run.phase === 'reward');
+  Run.takeReward(run, 0);
+  assert.strictEqual(run.wave, 21);
+  run = setup(ROW2(['ballista']), [], { wave: 12, hp: 2 });
+  sim = fight(run); Run.finishWave(run, sim);
+  assert.strictEqual(run.phase, 'over');
+  assert.strictEqual(run.hp, 0);
+});
+
+test('rewards: valid, unique, scale with risk; nightmare picks two', () => {
+  const run = Run.create('alchemist', 5);
+  for (let w = 1; w <= 30; w++) for (const d of ['normal', 'elite', 'nightmare']) {
+    run.wave = w;
+    Run.offerRewards(run, d);
+    const ids = run.rewards.filter(r => r.kind === 'mut').map(r => r.id);
+    assert.strictEqual(new Set(ids).size, ids.length);
+    assert.strictEqual(run.picks, d === 'nightmare' ? 2 : 1);
+    if (d === 'elite') assert.ok(['epic', 'legendary'].includes(OMW.MUT[run.rewards[0].id].rarity));
+    if (d === 'nightmare') for (const r of run.rewards) if (r.kind === 'mut') assert.ok(['epic', 'legendary'].includes(OMW.MUT[r.id].rarity));
+  }
+});
+
+test('safety: every mutation at once on a full board stays finite and terminates', () => {
+  const run = setup([], [], { commander: 'engineer', gold: 1e6, wave: 45, hp: 1e9 });
+  const types = OMW.BASE_TOWERS.concat(FUSIONS.map(f => f.result));
+  let i = 0;
+  for (let y = 0; y < 7; y++) for (let x = 0; x < 12; x++) if (!MAP.isPath(x, y)) { const t = Run.newTower(run, types[i++ % types.length], x, y, 500); t.a = 3; t.b = 1; if (TOWERS[t.type].fused) t.a = t.b = 0; t.emp = 8; run.towers.push(t); }
+  for (const m of MUTATIONS) run.muts[m.id] = m.max;
+  const sim = new Sim(run);
+  sim.startWave('nightmare');
+  let worst = 0, total = 0, steps = 0;
+  while (sim.active && steps < 40000) {
+    const a = process.hrtime.bigint(); sim.step(); const ms = Number(process.hrtime.bigint() - a) / 1e6;
+    worst = Math.max(worst, ms); total += ms; steps++;
+    assert.ok(sim.enemies.length <= OMW.LIMIT.enemies && sim.booms.length <= OMW.LIMIT.queue * 3);
+  }
+  assert.ok(!sim.active, 'terminates');
+  assert.ok(Number.isFinite(run.gold) && run.gold <= OMW.MAX_NUM);
+  for (const v of Object.values(sim.stats.dmgByType)) assert.ok(Number.isFinite(v) && v <= OMW.MAX_NUM);
+  console.log(`  stress: ${run.towers.length} towers, ${steps} steps, avg ${(total / steps).toFixed(2)}ms, worst ${worst.toFixed(1)}ms, longest chain ${sim.stats.maxChain}, dropped events ${sim.bus.dropped}`);
+});
+
+test('safety: self-triggering listeners cannot recurse forever; cooldowns cannot reach zero', () => {
+  const run = setup(ROW2(['ballista']));
+  const sim = new Sim(run); sim.startWave('normal');
+  let calls = 0;
+  sim.bus.on('onHit', s => { calls++; s.bus.emit('onHit', s, {}); }, 1);
+  sim.bus.emit('onHit', sim, {});
+  assert.ok(calls > 0 && calls <= OMW.LIMIT.depth);
+  const t = run.towers[0], r = sim.rt(t);
+  r.cd = 100; r.bank = 1.2;
+  let taken = 0; for (let k = 0; k < 1000; k++) taken += sim.reduceCooldown(t, 5);
+  assert.ok(taken <= 1.2001);
+  assert.ok(sim.stats4(Object.assign({}, t, { perm: 1e30 })).cooldown >= 0.1);
+});

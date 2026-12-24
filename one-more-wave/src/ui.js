@@ -1,0 +1,545 @@
+'use strict';
+/* Screens, HUD, contextual panels, input and the main loop. */
+(function () {
+  const { TOWERS, MUT, MUTATIONS, RARITY, COMMANDERS, DIFFICULTIES, ENEMIES, FUSIONS, Run, Sim, Art, Audio, MAP, fmt } = OMW;
+  const $ = sel => document.querySelector(sel);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const KEY = { run: 'omw.run', settings: 'omw.settings', stats: 'omw.stats' };
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } },
+    del(k) { try { localStorage.removeItem(k); } catch (e) { /* private mode */ } }
+  };
+  const json = (k, d) => { try { return Object.assign(d, JSON.parse(store.get(k)) || {}); } catch (e) { return d; } };
+
+  const UIG = {
+    heart: '<svg viewBox="0 0 24 24"><path d="M12 21C5 16 2 12 3 8c1-4 7-5 9-1 2-4 8-3 9 1 1 4-2 8-9 13z" fill="#ff5d73"/></svg>',
+    coin: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#ffd24a" stroke="#a87412" stroke-width="2"/><path d="M12 6l4 6-4 6-4-6z" fill="#8a5c0a"/></svg>',
+    wave: '<svg viewBox="0 0 24 24"><path d="M2 14c3-7 6-7 10 0s7 7 10 0M2 8c3-5 6-5 10 0s7 5 10 0" fill="none" stroke="#8fc8ff" stroke-width="2.4" stroke-linecap="round"/></svg>',
+    pause: '<svg viewBox="0 0 24 24"><path d="M7 5h3v14H7zM14 5h3v14h-3z" fill="currentColor"/></svg>',
+    play: '<svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg>',
+    menu: '<svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',
+    build: '<svg viewBox="0 0 24 24"><path d="M5 21V10l2 0V6h3v3h4V6h3v4h2v11zM10 21v-5h4v5" fill="currentColor"/></svg>',
+    close: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>'
+  };
+
+  const iconCache = {};
+  function sprite(key, size, draw) {
+    if (!iconCache[key]) {
+      const c = document.createElement('canvas'); c.width = c.height = size;
+      const g = c.getContext('2d'); g.translate(size / 2, size / 2); draw(g, size);
+      iconCache[key] = c.toDataURL();
+    }
+    return iconCache[key];
+  }
+  const towerImg = type => `<img class="ticon" alt="" src="${sprite('t' + type, 112, g => { g.scale(1, 1); g.translate(0, 8); Art.drawTower(g, type, -Math.PI / 2, 0, 0.6); })}">`;
+  const enemyImg = type => `<img class="eicon" alt="" src="${sprite('e' + type, 96, g => { const d = ENEMIES[type], k = 30 / (d.size * 100); g.scale(k, k); g.translate(0, 4); Art.drawEnemy(g, { def: d, type, id: 1 }, 0); })}">`;
+  const dmgName = { physical: 'Physical', fire: 'Fire hits', burn: 'Burn', frost: 'Frost', poison: 'Poison', lightning: 'Lightning', explosion: 'Explosions', blood: 'Drain', gold: 'Coin' };
+  const dmgColor = { physical: '#d9b27c', fire: '#ff9a4a', burn: '#ff6a1f', frost: '#7fd8ff', poison: '#8ee04a', lightning: '#b58cff', explosion: '#ffcf4a', blood: '#e0489c', gold: '#ffe08a' };
+
+  const App = {
+    run: null, sim: null, r: null, sel: null, placing: null, ghost: null, moving: null,
+    speed: 1, paused: false, screen: 'menu', dockOpen: false, acc: 0, lastHud: '', modalName: null, confirmSell: false,
+    settings: json(KEY.settings, { sound: true, numbers: true, shake: true, speed: 1 }),
+    stats: json(KEY.stats, { runs: 0, wins: 0, bestWave: 0, kills: 0, damage: 0, maxChain: 0, fusions: 0, byCommander: {} }),
+
+    init() {
+      this.r = new OMW.Renderer($('#board'));
+      this.applySettings();
+      this.speed = this.settings.speed || 1;
+      document.addEventListener('click', e => this.onClick(e));
+      $('#board').addEventListener('pointerdown', e => this.onBoard(e));
+      document.addEventListener('pointerdown', () => Audio.unlock(), { once: false, passive: true });
+      document.addEventListener('keydown', e => this.onKey(e));
+      document.addEventListener('visibilitychange', () => { if (document.hidden && this.sim && this.sim.active) this.openPause(); });
+      const relayout = () => { if (this.screen === 'game') this.r.resize(); };
+      window.addEventListener('resize', relayout);
+      window.addEventListener('orientationchange', () => setTimeout(relayout, 200));
+      if (window.ResizeObserver) new ResizeObserver(relayout).observe($('#stage'));
+      this.showMenu();
+      let last = performance.now();
+      const frame = now => { const dt = Math.min(0.1, (now - last) / 1000); last = now; this.tick(dt); requestAnimationFrame(frame); };
+      requestAnimationFrame(frame);
+    },
+    applySettings() {
+      Audio.enabled = this.settings.sound;
+      this.r.opts.numbers = this.settings.numbers; this.r.opts.shake = this.settings.shake;
+      store.set(KEY.settings, JSON.stringify(this.settings));
+    },
+
+    /* ---------- loop ---------- */
+    tick(dt) {
+      if (this.screen !== 'game' || !this.sim) { this.menuTick(dt); return; }
+      const sim = this.sim;
+      let simDt = 0;
+      if (sim.active && !this.paused && !this.modalName) {
+        this.acc += dt * this.speed;
+        const max = 4 * this.speed + 2;
+        let n = 0; const t0 = performance.now();
+        while (this.acc >= OMW.DT && n < max && sim.active) {
+          sim.step(OMW.DT); this.acc -= OMW.DT; n++; simDt += OMW.DT;
+          if (performance.now() - t0 > 24) { this.acc = 0; break; } /* slow device: slow the game, keep frames */
+        }
+        if (this.acc > 0.5) this.acc = 0;
+        this.r.consume(sim);
+        if (!sim.active) this.onWaveDone();
+      }
+      this.r.draw({ run: this.run, sim, selected: this.sel, ghost: this.ghost, showGrid: !!(this.placing || this.moving) }, dt, simDt);
+      this.hud();
+    },
+    menuTick(dt) {
+      const cv = $('#menuBg');
+      if (!cv || this.screen === 'game') return;
+      const W = window.innerWidth, H = window.innerHeight;
+      if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; this.embers = Array.from({ length: 50 }, () => ({ x: Math.random(), y: Math.random(), s: 1 + Math.random() * 2.5, v: 0.02 + Math.random() * 0.05 })); }
+      const c = cv.getContext('2d');
+      this.mt = (this.mt || 0) + dt;
+      c.clearRect(0, 0, W, H);
+      for (const e of this.embers) { e.y -= e.v * dt; if (e.y < 0) { e.y = 1; e.x = Math.random(); } c.fillStyle = `rgba(150,${170 + e.s * 20 | 0},255,${0.25 + e.s / 8})`; c.beginPath(); c.arc(e.x * W + Math.sin(this.mt + e.y * 20) * 8, e.y * H, e.s, 0, 7); c.fill(); }
+      const k = Math.min(W, H) / 560, row = ['inferno', 'tesla', 'frost', 'reactor', 'venom'];
+      row.forEach((t, i) => { c.save(); c.translate(W / 2 + (i - 2) * 110 * k, H - 50 * k - (2 - Math.abs(i - 2)) * 8 * k); c.scale(k * 0.95, k * 0.95); c.globalAlpha = 0.85; Art.drawTower(c, t, -Math.PI / 2, 0, this.mt + i); c.restore(); });
+    },
+
+    /* ---------- screens ---------- */
+    show(name) {
+      this.screen = name;
+      for (const s of document.querySelectorAll('.screen')) s.classList.toggle('on', s.id === name);
+      $('#menuBg').style.display = name === 'game' ? 'none' : 'block';
+    },
+    savedRun() { const s = store.get(KEY.run); return s ? Run.deserialize(s) : null; },
+    save() { if (this.run && this.run.phase !== 'combat' && this.run.phase !== 'over') store.set(KEY.run, Run.serialize(this.run)); },
+    showMenu() {
+      this.closeModal(); this.sim = null; this.run = null;
+      const s = this.savedRun();
+      $('#menu').innerHTML = `<div class="title"><div class="sigil">${Art.icon('energy', '#8fc8ff')}</div><h1><span>ONE MORE</span><b>WAVE</b></h1><p>Forge a combat engine. Survive twenty waves.</p></div>
+        <nav>${s ? `<button class="btn primary" data-a="continue">Continue<small>${esc(COMMANDERS[s.commander].name)} · Wave ${s.wave}${s.endless ? ' · Endless' : ''}</small></button>` : ''}
+        <button class="btn ${s ? '' : 'primary'}" data-a="new">New Run</button>
+        <div class="row"><button class="btn" data-a="codex">Codex</button><button class="btn" data-a="stats">Records</button></div>
+        <div class="row"><button class="btn" data-a="help">How to Play</button><button class="btn" data-a="settings">Settings</button></div></nav>`;
+      this.show('menu');
+    },
+    showCommanders() {
+      this.closeModal();
+      const art = { alchemist: ['poison', 'fire'], engineer: ['energy', 'lightning'], merchant: ['gold', 'economy'] };
+      $('#commanders').innerHTML = `<header><button class="btn small" data-a="menu">Back</button><h2>Choose your Commander</h2></header><div class="cmds">` +
+        Object.entries(COMMANDERS).map(([id, c]) => `<button class="cmd" data-a="start" data-v="${id}" style="--c:${c.color}">
+          <div class="art">${Art.card(id, art[id])}${towerImg(c.starter)}</div>
+          <h3>${c.name}</h3><em>${c.title}</em><p>${c.passive}</p><p class="dim">${c.style}</p><span class="tag">Starts with ${TOWERS[c.starter].name}</span></button>`).join('') + '</div>';
+      this.show('commanders');
+    },
+    startRun(commander, seed) {
+      store.del(KEY.run);
+      this.run = Run.create(commander, seed);
+      this.stats.runs++;
+      this.stats.byCommander[commander] = (this.stats.byCommander[commander] || 0) + 1;
+      store.set(KEY.stats, JSON.stringify(this.stats));
+      this.enterGame();
+      this.save();
+      this.banner('Place towers, then call the wave');
+    },
+    enterGame() {
+      this.closeModal();
+      this.sim = new Sim(this.run, { visual: true });
+      this.sel = this.placing = this.ghost = this.moving = null; this.paused = false; this.dockOpen = false; this.lastHud = '';
+      this.show('game');
+      this.r.clearFx();
+      this.r.resize();
+      this.renderDock();
+      if (this.run.phase === 'reward') this.openReward();
+      else if (this.run.phase === 'won') this.openEnd(true);
+    },
+
+    /* ---------- HUD & dock ---------- */
+    hud() {
+      const run = this.run, sim = this.sim;
+      const left = sim.active ? sim.enemies.length + sim.queue.length - sim.qi : 0;
+      const sig = [Math.ceil(run.hp), run.maxHp, Math.floor(run.gold), run.wave, sim.active, this.paused, this.speed, left, this.dockOpen].join();
+      if (sig !== this.lastHud) {
+        this.lastHud = sig;
+        $('#hp').innerHTML = `${UIG.heart}<b>${Math.max(0, Math.ceil(run.hp))}</b><i>/${run.maxHp}</i>`;
+        $('#gold').innerHTML = `${UIG.coin}<b>${fmt(run.gold)}</b>`;
+        $('#wave').innerHTML = `${UIG.wave}<b>${run.wave}</b><i>${run.endless ? ' ∞' : '/' + OMW.WIN_WAVE}</i>${sim.active ? `<i class="left">${left} left</i>` : ''}`;
+        $('#speed').textContent = this.speed + 'x';
+        $('#pause').innerHTML = this.paused ? UIG.play : UIG.pause;
+        $('#pause').disabled = !sim.active;
+        $('#pause').classList.toggle('lit', this.paused);
+        $('#buildToggle').hidden = !sim.active;
+        $('#buildToggle').classList.toggle('lit', this.dockOpen);
+        /* refresh affordability without rebuilding the panel */
+        for (const b of document.querySelectorAll('#dock [data-cost]')) b.classList.toggle('poor', +b.dataset.cost > run.gold);
+      }
+      const now = performance.now();
+      if (now - (this.tickerAt || 0) > 350) {
+        this.tickerAt = now;
+        const top = sim.active ? Object.entries(sim.stats.syn).sort((a, b) => b[1] - a[1]).slice(0, 4) : [];
+        $('#ticker').innerHTML = top.map(([k, v]) => `<div>${esc(k)} <b>×${fmt(v)}</b></div>`).join('') + (sim.active && sim.stats.maxChain > 3 ? `<div class="chain">Chain ${sim.stats.maxChain}</div>` : '') + (this.paused ? '<div class="chain">Paused</div>' : '');
+        if (this.sel && sim.active && !this.modalName) this.liveInspect();
+      }
+    },
+    banner(text) {
+      const b = $('#banner');
+      b.textContent = text; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go');
+    },
+    clearBanner() { $('#banner').classList.remove('go'); },
+    dockVisible() { return !this.sim.active || this.dockOpen || !!this.sel || !!this.placing; },
+    renderDock() {
+      const d = $('#dock'), game = $('#game');
+      const vis = this.dockVisible();
+      game.classList.toggle('collapsed', !vis);
+      this.lastHud = '';
+      if (!vis) { d.innerHTML = ''; return; }
+      const keep = d.querySelector('.panel-body'); const scroll = keep ? keep.scrollTop : 0;
+      let html;
+      if (this.sel) html = this.inspectHtml(this.sel);
+      else if (this.placing) html = this.placingHtml();
+      else html = this.shopHtml();
+      if (html !== this.dockHtml || !d.firstChild) {
+        d.innerHTML = this.dockHtml = html;
+        const body = d.querySelector('.panel-body'); if (body) body.scrollTop = scroll;
+      }
+    },
+    shopHtml() {
+      const run = this.run;
+      const cards = OMW.BASE_TOWERS.map(t => {
+        const cost = Run.price(run, t);
+        return `<button class="shop ${cost > run.gold ? 'poor' : ''}" data-a="pick" data-v="${t}" data-cost="${cost}" style="--c:${TOWERS[t].color}">${towerImg(t)}<span>${TOWERS[t].name}</span><b>${cost ? cost : 'Free'}</b></button>`;
+      }).join('');
+      let foot = '';
+      if (!this.sim.active) {
+        const plan = OMW.wavePlan(run.seed, run.wave, 'normal');
+        foot = `<button class="btn primary call" data-a="warroom"><span>Call Wave ${run.wave}</span><em>${plan.slice(0, 4).map(g => enemyImg(g.type)).join('')}</em></button>`;
+      }
+      const relics = Object.keys(run.muts);
+      return `<div class="shopgrid">${cards}</div><div class="dockfoot"><button class="btn small" data-a="build-info">Build · ${relics.length} mutation${relics.length === 1 ? '' : 's'}</button>${foot}</div>`;
+    },
+    placingHtml() {
+      const type = this.placing, d = TOWERS[type], run = this.run, g = this.ghost;
+      const cost = Run.price(run, type);
+      const notes = Run.comboNotes(run, type);
+      const links = g ? g.links : [];
+      return `<div class="phead" style="--c:${d.color}">${towerImg(type)}<div><h3>${d.name}</h3><small>${d.tags.join(' · ')}</small></div><button class="x" data-a="cancel" aria-label="Close">${UIG.close}</button></div>
+        <div class="panel-body"><p>${d.desc}</p>
+        <p class="pro">Strong: ${d.good}</p><p class="con">Weak: ${d.bad}</p>
+        ${links.length ? `<h4>At this spot</h4><ul>${links.map(l => `<li class="${l.kind}">${esc(l.text)}</li>`).join('')}</ul>` : ''}
+        ${notes.length ? `<h4>Synergies</h4><ul>${notes.slice(0, 6).map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}</div>
+        <div class="dockfoot">${g && g.ok ? `<button class="btn primary ${cost > run.gold ? 'poor' : ''}" data-a="place" data-cost="${cost}">Place · ${cost || 'Free'}</button>` : `<p class="hint">Tap a stone tile to preview. Tap it again to build.</p>`}</div>`;
+    },
+    inspectHtml(t) {
+      const run = this.run, sim = this.sim, d = TOWERS[t.type], s = sim.stats4(t);
+      const stat = (k, v) => `<div><span>${k}</span><b>${v}</b></div>`;
+      const stats = d.kind === 'pulse' ? stat('Haste', '+' + Math.round(s.ex.haste * 100) + '%') + stat('Rewind', s.ex.rewind.toFixed(2) + 's') + stat('Pulse', s.cooldown.toFixed(2) + 's')
+        : d.kind === 'reactor' ? stat('Energy', s.ex.capacity) + stat('Boost', '+' + Math.round(s.ex.boostRate * 100) + '%') + stat('Arc', fmt(s.damage))
+          : stat('Damage', fmt(s.damage)) + stat('Every', s.cooldown.toFixed(2) + 's') + stat('Range', s.range.toFixed(1)) + stat('Crit', Math.round(s.crit * 100) + '%') +
+          (s.ex.burnDps ? stat('Burn', s.ex.burn + '×' + fmt(s.ex.burnDps) + '/s') : '') + (s.ex.poisonDps ? stat('Poison', s.ex.poison + '×' + fmt(s.ex.poisonDps) + '/s') : '') +
+          (s.ex.chains ? stat('Chains', s.ex.chains) : '') + (s.ex.radius ? stat('Blast', s.ex.radius.toFixed(1)) : '');
+      const up = p => {
+        const u = Run.upgradeInfo(run, t, p);
+        if (!u) return '';
+        const pname = p === 'emp' ? 'Mastery' : d.paths[p].name;
+        const tier = p === 'emp' ? '' : ' ' + '◆'.repeat(p ? t.b : t.a) + '◇'.repeat(3 - (p ? t.b : t.a));
+        if (u.max) return `<div class="up done"><i>${pname}${tier}</i><span>Mastered</span></div>`;
+        if (u.locked) return `<div class="up done"><i>${pname}${tier}</i><span>Locked by other path</span></div>`;
+        return `<button class="up ${u.cost > run.gold ? 'poor' : ''}" data-a="up" data-v="${p}" data-cost="${u.cost}"><i>${pname}${tier}</i><span>${u.name}<small>${u.desc}</small></span><b>${u.cost}</b></button>`;
+      };
+      const fusions = Run.fusionOptions(run, t).map(f => {
+        const res = TOWERS[f.recipe.result];
+        const check = (ok, text) => `<li class="${ok ? 'ok' : 'no'}">${ok ? '✓' : '✗'} ${text}</li>`;
+        return `<div class="fusion ${f.ready ? 'ready' : ''}" style="--c:${res.color}"><div class="fhead">${towerImg(f.recipe.result)}<div><b>${res.name}</b><small>${TOWERS[f.recipe.a].name} + ${TOWERS[f.recipe.b].name}</small></div></div><p>${res.desc}</p>
+          <ul>${check(f.adjacent, TOWERS[f.need].name + ' adjacent')}${check(f.selfOk, 'This tower has ' + OMW.FUSION_TIERS + '+ upgrades')}${check(f.partnerOk, 'Partner has ' + OMW.FUSION_TIERS + '+ upgrades')}${check(f.gold, OMW.FUSION_COST + ' gold')}</ul>
+          ${f.ready ? `<button class="btn primary" data-a="fuse" data-v="${f.recipe.result}">Fuse</button>` : ''}</div>`;
+      }).join('');
+      const links = Run.previewLinks(run, t.type, t.x, t.y, t.id);
+      const modes = { first: 'First', strong: 'Strongest', last: 'Last', close: 'Closest', healthy: 'Unpoisoned', unmarked: 'Unmarked', uninfected: 'Uninfected' };
+      return `<div class="phead" style="--c:${d.color}">${towerImg(t.type)}<div><h3>${d.name}</h3><small>${fmt(t.dealt)} dmg · ${t.kills} kills${t.perm ? ' · grown +' + Math.round(t.perm * 100) + '%' : ''}</small></div><button class="x" data-a="cancel" aria-label="Close">${UIG.close}</button></div>
+        <div class="panel-body"><div class="stats">${stats}</div>
+        <div class="ups">${up(0)}${up(1)}${up('emp')}</div>
+        ${fusions}
+        ${links.length ? `<h4>Links</h4><ul>${links.map(l => `<li class="${l.kind}">${esc(l.text)}</li>`).join('')}</ul>` : ''}
+        <p class="dim">${d.desc}</p></div>
+        <div class="dockfoot actions">
+          ${d.dmg && d.kind !== 'reactor' ? `<button class="btn small" data-a="target">Aim: ${modes[t.target] || t.target}</button>` : ''}
+          <button class="btn small ${this.moving ? 'lit' : ''}" data-a="move" ${sim.active ? 'disabled' : ''}>${this.moving ? 'Tap tile…' : 'Move'}</button>
+          <button class="btn small danger" data-a="sell">${this.confirmSell ? 'Confirm?' : 'Sell ' + Run.sellValue(run, t)}</button></div>`;
+    },
+
+    /* during combat only patch the changing numbers, so buttons are never replaced under a finger */
+    liveInspect() {
+      const t = document.createElement('div');
+      t.innerHTML = this.inspectHtml(this.sel);
+      for (const q of ['.phead small', '.stats']) { const a = $('#dock ' + q), b = t.querySelector(q); if (a && b && a.innerHTML !== b.innerHTML) a.innerHTML = b.innerHTML; }
+    },
+    select(t) { this.sel = t; this.placing = this.ghost = this.moving = null; this.confirmSell = false; this.dockHtml = null; this.renderDock(); },
+    changed() { this.sim.refresh(); this.dockHtml = null; this.renderDock(); this.save(); },
+
+    /* ---------- board input ---------- */
+    onBoard(e) {
+      if (this.screen !== 'game' || this.modalName) return;
+      const box = $('#board').getBoundingClientRect();
+      const tile = this.r.tileAt(e.clientX - box.left, e.clientY - box.top);
+      const run = this.run;
+      if (!tile) { this.select(null); return; }
+      const t = Run.towerAt(run, tile.x, tile.y);
+      if (this.moving) {
+        if (Run.move(run, this.moving, tile.x, tile.y)) { Audio.play('buy'); const m = this.moving; this.moving = null; this.changed(); this.select(m); this.clearBanner(); }
+        else if (t === this.moving) { this.moving = null; this.changed(); }
+        else if (t) this.select(t);
+        else this.banner('Cannot build there');
+        return;
+      }
+      if (t) { Audio.play('tap'); this.select(t); return; }
+      if (this.placing) {
+        const ok = Run.canPlace(run, tile.x, tile.y);
+        if (ok && this.ghost && this.ghost.x === tile.x && this.ghost.y === tile.y) { this.place(); return; }
+        this.ghost = ok ? { type: this.placing, x: tile.x, y: tile.y, ok, links: Run.previewLinks(run, this.placing, tile.x, tile.y) } : null;
+        Audio.play('tap'); this.dockHtml = null; this.renderDock();
+        return;
+      }
+      this.select(null);
+    },
+    place() {
+      const g = this.ghost;
+      if (!g) return;
+      const t = Run.buy(this.run, this.placing, g.x, g.y);
+      if (!t) { this.banner('Not enough gold'); return; }
+      Audio.play('buy');
+      this.r.burst(t.x, t.y, TOWERS[t.type].color, 20, 2, 0.08);
+      this.placing = this.ghost = null;
+      this.changed();
+    },
+
+    /* ---------- waves ---------- */
+    startWave(diff) {
+      const run = this.run;
+      this.closeModal();
+      this.save(); /* reload during combat returns here */
+      run.diff = diff; run.phase = 'combat';
+      this.sel = this.placing = this.ghost = this.moving = null; this.dockOpen = false; this.paused = false; this.acc = 0;
+      this.r.clearFx();
+      this.sim.startWave(diff);
+      this.dockHtml = null; this.renderDock();
+      const boss = OMW.wavePlan(run.seed, run.wave, diff).find(g => g.boss);
+      this.banner(boss ? ENEMIES[boss.type].name + ' approaches' : 'Wave ' + run.wave + ' · ' + DIFFICULTIES[diff].name);
+    },
+    onWaveDone() {
+      const run = this.run, sim = this.sim;
+      this.r.consume(sim);
+      Run.finishWave(run, sim);
+      const st = this.stats, rep = run.report;
+      st.kills += rep.kills; st.damage = OMW.safe(st.damage + rep.total); st.maxChain = Math.max(st.maxChain, rep.maxChain);
+      st.bestWave = Math.max(st.bestWave, rep.lost ? rep.wave - 1 : rep.wave);
+      if (run.phase === 'won') st.wins++;
+      store.set(KEY.stats, JSON.stringify(st));
+      this.sel = this.placing = this.ghost = this.moving = null; this.paused = false; this.dockOpen = false;
+      this.dockHtml = null; this.renderDock();
+      if (run.phase === 'over') { store.del(KEY.run); this.openEnd(false); return; }
+      this.save();
+      Audio.play('reward');
+      this.openReport();
+    },
+
+    /* ---------- modals ---------- */
+    modal(name, html, cls) {
+      this.modalName = name;
+      const o = $('#overlay');
+      o.className = 'on ' + (cls || '');
+      o.innerHTML = `<div class="sheet">${html}</div>`;
+    },
+    closeModal() { this.modalName = null; const o = $('#overlay'); o.className = ''; o.innerHTML = ''; },
+    openWarroom(diff) {
+      const run = this.run;
+      diff = diff || run.diff || 'normal';
+      const plan = OMW.wavePlan(run.seed, run.wave, diff);
+      const foes = plan.map(g => { const e = ENEMIES[g.type]; return `<div class="foe ${g.boss ? 'boss' : ''}">${enemyImg(g.type)}<div><b>${e.name}${g.boss ? '' : ' ×' + g.count}</b><small>${e.note}</small></div></div>`; }).join('');
+      const bonus = d => Math.round((26 + 5 * run.wave) * d.gold * (COMMANDERS[run.commander].bonus || 1));
+      const diffs = Object.entries(DIFFICULTIES).map(([id, d]) => `<button class="diff ${id === diff ? 'sel' : ''}" data-a="diff" data-v="${id}" style="--c:${d.color}"><b>${d.name}</b><small>${d.text}</small><i>Clear bonus ${bonus(d)} gold</i></button>`).join('');
+      this.modal('war', `<header><h2>Wave ${run.wave}</h2><button class="x" data-a="close" aria-label="Close">${UIG.close}</button></header>
+        <div class="scroll war"><div class="foes">${foes}</div><div class="diffs">${diffs}</div></div>
+        <footer><button class="btn primary wide" data-a="go" data-v="${diff}">Start Wave · ${DIFFICULTIES[diff].name}</button></footer>`);
+    },
+    reportHtml() {
+      const run = this.run, p = run.report;
+      const bars = (rows, max) => rows.map(([label, v, color]) => `<div class="bar"><span>${label}</span><i><u style="width:${Math.max(2, v / max * 100)}%;background:${color}"></u></i><b>${fmt(v)}</b></div>`).join('') || '<p class="dim">No damage dealt.</p>';
+      const towers = p.towers.slice(0, 6).map(t => [TOWERS[t.type].name, t.dmg, TOWERS[t.type].color]);
+      const types = Object.entries(p.types).sort((a, b) => b[1] - a[1]).map(([k, v]) => [dmgName[k] || k, v, dmgColor[k] || '#ccc']);
+      const mvp = p.towers[0];
+      const syn = Object.entries(p.syn).sort((a, b) => b[1] - a[1]).slice(0, 8);
+      const tile = (k, v) => `<div><b>${v}</b><span>${k}</span></div>`;
+      let advice = '';
+      if (p.leaks) advice = p.types.lightning ? 'Enemies broke through. More coverage near the start of the road, or slows, would buy time.' : 'Enemies broke through. Watch the enemy notes: armour wants big hits or poison, shields want lightning, hordes want area damage.';
+      else if (!p.synTotal) advice = 'No synergies fired yet. Put towers side by side and take mutations that react to each other.';
+      return `<div class="tiles">${tile('Defeated', p.kills)}${tile('Leaked', p.leaks)}${tile('Gold earned', fmt(p.gold))}${tile('Critical hits', fmt(p.crits))}${tile('Synergy triggers', fmt(p.synTotal))}${tile('Longest chain', p.maxChain)}</div>
+        ${mvp ? `<div class="mvp">${towerImg(mvp.type)}<div><span>Most valuable tower</span><b>${TOWERS[mvp.type].name}</b><small>${fmt(mvp.dmg)} damage · ${Math.round(mvp.dmg / (p.total || 1) * 100)}% of total</small></div></div>` : ''}
+        <div class="cols"><div><h4>Damage by tower</h4>${bars(towers, towers.length ? towers[0][1] : 1)}</div><div><h4>Damage by source</h4>${bars(types, types.length ? types[0][1] : 1)}</div></div>
+        ${syn.length ? `<h4>Synergies</h4><div class="chips">${syn.map(([k, v]) => `<span>${esc(k)} <b>×${fmt(v)}</b></span>`).join('')}</div>` : ''}
+        ${advice ? `<p class="advice">${advice}</p>` : ''}`;
+    },
+    openReport() {
+      const p = this.run.report;
+      this.modal('report', `<header><h2>Wave ${p.wave} cleared</h2><span class="gain">+${p.bonus} gold</span></header><div class="scroll">${this.reportHtml()}</div>
+        <footer>${this.run.phase === 'won' ? '<button class="btn primary wide" data-a="end-win">Claim Victory</button>' : '<button class="btn primary wide" data-a="reward">Choose Reward</button>'}</footer>`);
+    },
+    rewardCard(r, i) {
+      let rarity = 'common', title, desc, art, sub;
+      if (r.kind === 'mut') { const m = MUT[r.id]; rarity = m.rarity; title = m.name; desc = m.desc; art = Art.card(m.id, m.tags); sub = (m.tower ? TOWERS[m.tower].name + ' mutation' : 'Relic') + (this.run.muts[m.id] ? ' · stack ' + (this.run.muts[m.id] + 1) : ''); }
+      else if (r.kind === 'gold') { title = 'Treasure Cache'; desc = `Gain ${r.amount} gold now.`; art = Art.card('gold', ['gold']); sub = 'Supplies'; }
+      else if (r.kind === 'heal') { title = 'Mend the Gate'; desc = `Restore ${r.amount} health.`; art = Art.card('heal', ['health']); sub = 'Supplies'; }
+      else if (r.kind === 'token') { title = 'Blueprint: ' + TOWERS[r.type].name; desc = `Your next ${TOWERS[r.type].name} is free.`; art = Art.card('bp' + r.type, ['adjacency']).replace('</svg>', '') + '</svg>' + towerImg(r.type); sub = 'Supplies'; }
+      else { title = 'Tempering'; desc = 'Your most expensive tower permanently gains +35% damage.'; art = Art.card('temper', ['single']); sub = 'Supplies'; }
+      const R = RARITY[rarity];
+      return `<button class="card ${rarity}" data-a="choose" data-v="${i}" style="--c:${R.color};animation-delay:${i * 90}ms"><div class="art">${art}</div><em>${R.name} · ${sub}</em><h3>${title}</h3><p>${desc}</p></button>`;
+    },
+    openReward() {
+      const run = this.run;
+      this.chosen = -1;
+      const cost = Run.rerollCost(run);
+      this.modal('reward', `<header><h2>${run.picks > 1 ? 'Choose two rewards' : 'Choose a reward'}</h2><button class="btn small" data-a="report">Report</button></header>
+        <div class="scroll"><div class="cards n${run.rewards.length}">${run.rewards.map((r, i) => this.rewardCard(r, i)).join('')}</div></div>
+        <footer><button class="btn small" data-a="reroll" ${run.gold < cost ? 'disabled' : ''}>Reroll · ${cost}</button><button class="btn primary" id="take" data-a="take" disabled>Select a card</button><button class="btn small" data-a="skip">Skip · +${20 + run.wave * 2}</button></footer>`, 'dim');
+    },
+    openBuild() {
+      const run = this.run;
+      const list = Object.entries(run.muts).map(([id, n]) => { const m = MUT[id]; return `<div class="mrow" style="--c:${RARITY[m.rarity].color}">${Art.icon(m.tags[0])}<div><b>${m.name}${n > 1 ? ' ×' + n : ''}</b><small>${m.desc}</small></div></div>`; }).join('');
+      const c = COMMANDERS[run.commander];
+      this.modal('build', `<header><h2>Your Build</h2><button class="x" data-a="close" aria-label="Close">${UIG.close}</button></header><div class="scroll">
+        <div class="mrow" style="--c:${c.color}">${Art.icon(c.tags[0])}<div><b>${c.name}</b><small>${c.passive}</small></div></div>${list || '<p class="dim">No mutations yet. Clear a wave to earn one.</p>'}</div>`);
+    },
+    openPause() {
+      if (this.modalName) return;
+      this.modal('pause', `<header><h2>Paused</h2></header><div class="scroll menuCol">
+        <button class="btn primary" data-a="close">Resume</button>
+        <button class="btn" data-a="build-info">Your Build</button>
+        <button class="btn" data-a="settings">Settings</button>
+        <button class="btn" data-a="help">How to Play</button>
+        <button class="btn danger" data-a="restart">Restart Run</button>
+        <button class="btn" data-a="menu">Save and Quit</button>
+        ${this.sim && this.sim.active ? '<p class="dim">Quitting mid-wave resumes from the start of this wave.</p>' : ''}</div>`, 'dim');
+    },
+    openSettings() {
+      const s = this.settings, row = (k, label) => `<button class="toggle ${s[k] ? 'on' : ''}" data-a="toggle" data-v="${k}"><span>${label}</span><i></i></button>`;
+      this.modal('settings', `<header><h2>Settings</h2><button class="x" data-a="close" aria-label="Close">${UIG.close}</button></header><div class="scroll menuCol">
+        ${row('sound', 'Sound effects')}${row('numbers', 'Damage numbers')}${row('shake', 'Screen shake')}</div>`);
+    },
+    openHelp() {
+      this.modal('help', `<header><h2>How to Play</h2><button class="x" data-a="close" aria-label="Close">${UIG.close}</button></header><div class="scroll prose">
+        <p><b>Build.</b> Tap a tower in the shop, tap a stone tile to preview it, tap again to place. Tap any tower to upgrade, move, fuse or sell it. Moving is free between waves.</p>
+        <p><b>Call the wave.</b> See who is coming and pick a risk level. Harder waves pay more gold and better rewards.</p>
+        <p><b>Choose rewards.</b> Mutations change how towers interact. Poison that spreads, crits that power reactors, frozen enemies that explode. Stack pieces that feed each other.</p>
+        <p><b>Adjacency.</b> Towers touching (including diagonally) are linked. Chronos hastes them, Reactors feed on their attacks, and matching pairs can fuse.</p>
+        <p><b>Fusion.</b> Place two partner towers side by side, give each 2 upgrades, then open either one and fuse.</p>
+        <p><b>Survive 20 waves</b>, with a boss every fifth. Then keep going in Endless.</p></div>`);
+    },
+    openCodex(tab) {
+      tab = tab || 'towers';
+      let body = '';
+      if (tab === 'towers') body = OMW.BASE_TOWERS.map(t => { const d = TOWERS[t]; return `<div class="mrow" style="--c:${d.color}">${towerImg(t)}<div><b>${d.name} · ${d.cost}g</b><small>${d.desc} <span class="pro">${d.good}.</span> <span class="con">${d.bad}.</span><br>${d.paths.map(p => p.name + ': ' + p.tiers.map(x => x.name).join(', ')).join(' | ')}</small></div></div>`; }).join('');
+      else if (tab === 'fusions') body = FUSIONS.map(f => { const d = TOWERS[f.result]; return `<div class="mrow" style="--c:${d.color}">${towerImg(f.result)}<div><b>${d.name}</b><small><u>${TOWERS[f.a].name} + ${TOWERS[f.b].name}</u> · ${d.desc}</small></div></div>`; }).join('');
+      else if (tab === 'mutations') body = '<div class="cards codex">' + MUTATIONS.map(m => `<div class="card ${m.rarity}" style="--c:${RARITY[m.rarity].color}"><div class="art">${Art.card(m.id, m.tags)}</div><em>${RARITY[m.rarity].name}</em><h3>${m.name}</h3><p>${m.desc}</p></div>`).join('') + '</div>';
+      else body = Object.entries(ENEMIES).map(([id, e]) => `<div class="mrow" style="--c:${e.color}">${enemyImg(id)}<div><b>${e.name}</b><small>${e.note}</small></div></div>`).join('');
+      const tabs = ['towers', 'fusions', 'mutations', 'enemies'].map(t => `<button class="btn small ${t === tab ? 'lit' : ''}" data-a="tab" data-v="${t}">${t[0].toUpperCase() + t.slice(1)}</button>`).join('');
+      this.modal('codex', `<header><h2>Codex</h2><button class="x" data-a="close" aria-label="Close">${UIG.close}</button></header><div class="tabs">${tabs}</div><div class="scroll">${body}</div>`, 'tall');
+    },
+    openStats() {
+      const s = this.stats, tile = (k, v) => `<div><b>${v}</b><span>${k}</span></div>`;
+      this.modal('stats', `<header><h2>Records</h2><button class="x" data-a="close" aria-label="Close">${UIG.close}</button></header><div class="scroll"><div class="tiles">
+        ${tile('Runs', s.runs)}${tile('Victories', s.wins)}${tile('Best wave', s.bestWave)}${tile('Enemies defeated', fmt(s.kills))}${tile('Total damage', fmt(s.damage))}${tile('Longest chain', s.maxChain)}${tile('Fusions forged', s.fusions)}
+        </div></div>`);
+    },
+    openEnd(win) {
+      const run = this.run, T = run.totals;
+      const tile = (k, v) => `<div><b>${v}</b><span>${k}</span></div>`;
+      const towers = run.towers.slice().sort((a, b) => b.dealt - a.dealt).slice(0, 8).map(t => `<span>${towerImg(t.type)}<small>${fmt(t.dealt)}</small></span>`).join('');
+      this.modal('end', `<header class="${win ? 'win' : 'loss'}"><h2>${win ? 'Victory' : 'The Gate Has Fallen'}</h2><span>Wave ${win ? run.report.wave : run.wave} · ${COMMANDERS[run.commander].name}</span></header><div class="scroll">
+        <div class="tiles">${tile('Total damage', fmt(T.dmg))}${tile('Defeated', T.kills)}${tile('Gold earned', fmt(T.gold))}${tile('Synergy triggers', fmt(T.syn))}${tile('Longest chain', T.maxChain)}${tile('Leaked', T.leaks)}</div>
+        <div class="roster">${towers}</div>
+        <div class="chips">${Object.keys(run.muts).map(id => `<span style="border-color:${RARITY[MUT[id].rarity].color}">${MUT[id].name}</span>`).join('')}</div>
+        ${!win && run.report ? '<h4>Final wave</h4>' + this.reportHtml() : ''}</div>
+        <footer>${win ? '<button class="btn primary" data-a="endless">Continue · Endless</button>' : '<button class="btn primary" data-a="restart">Try Again</button>'}<button class="btn" data-a="new">New Run</button><button class="btn" data-a="quit-end">Menu</button></footer>`, 'dim');
+    },
+
+    /* ---------- actions ---------- */
+    onClick(ev) {
+      const b = ev.target.closest('[data-a]');
+      if (!b || b.disabled) return;
+      const a = b.dataset.a, v = b.dataset.v, run = this.run;
+      if (a !== 'go') Audio.play('tap');
+      switch (a) {
+        case 'continue': this.run = this.savedRun(); if (this.run) this.enterGame(); else this.showMenu(); break;
+        case 'new': if (this.savedRun() && !this.armed && !(run && (run.phase === 'won' || run.phase === 'over'))) { this.armed = true; b.innerHTML = 'Abandon saved run?<small>Tap again to confirm</small>'; setTimeout(() => (this.armed = false), 3000); return; } this.armed = false; this.showCommanders(); break;
+        case 'start': this.startRun(v); break;
+        case 'menu': this.showMenu(); break;
+        case 'quit-end': if (run && run.phase === 'won') store.del(KEY.run); this.showMenu(); break;
+        case 'codex': this.openCodex(); break;
+        case 'tab': this.openCodex(v); break;
+        case 'stats': this.openStats(); break;
+        case 'settings': this.openSettings(); break;
+        case 'help': this.openHelp(); break;
+        case 'toggle': this.settings[v] = !this.settings[v]; this.applySettings(); this.openSettings(); break;
+        case 'close': {
+          const was = this.modalName;
+          this.closeModal();
+          if (run && this.screen === 'game') {
+            if (run.phase === 'reward') this.openReward(); else if (run.phase === 'won') this.openEnd(true);
+            else if (this.sim.active && was !== 'pause') this.openPause();
+          }
+          break;
+        }
+        case 'pick': this.placing = v; this.ghost = this.sel = this.moving = null; this.dockHtml = null; this.renderDock(); break;
+        case 'cancel': this.select(null); break;
+        case 'place': this.place(); break;
+        case 'up': if (Run.upgrade(run, this.sel, v === 'emp' ? 'emp' : +v)) { Audio.play('buy'); this.r.burst(this.sel.x, this.sel.y, '#ffd86b', 16, 2, 0.07); this.changed(); } else this.banner('Not enough gold'); break;
+        case 'fuse': {
+          const n = Run.fuse(run, this.sel, v);
+          if (n) { this.stats.fusions++; store.set(KEY.stats, JSON.stringify(this.stats)); Audio.play('reward'); this.r.burst(n.x, n.y, TOWERS[n.type].color, 60, 3.5, 0.12); this.changed(); this.select(n); this.banner(TOWERS[n.type].name + ' forged'); }
+          break;
+        }
+        case 'target': {
+          const modes = ['first', 'strong', 'last', 'close', TOWERS[this.sel.type].target];
+          const uniq = [...new Set(modes)];
+          this.sel.target = uniq[(uniq.indexOf(this.sel.target) + 1) % uniq.length];
+          this.dockHtml = null; this.renderDock(); this.save(); break;
+        }
+        case 'move': this.moving = this.moving ? null : this.sel; this.dockHtml = null; this.renderDock(); if (this.moving) this.banner('Tap a free tile'); break;
+        case 'sell':
+          if (!this.confirmSell) { this.confirmSell = true; this.dockHtml = null; this.renderDock(); break; }
+          this.sim.pending = this.sim.pending.filter(p => p.tower !== this.sel);
+          Run.sell(run, this.sel); Audio.play('coin'); this.sel = null; this.confirmSell = false; this.changed(); break;
+        case 'warroom': this.openWarroom(); break;
+        case 'diff': this.openWarroom(v); break;
+        case 'go': this.startWave(v); break;
+        case 'build-info': this.closeModal(); this.openBuild(); break;
+        case 'report': this.modal('report', `<header><h2>Wave ${run.report.wave} report</h2></header><div class="scroll">${this.reportHtml()}</div><footer><button class="btn primary wide" data-a="reward">Back to rewards</button></footer>`); break;
+        case 'reward': this.openReward(); break;
+        case 'choose': {
+          this.chosen = +v;
+          for (const c of document.querySelectorAll('.cards .card')) c.classList.toggle('sel', c === b);
+          const t = $('#take'); t.disabled = false; t.textContent = 'Take'; break;
+        }
+        case 'take': if (this.chosen >= 0) { Run.takeReward(run, this.chosen); Audio.play('reward'); this.afterReward(); } break;
+        case 'skip': Run.takeReward(run, -1); this.afterReward(); break;
+        case 'reroll': if (Run.reroll(run)) { this.save(); this.openReward(); } break;
+        case 'end-win': this.openEnd(true); break;
+        case 'endless': Run.goEndless(run); this.save(); this.openReward(); break;
+        case 'restart': {
+          if (run.phase !== 'over' && !this.armed) { this.armed = true; b.textContent = 'Tap again to restart'; setTimeout(() => (this.armed = false), 3000); return; }
+          this.armed = false; this.startRun(run.commander); break;
+        }
+        case 'pause': if (this.sim.active) { this.paused = !this.paused; this.tickerAt = 0; } break;
+        case 'speed': this.speed = this.speed === 1 ? 2 : this.speed === 2 ? 4 : 1; this.settings.speed = this.speed; store.set(KEY.settings, JSON.stringify(this.settings)); break;
+        case 'gamemenu': this.openPause(); break;
+        case 'dock': this.dockOpen = !this.dockOpen; if (!this.dockOpen) this.sel = this.placing = this.ghost = null; this.dockHtml = null; this.renderDock(); break;
+      }
+    },
+    afterReward() {
+      if (this.run.phase === 'reward') { this.save(); this.openReward(); return; }
+      this.closeModal(); this.changed(); this.banner('Wave ' + this.run.wave + ' awaits');
+    },
+    onKey(e) {
+      if (this.screen !== 'game') return;
+      if (e.key === 'Escape') { if (this.modalName === 'pause' || this.modalName === 'war' || this.modalName === 'build') this.closeModal(); else if (!this.modalName) { if (this.sel || this.placing) this.select(null); else this.openPause(); } }
+      else if (e.key === ' ' && this.sim.active && !this.modalName) { e.preventDefault(); this.paused = !this.paused; this.tickerAt = 0; }
+      else if (e.key === '1' || e.key === '2' || e.key === '3') { this.speed = [1, 2, 4][+e.key - 1]; }
+    }
+  };
+  OMW.App = App;
+  if (typeof window !== 'undefined') window.addEventListener('DOMContentLoaded', () => App.init());
+})();

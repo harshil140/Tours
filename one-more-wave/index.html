@@ -1,0 +1,2701 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#07080d">
+<meta name="mobile-web-app-capable" content="yes">
+<title>One More Wave</title>
+<style>
+:root{--bg:#07080d;--panel:#12141f;--panel2:#1a1d2c;--line:#2e3350;--text:#e8e6f2;--dim:#8d90ab;--accent:#8fc8ff;--gold:#ffd24a;
+  --sat:env(safe-area-inset-top,0px);--sar:env(safe-area-inset-right,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px)}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none}
+body{user-select:none;-webkit-user-select:none;touch-action:manipulation;background:radial-gradient(ellipse at 50% 0%,#1a1c38 0%,var(--bg) 65%)}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+button:disabled{opacity:.4;cursor:default}
+#menuBg{position:fixed;inset:0;pointer-events:none}
+.screen{position:fixed;inset:0;display:none;padding:var(--sat) var(--sar) var(--sab) var(--sal)}
+.screen.on{display:flex}
+h1,h2,h3{font-family:Georgia,"Times New Roman",serif;letter-spacing:.02em}
+h4{font-size:11px;text-transform:uppercase;letter-spacing:.14em;color:var(--accent);margin:10px 0 6px}
+.dim{color:var(--dim)}
+
+.btn{min-height:44px;padding:8px 18px;border-radius:10px;background:linear-gradient(#2a2e47,#1a1d2e);border:1px solid #414869;box-shadow:inset 0 1px 0 #ffffff14,0 3px 0 #0b0c14;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.2}
+.btn:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 #0b0c14}
+.btn small{font-weight:500;font-size:11px;opacity:.75}
+.btn.primary{background:linear-gradient(#5b7cff,#3a3fb4);border-color:#8ea2ff;box-shadow:inset 0 1px 0 #ffffff44,0 3px 0 #1b1d58,0 0 18px #5b6cff55}
+.btn.small{min-height:40px;padding:6px 12px;font-size:13px}
+.btn.wide{flex:1}
+.btn.danger{border-color:#8a3446;color:#ff9aa8}
+.btn.lit,.hbtn.lit{border-color:var(--accent);background:#25406a}
+.x{width:44px;height:44px;flex:none;display:grid;place-items:center;color:var(--dim)}
+.x svg{width:22px;height:22px}
+
+/* menu */
+#menu{flex-direction:column;align-items:center;justify-content:safe center;gap:3vh;overflow-y:auto}
+.title{text-align:center}
+.sigil svg{width:min(11vh,70px);height:min(11vh,70px);filter:drop-shadow(0 0 12px #5b8cff);animation:spin 24s linear infinite}
+.title h1{display:flex;flex-direction:column;line-height:.95}
+.title h1 span{font-size:clamp(18px,4.5vmin,34px);letter-spacing:.5em;margin-left:.5em;color:#b7bde6}
+.title h1 b{font-size:clamp(52px,15vmin,120px);background:linear-gradient(#fff,#9db8ff 45%,#7a4fe0);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 0 #15123a) drop-shadow(0 0 24px #6a5cff66)}
+.title p{color:var(--dim);font-size:13px;margin-top:4px}
+#menu nav{display:flex;flex-direction:column;gap:10px;width:min(320px,86vw);position:relative;z-index:1}
+.row{display:flex;gap:10px}.row .btn{flex:1}
+@media (orientation:landscape) and (max-height:560px){#menu{flex-direction:row;gap:6vw;padding-bottom:40px}.title p{max-width:260px}#menu nav{width:min(320px,42vw)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* commanders */
+#commanders{flex-direction:column}
+#commanders header{display:flex;align-items:center;gap:14px;padding:8px 12px}
+#commanders h2{font-size:clamp(17px,3vmin,28px)}
+.cmds{flex:1;min-height:0;display:flex;gap:12px;padding:6px 12px 12px;justify-content:center;align-items:stretch;position:relative}
+.cmd{flex:1;max-width:320px;min-width:0;background:linear-gradient(#1b1e30,#10121c);border:1px solid var(--line);border-top:3px solid var(--c);border-radius:14px;padding:10px;text-align:center;display:flex;flex-direction:column;gap:5px;overflow-y:auto}
+.cmd:active{border-color:var(--c)}
+.cmd .art{position:relative;height:38%;min-height:70px;flex:none;border-radius:8px;overflow:hidden}
+.cmd .art svg{width:100%;height:100%}
+.cmd .art .ticon{position:absolute;bottom:-4px;right:4px;width:64px;height:64px}
+.cmd h3{color:var(--c);font-size:17px}.cmd em{font-size:11px;color:var(--dim)}
+.cmd p{font-size:12.5px;line-height:1.35}
+.cmd .tag{margin-top:auto;font-size:11px;color:var(--c);text-transform:uppercase;letter-spacing:.1em}
+@media (orientation:portrait){.cmds{flex-direction:column;overflow-y:auto;justify-content:flex-start;align-items:center}.cmd{flex:none;width:100%;max-width:440px;display:grid;grid-template-columns:96px 1fr;text-align:left;column-gap:10px;overflow:visible}.cmd .art{grid-row:1/6;height:100%}.cmd .art .ticon{right:50%;transform:translateX(50%);bottom:4px}}
+
+/* game layout */
+#game{display:none;grid-template-columns:minmax(0,1fr) clamp(190px,27vw,320px);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"hud hud" "stage dock"}
+#game.on{display:grid}
+#game.collapsed{grid-template-columns:minmax(0,1fr) 0}
+#hud{grid-area:hud;display:flex;align-items:center;gap:6px;padding:4px 8px;background:linear-gradient(#171a29,#0e1019);border-bottom:1px solid var(--line);min-height:48px}
+.grow{flex:1}
+.stat{display:flex;align-items:center;gap:4px;background:#0a0b12;border:1px solid var(--line);border-radius:20px;padding:4px 10px;font-size:15px;white-space:nowrap}
+.stat svg{width:17px;height:17px}.stat i{font-style:normal;color:var(--dim);font-size:12px}.stat .left{margin-left:6px}
+.hbtn{flex:none;width:44px;height:40px;border-radius:9px;border:1px solid #414869;background:#1d2033;display:grid;place-items:center;font-weight:800}
+.hbtn[hidden]{display:none}
+.hbtn svg{width:20px;height:20px}
+@media (max-width:460px){.stat{padding:3px 6px;font-size:13px;gap:3px}.stat svg{width:14px;height:14px}.stat i{display:none}.hbtn{width:40px}#hud{gap:3px;padding-left:4px;padding-right:4px}}
+#stage{grid-area:stage;position:relative;min-width:0;min-height:0;overflow:hidden}
+#board{display:block;touch-action:none}
+#ticker{position:absolute;left:6px;top:6px;pointer-events:none;font-size:11px;display:flex;flex-direction:column;gap:2px;align-items:flex-start}
+#ticker div{background:#0c0a18cc;border-left:2px solid #b58cff;padding:2px 7px;border-radius:0 5px 5px 0}
+#ticker .chain{border-color:var(--gold);color:var(--gold)}
+#banner{position:absolute;left:50%;top:38%;transform:translateX(-50%);font:700 clamp(16px,3.4vmin,28px) Georgia,serif;text-align:center;width:90%;pointer-events:none;opacity:0;text-shadow:0 2px 10px #000,0 0 20px #5b6cff}
+#banner.go{animation:banner 2.2s ease-out forwards}
+@keyframes banner{0%{opacity:0;letter-spacing:.3em}15%{opacity:1;letter-spacing:.04em}75%{opacity:1}100%{opacity:0}}
+
+#dock{grid-area:dock;min-height:0;min-width:0;display:flex;flex-direction:column;background:linear-gradient(#141725,#0c0e17);border-left:1px solid var(--line);overflow:hidden}
+.collapsed #dock{display:none}
+.shopgrid{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(46px,1fr);gap:4px;padding:5px;overflow-y:auto}
+.shop{display:grid;grid-template-columns:auto 1fr;grid-template-rows:1fr 1fr;align-items:center;column-gap:3px;background:var(--panel2);border:1px solid var(--line);border-bottom:2px solid var(--c);border-radius:8px;padding:1px 4px;min-width:0;text-align:left}
+.shop .ticon{grid-row:1/3;width:36px;height:36px}
+.shop span{font-size:11px;font-weight:700;align-self:end;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.shop b{font-size:12px;color:var(--gold);align-self:start}
+.poor{filter:saturate(.3);opacity:.55}
+.dockfoot{padding:5px;display:flex;flex-direction:column;gap:5px;border-top:1px solid var(--line);flex:none}
+.dockfoot.actions{flex-direction:row}.actions .btn{flex:1;padding:4px;font-size:12px;min-width:0}
+.call{flex-direction:row;gap:8px;min-height:48px}
+.call em{display:flex}.eicon{width:28px;height:28px}
+.hint{font-size:12px;color:var(--dim);text-align:center;padding:6px}
+.phead{display:flex;align-items:center;gap:8px;padding:4px 4px 4px 8px;border-bottom:2px solid var(--c);flex:none}
+.phead .ticon{width:42px;height:42px}.phead div{flex:1;min-width:0}.phead h3{font-size:16px;color:var(--c)}
+.phead small{font-size:11px;color:var(--dim);display:block}
+.panel-body{flex:1;min-height:0;overflow-y:auto;padding:8px;font-size:12.5px;line-height:1.4;-webkit-overflow-scrolling:touch}
+.panel-body ul{list-style:none}.panel-body li{padding:2px 0 2px 10px;border-left:2px solid var(--line);margin-bottom:2px}
+li.fusion{border-color:var(--gold);color:var(--gold)}li.energy{border-color:#4ac8ff}li.buff{border-color:#6ef2d0}li.warn{border-color:#ff5a6a;color:#ff9aa8}
+.pro{color:#9fe6a8}.con{color:#ff9aa8}
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:3px;margin-bottom:8px}
+.stats div{background:#0a0b12;border-radius:6px;padding:3px 6px}.stats span{display:block;font-size:9.5px;color:var(--dim);text-transform:uppercase}.stats b{font-size:13px}
+.ups{display:flex;flex-direction:column;gap:5px}
+.up{display:grid;grid-template-columns:1fr auto;gap:0 6px;text-align:left;background:var(--panel2);border:1px solid #454c70;border-radius:8px;padding:5px 8px;min-height:44px}
+.up i{grid-column:1/3;font-style:normal;font-size:10px;color:var(--accent);text-transform:uppercase;letter-spacing:.08em}
+.up span{font-weight:700;font-size:13px}.up small{display:block;font-weight:400;color:var(--dim);font-size:11px}
+.up b{color:var(--gold);align-self:center}.up.done{opacity:.55;border-style:dashed}
+.fusion.ready,.fusion{margin-top:8px}
+div.fusion{border:1px solid var(--line);border-radius:10px;padding:7px;background:#0d0f19}
+div.fusion.ready{border-color:var(--c);box-shadow:0 0 14px -4px var(--c)}
+.fhead{display:flex;gap:6px;align-items:center}.fhead .ticon{width:38px;height:38px}.fhead b{color:var(--c)}.fhead small{display:block;color:var(--dim);font-size:11px}
+div.fusion p{font-size:11.5px;margin:4px 0}div.fusion li.ok{color:#9fe6a8}div.fusion li.no{color:var(--dim)}div.fusion .btn{width:100%;margin-top:6px}
+
+@media (orientation:portrait){
+  #game{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"hud" "stage" "dock"}
+  #game.collapsed{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) 0}
+  #dock{border-left:0;border-top:1px solid var(--line);height:clamp(190px,30vh,300px)}
+  .shopgrid{grid-template-columns:repeat(5,1fr);grid-auto-rows:minmax(56px,1fr)}
+  .shop{grid-template-columns:1fr;grid-template-rows:auto auto auto;justify-items:center;text-align:center;padding:2px}
+  .shop .ticon{grid-row:auto;width:30px;height:30px}.shop span{font-size:10px;max-width:100%}.shop b{font-size:11px}
+  .dockfoot{flex-direction:row}.dockfoot .btn{flex:none}.dockfoot .call,.dockfoot .primary{flex:1}
+}
+@media (orientation:landscape) and (max-height:480px){
+  #hud{min-height:40px;padding:2px 8px}.hbtn{height:36px}
+  .shop .ticon{width:30px;height:30px}.shopgrid{grid-auto-rows:minmax(40px,1fr);gap:3px;padding:3px}
+  .call em{display:none}.dockfoot{padding:3px;gap:3px}.dockfoot .btn.small{min-height:34px}
+  .phead .ticon{width:34px;height:34px}.x{height:38px}
+}
+
+/* overlays */
+#overlay{position:fixed;inset:0;display:none;z-index:20;align-items:center;justify-content:center;padding:calc(8px + var(--sat)) calc(8px + var(--sar)) calc(8px + var(--sab)) calc(8px + var(--sal));background:#05060bd9}
+#overlay.on{display:flex;animation:fade .18s}
+#overlay.dim{background:#05060bc4}
+@keyframes fade{from{opacity:0}}
+.sheet{width:min(760px,100%);max-height:100%;display:flex;flex-direction:column;background:linear-gradient(#181b2b,#0d0f18);border:1px solid #3b4166;border-radius:16px;box-shadow:0 20px 60px #000c,inset 0 1px 0 #ffffff12;overflow:hidden;animation:rise .22s ease-out}
+.tall .sheet{height:100%}
+@keyframes rise{from{transform:translateY(14px);opacity:0}}
+.sheet>header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 8px 6px 16px;border-bottom:1px solid var(--line);min-height:50px;flex:none}
+.sheet h2{font-size:clamp(17px,3vmin,24px)}
+.sheet>footer{display:flex;gap:8px;padding:8px;border-top:1px solid var(--line);justify-content:center;flex:none;flex-wrap:wrap}
+.sheet>footer .primary{min-width:140px}
+.scroll{overflow-y:auto;padding:10px 14px;min-height:0;flex:1 1 auto;-webkit-overflow-scrolling:touch}
+.menuCol{display:flex;flex-direction:column;gap:9px;width:min(340px,100%);align-self:center}
+.menuCol>*{flex:none}
+.gain{color:var(--gold);font-weight:800;margin-right:10px}
+header.win h2{color:var(--gold);text-shadow:0 0 18px #ffb02e}header.loss h2{color:#ff6b7a}
+.tabs{display:flex;gap:6px;padding:8px 10px 0;flex:none;flex-wrap:wrap}
+.war{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,6fr);gap:10px}
+.foes{display:flex;flex-direction:column;gap:5px}
+.foe{display:flex;gap:8px;align-items:center;background:#0a0b12;border-radius:8px;padding:4px 8px}.foe .eicon{width:34px;height:34px}
+.foe b{font-size:13px}.foe small{display:block;color:var(--dim);font-size:11px;line-height:1.25}
+.foe.boss{border:1px solid #ff4a6a;background:#22101a}
+.diffs{display:grid;grid-template-columns:1fr 1fr;gap:6px;align-content:start}
+.diff{text-align:left;background:var(--panel2);border:2px solid var(--line);border-radius:10px;padding:7px 9px;display:flex;flex-direction:column;gap:3px}
+.diff b{color:var(--c);font-family:Georgia,serif;font-size:15px}.diff small{font-size:11px;line-height:1.3}.diff i{font-style:normal;color:var(--gold);font-size:11px;margin-top:auto}
+.diff.sel{border-color:var(--c);box-shadow:0 0 16px -5px var(--c);background:#23263b}
+@media (max-width:600px){.war{grid-template-columns:1fr}.diffs{grid-row:1}}
+
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding-top:4px}
+.cards.n4{grid-template-columns:repeat(4,minmax(0,1fr))}.cards.n2{grid-template-columns:repeat(2,minmax(0,1fr))}.cards.n1{grid-template-columns:minmax(0,260px);justify-content:center}
+.card{position:relative;display:flex;flex-direction:column;align-items:stretch;text-align:center;background:linear-gradient(#1e2134,#11131f);border:2px solid var(--c);border-radius:12px;padding:6px;gap:3px;transition:transform .15s,box-shadow .15s;animation:deal .35s ease-out backwards}
+@keyframes deal{from{transform:translateY(26px) rotate(3deg);opacity:0}}
+.card .art{position:relative;aspect-ratio:200/120;border-radius:7px;overflow:hidden}.card .art>svg{width:100%;height:100%;display:block}
+.card .art .ticon{position:absolute;left:50%;top:50%;width:70%;height:90%;object-fit:contain;transform:translate(-50%,-50%)}
+.card em{font-style:normal;font-size:9.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--c)}
+.card h3{font-size:15px}.card p{font-size:12px;line-height:1.35;color:#c9c8dd;padding-bottom:4px}
+.card.epic{box-shadow:0 0 14px -6px var(--c)}
+.card.legendary{box-shadow:0 0 22px -4px var(--c);background:linear-gradient(#302413,#14101a)}
+.card.sel{transform:translateY(-4px) scale(1.02);box-shadow:0 0 0 2px #fff,0 0 24px var(--c)}
+.cards.codex{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}.cards.codex .card{animation:none}
+@media (orientation:landscape) and (max-height:480px){.card .art{aspect-ratio:200/84}.card h3{font-size:13.5px}.card p{font-size:11px}.sheet>header{min-height:42px;padding-top:2px;padding-bottom:2px}.scroll{padding:6px 10px}.sheet>footer{padding:5px}}
+@media (max-width:560px){.cards:not(.codex){grid-template-columns:1fr!important}.cards:not(.codex) .card{display:grid;grid-template-columns:104px minmax(0,1fr);text-align:left;column-gap:8px;align-content:center}.cards:not(.codex) .art{grid-row:1/4;aspect-ratio:1;align-self:center}}
+
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:6px}
+.tiles div{background:#0a0b12;border:1px solid var(--line);border-radius:10px;padding:6px;text-align:center}
+.tiles b{display:block;font-size:19px;font-family:Georgia,serif}.tiles span{font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.08em}
+.mvp{display:flex;gap:10px;align-items:center;margin-top:8px;border:1px solid var(--gold);border-radius:10px;padding:4px 10px;background:#241d0d}
+.mvp .ticon{width:52px;height:52px}.mvp span{font-size:10px;text-transform:uppercase;color:var(--gold);letter-spacing:.1em;display:block}.mvp small{display:block;color:var(--dim)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0 18px}
+.bar{display:grid;grid-template-columns:86px 1fr 46px;gap:6px;align-items:center;font-size:11.5px;margin-bottom:3px}
+.bar i{height:9px;background:#0a0b12;border-radius:5px;overflow:hidden}.bar u{display:block;height:100%;border-radius:5px}
+.bar b{text-align:right;font-size:11px}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.chips span{border:1px solid #6a5aa8;border-radius:14px;padding:3px 9px;font-size:11.5px}
+.advice{margin-top:10px;border-left:3px solid var(--accent);padding:4px 10px;color:#c9d8ff;font-size:12.5px}
+.roster{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;justify-content:center}.roster span{text-align:center}.roster .ticon{width:44px;height:44px;display:block}.roster small{font-size:10px;color:var(--dim)}
+.mrow{display:flex;gap:10px;align-items:center;border-left:3px solid var(--c);background:#0f111c;border-radius:0 8px 8px 0;padding:6px 8px;margin-bottom:5px}
+.mrow>svg{width:30px;height:30px;flex:none}.mrow .ticon,.mrow .eicon{width:44px;height:44px;flex:none}
+.mrow b{font-size:13.5px;color:var(--c)}.mrow small{display:block;font-size:11.5px;color:#c2c2d8;line-height:1.35}
+.toggle{display:flex;justify-content:space-between;align-items:center;min-height:48px;padding:0 14px;background:var(--panel2);border:1px solid var(--line);border-radius:10px}
+.toggle i{width:42px;height:24px;border-radius:14px;background:#0a0b12;position:relative;border:1px solid #414869}
+.toggle i::after{content:"";position:absolute;width:18px;height:18px;border-radius:50%;background:#777d9e;top:2px;left:2px;transition:.15s}
+.toggle.on i{background:#3a55b4}.toggle.on i::after{left:20px;background:#fff}
+.prose p{margin-bottom:9px;font-size:14px;line-height:1.5}.prose b{color:var(--accent)}
+
+</style>
+</head>
+<body>
+<canvas id="menuBg"></canvas>
+<section id="menu" class="screen"></section>
+<section id="commanders" class="screen"></section>
+<section id="game" class="screen">
+  <header id="hud">
+    <div class="stat" id="hp"></div><div class="stat" id="gold"></div><div class="stat" id="wave"></div>
+    <div class="grow"></div>
+    <button class="hbtn" id="buildToggle" data-a="dock" aria-label="Build panel" hidden><svg viewBox="0 0 24 24"><path d="M5 21V10h2V6h3v3h4V6h3v4h2v11h-5v-5h-4v5z" fill="currentColor"/></svg></button>
+    <button class="hbtn" id="speed" data-a="speed" aria-label="Game speed">1x</button>
+    <button class="hbtn" id="pause" data-a="pause" aria-label="Pause"></button>
+    <button class="hbtn" data-a="gamemenu" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+  </header>
+  <main id="stage"><canvas id="board"></canvas><div id="ticker"></div><div id="banner"></div></main>
+  <aside id="dock"></aside>
+</section>
+<div id="overlay"></div>
+<noscript>One More Wave needs JavaScript.</noscript>
+<script>
+/* === core.js === */
+(function(){
+'use strict';
+/* ONE MORE WAVE — core: namespace, seeded RNG, math, battlefield map. */
+var OMW = (typeof globalThis !== 'undefined' ? globalThis : this).OMW = {};
+
+OMW.VERSION = 1;
+OMW.MAX_NUM = 1e15;
+OMW.clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+/* Every damage / gold number passes through here: no NaN, no Infinity. */
+OMW.safe = v => (Number.isNaN(v) ? 0 : v > OMW.MAX_NUM ? OMW.MAX_NUM : v < 0 ? 0 : v);
+
+OMW.hash = function (str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+};
+
+/* mulberry32 with serialisable state */
+OMW.Rng = class {
+  constructor(seed) { this.s = seed >>> 0; }
+  next() {
+    let t = (this.s = (this.s + 0x6D2B79F5) >>> 0);
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+  int(n) { return Math.floor(this.next() * n); }
+  pick(a) { return a[this.int(a.length)]; }
+  chance(p) { return this.next() < p; }
+};
+
+OMW.fmt = function (n) {
+  n = OMW.safe(n);
+  if (n < 1000) return String(Math.round(n));
+  const u = ['k', 'M', 'B', 'T', 'Q'];
+  let i = -1;
+  while (n >= 1000 && i < u.length - 1) { n /= 1000; i++; }
+  return (n < 10 ? n.toFixed(1) : Math.round(n)) + u[i];
+};
+
+/* ---------- Battlefield ---------- */
+OMW.MAP = (function () {
+  const cols = 12, rows = 7;
+  const way = [[-0.7, 1], [9, 1], [9, 3], [2, 3], [2, 5], [11.7, 5]];
+  const path = new Set();
+  for (let i = 1; i < way.length; i++) {
+    const [x0, y0] = way[i - 1], [x1, y1] = way[i];
+    const sx = Math.round(Math.max(0, Math.min(cols - 1, x0))), sy = Math.round(y0);
+    const ex = Math.round(Math.max(0, Math.min(cols - 1, x1))), ey = Math.round(y1);
+    for (let x = Math.min(sx, ex); x <= Math.max(sx, ex); x++)
+      for (let y = Math.min(sy, ey); y <= Math.max(sy, ey); y++) path.add(x + ',' + y);
+  }
+  const segs = [];
+  let length = 0;
+  for (let i = 1; i < way.length; i++) {
+    const [x0, y0] = way[i - 1], [x1, y1] = way[i];
+    const len = Math.hypot(x1 - x0, y1 - y0);
+    segs.push({ x0, y0, dx: (x1 - x0) / len, dy: (y1 - y0) / len, start: length, len });
+    length += len;
+  }
+  return {
+    cols, rows, way, length,
+    isPath: (x, y) => path.has(x + ',' + y),
+    inBounds: (x, y) => x >= 0 && y >= 0 && x < cols && y < rows,
+    pos(d, out) {
+      let s = segs[0];
+      for (let i = segs.length - 1; i >= 0; i--) if (d >= segs[i].start) { s = segs[i]; break; }
+      const t = d - s.start;
+      out.x = s.x0 + s.dx * t; out.y = s.y0 + s.dy * t;
+      return out;
+    },
+    /* length of path (tiles) inside a circle — used for placement hints and bots */
+    coverage(x, y, r, minR = 0) {
+      let c = 0; const p = {};
+      for (let d = 0; d < length; d += 0.25) {
+        this.pos(d, p);
+        const q = Math.hypot(p.x - x, p.y - y);
+        if (q <= r && q >= minR) c += 0.25;
+      }
+      return c;
+    }
+  };
+})();
+
+})();
+/* === towers.js === */
+(function(){
+'use strict';
+/* Tower definitions. `ex` holds behaviour numbers that upgrades, mutations and relics may modify.
+   Tier mods: dmg / rate are additive bonuses, mul is multiplicative, range is in tiles, ex adds to `ex`. */
+(function () {
+  const T = (name, desc, cost, mod) => ({ name, desc, cost, mod });
+  OMW.TOWERS = {
+    ballista: {
+      name: 'Ballista', cost: 60, color: '#d9b27c', kind: 'bolt', tags: ['physical'],
+      dmg: 15, cd: 0.85, range: 3.2, crit: 0.08, ex: { ramp: 0.12, rampMax: 8, pierce: 0, armorPen: 0 },
+      desc: 'Heavy bolts. Each repeat hit on the same enemy deals more.',
+      good: 'Bosses and single tough targets', bad: 'Swarms', target: 'strong',
+      paths: [
+        { name: 'Siege', tiers: [T('Barbed Bolts', '+40% damage', 50, { dmg: 0.4 }), T('Armour Piercer', 'Ignores 10 armour, +30% damage', 90, { dmg: 0.3, ex: { armorPen: 10 } }), T('Giant Slayer', 'Ramp grows twice as fast and higher', 180, { dmg: 0.5, ex: { ramp: 0.12, rampMax: 8 } })] },
+        { name: 'Rapid', tiers: [T('Windlass', '+30% attack speed', 50, { rate: 0.3 }), T('Twin Bolts', 'Bolts pierce a second enemy', 100, { rate: 0.2, ex: { pierce: 1 } }), T('Repeater', '+60% attack speed', 180, { rate: 0.6 })] }
+      ]
+    },
+    inferno: {
+      name: 'Inferno', cost: 75, color: '#ff7a2f', kind: 'flame', tags: ['fire', 'status'],
+      dmg: 5, cd: 0.6, range: 2.3, crit: 0.05, ex: { burn: 1, burnDps: 3.2, burnMax: 20, spread: 0.2 },
+      desc: 'Stacks burn. Flames leap between close enemies.',
+      good: 'Packed groups', bad: 'Fast enemies slipping past', target: 'first',
+      paths: [
+        { name: 'Heat', tiers: [T('Stoked Coals', 'Burn damage +50%', 60, { ex: { burnDps: 1.6 } }), T('White Flame', '+1 burn stack per hit', 110, { ex: { burn: 1, burnMax: 10 } }), T('Sunforge', 'Burn damage more than doubles', 210, { ex: { burnDps: 4, burnMax: 15 } })] },
+        { name: 'Spread', tiers: [T('Bellows', '+0.4 range', 50, { range: 0.4 }), T('Embers', 'Flames leap far more often', 90, { ex: { spread: 0.35 }, rate: 0.15 }), T('Firestorm', '+50% attack speed, flames always leap', 180, { rate: 0.5, ex: { spread: 0.45 } })] }
+      ]
+    },
+    frost: {
+      name: 'Frost', cost: 70, color: '#7fd8ff', kind: 'frost', tags: ['frost', 'status'],
+      dmg: 9, cd: 0.9, range: 2.5, crit: 0.05, ex: { slow: 0.3, freezeNeed: 4, freezeDur: 1.2, splash: 0 },
+      desc: 'Chills and slows. Repeated chills freeze solid.',
+      good: 'Runners, holding crowds in range', bad: 'Little damage of its own', target: 'first',
+      paths: [
+        { name: 'Glacier', tiers: [T('Biting Cold', 'Stronger slow', 50, { ex: { slow: 0.12 } }), T('Deep Freeze', 'Freezes after one fewer chill, lasts longer', 120, { ex: { freezeNeed: -1, freezeDur: 0.4 } }), T('Absolute Zero', '+150% damage, longer freeze', 200, { dmg: 1.5, ex: { freezeDur: 0.6 } })] },
+        { name: 'Blizzard', tiers: [T('Long Winter', '+0.4 range', 50, { range: 0.4 }), T('Hail Burst', 'Shards chill an area', 110, { ex: { splash: 0.9 } }), T('Whiteout', '+50% attack speed, wider area', 190, { rate: 0.5, ex: { splash: 0.4 } })] }
+      ]
+    },
+    venom: {
+      name: 'Venom', cost: 70, color: '#8ee04a', kind: 'venom', tags: ['poison', 'status'],
+      dmg: 4, cd: 0.85, range: 2.7, crit: 0.05, ex: { poison: 2, poisonDps: 1.5, poisonDur: 6, poisonMax: 60, cloud: 0 },
+      desc: 'Stacking poison that ignores armour and curbs regeneration.',
+      good: 'Tanks, regenerators, long paths', bad: 'Slow to start killing', target: 'healthy',
+      paths: [
+        { name: 'Toxin', tiers: [T('Fang Extract', '+1 stack per hit', 60, { ex: { poison: 1 } }), T('Black Ichor', 'Poison damage +60%', 110, { ex: { poisonDps: 1 } }), T('Plague Doctor', '+2 stacks, higher stack cap', 210, { ex: { poison: 2, poisonMax: 60 } })] },
+        { name: 'Miasma', tiers: [T('Atomiser', '+25% attack speed', 50, { rate: 0.25 }), T('Gas Cloud', 'Poisons a small area', 120, { ex: { cloud: 0.8 } }), T('Choking Fog', 'Wider cloud, +0.5 range', 180, { range: 0.5, ex: { cloud: 0.5 } })] }
+      ]
+    },
+    tesla: {
+      name: 'Tesla', cost: 90, color: '#b58cff', kind: 'chain', tags: ['lightning', 'crit'],
+      dmg: 12, cd: 1.0, range: 2.6, crit: 0.15, ex: { chains: 3, falloff: 0.8, critChains: 2 },
+      desc: 'Lightning leaps between foes. Criticals leap further.',
+      good: 'Shields, groups', bad: 'Lone armoured targets', target: 'first',
+      paths: [
+        { name: 'Arc', tiers: [T('Copper Coil', '+1 chain', 60, { ex: { chains: 1 } }), T('Forked Arc', '+2 chains, less falloff', 120, { ex: { chains: 2, falloff: 0.1 } }), T('Storm Lattice', '+80% damage, +2 chains', 220, { dmg: 0.8, ex: { chains: 2 } })] },
+        { name: 'Surge', tiers: [T('Capacitor', '+10% critical chance', 60, { crit: 0.1 }), T('Overvolt', '+35% attack speed', 110, { rate: 0.35 }), T('Ion Cannon', '+20% crit, criticals hit harder', 210, { crit: 0.2, critMul: 1 })] }
+      ]
+    },
+    mortar: {
+      name: 'Mortar', cost: 100, color: '#e8605a', kind: 'mortar', tags: ['explosive', 'physical'],
+      dmg: 40, cd: 2.8, range: 4.6, minRange: 1.0, crit: 0.05, ex: { radius: 1.1 },
+      desc: 'Slow shells that blast an area. Cannot hit point-blank.',
+      good: 'Clumps of enemies, long range', bad: 'Runners, adjacent path', target: 'first',
+      paths: [
+        { name: 'Payload', tiers: [T('Black Powder', '+45% damage', 80, { dmg: 0.45 }), T('High Explosive', '+60% damage', 140, { dmg: 0.6 }), T('Doom Shell', 'Damage x1.8, bigger blast', 260, { mul: 1.8, ex: { radius: 0.35 } })] },
+        { name: 'Barrage', tiers: [T('Quick Loader', '+25% attack speed', 70, { rate: 0.25 }), T('Wide Charge', 'Bigger blast', 110, { ex: { radius: 0.4 } }), T('Artillery Line', '+55% attack speed', 220, { rate: 0.55 })] }
+      ]
+    },
+    chronos: {
+      name: 'Chronos', cost: 90, color: '#6ef2d0', kind: 'pulse', tags: ['time', 'support'],
+      dmg: 0, cd: 3, range: 1.5, crit: 0, ex: { haste: 0.18, rewind: 0.35 },
+      desc: 'Hastens adjacent towers and rewinds their cooldowns.',
+      good: 'Multiplying slow, strong neighbours', bad: 'Deals no damage', target: 'first',
+      paths: [
+        { name: 'Haste', tiers: [T('Fine Gears', 'Aura speed +10%', 60, { ex: { haste: 0.1 } }), T('Time Dilation', 'Aura speed +14%', 130, { ex: { haste: 0.14 } }), T('Eternity Wheel', 'Aura speed +25%', 250, { ex: { haste: 0.25 } })] },
+        { name: 'Rewind', tiers: [T('Loose Spring', 'Pulses 25% more often', 60, { rate: 0.25 }), T('Backstep', 'Rewinds much more', 120, { ex: { rewind: 0.35 } }), T('Stopped Clock', 'Pulses slow all nearby enemies', 200, { rate: 0.3, range: 1, ex: { stasis: 1 } })] }
+      ]
+    },
+    midas: {
+      name: 'Midas', cost: 80, color: '#ffd24a', kind: 'midas', tags: ['gold', 'economy'],
+      dmg: 8, cd: 1.0, range: 2.7, crit: 0.05, ex: { bounty: 2 },
+      desc: 'Marks enemies. Marked enemies drop extra gold.',
+      good: 'Building wealth', bad: 'Weak fighter', target: 'unmarked',
+      paths: [
+        { name: 'Greed', tiers: [T('Gilded Seal', '+1 gold per marked kill', 70, { ex: { bounty: 1 } }), T('Tax Collector', '+25% attack speed, +0.3 range', 100, { rate: 0.25, range: 0.3 }), T('Golden Age', '+3 gold per marked kill', 230, { ex: { bounty: 3 } })] },
+        { name: 'Weight', tiers: [T('Heavy Coins', '+80% damage', 60, { dmg: 0.8 }), T('Minted Edge', 'Coins hit 2.2x harder', 120, { mul: 2.2 }), T('Bullion Rain', '+50% attack speed, damage x1.6', 200, { rate: 0.5, mul: 1.6 })] }
+      ]
+    },
+    parasite: {
+      name: 'Parasite', cost: 85, color: '#e0489c', kind: 'drain', tags: ['blood', 'infect', 'status'],
+      dmg: 11, cd: 0.45, range: 2.6, crit: 0.05, ex: { pct: 0.011, growth: 0.025 },
+      desc: 'Drains a share of current health. Grows forever as infected die.',
+      good: 'Giants, long runs', bad: 'Weak early, small targets', target: 'strong',
+      paths: [
+        { name: 'Hunger', tiers: [T('Barbed Maw', 'Drains more current health', 60, { ex: { pct: 0.003 } }), T('Gorge', '+60% damage', 120, { dmg: 0.6 }), T('Devourer', 'Drain x2, damage x1.5', 230, { mul: 1.5, ex: { pct: 0.008 } })] },
+        { name: 'Brood', tiers: [T('Fertile Host', 'Grows twice as fast', 70, { ex: { growth: 0.015 } }), T('Long Tendrils', '+0.5 range', 90, { range: 0.5 }), T('Hive Mind', '+60% speed, faster growth', 200, { rate: 0.6, ex: { growth: 0.02 } })] }
+      ]
+    },
+    reactor: {
+      name: 'Reactor', cost: 95, color: '#4ac8ff', kind: 'reactor', tags: ['energy', 'support'],
+      dmg: 12, cd: 1, range: 2.0, crit: 0, ex: { capacity: 8, boostRate: 0.5, boostDmg: 0.2, boostDur: 3 },
+      desc: 'Gathers energy from adjacent attacks, then overcharges those towers.',
+      good: 'Dense clusters of fast towers', bad: 'Useless alone', target: 'first',
+      paths: [
+        { name: 'Core', tiers: [T('Heat Sink', 'Needs 2 less energy', 60, { ex: { capacity: -2 } }), T('Fusion Core', 'Overcharge +30% speed', 130, { ex: { boostRate: 0.3 } }), T('Singularity Core', 'Overcharge damage +60%', 260, { ex: { boostDmg: 0.6 } })] },
+        { name: 'Field', tiers: [T('Wide Field', 'Overcharge lasts 1s longer', 60, { ex: { boostDur: 1 } }), T('Feedback', 'Discharge arcs deal 4x damage', 110, { mul: 4 }), T('Perpetuum', 'Needs 3 less energy, lasts longer', 220, { ex: { capacity: -3, boostDur: 1 } })] }
+      ]
+    },
+
+    /* ---------- Fusions ---------- */
+    plaguefire: {
+      name: 'Plaguefire', cost: 0, color: '#c8f03a', kind: 'plaguefire', fused: true, tags: ['fire', 'poison', 'status', 'explosive'],
+      dmg: 12, cd: 0.55, range: 2.8, crit: 0.08, ex: { burn: 2, burnDps: 6, burnMax: 40, poison: 3, poisonDps: 3, poisonDur: 6, poisonMax: 120, spread: 0.35 },
+      desc: 'Poison fuels its flames: burn damage multiplies with poison stacks. Victims erupt, spreading both.', good: 'Crowds of anything', bad: 'First strike on lone targets', target: 'healthy', paths: []
+    },
+    thunderstorm: {
+      name: 'Thunderstorm', cost: 0, color: '#9fb4ff', kind: 'storm', fused: true, tags: ['lightning', 'frost', 'crit', 'status'],
+      dmg: 26, cd: 0.9, range: 3.4, crit: 0.2, ex: { strikes: 4, slow: 0.35, freezeNeed: 3, freezeDur: 1.2 },
+      desc: 'A storm strikes many foes at once, chilling them. Frozen targets are struck critically and burst into forked lightning.', good: 'Shields, swarms, runners', bad: 'Single armoured bosses', target: 'first', paths: []
+    },
+    goldcannon: {
+      name: 'Golden Cannon', cost: 0, color: '#ffc02e', kind: 'mortar', fused: true, tags: ['explosive', 'gold', 'economy', 'physical'],
+      dmg: 90, cd: 2.6, range: 5, minRange: 0.8, crit: 0.1, ex: { radius: 1.4, ammo: 3, wealth: 0.0015, loot: 1 },
+      desc: 'Fires coin shot (3 gold each). Damage grows with your treasury and blast kills drop loot.', good: 'Rich economies', bad: 'Empty pockets', target: 'first', paths: []
+    },
+    overload: {
+      name: 'Overload Engine', cost: 0, color: '#d06bff', kind: 'overload', fused: true, tags: ['lightning', 'energy', 'crit', 'support'],
+      dmg: 22, cd: 0.6, range: 2.8, crit: 0.2, ex: { chains: 5, falloff: 0.9, critChains: 2, capacity: 20, boostRate: 0.6, boostDmg: 0.3, boostDur: 3, growth: 0.04 },
+      desc: 'Charges from its own hits and neighbours. At full charge it lashes every enemy on the field and permanently grows.', good: 'Dense tower grids', bad: 'Isolated placement', target: 'first', paths: []
+    },
+    frozeninfection: {
+      name: 'Frozen Infection', cost: 0, color: '#8fb8ff', kind: 'spores', fused: true, tags: ['blood', 'infect', 'frost', 'status'],
+      dmg: 14, cd: 0.5, range: 2.8, crit: 0.08, ex: { pct: 0.01, growth: 0.03, slow: 0.4, freezeNeed: 5, freezeDur: 1.1 },
+      desc: 'Infects with ice parasites. Infected deaths burst into spores that infect and chill others, a living epidemic.', good: 'Dense waves, giants', bad: 'Thin, fast trickles', target: 'uninfected', paths: []
+    }
+  };
+
+  OMW.BASE_TOWERS = ['ballista', 'inferno', 'frost', 'venom', 'tesla', 'mortar', 'chronos', 'midas', 'parasite', 'reactor'];
+
+  OMW.FUSIONS = [
+    { result: 'plaguefire', a: 'inferno', b: 'venom' },
+    { result: 'thunderstorm', a: 'frost', b: 'tesla' },
+    { result: 'goldcannon', a: 'mortar', b: 'midas' },
+    { result: 'overload', a: 'reactor', b: 'tesla' },
+    { result: 'frozeninfection', a: 'parasite', b: 'frost' }
+  ];
+  OMW.FUSION_COST = 120;
+  OMW.FUSION_TIERS = 2;      /* upgrade tiers each ingredient needs */
+})();
+
+})();
+/* === mutations.js === */
+(function(){
+'use strict';
+/* Mutations (tower specific) and relics (global). Pure data + hooks.
+   mod(s, ctx, n)      adjust a tower's stat block (s.add additive, s.mul multiplicative, s.rate, s.range, s.crit, s.ex)
+   on: {event(sim, ev, n)}  subscribe to engine events (see sim.js for payloads)
+   taken(sim, enemy, info, n) -> damage multiplier applied to a hit
+   take(run, n)        one-off effect when chosen
+   n is the number of stacks owned. */
+(function () {
+  const M = [];
+  const add = (id, rarity, name, tags, desc, extra) => M.push(Object.assign({ id, rarity, name, tags, desc, max: 1 }, extra));
+  const isType = (t, ...types) => t && types.includes(t.type);
+  const hasTag = (t, tag) => t && OMW.TOWERS[t.type].tags.includes(tag);
+  const slowed = e => e.frozen > 0 || e.chillT > 0;
+
+  /* ----- common ----- */
+  add('honed', 'common', 'Honed Bolts', ['physical'], 'Ballista ramp can stack 8 more times.', { tower: 'ballista', max: 3, mod(s, c) { if (isType(c.tower, 'ballista')) s.ex.rampMax += 8 * c.n; } });
+  add('kindling', 'common', 'Kindling', ['fire'], 'Fire towers apply +1 burn stack and hold 10 more.', { tower: 'inferno', max: 2, mod(s, c) { if (hasTag(c.tower, 'fire')) { s.ex.burn += c.n; s.ex.burnMax += 10 * c.n; } } });
+  add('permashard', 'common', 'Hoarfrost', ['frost'], 'Frost towers freeze after one fewer chill and gain +15% speed.', { tower: 'frost', mod(s, c) { if (hasTag(c.tower, 'frost') && s.ex.freezeNeed) { s.ex.freezeNeed -= 1; s.rate += 0.15; } } });
+  add('septic', 'common', 'Septic Fangs', ['poison'], 'Poison towers apply +1 stack and poison lasts 2s longer.', { tower: 'venom', max: 3, mod(s, c) { if (hasTag(c.tower, 'poison')) { s.ex.poison += c.n; s.ex.poisonDur += 2 * c.n; } } });
+  add('conductor', 'common', 'Conductive Veins', ['lightning'], 'Lightning chains to 2 more enemies.', { tower: 'tesla', max: 2, mod(s, c) { if (s.ex.chains) s.ex.chains += 2 * c.n; if (s.ex.strikes) s.ex.strikes += c.n; } });
+  add('shrapnel', 'common', 'Hot Shrapnel', ['explosive', 'fire'], 'Every explosion sets its victims burning.', { max: 2, on: { onExplosion(sim, ev, n) { if (ev.hit.length) sim.synergy('Hot Shrapnel', ev.x, ev.y); for (const e of ev.hit) sim.applyBurn(e, 2 * n, 2 + sim.wave * 0.5, ev.tower); } } });
+  add('gilded_mark', 'common', 'Gilded Targets', ['gold'], 'Marked enemies take +25% damage from everything.', { tower: 'midas', max: 2, taken(sim, e, info, n) { return e.mark > 0 ? 1 + 0.25 * n : 1; } });
+  add('static_harvest', 'common', 'Static Harvest', ['energy', 'crit'], 'Critical hits send 1 energy to the nearest Reactor or Overload Engine.', { on: { onCriticalHit(sim, ev, n) { sim.feedNearest(ev.tower, n); } } });
+  add('kinship', 'common', 'Elemental Kinship', ['adjacency'], '+10% damage for each different tower type adjacent.', { max: 2, mod(s, c) { const k = new Set(c.sim.neighbors(c.tower).map(t => t.type)); k.delete(c.tower.type); s.add += 0.1 * c.n * k.size; } });
+  add('ambush', 'common', 'Opening Salvo', ['tempo'], 'For the first 10s of each wave, towers attack 50% faster.', { max: 2, mod(s, c) { if (c.sim.active && c.sim.time < 10) s.rate += 0.5 * c.n; } });
+  add('salvage', 'common', 'Salvage Crews', ['economy'], 'Every 8th kill pays 6 gold.', { max: 3, on: { onKill(sim, ev, n) { if (sim.stats.kills % 8 === 0) sim.gold(6 * n, ev.tower); } } });
+  add('recycling', 'common', 'Recycling', ['economy'], 'Selling a tower refunds 90% and passes its grown power and 25% of its upgrades to your strongest adjacent (or strongest) tower.', {});
+  add('frostbite', 'common', 'Frostbite', ['frost'], 'Chilled or frozen enemies take +20% damage from non-frost sources.', { max: 2, taken(sim, e, info, n) { return slowed(e) && info.type !== 'frost' ? 1 + 0.2 * n : 1; } });
+  add('rampart', 'common', 'Old Ramparts', ['health'], '+6 maximum health and heal 6.', { max: 3, take(run) { run.maxHp += 6; run.hp = Math.min(run.maxHp, run.hp + 6); } });
+  add('lens', 'common', 'Seer\'s Lens', ['crit'], 'All towers gain +8% critical chance.', { max: 3, mod(s, c) { s.crit += 0.08 * c.n; } });
+
+  /* ----- rare ----- */
+  add('contagion', 'rare', 'Contagion', ['poison'], 'Poisoned enemies pass their poison stacks to nearby enemies on death.', { max: 2, on: { onKill(sim, ev, n) {
+    const e = ev.enemy; if (e.poisonN <= 0) return;
+    const near = sim.enemiesNear(e.x, e.y, 1.4, e).slice(0, 4);
+    if (!near.length) return;
+    sim.synergy('Contagion', e.x, e.y);
+    const share = Math.ceil(e.poisonN * (n > 1 ? 1 : 0.7));
+    for (const o of near) { sim.applyPoison(o, share, e.poisonDps, e.poisonSrc, 6, true); sim.fx('arc', { x: e.x, y: e.y, x2: o.x, y2: o.y, c: '#8ee04a' }); }
+  } } });
+  add('cold_rot', 'rare', 'Cold Rot', ['poison', 'frost'], 'Poison ticks 75% faster on chilled or frozen enemies.', { max: 2 });
+  add('brittle', 'rare', 'Brittle Ice', ['frost'], 'Frozen enemies take +75% damage.', { max: 2, taken(sim, e, info, n) { return e.frozen > 0 ? 1 + 0.75 * n : 1; } });
+  add('interest', 'rare', 'Compound Interest', ['economy', 'gold'], 'After each wave gain 10% interest on unspent gold (max 60 per copy).', { max: 2, on: { onWaveEnd(sim, ev, n) { const g = Math.min(60 * n, Math.floor(sim.run.gold * 0.1 * n)); if (g > 0) { sim.gold(g, null); sim.synergy('Compound Interest'); } } } });
+  add('isolation', 'rare', 'Hermit\'s Oath', ['adjacency'], 'Towers with no adjacent towers deal 2x damage and gain range.', { mod(s, c) { if (!c.sim.trueNeighbors(c.tower).length) { s.mul *= 2; s.range += 0.5; } } });
+  add('golden_ammo', 'rare', 'Golden Ammunition', ['gold', 'economy'], 'While you hold 60+ gold, attacks spend 1 gold to deal +70% damage.', { on: { onAttack(sim, ev) { if (ev.shot.dmg > 0 && sim.run.gold >= 60) { sim.spend(1); ev.shot.dmg *= 1.7; ev.shot.golden = true; sim.synergy('Golden Ammunition'); } } } });
+  add('overkill', 'rare', 'Overkill', ['physical'], 'Excess damage from a killing blow strikes the next enemy.', { max: 2, on: { onKill(sim, ev, n) {
+    if (ev.excess < 1 || ev.dot || ev.overflow > 5) return;
+    const o = sim.enemiesNear(ev.enemy.x, ev.enemy.y, 2, ev.enemy)[0]; if (!o) return;
+    sim.synergy('Overkill', ev.enemy.x, ev.enemy.y); sim.fx('arc', { x: ev.enemy.x, y: ev.enemy.y, x2: o.x, y2: o.y, c: '#ff5a5a' });
+    sim.damage(o, ev.excess * (n > 1 ? 1.5 : 1), { tower: ev.tower, type: 'physical', overflow: (ev.overflow || 0) + 1, chain: ev.chain });
+  } } });
+  add('chain_reactor', 'rare', 'Chain Reactor', ['explosive', 'energy'], 'Each explosion feeds 2 energy to the nearest Reactor, and Reactors deal +50% damage.', { max: 2, mod(s, c) { if (c.tower.type === 'reactor') s.mul *= 1 + 0.5 * c.n; }, on: { onExplosion(sim, ev, n) { if (sim.feedNearest({ x: ev.x, y: ev.y }, 2 * n)) sim.synergy('Chain Reactor', ev.x, ev.y); } } });
+  add('wildfire', 'rare', 'Wildfire', ['fire'], 'Burning enemies spread all their burn on death, and burn damage is +40%.', { max: 2, mod(s, c) { if (s.ex.burnDps) s.ex.burnDps *= 1 + 0.4 * c.n; }, on: { onKill(sim, ev) {
+    const e = ev.enemy; if (e.burnN <= 0) return;
+    const near = sim.enemiesNear(e.x, e.y, 1.4, e).slice(0, 5); if (!near.length) return;
+    sim.synergy('Wildfire', e.x, e.y);
+    for (const o of near) sim.applyBurn(o, e.burnN, e.burnDps, e.burnSrc, true);
+  } } });
+  add('glacial_clock', 'rare', 'Glacial Clock', ['frost', 'time'], 'Each freeze shaves 0.4s off the freezer\'s neighbours\' cooldowns.', { max: 2, on: { onFreeze(sim, ev, n) { if (!ev.tower) return; const l = sim.neighbors(ev.tower).concat(ev.tower); let any = 0; for (const t of l) any += sim.reduceCooldown(t, 0.4 * n); if (any) sim.synergy('Glacial Clock', ev.tower.x, ev.tower.y); } } });
+  add('resonance', 'rare', 'Siege Choir', ['explosive', 'adjacency', 'support'], 'Every adjacent tower activation charges a Mortar or Cannon: +12% damage and wider blast per charge, spent on firing.', { tower: 'mortar', max: 2, on: { onTowerActivation(sim, ev, n) {
+    for (const t of sim.run.towers) if ((t.type === 'mortar' || t.type === 'goldcannon') && t !== ev.tower && sim.isAdjacent(t, ev.tower)) { const rt = sim.rt(t); rt.charge = Math.min(60, rt.charge + n); }
+  } } });
+  add('war_chest', 'rare', 'War Chest', ['gold', 'economy'], '+1% damage (multiplicative) per 10 unspent gold, up to 2.5x.', { max: 2, mod(s, c) { s.mul *= 1 + Math.min(1.5 * c.n, c.sim.run.gold / 1000 * c.n); } });
+  add('pathogen', 'rare', 'Pathogen Clock', ['poison', 'infect', 'time'], 'Poisoned or infected kills reduce every tower\'s cooldown by 0.15s.', { max: 3, on: { onKill(sim, ev, n) { if (ev.enemy.poisonN <= 0 && ev.enemy.infectT <= 0) return; let any = 0; for (const t of sim.run.towers) any += sim.reduceCooldown(t, 0.15 * n); if (any) sim.synergy('Pathogen Clock', ev.enemy.x, ev.enemy.y); } } });
+  add('blood_contract', 'rare', 'Blood Contract', ['blood'], 'Lose 5 maximum health. All towers deal 1.35x damage.', { max: 3, take(run) { run.maxHp = Math.max(1, run.maxHp - 5); run.hp = Math.min(run.hp, run.maxHp); }, mod(s, c) { s.mul *= Math.pow(1.35, c.n); } });
+
+  /* ----- epic ----- */
+  add('necrotic_bloom', 'epic', 'Necrotic Bloom', ['poison', 'explosive'], 'Poisoned enemies explode on death, harming and poisoning those nearby.', { max: 2, on: { onKill(sim, ev, n) {
+    const e = ev.enemy; if (e.poisonN <= 0) return;
+    sim.synergy('Necrotic Bloom', e.x, e.y);
+    sim.explode({ x: e.x, y: e.y, radius: 1.15, dmg: (e.maxHp * 0.1 + e.poisonN * e.poisonDps) * n, tower: e.poisonSrc, chain: ev.chain, poison: Math.min(20, Math.ceil(e.poisonN * 0.35)), poisonDps: e.poisonDps, color: '#8ee04a' });
+  } } });
+  add('shatter', 'epic', 'Shatter', ['frost', 'explosive'], 'Frozen enemies explode when killed, chilling everything caught.', { max: 2, on: { onKill(sim, ev, n) {
+    const e = ev.enemy; if (e.frozen <= 0) return;
+    sim.synergy('Shatter', e.x, e.y);
+    sim.explode({ x: e.x, y: e.y, radius: 1.25, dmg: (e.maxHp * 0.2 + 12) * n, tower: e.freezeSrc, chain: ev.chain, chill: 2, color: '#9fe6ff' });
+  } } });
+  add('echo', 'epic', 'Echo', ['duplicate'], 'Every 7th attack of each tower happens twice.', { max: 2 });
+  add('collapse', 'epic', 'Temporal Collapse', ['time'], 'Every 5th tower activation rewinds all other towers\' cooldowns by 0.25s.', { max: 2, on: { onTowerActivation(sim, ev, n) { if (++sim.counters.collapse % 5) return; let any = 0; for (const t of sim.run.towers) if (t !== ev.tower) any += sim.reduceCooldown(t, 0.25 * n); if (any) sim.synergy('Temporal Collapse', ev.tower.x, ev.tower.y); } } });
+  add('crit_evolution', 'epic', 'Critical Evolution', ['crit'], 'Each critical hit gives that tower +2% damage until the wave ends (max +300%).', { max: 2, mod(s, c) { if (c.sim.active) s.add += c.sim.rt(c.tower).evo; }, on: { onCriticalHit(sim, ev, n) { const rt = sim.rt(ev.tower); if (rt.evo < 3 * n) { rt.evo += 0.02 * n; if (Math.round(rt.evo * 50) % 10 === 0) sim.synergy('Critical Evolution', ev.tower.x, ev.tower.y); } } } });
+  add('aftershock', 'epic', 'Aftershock', ['explosive'], 'Explosions from towers erupt a second time for 50% damage.', { max: 1, on: { onExplosion(sim, ev) { if (ev.echoed || !ev.fromTower) return; sim.synergy('Aftershock', ev.x, ev.y); sim.explode({ x: ev.x, y: ev.y, radius: ev.radius * 1.15, dmg: ev.dmg * 0.5, tower: ev.tower, chain: ev.chain, echoed: true, fromTower: true, delay: 0.25, color: ev.color }); } } });
+  add('toxic_flame', 'epic', 'Caustic Pyre', ['fire', 'poison'], 'Burn applications also poison, and burning enemies take 1.3x poison damage.', { on: { onBurn(sim, ev) { if (ev.spread) return; if (ev.enemy.pyreT > 0) return; ev.enemy.pyreT = 0.5; sim.synergy('Caustic Pyre', ev.enemy.x, ev.enemy.y); sim.applyPoison(ev.enemy, 1, 1.5 + sim.wave * 0.2, ev.tower, 5, true); } }, taken(sim, e, info) { return info.type === 'poison' && e.burnN > 0 ? 1.3 : 1; } });
+  add('superconductor', 'epic', 'Superconductor', ['lightning', 'frost'], 'Lightning always crits chilled or frozen enemies.', {});
+  add('portfolio', 'epic', 'Investment Portfolio', ['economy', 'gold'], 'Permanently +1% damage for every 30 gold earned from now on.', { mod(s, c) { s.mul *= 1 + (c.sim.run.invested || 0) / 3000; }, on: { onGoldEarned(sim, ev) { sim.run.invested = Math.min(1e7, (sim.run.invested || 0) + ev.amount); } } });
+  add('overcharge_reset', 'epic', 'Zero-Point Loop', ['energy', 'time'], 'Reactor discharges instantly rewind adjacent cooldowns by 1s.', { on: { onEnergyGenerated(sim, ev) { if (!ev.discharge) return; let any = 0; for (const t of sim.neighbors(ev.tower)) any += sim.reduceCooldown(t, 1); if (any) sim.synergy('Zero-Point Loop', ev.tower.x, ev.tower.y); } } });
+
+  /* ----- legendary ----- */
+  add('philosopher', 'legendary', 'Philosopher\'s Stone', ['status'], 'Burn and poison applications have a 25% chance to also inflict the other one and a chill.', { on: {
+    onBurn(sim, ev) { if (!ev.spread && sim.rng.chance(0.25)) { sim.synergy('Philosopher\'s Stone', ev.enemy.x, ev.enemy.y); sim.applyPoison(ev.enemy, 3, 2 + sim.wave * 0.3, ev.tower, 6, true); sim.applyChill(ev.enemy, 0.3, ev.tower, 5, 1); } },
+    onPoison(sim, ev) { if (!ev.spread && sim.rng.chance(0.25)) { sim.synergy('Philosopher\'s Stone', ev.enemy.x, ev.enemy.y); sim.applyBurn(ev.enemy, 3, 3 + sim.wave * 0.4, ev.tower, true); sim.applyChill(ev.enemy, 0.3, ev.tower, 5, 1); } } } });
+  add('ley_lines', 'legendary', 'Ley Lines', ['adjacency', 'support'], 'For auras, energy and charges, every tower counts as adjacent to every other.', {});
+  add('critical_mass', 'legendary', 'Critical Mass', ['crit'], '+20% critical chance, criticals deal +150%.', { mod(s) { s.crit += 0.2; s.critMul += 1.5; } });
+  add('doomsday', 'legendary', 'Doomsday Clock', ['explosive'], 'Every explosion in a wave makes later ones 6% stronger (up to 5x).', {});
+  add('hydra', 'legendary', 'Hydra Protocol', ['duplicate'], 'Every 3rd attack of each tower happens twice.', {});
+  add('apex', 'legendary', 'Crown of the Apex', ['single'], 'Your most expensive tower deals 3x damage and attacks 30% faster.', { mod(s, c) { if (c.sim.apex() === c.tower) { s.mul *= 3; s.rate += 0.3; } } });
+  add('midas_touch', 'legendary', 'Touch of Midas', ['gold', 'explosive'], '6% of kills turn into a gold bomb: an explosion and 8 gold.', { on: { onKill(sim, ev) { if (!sim.rng.chance(0.06)) return; const e = ev.enemy; sim.synergy('Touch of Midas', e.x, e.y); sim.gold(8, ev.tower); sim.explode({ x: e.x, y: e.y, radius: 1.3, dmg: e.maxHp * 0.6, tower: ev.tower, chain: ev.chain, color: '#ffd24a' }); } } });
+
+  OMW.MUTATIONS = M;
+  OMW.MUT = Object.fromEntries(M.map(m => [m.id, m]));
+  OMW.RARITY = {
+    common: { name: 'Common', color: '#b9c2d0' }, rare: { name: 'Rare', color: '#4aa8ff' },
+    epic: { name: 'Epic', color: '#c46bff' }, legendary: { name: 'Legendary', color: '#ffb02e' }
+  };
+})();
+
+})();
+/* === content.js === */
+(function(){
+'use strict';
+/* Commanders, enemies, bosses, difficulties and wave composition. */
+(function () {
+  OMW.COMMANDERS = {
+    alchemist: {
+      name: 'The Alchemist', title: 'Catalyst of Rot and Rime', color: '#8ee04a', starter: 'venom',
+      passive: 'Catalyst: burn and poison deal +20% damage. Enemies under two or more ailments take +20% damage.',
+      style: 'Spread ailments and let them multiply.', tags: ['poison', 'fire', 'frost', 'status'],
+      mod(s) { if (s.ex.burnDps) s.ex.burnDps *= 1.2; if (s.ex.poisonDps) s.ex.poisonDps *= 1.2; },
+      taken(sim, e) { return (e.burnN > 0) + (e.poisonN > 0) + (e.chillT > 0 || e.frozen > 0) >= 2 ? 1.2 : 1; }
+    },
+    engineer: {
+      name: 'The Engineer', title: 'Architect of the Grid', color: '#4ac8ff', starter: 'tesla',
+      passive: 'Grid: each adjacent tower grants +8% attack speed (max 48%). Reactors and Engines gain +50% energy.',
+      style: 'Pack towers together into one machine.', tags: ['energy', 'lightning', 'time', 'adjacency', 'crit'],
+      energy: 1.5,
+      mod(s, c) { s.rate += Math.min(0.48, 0.08 * c.sim.neighbors(c.tower).length); }
+    },
+    merchant: {
+      name: 'The Merchant', title: 'Banker of the Last Citadel', color: '#ffd24a', starter: 'midas',
+      passive: 'Ledger: +1% damage per 25 unspent gold (max +60%). Wave bounties pay 20% more.',
+      style: 'Hoard, invest, and weaponise your wealth.', tags: ['gold', 'economy'],
+      bonus: 1.2,
+      mod(s, c) { s.add += Math.min(0.6, c.sim.run.gold / 2500); }
+    }
+  };
+
+  const E = (name, hp, speed, bounty, extra) => Object.assign({ name, hp, speed, bounty, armor: 0, leak: 1, size: 0.26 }, extra);
+  OMW.ENEMIES = {
+    grunt: E('Husk', 36, 1.0, 4, { color: '#a89078', note: 'Standard infantry' }),
+    runner: E('Skitter', 24, 1.9, 4, { color: '#e0a040', size: 0.22, note: 'Very fast' }),
+    tank: E('Bulwark', 130, 0.65, 10, { color: '#7c8798', armor: 4, leak: 2, size: 0.34, note: 'Armoured: reduces each hit' }),
+    swarm: E('Mite', 11, 1.3, 1.4, { color: '#9a5f8f', size: 0.16, note: 'Comes in hordes' }),
+    regen: E('Troll', 80, 0.9, 7, { color: '#4f9a62', regen: 0.045, size: 0.3, note: 'Regenerates (poison halves it)' }),
+    shield: E('Warden', 48, 0.95, 7, { color: '#5b79c9', shield: 1.0, size: 0.28, note: 'Shielded (lightning deals 2x to shields)' }),
+    splitter: E('Mitosis', 85, 0.85, 6, { color: '#c05050', split: 2, size: 0.32, note: 'Splits in two on death' }),
+    shard: E('Splitling', 30, 1.15, 2, { color: '#d87070', size: 0.19, note: 'Fragment' }),
+    support: E('Hierophant', 95, 0.8, 10, { color: '#e8d27a', aura: 1.6, size: 0.3, leak: 2, note: 'Nearby allies take 25% less damage and move faster' }),
+    colossus: E('Iron Colossus', 760, 0.5, 90, { boss: 'colossus', color: '#9aa4b8', armor: 5, leak: 10, size: 0.55, note: 'Heavy plating. Explosions crack its armour. Calls guards as it breaks.' }),
+    brood: E('The Broodmother', 900, 0.48, 120, { boss: 'brood', color: '#a4447e', leak: 10, size: 0.6, note: 'Births Mites continually. Area damage matters.' }),
+    shade: E('Hollow Shade', 1000, 0.52, 150, { boss: 'shade', color: '#6b5bd6', shield: 0.4, leak: 12, size: 0.52, note: 'Periodically sheds half its ailments, restores shield and surges.' }),
+    devourer: E('Aeon Devourer', 2100, 0.42, 300, { boss: 'devourer', color: '#d8364f', armor: 4, leak: 20, size: 0.68, note: 'Adapts: resists your most used damage type by 40%. Stuns towers.' })
+  };
+
+  OMW.DIFFICULTIES = {
+    normal: { name: 'Normal', color: '#b9c2d0', hp: 1, speed: 1, count: 1, gold: 1, shield: 0, rarity: 0, text: 'Standard enemies. Standard rewards.' },
+    reinforced: { name: 'Reinforced', color: '#4aa8ff', hp: 1.35, speed: 1.05, count: 1, gold: 1.35, shield: 0, rarity: 1, text: 'Enemies +35% health, +5% speed. +35% gold, better rarity odds.' },
+    elite: { name: 'Elite', color: '#c46bff', hp: 1.8, speed: 1.1, count: 1.2, gold: 1.55, shield: 0, rarity: 2, text: 'Enemies +80% health, +10% speed, +20% numbers. +55% gold, one reward is Epic or better.' },
+    nightmare: { name: 'Nightmare', color: '#ff4a5a', hp: 2.6, speed: 1.18, count: 1.3, gold: 2.1, shield: 0.25, rarity: 3, text: 'Enemies +160% health, +18% speed, +30% numbers, all gain a 25% shield. +110% gold, all rewards Epic or better, and you pick two.' }
+  };
+
+  const WAVES = [
+    [['grunt', 8]], [['grunt', 8], ['runner', 5]], [['swarm', 22]], [['grunt', 10], ['tank', 3]], [['grunt', 8], ['colossus', 1]],
+    [['regen', 8], ['runner', 9]], [['shield', 9], ['grunt', 10]], [['splitter', 8], ['swarm', 18]], [['support', 3], ['tank', 5], ['grunt', 10]], [['swarm', 14], ['brood', 1]],
+    [['runner', 20], ['shield', 8]], [['tank', 9], ['support', 2], ['regen', 7]], [['swarm', 48], ['splitter', 7]], [['shield', 12], ['support', 3], ['tank', 8]], [['runner', 12], ['shade', 1], ['shield', 6]],
+    [['regen', 14], ['splitter', 10]], [['tank', 14], ['support', 4], ['swarm', 24]], [['shield', 16], ['runner', 22], ['regen', 9]], [['splitter', 14], ['support', 5], ['tank', 10], ['swarm', 30]], [['tank', 6], ['support', 3], ['devourer', 1], ['runner', 14]]
+  ];
+  const BOSSES = ['colossus', 'brood', 'shade', 'devourer'];
+  const POOL = ['grunt', 'runner', 'tank', 'swarm', 'regen', 'shield', 'splitter', 'support'];
+
+  OMW.WIN_WAVE = 20;
+  OMW.hpScale = function (w) {
+    /* gentle while engines are being assembled, steep once they should be running */
+    let m = Math.pow(1.1, w - 1) * (1 + 0.16 * (w - 1)) * Math.pow(1.11, Math.max(0, w - 10));
+    if (w > 20) m *= Math.pow(1.12, w - 20);
+    return Math.min(m, 1e10);
+  };
+
+  /* Deterministic composition for (seed, wave), so the preview always matches combat. */
+  OMW.wavePlan = function (seed, wave, diffId) {
+    const rng = new OMW.Rng(OMW.hash(seed + ':w' + wave));
+    const d = OMW.DIFFICULTIES[diffId || 'normal'];
+    let base;
+    if (wave <= WAVES.length) base = WAVES[wave - 1].map(g => g.slice());
+    else {
+      base = [];
+      const n = 3 + rng.int(2), grow = 1 + (wave - 20) * 0.07;
+      for (let i = 0; i < n; i++) {
+        const t = rng.pick(POOL);
+        base.push([t, Math.round((t === 'swarm' ? 30 : t === 'support' ? 3 : 10) * Math.min(3, grow))]);
+      }
+      if (wave % 5 === 0) base.push([BOSSES[(wave / 5 - 1) % 4], 1]);
+    }
+    return base.map(([type, count]) => {
+      const boss = !!OMW.ENEMIES[type].boss;
+      if (!boss) count = Math.max(1, Math.round(count * d.count * (wave > 2 ? 0.9 + rng.next() * 0.2 : 1)));
+      return { type, count, boss };
+    });
+  };
+})();
+
+})();
+/* === sim.js === */
+(function(){
+'use strict';
+/* Deterministic, DOM-free combat simulation with an event-driven synergy engine.
+   Safeguards: event depth + per-step budget, queued (never recursive) explosions with a queue cap,
+   chain length cap, cooldown-reduction bank and attack lockout, clamped numbers, enemy cap. */
+(function () {
+  const { safe, clamp, MAP } = OMW;
+  const LIMIT = { depth: 6, budget: 900, explosionsPerStep: 24, queue: 160, chain: 80, enemies: 320, fx: 260, lockout: 0.08 };
+  OMW.LIMIT = LIMIT;
+  OMW.DT = 1 / 30;
+  OMW.EVENTS = ['onAttack', 'onHit', 'onCriticalHit', 'onKill', 'onBurn', 'onPoison', 'onFreeze', 'onExplosion', 'onTowerActivation', 'onGoldEarned', 'onEnergyGenerated', 'onWaveStart', 'onWaveEnd'];
+
+  class Bus {
+    constructor() { this.subs = {}; this.depth = 0; this.used = 0; this.dropped = 0; for (const e of OMW.EVENTS) this.subs[e] = []; }
+    on(evt, fn, n) { if (!this.subs[evt]) throw new Error('Unknown event ' + evt); this.subs[evt].push({ fn, n }); }
+    emit(evt, sim, payload) {
+      const list = this.subs[evt];
+      if (!list.length) return;
+      if (this.depth >= LIMIT.depth || this.used >= LIMIT.budget) { this.dropped++; return; }
+      this.depth++; this.used++;
+      try { for (let i = 0; i < list.length; i++) list[i].fn(sim, payload, list[i].n); }
+      finally { this.depth--; }
+    }
+  }
+  OMW.Bus = Bus;
+
+  /* Tower-intrinsic behaviour expressed as ordinary subscribers. */
+  const INTRINSIC = {
+    onTowerActivation(sim, ev) {
+      for (const t of sim.run.towers) {
+        if (t === ev.tower || (t.type !== 'reactor' && t.type !== 'overload')) continue;
+        if (sim.isAdjacent(t, ev.tower)) sim.addEnergy(t, 1);
+      }
+    },
+    onKill(sim, ev) {
+      const e = ev.enemy;
+      if (e.infectT > 0 && e.infectSrc) {
+        const src = e.infectSrc, s = sim.stats4(src);
+        if (s.ex.growth) src.perm = Math.min(6, src.perm + s.ex.growth * (e.boss ? 10 : 1));
+        if (src.type === 'frozeninfection') {
+          sim.synergy('Spore Burst', e.x, e.y);
+          sim.explode({ x: e.x, y: e.y, radius: 1.2, dmg: e.maxHp * 0.12 + s.damage, tower: src, chain: ev.chain, chill: 1, infect: src, color: '#8fb8ff' });
+        }
+      }
+      const b = e.burnSrc;
+      if (e.burnN > 0 && b) {
+        if (b.type === 'plaguefire') {
+          sim.synergy('Plague Eruption', e.x, e.y);
+          sim.explode({ x: e.x, y: e.y, radius: 1.3, dmg: (e.burnN * e.burnDps + e.poisonN * e.poisonDps) * 0.8 + e.maxHp * 0.06, tower: b, chain: ev.chain, burn: Math.ceil(e.burnN * 0.4), burnDps: e.burnDps, poison: Math.min(20, Math.ceil(e.poisonN * 0.4)), poisonDps: e.poisonDps, color: '#c8f03a' });
+        } else if (b.type === 'inferno') {
+          const near = sim.enemiesNear(e.x, e.y, 1.2, e).slice(0, 2);
+          for (const o of near) sim.applyBurn(o, Math.ceil(e.burnN / 2), e.burnDps, b, true);
+        }
+      }
+    }
+  };
+
+  class Sim {
+    constructor(run, opts = {}) {
+      this.run = run;
+      this.visual = !!opts.visual;
+      this.rts = new Map();
+      this.fxq = [];
+      this.time = 0;
+      this.active = false;
+      this.enemies = []; this.shots = []; this.booms = []; this.pending = [];
+      this.rng = new OMW.Rng(OMW.hash(run.seed + ':sim' + run.wave));
+      this.stats = this.emptyStats();
+      this.counters = { collapse: 0, explosions: 0 };
+      this.wave = run.wave;
+      this.refresh();
+    }
+    emptyStats() { return { dmgByTower: {}, dmgByType: {}, crits: 0, gold: 0, syn: {}, maxChain: 0, kills: 0, leaks: 0, hpLost: 0, duration: 0, explosions: 0, energy: 0 }; }
+
+    /* Call whenever towers or mutations change. */
+    refresh() {
+      const run = this.run;
+      this.muts = Object.keys(run.muts).filter(id => OMW.MUT[id]).map(id => [OMW.MUT[id], run.muts[id]]);
+      this.commander = OMW.COMMANDERS[run.commander];
+      this.bus = new Bus();
+      for (const k in INTRINSIC) this.bus.on(k, INTRINSIC[k], 1);
+      for (const [m, n] of this.muts) if (m.on) for (const k in m.on) this.bus.on(k, m.on[k], n);
+      this._adj = new Map(); this._true = new Map(); this._apex = undefined;
+    }
+    mut(id) { return this.run.muts[id] || 0; }
+
+    rt(t) {
+      let r = this.rts.get(t.id);
+      if (!r) { r = { cd: 0.2, lock: 0, attacks: 0, ramp: 0, last: -1, charge: 0, evo: 0, boost: 0, boostRate: 0, boostDmg: 0, energy: 0, bank: 1, angle: -Math.PI / 2, anim: 0, dcd: 0 }; this.rts.set(t.id, r); }
+      return r;
+    }
+    trueNeighbors(t) {
+      let l = this._true.get(t.id);
+      if (!l) { l = this.run.towers.filter(o => o.id !== t.id && Math.max(Math.abs(o.x - t.x), Math.abs(o.y - t.y)) <= 1); this._true.set(t.id, l); }
+      return l;
+    }
+    neighbors(t) {
+      if (!this.mut('ley_lines')) return this.trueNeighbors(t);
+      let l = this._adj.get(t.id);
+      if (!l) { l = this.run.towers.filter(o => o.id !== t.id); this._adj.set(t.id, l); }
+      return l;
+    }
+    isAdjacent(a, b) { return a !== b && (this.mut('ley_lines') > 0 || Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)) <= 1); }
+    apex() {
+      if (this._apex === undefined) this._apex = this.run.towers.reduce((m, t) => (OMW.TOWERS[t.type].dmg && (!m || t.spent > m.spent) ? t : m), null);
+      return this._apex;
+    }
+
+    /* Stats from definition + upgrade tiers only (cheap, no recursion). */
+    baseStats(t) {
+      const d = OMW.TOWERS[t.type];
+      const s = { dmg: d.dmg, add: 0, mul: 1, rate: 0, range: d.range, minRange: d.minRange || 0, crit: d.crit, critMul: 2, cd: d.cd, ex: Object.assign({}, d.ex) };
+      const tiers = [t.a || 0, t.b || 0];
+      for (let p = 0; p < d.paths.length; p++) for (let i = 0; i < tiers[p]; i++) {
+        const m = d.paths[p].tiers[i].mod;
+        if (m.dmg) s.add += m.dmg; if (m.mul) s.mul *= m.mul; if (m.rate) s.rate += m.rate;
+        if (m.range) s.range += m.range; if (m.crit) s.crit += m.crit; if (m.critMul) s.critMul += m.critMul;
+        if (m.ex) for (const k in m.ex) s.ex[k] = (s.ex[k] || 0) + m.ex[k];
+      }
+      return s;
+    }
+    stats4(t) {
+      const s = this.baseStats(t);
+      if (t.fusion) { s.add += 0.18 * t.fusion; }
+      s.add += t.perm || 0;
+      if (t.emp) s.mul *= 1 + 0.35 * t.emp;
+      for (const [m, n] of this.muts) if (m.mod) m.mod(s, { sim: this, tower: t, n });
+      if (this.commander.mod) this.commander.mod(s, { sim: this, tower: t });
+      for (const o of this.neighbors(t)) if (o.type === 'chronos') s.rate += this.baseStats(o).ex.haste;
+      const r = this.rts.get(t.id);
+      if (r && r.boost > 0) { s.rate += r.boostRate; s.add += r.boostDmg; }
+      if (s.ex.freezeNeed) s.ex.freezeNeed = Math.max(2, s.ex.freezeNeed);
+      s.damage = safe(s.dmg * (1 + s.add) * s.mul);
+      s.cooldown = Math.max(0.1, s.cd / (1 + Math.min(s.rate, 4)));
+      return s;
+    }
+
+    /* ---------- waves ---------- */
+    startWave(diffId) {
+      const run = this.run;
+      this.wave = run.wave;
+      this.diffId = diffId || 'normal';
+      this.diff = OMW.DIFFICULTIES[this.diffId];
+      this.refresh();
+      this.rng = new OMW.Rng(OMW.hash(run.seed + ':sim' + run.wave + this.diffId));
+      this.stats = this.emptyStats();
+      this.counters = { collapse: 0, explosions: 0 };
+      this.enemies = []; this.shots = []; this.booms = []; this.pending = []; this.fxq = [];
+      this.rts = new Map(); this.time = 0; this.active = true; this.lost = false; this.nextEnemy = 1; this.goldFrac = 0; this.lastLabel = {};
+      const queue = [];
+      let at = 0.6;
+      for (const g of OMW.wavePlan(run.seed, run.wave, this.diffId)) {
+        const gap = g.type === 'swarm' ? 0.17 : g.type === 'runner' ? 0.38 : g.type === 'tank' ? 1.0 : 0.65;
+        if (g.boss) at += 1.5;
+        for (let i = 0; i < g.count; i++) { queue.push({ at, type: g.type }); at += gap; }
+        at += 0.9;
+      }
+      this.queue = queue; this.qi = 0;
+      this.total = queue.length;
+      this.bus.emit('onWaveStart', this, { wave: run.wave });
+    }
+    spawn(type, dist) {
+      if (this.enemies.length >= LIMIT.enemies) return null;
+      const d = OMW.ENEMIES[type], diff = this.diff;
+      const hp = safe(d.hp * OMW.hpScale(this.wave) * diff.hp);
+      const e = {
+        id: this.nextEnemy++, type, def: d, boss: d.boss || null, d: dist || 0, x: 0, y: 0,
+        hp, maxHp: hp, shield: hp * ((d.shield || 0) + diff.shield), armor: d.armor * (1 + 0.14 * (this.wave - 1)),
+        speed: d.speed * diff.speed * (0.95 + this.rng.next() * 0.1),
+        burnN: 0, burnT: 0, burnDps: 0, burnSrc: null, poisonN: 0, poisonT: 0, poisonDps: 0, poisonSrc: null, poisonMax: 60,
+        chillT: 0, chillN: 0, slow: 0, frozen: 0, freezes: 0, freezeSrc: null, mark: 0, markGold: 0, infectT: 0, infectSrc: null, pyreT: 0,
+        guard: false, hurry: false, adapt: null, seen: {}, timer: 0, timer2: 0, haste: 0, phase: 0, dot: 0, numAcc: 0, flash: 0, dead: false
+      };
+      e.maxShield = e.shield; e.armor0 = e.armor;
+      MAP.pos(e.d, e);
+      this.enemies.push(e);
+      return e;
+    }
+
+    /* ---------- effects API used by mutations ---------- */
+    fx(k, o) { if (this.visual && this.fxq.length < LIMIT.fx) { o.k = k; this.fxq.push(o); } }
+    synergy(name, x, y) {
+      this.stats.syn[name] = (this.stats.syn[name] || 0) + 1;
+      if (!this.visual || x === undefined) return;
+      if (this.time - (this.lastLabel[name] === undefined ? -9 : this.lastLabel[name]) > 1.8) { this.lastLabel[name] = this.time; this.fx('label', { x, y, text: name }); }
+    }
+    enemiesNear(x, y, r, except) {
+      const out = [], r2 = r * r;
+      for (const e of this.enemies) if (!e.dead && e !== except && (e.x - x) * (e.x - x) + (e.y - y) * (e.y - y) <= r2) out.push(e);
+      return out;
+    }
+    gold(amount, tower) {
+      amount = safe(amount);
+      if (!amount) return;
+      this.run.gold = safe(this.run.gold + amount);
+      this.stats.gold += amount;
+      if (this._earning) return;
+      this._earning = true;
+      this.bus.emit('onGoldEarned', this, { amount, tower });
+      this._earning = false;
+    }
+    spend(n) { this.run.gold = Math.max(0, this.run.gold - n); }
+    reduceCooldown(t, sec) {
+      const r = this.rt(t);
+      if (r.cd <= 0) return 0;
+      const take = Math.min(sec, r.bank, r.cd);
+      if (take <= 0.001) return 0;
+      r.bank -= take; r.cd -= take;
+      return take;
+    }
+    feedNearest(from, n) {
+      let best = null, bd = 1e9;
+      for (const t of this.run.towers) {
+        if (t.type !== 'reactor' && t.type !== 'overload') continue;
+        const q = (t.x - from.x) ** 2 + (t.y - from.y) ** 2;
+        if (q < bd) { bd = q; best = t; }
+      }
+      if (!best) return false;
+      this.addEnergy(best, n);
+      return true;
+    }
+    addEnergy(t, n) {
+      if (!this.active) return;
+      const r = this.rt(t), s = this.stats4(t);
+      n *= this.commander.energy || 1;
+      r.energy = Math.min(s.ex.capacity * 2, r.energy + n);
+      this.stats.energy += n;
+      this.bus.emit('onEnergyGenerated', this, { tower: t, amount: n });
+      if (r.energy >= s.ex.capacity && r.dcd <= 0) this.discharge(t, r, s);
+    }
+    discharge(t, r, s) {
+      const all = t.type === 'overload';
+      const targets = all ? this.enemies.filter(e => !e.dead).slice(0, 40) : this.inRange(t, s).slice(0, 3);
+      const friends = this.neighbors(t);
+      if (!targets.length && !friends.length) return;
+      r.energy -= s.ex.capacity; r.dcd = 0.7; r.anim = 0.4;
+      for (const o of friends) { const q = this.rt(o); q.boost = s.ex.boostDur; q.boostRate = s.ex.boostRate; q.boostDmg = s.ex.boostDmg; this.fx('arc', { x: t.x, y: t.y, x2: o.x, y2: o.y, c: '#4ac8ff' }); }
+      for (const e of targets) { this.fx('bolt', { x: t.x, y: t.y, x2: e.x, y2: e.y, c: all ? '#e29bff' : '#7fd8ff' }); this.hit(t, e, s.damage * (all ? 2.2 : 1), s, { type: 'lightning' }); }
+      if (all) { t.perm = Math.min(6, t.perm + s.ex.growth); this.fx('shake', { a: 4 }); }
+      this.synergy(all ? 'Overload Discharge' : 'Overcharge', t.x, t.y);
+      this.fx('ring', { x: t.x, y: t.y, r: all ? 3 : 1.6, c: all ? '#d06bff' : '#4ac8ff' });
+      this.bus.emit('onEnergyGenerated', this, { tower: t, amount: 0, discharge: true });
+    }
+
+    applyPoison(e, n, dps, tower, dur, spread) {
+      if (e.dead || n <= 0) return;
+      const s = tower && tower.type ? OMW.TOWERS[tower.type].ex : null;
+      e.poisonMax = Math.max(e.poisonMax, (tower && tower._pmax) || (s && s.poisonMax) || 60);
+      e.poisonN = Math.min(e.poisonMax, e.poisonN + n);
+      e.poisonDps = safe(Math.max(e.poisonDps, dps));
+      e.poisonT = Math.max(e.poisonT, dur || 6);
+      e.poisonSrc = tower || e.poisonSrc;
+      this.bus.emit('onPoison', this, { enemy: e, tower, stacks: n, spread });
+    }
+    applyBurn(e, n, dps, tower, spread) {
+      if (e.dead || n <= 0) return;
+      const max = (tower && tower._bmax) || (tower && tower.type && OMW.TOWERS[tower.type].ex.burnMax) || 20;
+      e.burnN = Math.min(Math.max(max, e.burnN), e.burnN + n);
+      e.burnDps = safe(Math.max(e.burnDps, dps));
+      e.burnT = 3.2;
+      e.burnSrc = tower || e.burnSrc;
+      this.bus.emit('onBurn', this, { enemy: e, tower, stacks: n, spread });
+    }
+    applyChill(e, slow, tower, need, dur) {
+      if (e.dead) return;
+      e.chillT = 2.2;
+      e.slow = clamp(Math.max(e.slow, slow * (e.boss ? 0.5 : 1)), 0, 0.75);
+      if (e.frozen > 0) return;
+      if (++e.chillN >= need) {
+        e.chillN = 0;
+        const d = dur * (e.boss ? 0.35 : 1) * Math.pow(0.82, e.freezes);
+        if (d < 0.12) return;
+        e.frozen = d; e.freezes++; e.freezeSrc = tower;
+        this.fx('freeze', { x: e.x, y: e.y });
+        this.bus.emit('onFreeze', this, { enemy: e, tower });
+      }
+    }
+    infect(e, tower) { e.infectT = 5; e.infectSrc = tower; }
+
+    explode(o) {
+      o.dmg = safe(o.dmg);
+      if (!o.chain) o.chain = { n: 0 };
+      if (o.chain.n >= LIMIT.chain) return;
+      o.delay = o.delay === undefined ? 0.08 : o.delay;
+      if (this.booms.length >= LIMIT.queue) { const l = this.booms[this.booms.length - 1]; l.dmg = safe(l.dmg + o.dmg * 0.5); return; }
+      this.booms.push(o);
+    }
+    runBoom(o) {
+      if (o.chain.n >= LIMIT.chain) return;
+      o.chain.n++;
+      this.stats.maxChain = Math.max(this.stats.maxChain, o.chain.n);
+      this.stats.explosions++;
+      const doom = this.mut('doomsday') ? Math.min(5, 1 + 0.06 * this.counters.explosions) : 1;
+      this.counters.explosions++;
+      const dmg = safe(o.dmg * doom), radius = Math.min(3.5, o.radius);
+      const hit = this.enemiesNear(o.x, o.y, radius + 0.15);
+      this.fx('boom', { x: o.x, y: o.y, r: radius, c: o.color || '#ff9a3a' });
+      if (radius > 1.8) this.fx('shake', { a: 5 });
+      for (const e of hit) {
+        if (o.poison) this.applyPoison(e, o.poison, o.poisonDps, o.tower, 5, true);
+        if (o.burn) this.applyBurn(e, o.burn, o.burnDps, o.tower, true);
+        if (o.chill) for (let i = 0; i < o.chill; i++) this.applyChill(e, 0.3, o.tower, 3, 0.9);
+        if (o.infect) this.infect(e, o.infect);
+      }
+      this.bus.emit('onExplosion', this, { x: o.x, y: o.y, radius, dmg: o.dmg, tower: o.tower, chain: o.chain, hit, echoed: o.echoed, fromTower: o.fromTower, color: o.color });
+      for (const e of hit) if (!e.dead) this.damage(e, dmg, { tower: o.tower, type: 'explosion', chain: o.chain, loot: o.loot });
+    }
+
+    damage(e, amt, info) {
+      if (e.dead || !(amt > 0)) return 0;
+      const type = info.type;
+      for (const [m, n] of this.muts) if (m.taken) amt *= m.taken(this, e, info, n);
+      if (this.commander.taken) amt *= this.commander.taken(this, e, info);
+      if (e.guard) amt *= 0.75;
+      if (e.adapt === type) amt *= 0.6;
+      if (!info.dot) {
+        let armor = e.armor - (info.pierce || 0);
+        if (armor > 0) amt = Math.max(amt * 0.2, amt - armor);
+        e.flash = 0.1;
+      }
+      amt = safe(amt);
+      const before = e.hp + e.shield;
+      let rest = amt;
+      if (e.shield > 0) {
+        const k = type === 'lightning' ? 2 : 1;
+        const soak = Math.min(e.shield, rest * k);
+        e.shield -= soak; rest -= soak / k;
+      }
+      e.hp -= rest;
+      const dealt = Math.min(amt, before);
+      const t = info.tower;
+      if (t) {
+        const rec = this.stats.dmgByTower[t.id] || (this.stats.dmgByTower[t.id] = { type: t.type, dmg: 0 });
+        rec.dmg = safe(rec.dmg + dealt);
+        t.dealt = safe((t.dealt || 0) + dealt);
+      }
+      this.stats.dmgByType[type] = safe((this.stats.dmgByType[type] || 0) + dealt);
+      if (e.boss === 'colossus' && type === 'explosion') e.armor = Math.max(e.armor0 * 0.3, e.armor - e.armor0 * 0.05);
+      if (e.boss === 'devourer') e.seen[type] = (e.seen[type] || 0) + dealt;
+      if (info.dot) e.numAcc += amt; else this.fx('num', { x: e.x, y: e.y, v: amt, crit: info.crit, c: info.crit ? '#ffe36b' : '#fff' });
+      if (e.hp <= 0) this.kill(e, info, -e.hp);
+      return dealt;
+    }
+
+    kill(e, info, excess) {
+      e.dead = true;
+      this.stats.kills++;
+      const t = info.tower;
+      if (t) t.kills = (t.kills || 0) + 1;
+      let g = e.def.bounty * this.diff.gold * (1 + 0.025 * (this.wave - 1)) + (e.mark > 0 ? e.markGold : 0);
+      if (info.loot) g += 2;
+      this.goldFrac += g;
+      const whole = Math.floor(this.goldFrac);
+      if (whole) { this.goldFrac -= whole; this.gold(whole, t); }
+      if (e.mark > 0) this.fx('coin', { x: e.x, y: e.y });
+      this.fx('die', { x: e.x, y: e.y, c: e.def.color, s: e.def.size, boss: !!e.boss });
+      if (e.def.split) for (let i = 0; i < e.def.split; i++) this.spawn('shard', Math.max(0, e.d - i * 0.35));
+      this.bus.emit('onKill', this, { enemy: e, tower: t, type: info.type, dot: info.dot, excess, overflow: info.overflow, chain: info.chain });
+    }
+
+    hit(t, e, dmg, s, opts = {}) {
+      if (!e || e.dead) return;
+      const type = opts.type || 'physical';
+      let crit = !!opts.forceCrit || this.rng.next() < s.crit;
+      if (type === 'lightning' && this.mut('superconductor') && (e.chillT > 0 || e.frozen > 0)) crit = true;
+      if (crit) {
+        dmg *= s.critMul;
+        if (s.crit > 1 && this.rng.next() < s.crit - 1) dmg *= 2;
+      }
+      this.damage(e, dmg, { tower: t, type, crit, pierce: s.ex.armorPen, chain: opts.chain });
+      this.bus.emit('onHit', this, { enemy: e, tower: t, damage: dmg });
+      if (crit) { this.stats.crits++; this.bus.emit('onCriticalHit', this, { enemy: e, tower: t }); }
+      return crit;
+    }
+
+    inRange(t, s) {
+      const r2 = s.range * s.range, m2 = s.minRange * s.minRange, out = [];
+      for (const e of this.enemies) {
+        if (e.dead || e.x < -0.4) continue;
+        const q = (e.x - t.x) ** 2 + (e.y - t.y) ** 2;
+        if (q <= r2 && q >= m2) out.push(e);
+      }
+      return out;
+    }
+    pickTarget(t, list) {
+      const mode = t.target || OMW.TOWERS[t.type].target;
+      let best = null, score = -Infinity;
+      for (const e of list) {
+        let v;
+        if (mode === 'strong') v = e.hp + e.shield + e.d * 0.001;
+        else if (mode === 'healthy') v = (e.poisonN < 8 ? 1000 - e.poisonN * 50 : 0) + e.d;
+        else if (mode === 'unmarked') v = (e.mark > 0 ? 0 : 1000) + e.d;
+        else if (mode === 'uninfected') v = (e.infectT > 0 ? 0 : 1000) + e.d;
+        else if (mode === 'last') v = -e.d;
+        else if (mode === 'close') v = -((e.x - t.x) ** 2 + (e.y - t.y) ** 2);
+        else v = e.d;
+        if (v > score) { score = v; best = e; }
+      }
+      return best;
+    }
+
+    /* ---------- tower actions ---------- */
+    attack(t, r, s, target, list, echo) {
+      const def = OMW.TOWERS[t.type], ex = s.ex, kind = def.kind;
+      const shot = { dmg: s.damage, golden: false };
+      t._pmax = ex.poisonMax; t._bmax = ex.burnMax;
+      if (kind === 'mortar') {
+        if (r.charge > 0) { shot.dmg *= 1 + 0.12 * r.charge; ex.radius *= 1 + Math.min(1, 0.025 * r.charge); this.synergy('Siege Choir Volley', t.x, t.y); if (!echo) r.charge = 0; }
+        if (ex.ammo) {
+          if (this.run.gold >= ex.ammo) { this.spend(ex.ammo); shot.dmg *= 1 + Math.min(4, this.run.gold * ex.wealth); shot.golden = true; }
+          else shot.dmg *= 0.4;
+        }
+      }
+      r.anim = 0.18;
+      if (target) r.angle = Math.atan2(target.y - t.y, target.x - t.x);
+      this.bus.emit('onAttack', this, { tower: t, target, shot, echo });
+      const color = def.color;
+      const fire = (e, speed, extra) => this.shots.push(Object.assign({ x: t.x, y: t.y, tx: e.x, ty: e.y, target: e, speed, tower: t, s, dmg: shot.dmg, kind, c: shot.golden ? '#ffd24a' : color }, extra));
+
+      if (kind === 'bolt') {
+        if (r.last === target.id) r.ramp = Math.min(ex.rampMax, r.ramp + 1); else { r.ramp = 0; r.last = target.id; }
+        shot.dmg *= 1 + r.ramp * ex.ramp;
+        fire(target, 15);
+        if (ex.pierce) { const o = list.filter(e => e !== target).sort((a, b) => b.d - a.d)[0]; if (o) fire(o, 15); }
+      } else if (kind === 'flame' || kind === 'plaguefire' || kind === 'frost' || kind === 'venom' || kind === 'midas') {
+        fire(target, kind === 'midas' ? 11 : 9);
+      } else if (kind === 'mortar') {
+        const flight = 0.55, v = target.frozen > 0 ? 0 : target.speed * (1 - (target.chillT > 0 ? target.slow : 0));
+        const p = MAP.pos(Math.min(MAP.length, target.d + v * flight), {});
+        this.shots.push({ x: t.x, y: t.y, sx: t.x, sy: t.y, tx: p.x, ty: p.y, t: 0, flight, tower: t, s, dmg: shot.dmg, kind, c: shot.golden ? '#ffd24a' : '#ff8a5a' });
+      } else if (kind === 'chain' || kind === 'overload') {
+        const seen = new Set(); let cur = target, px = t.x, py = t.y, dmg = shot.dmg, left = ex.chains, hits = 0, crits = 0;
+        while (cur && hits < Math.min(24, 1 + left)) {
+          seen.add(cur.id);
+          this.fx('bolt', { x: px, y: py, x2: cur.x, y2: cur.y, c: color });
+          px = cur.x; py = cur.y;
+          if (this.hit(t, cur, dmg, s, { type: 'lightning' }) && crits < 4) { left += ex.critChains; crits++; }
+          hits++; dmg *= Math.min(1, ex.falloff);
+          let next = null, nd = 2.2 * 2.2;
+          for (const e of this.enemies) if (!e.dead && !seen.has(e.id)) { const q = (e.x - px) ** 2 + (e.y - py) ** 2; if (q < nd) { nd = q; next = e; } }
+          cur = next;
+        }
+        if (kind === 'overload') this.addEnergy(t, Math.min(4, hits));
+      } else if (kind === 'storm') {
+        const pool = list.slice();
+        for (let i = 0; i < ex.strikes && pool.length; i++) {
+          const e = pool.splice(this.rng.int(pool.length), 1)[0];
+          const wasFrozen = e.frozen > 0;
+          this.fx('bolt', { x: e.x + 0.3, y: e.y - 2, x2: e.x, y2: e.y, c: '#cfe0ff' });
+          this.hit(t, e, shot.dmg, s, { type: 'lightning', forceCrit: wasFrozen });
+          if (wasFrozen) {
+            this.synergy('Forked Ice', e.x, e.y);
+            for (const o of this.enemiesNear(e.x, e.y, 1.3, e).slice(0, 3)) { this.fx('bolt', { x: e.x, y: e.y, x2: o.x, y2: o.y, c: '#9fe6ff' }); this.hit(t, o, shot.dmg * 0.6, s, { type: 'lightning' }); this.applyChill(o, ex.slow, t, ex.freezeNeed, ex.freezeDur); }
+          }
+          this.applyChill(e, ex.slow, t, ex.freezeNeed, ex.freezeDur);
+        }
+      } else if (kind === 'drain' || kind === 'spores') {
+        const drain = target.hp * ex.pct * (target.boss ? 0.3 : 1);
+        this.fx('drain', { x: target.x, y: target.y, x2: t.x, y2: t.y, c: color });
+        this.infect(target, t);
+        if (kind === 'spores') this.applyChill(target, ex.slow, t, ex.freezeNeed, ex.freezeDur);
+        this.hit(t, target, shot.dmg + drain, s, { type: 'blood' });
+      } else if (kind === 'pulse') {
+        let any = 0;
+        for (const o of this.neighbors(t)) if (o.type !== 'chronos') any += this.reduceCooldown(o, ex.rewind);
+        if (any) this.synergy('Rewind', t.x, t.y);
+        if (ex.stasis) for (const e of list) { e.chillT = 1.5; e.slow = Math.max(e.slow, e.boss ? 0.2 : 0.4); }
+        this.fx('ring', { x: t.x, y: t.y, r: 1.4, c: color });
+      }
+      this.bus.emit('onTowerActivation', this, { tower: t, echo });
+    }
+
+    land(p) {
+      const t = p.tower, s = p.s, ex = s.ex;
+      let e = p.target;
+      if (p.kind === 'mortar') {
+        const radius = ex.radius;
+        this.explode({ x: p.tx, y: p.ty, radius, dmg: p.dmg * (this.rng.next() < s.crit ? s.critMul : 1), tower: t, delay: 0, fromTower: true, color: p.c, loot: ex.loot });
+        return;
+      }
+      if (!e || e.dead) e = this.enemiesNear(p.tx, p.ty, 0.8)[0];
+      if (!e) return;
+      if (p.kind === 'bolt') this.hit(t, e, p.dmg, s, { type: 'physical' });
+      else if (p.kind === 'midas') { e.mark = 9; e.markGold = Math.max(e.markGold, ex.bounty); this.hit(t, e, p.dmg, s, { type: 'gold' }); }
+      else if (p.kind === 'flame' || p.kind === 'plaguefire') {
+        this.applyBurn(e, ex.burn, ex.burnDps * (1 + s.add * 0.5) * Math.sqrt(s.mul), t);
+        if (p.kind === 'plaguefire') this.applyPoison(e, ex.poison, ex.poisonDps * (1 + s.add * 0.5) * Math.sqrt(s.mul), t, ex.poisonDur);
+        if (this.rng.next() < ex.spread) { const o = this.enemiesNear(e.x, e.y, 1.1, e)[0]; if (o) { this.applyBurn(o, ex.burn, ex.burnDps, t, true); if (p.kind === 'plaguefire') this.applyPoison(o, ex.poison, ex.poisonDps, t, ex.poisonDur, true); this.fx('arc', { x: e.x, y: e.y, x2: o.x, y2: o.y, c: '#ff7a2f' }); } }
+        this.hit(t, e, p.dmg, s, { type: 'fire' });
+      } else if (p.kind === 'frost') {
+        const list = ex.splash > 0 ? this.enemiesNear(e.x, e.y, ex.splash) : [e];
+        for (const o of list) { this.hit(t, o, p.dmg, s, { type: 'frost' }); this.applyChill(o, ex.slow, t, ex.freezeNeed, ex.freezeDur); }
+        if (ex.splash > 0) this.fx('ring', { x: e.x, y: e.y, r: ex.splash, c: '#9fe6ff' });
+      } else if (p.kind === 'venom') {
+        const list = ex.cloud > 0 ? this.enemiesNear(e.x, e.y, ex.cloud) : [e];
+        const dps = ex.poisonDps * (1 + s.add * 0.6) * Math.sqrt(s.mul);
+        for (const o of list) this.applyPoison(o, ex.poison, dps, t, ex.poisonDur);
+        if (ex.cloud > 0) this.fx('cloud', { x: e.x, y: e.y, r: ex.cloud });
+        this.hit(t, e, p.dmg, s, { type: 'physical' });
+      }
+    }
+
+    /* ---------- main loop ---------- */
+    step(dt = OMW.DT) {
+      if (!this.active) return;
+      this.time += dt;
+      this.stats.duration = this.time;
+      this.bus.used = 0;
+      while (this.qi < this.queue.length && this.queue[this.qi].at <= this.time) this.spawn(this.queue[this.qi++].type, 0);
+
+      this.stepEnemies(dt);
+      if (!this.active) return;
+
+      for (const t of this.run.towers) {
+        const r = this.rt(t);
+        r.bank = Math.min(1.2, r.bank + dt * 0.7);
+        if (r.anim > 0) r.anim -= dt;
+        if (r.dcd > 0) r.dcd -= dt;
+        if (r.boost > 0) r.boost -= dt;
+        if (r.lock > 0) r.lock -= dt;
+        if (r.stun > 0) { r.stun -= dt; continue; }
+        if (t.type === 'reactor') { if (r.energy >= 1 && r.dcd <= 0) { const s = this.stats4(t); if (r.energy >= s.ex.capacity) this.discharge(t, r, s); } continue; }
+        r.cd -= dt;
+        if (r.cd > 0 || r.lock > 0) continue;
+        const s = this.stats4(t);
+        const list = this.inRange(t, s);
+        const support = t.type === 'chronos';
+        if (!list.length && !(support && this.enemies.length)) { r.cd = 0; continue; }
+        const target = support ? null : this.pickTarget(t, list);
+        r.cd = s.cooldown; r.lock = LIMIT.lockout;
+        r.attacks++;
+        this.attack(t, r, s, target, list, false);
+        if (!support) {
+          const echo = this.mut('echo');
+          let extra = 0;
+          if (echo && r.attacks % (echo > 1 ? 5 : 7) === 0) { extra++; this.synergy('Echo', t.x, t.y); }
+          if (this.mut('hydra') && r.attacks % 3 === 0) { extra++; this.synergy('Hydra Protocol', t.x, t.y); }
+          for (let i = 0; i < extra; i++) this.pending.push({ at: this.time + 0.14 * (i + 1), tower: t });
+        }
+      }
+
+      for (let i = this.pending.length - 1; i >= 0; i--) {
+        const p = this.pending[i];
+        if (p.at > this.time) continue;
+        this.pending.splice(i, 1);
+        const t = p.tower, s = this.stats4(t), list = this.inRange(t, s);
+        if (list.length) this.attack(t, this.rt(t), s, this.pickTarget(t, list), list, true);
+      }
+
+      for (let i = 0; i < this.shots.length; i++) {
+        const p = this.shots[i];
+        if (p.kind === 'mortar') {
+          p.t += dt;
+          const k = Math.min(1, p.t / p.flight);
+          p.x = p.sx + (p.tx - p.sx) * k; p.y = p.sy + (p.ty - p.sy) * k; p.h = Math.sin(k * Math.PI) * 1.2;
+          if (k >= 1) p.done = true;
+        } else {
+          if (p.target && !p.target.dead) { p.tx = p.target.x; p.ty = p.target.y; }
+          const dx = p.tx - p.x, dy = p.ty - p.y, d = Math.hypot(dx, dy), m = p.speed * dt;
+          if (d <= m) { p.x = p.tx; p.y = p.ty; p.done = true; } else { p.x += dx / d * m; p.y += dy / d * m; }
+        }
+        if (p.done) this.land(p);
+      }
+      this.shots = this.shots.filter(p => !p.done);
+
+      let n = 0;
+      const later = [];
+      const q = this.booms; this.booms = [];
+      for (const b of q) {
+        if (b.delay > 0) { b.delay -= dt; later.push(b); }
+        else if (n < LIMIT.explosionsPerStep) { n++; this.runBoom(b); }
+        else later.push(b);
+      }
+      this.booms = later.concat(this.booms);
+
+      this.enemies = this.enemies.filter(e => !e.dead);
+      if (this.run.hp <= 0) { this.run.hp = 0; this.lost = true; this.active = false; return; }
+      if (this.qi >= this.queue.length && !this.enemies.length && !this.booms.length) this.endWave();
+      /* hard stop: a wave can never run forever */
+      else if (this.time > 600) { for (const e of this.enemies) this.run.hp -= e.def.leak; this.enemies = []; this.queue = []; this.qi = 0; if (this.run.hp <= 0) { this.run.hp = 0; this.lost = true; this.active = false; } else this.endWave(); }
+    }
+
+    stepEnemies(dt) {
+      const supports = this.enemies.filter(e => !e.dead && e.def.aura);
+      const coldRot = this.mut('cold_rot');
+      for (const e of this.enemies) {
+        if (e.dead) continue;
+        e.guard = false; e.hurry = false;
+        for (const s of supports) if (s !== e && (s.x - e.x) ** 2 + (s.y - e.y) ** 2 < s.def.aura ** 2) { e.guard = e.hurry = true; break; }
+        if (e.flash > 0) e.flash -= dt;
+        if (e.mark > 0) e.mark -= dt;
+        if (e.infectT > 0) e.infectT -= dt;
+        if (e.pyreT > 0) e.pyreT -= dt;
+        if (e.def.regen) e.hp = Math.min(e.maxHp, e.hp + e.maxHp * e.def.regen * dt * (e.poisonN > 0 ? 0.5 : 1));
+        if (e.boss) this.bossStep(e, dt);
+        /* damage over time, ticking 4x a second */
+        e.dot += dt;
+        if (e.dot >= 0.25) {
+          const tick = e.dot; e.dot = 0;
+          if (e.burnN > 0) {
+            let dmg = e.burnN * e.burnDps * tick;
+            if (e.burnSrc && e.burnSrc.type === 'plaguefire') dmg *= 1 + e.poisonN / 25;
+            this.damage(e, dmg, { tower: e.burnSrc, type: 'burn', dot: true });
+          }
+          if (!e.dead && e.poisonN > 0) {
+            let dmg = e.poisonN * e.poisonDps * tick;
+            if (coldRot && (e.chillT > 0 || e.frozen > 0)) { dmg *= 1 + 0.75 * coldRot; if (!e.rotted) { e.rotted = true; this.synergy('Cold Rot', e.x, e.y); } }
+            this.damage(e, dmg, { tower: e.poisonSrc, type: 'poison', dot: true });
+          }
+          if (e.numAcc >= 1) { this.fx('num', { x: e.x, y: e.y, v: e.numAcc, c: e.poisonN > e.burnN ? '#a6f05a' : '#ffa04a', small: true }); e.numAcc = 0; }
+          if (e.dead) continue;
+        }
+        if (e.burnN > 0 && (e.burnT -= dt) <= 0) { e.burnN = 0; e.burnDps = 0; }
+        if (e.poisonN > 0 && (e.poisonT -= dt) <= 0) { e.poisonN = 0; e.poisonDps = 0; }
+        if (e.chillT > 0 && (e.chillT -= dt) <= 0) { e.slow = 0; e.chillN = 0; }
+        if (e.haste > 0) e.haste -= dt;
+        if (e.frozen > 0) e.frozen -= dt;
+        else {
+          e.d += e.speed * (1 - (e.chillT > 0 ? e.slow : 0)) * (e.hurry ? 1.15 : 1) * (e.haste > 0 ? 1.8 : 1) * dt;
+        }
+        MAP.pos(e.d, e);
+        if (e.d >= MAP.length) {
+          e.dead = true;
+          this.stats.leaks++;
+          const lost = Math.min(this.run.hp, e.def.leak);
+          this.stats.hpLost += lost;
+          this.run.hp -= e.def.leak;
+          this.fx('leak', { x: e.x, y: e.y });
+        }
+      }
+    }
+
+    bossStep(e, dt) {
+      e.timer += dt; e.timer2 += dt;
+      const frac = e.hp / e.maxHp;
+      if (e.boss === 'colossus') {
+        const phase = frac < 0.33 ? 2 : frac < 0.66 ? 1 : 0;
+        if (phase > e.phase) { e.phase = phase; for (let i = 0; i < 4; i++) this.spawn('grunt', Math.max(0, e.d - 0.3 * i)); this.fx('label', { x: e.x, y: e.y, text: 'Guards!' }); }
+      } else if (e.boss === 'brood') {
+        if (e.timer >= 3.2) { e.timer = 0; for (let i = 0; i < 4; i++) this.spawn('swarm', Math.max(0, e.d - 0.25 * i)); }
+      } else if (e.boss === 'shade') {
+        if (e.timer >= 6) {
+          e.timer = 0; e.burnN = Math.floor(e.burnN / 2); e.poisonN = Math.floor(e.poisonN / 2); e.chillT = 0; e.slow = 0; e.frozen = 0;
+          e.shield = Math.min(e.maxShield, e.shield + e.maxShield * 0.4); e.haste = 1.2;
+          this.fx('ring', { x: e.x, y: e.y, r: 1.5, c: '#8a7bff' }); this.fx('label', { x: e.x, y: e.y, text: 'Unbinding' });
+        }
+      } else if (e.boss === 'devourer') {
+        if (e.timer >= 6) {
+          e.timer = 0;
+          let top = null, v = 0;
+          for (const k in e.seen) if (e.seen[k] > v) { v = e.seen[k]; top = k; }
+          e.seen = {}; e.adapt = top;
+          if (top) this.fx('label', { x: e.x, y: e.y, text: 'Adapted: ' + top });
+        }
+        if (e.timer2 >= 8) {
+          e.timer2 = 0;
+          const pool = this.run.towers.slice();
+          for (let i = 0; i < 2 && pool.length; i++) { const t = pool.splice(this.rng.int(pool.length), 1)[0]; this.rt(t).stun = 2.5; this.fx('ring', { x: t.x, y: t.y, r: 0.8, c: '#ff4a5a' }); this.fx('label', { x: t.x, y: t.y, text: 'Stunned' }); }
+        }
+      }
+    }
+
+    endWave() {
+      this.bus.used = 0;
+      this.bus.emit('onWaveEnd', this, { wave: this.wave });
+      const bonus = Math.round((26 + 5 * this.wave) * this.diff.gold * (this.commander.bonus || 1));
+      this.gold(bonus, null);
+      this.bonus = bonus;
+      this.shots = []; this.pending = [];
+      this.rts = new Map();
+      this.active = false;
+    }
+    /* run the current wave to completion without rendering (tests, balance bots) */
+    resolve() { let n = 0; while (this.active && n++ < 30000) this.step(OMW.DT); return this; }
+  }
+  OMW.Sim = Sim;
+})();
+
+})();
+/* === run.js === */
+(function(){
+'use strict';
+/* Run state and every between-wave rule: economy, placement, upgrades, fusion, rewards, persistence. */
+(function () {
+  const { MAP, TOWERS, FUSIONS, MUT, MUTATIONS, COMMANDERS, DIFFICULTIES, safe } = OMW;
+  const RANK = { common: 0, rare: 1, epic: 2, legendary: 3 };
+
+  const Run = {
+    create(commander, seed) {
+      seed = seed === undefined ? Math.floor(Math.random() * 1e9) : seed >>> 0;
+      const run = {
+        v: OMW.VERSION, seed, commander, wave: 1, hp: 20, maxHp: 20, gold: 150, towers: [], muts: {}, invested: 0,
+        nextId: 1, phase: 'build', rewards: null, picks: 0, rerolls: 0, endless: false, diff: 'normal', tokens: [], rng: OMW.hash('rw' + seed),
+        totals: { dmg: 0, kills: 0, gold: 0, crits: 0, maxChain: 0, leaks: 0, syn: 0, time: 0 }, report: null
+      };
+      const c = COMMANDERS[commander];
+      const spot = Run.bestSpot(run, c.starter);
+      run.towers.push(Run.newTower(run, c.starter, spot.x, spot.y, 0));
+      return run;
+    },
+    newTower(run, type, x, y, spent) {
+      return { id: run.nextId++, type, x, y, a: 0, b: 0, emp: 0, perm: 0, spent: spent || TOWERS[type].cost, target: TOWERS[type].target, dealt: 0, kills: 0, fusion: 0 };
+    },
+    towerAt(run, x, y) { return run.towers.find(t => t.x === x && t.y === y) || null; },
+    canPlace(run, x, y) { return MAP.inBounds(x, y) && !MAP.isPath(x, y) && !Run.towerAt(run, x, y); },
+    bestSpot(run, type) {
+      const d = TOWERS[type];
+      let best = null, bv = -1e9;
+      for (let y = 0; y < MAP.rows; y++) for (let x = 0; x < MAP.cols; x++) {
+        if (!Run.canPlace(run, x, y)) continue;
+        const near = run.towers.filter(t => Math.max(Math.abs(t.x - x), Math.abs(t.y - y)) <= 1).length;
+        const v = MAP.coverage(x, y, d.range, d.minRange || 0) + near * 0.6 - Math.abs(x - 5) * 0.01;
+        if (v > bv) { bv = v; best = { x, y }; }
+      }
+      return best;
+    },
+
+    /* ---------- economy ---------- */
+    price(run, type) {
+      if (run.tokens.includes(type)) return 0;
+      const owned = run.towers.filter(t => t.type === type).length;
+      return Math.round(TOWERS[type].cost * (1 + 0.22 * owned) / 5) * 5;
+    },
+    buy(run, type, x, y) {
+      if (!OMW.BASE_TOWERS.includes(type) || !Run.canPlace(run, x, y)) return null;
+      const cost = Run.price(run, type);
+      if (run.gold < cost) return null;
+      run.gold -= cost;
+      const i = run.tokens.indexOf(type);
+      if (i >= 0) run.tokens.splice(i, 1);
+      const t = Run.newTower(run, type, x, y, cost || TOWERS[type].cost);
+      run.towers.push(t);
+      return t;
+    },
+    move(run, t, x, y) {
+      if (run.phase === 'combat' || !Run.canPlace(run, x, y)) return false;
+      t.x = x; t.y = y; return true;
+    },
+    /* Paths: either may reach tier 3, the other then stops at tier 1. */
+    upgradeInfo(run, t, p) {
+      const def = TOWERS[t.type];
+      if (p === 'emp') {
+        const ready = def.fused || t.a + t.b >= 4;
+        if (!ready || t.emp >= 8) return null;
+        return { name: 'Empower ' + (t.emp + 1), desc: '+35% damage (multiplies)', cost: Math.round(160 * Math.pow(1.6, t.emp)) };
+      }
+      if (!def.paths[p]) return null;
+      const tier = p ? t.b : t.a, other = p ? t.a : t.b;
+      if (tier >= 3) return { max: true };
+      if (tier >= 1 && other >= 2) return { locked: true, name: def.paths[p].tiers[tier].name };
+      return def.paths[p].tiers[tier];
+    },
+    upgrade(run, t, p) {
+      const u = Run.upgradeInfo(run, t, p);
+      if (!u || u.max || u.locked || run.gold < u.cost) return false;
+      run.gold -= u.cost; t.spent += u.cost;
+      if (p === 'emp') t.emp++; else if (p) t.b++; else t.a++;
+      return true;
+    },
+    sellValue(run, t) { return Math.round(t.spent * (run.muts.recycling ? 0.9 : 0.7)); },
+    sell(run, t) {
+      const i = run.towers.indexOf(t);
+      if (i < 0) return null;
+      run.towers.splice(i, 1);
+      run.gold = safe(run.gold + Run.sellValue(run, t));
+      let heir = null;
+      if (run.muts.recycling && run.towers.length) {
+        const adj = run.towers.filter(o => Math.max(Math.abs(o.x - t.x), Math.abs(o.y - t.y)) <= 1);
+        heir = (adj.length ? adj : run.towers).reduce((a, b) => (b.spent > a.spent ? b : a));
+        heir.perm = Math.min(6, heir.perm + t.perm + 0.25 * (t.a + t.b + t.emp * 2 + t.fusion) * 0.5);
+      }
+      return { heir };
+    },
+
+    /* ---------- fusion ---------- */
+    fusionOptions(run, t) {
+      const out = [];
+      for (const f of FUSIONS) {
+        if (t.type !== f.a && t.type !== f.b) continue;
+        const need = t.type === f.a ? f.b : f.a;
+        const partners = run.towers.filter(o => o.type === need);
+        const adjacent = partners.filter(o => Math.max(Math.abs(o.x - t.x), Math.abs(o.y - t.y)) <= 1);
+        const partner = adjacent.sort((a, b) => (b.a + b.b) - (a.a + a.b))[0] || null;
+        const selfOk = t.a + t.b >= OMW.FUSION_TIERS;
+        const partnerOk = !!partner && partner.a + partner.b >= OMW.FUSION_TIERS;
+        out.push({
+          recipe: f, need, partner, selfOk, partnerOk, adjacent: !!partner, owned: partners.length > 0,
+          gold: run.gold >= OMW.FUSION_COST, ready: selfOk && partnerOk && run.gold >= OMW.FUSION_COST && run.phase !== 'combat'
+        });
+      }
+      return out;
+    },
+    fuse(run, t, result) {
+      const o = Run.fusionOptions(run, t).find(f => f.recipe.result === result);
+      if (!o || !o.ready) return null;
+      const p = o.partner;
+      run.gold -= OMW.FUSION_COST;
+      const n = Run.newTower(run, result, t.x, t.y, t.spent + p.spent + OMW.FUSION_COST);
+      n.fusion = t.a + t.b + p.a + p.b;
+      n.perm = Math.min(6, t.perm + p.perm);
+      n.emp = t.emp + p.emp;
+      n.dealt = t.dealt + p.dealt; n.kills = t.kills + p.kills;
+      run.towers = run.towers.filter(q => q !== t && q !== p);
+      run.towers.push(n);
+      return n;
+    },
+
+    /* ---------- synergy preview ---------- */
+    previewLinks(run, type, x, y, ignoreId) {
+      const links = [];
+      const adj = run.towers.filter(t => t.id !== ignoreId && Math.max(Math.abs(t.x - x), Math.abs(t.y - y)) <= 1);
+      const me = TOWERS[type];
+      const say = (tower, text, kind) => links.push({ tower, text, kind });
+      for (const o of adj) {
+        const od = TOWERS[o.type];
+        const f = FUSIONS.find(f => (f.a === type && f.b === o.type) || (f.b === type && f.a === o.type));
+        if (f) say(o, 'Fusion: ' + TOWERS[f.result].name, 'fusion');
+        if (o.type === 'chronos') say(o, 'Chronos hastes this tower', 'buff');
+        if (type === 'chronos' && o.type !== 'chronos') say(o, 'Hastes ' + od.name, 'buff');
+        if ((o.type === 'reactor' || o.type === 'overload') && type !== 'reactor') say(o, 'Feeds energy to ' + od.name, 'energy');
+        if (type === 'reactor' && o.type !== 'reactor') say(o, od.name + ' powers this Reactor', 'energy');
+        if (run.muts.resonance && me.kind === 'mortar') say(o, od.name + ' charges Siege Choir', 'buff');
+        if (run.muts.resonance && od.kind === 'mortar') say(o, 'Charges ' + od.name, 'buff');
+        if (run.commander === 'engineer') say(o, 'Grid: +8% attack speed', 'buff');
+        if (run.muts.kinship && o.type !== type) say(o, 'Elemental Kinship', 'buff');
+      }
+      if (run.muts.isolation) say(null, adj.length ? 'Hermit\'s Oath is lost here' : 'Hermit\'s Oath: 2x damage', adj.length ? 'warn' : 'buff');
+      return links;
+    },
+    /* Strategic notes for a tower type, given what the player already owns. */
+    comboNotes(run, type) {
+      const def = TOWERS[type], notes = [];
+      const has = tag => run.towers.some(t => TOWERS[t.type].tags.includes(tag));
+      for (const id in run.muts) {
+        const m = MUT[id];
+        if (m && (m.tower === type || m.tags.some(g => def.tags.includes(g)))) notes.push('Works with ' + m.name);
+      }
+      for (const f of FUSIONS) if (f.a === type || f.b === type) {
+        const other = f.a === type ? f.b : f.a;
+        notes.push('Fuses with ' + TOWERS[other].name + ' into ' + TOWERS[f.result].name);
+      }
+      if (type === 'frost' && has('poison')) notes.push('Slowed enemies stay in your poison longer');
+      if (type === 'venom' && has('frost')) notes.push('Your Frost holds enemies while poison works');
+      if (type === 'reactor' && run.towers.length >= 3) notes.push('Place among fast attackers');
+      return notes;
+    },
+
+    /* ---------- waves & rewards ---------- */
+    rnd(run) { const r = new OMW.Rng(run.rng); const v = r.next(); run.rng = r.s; return v; },
+    finishWave(run, sim) {
+      const s = sim.stats, T = run.totals;
+      const dmg = Object.values(s.dmgByType).reduce((a, b) => a + b, 0);
+      const syn = Object.values(s.syn).reduce((a, b) => a + b, 0);
+      T.dmg = safe(T.dmg + dmg); T.kills += s.kills; T.gold = safe(T.gold + s.gold); T.crits += s.crits; T.leaks += s.leaks; T.syn += syn; T.time += s.duration;
+      T.maxChain = Math.max(T.maxChain, s.maxChain);
+      const towers = Object.entries(s.dmgByTower).map(([id, r]) => ({ id: +id, type: r.type, dmg: r.dmg })).sort((a, b) => b.dmg - a.dmg);
+      run.report = { wave: sim.wave, diff: sim.diffId, towers, types: s.dmgByType, total: dmg, crits: s.crits, gold: s.gold, syn: s.syn, synTotal: syn, maxChain: s.maxChain, kills: s.kills, leaks: s.leaks, hpLost: s.hpLost, bonus: sim.bonus || 0, duration: s.duration, lost: sim.lost };
+      for (const t of run.towers) delete t._pmax, delete t._bmax;
+      if (sim.lost) { run.phase = 'over'; return; }
+      if (sim.wave === OMW.WIN_WAVE && !run.endless) { run.phase = 'won'; return; }
+      Run.offerRewards(run, sim.diffId);
+    },
+    offerRewards(run, diffId) {
+      run.phase = 'reward';
+      run.diff = diffId;
+      run.rerolls = 0;
+      run.picks = diffId === 'nightmare' ? 2 : 1;
+      run.rewards = Run.rollRewards(run, diffId);
+    },
+    rollRewards(run, diffId) {
+      const d = DIFFICULTIES[diffId].rarity, w = run.wave;
+      const weights = {
+        common: Math.max(8, 68 - 2.2 * w) * Math.max(0.2, 1 - 0.22 * d),
+        rare: 27 + w,
+        epic: (5 + 0.9 * w) * (1 + 0.6 * d),
+        legendary: (0.3 + 0.28 * w) * (1 + 0.7 * d)
+      };
+      const commander = COMMANDERS[run.commander];
+      const owned = new Set(run.towers.map(t => t.type));
+      const taken = new Set();
+      const count = diffId === 'nightmare' ? 4 : 3;
+      const out = [];
+      const pickMut = minRank => {
+        const pool = MUTATIONS.filter(m => (run.muts[m.id] || 0) < m.max && !taken.has(m.id) && RANK[m.rarity] >= minRank);
+        if (!pool.length) return null;
+        const per = {};
+        for (const m of pool) per[m.rarity] = (per[m.rarity] || 0) + 1;
+        const ws = pool.map(m => {
+          let v = weights[m.rarity] / per[m.rarity];
+          if (m.tower) v *= owned.has(m.tower) ? 2.2 : 0.35;
+          if (m.tags.some(g => commander.tags.includes(g))) v *= 1.5;
+          if (m.tags.some(g => run.towers.some(t => TOWERS[t.type].tags.includes(g)))) v *= 1.4;
+          if (run.muts[m.id]) v *= 0.8;
+          return v;
+        });
+        let r = Run.rnd(run) * ws.reduce((a, b) => a + b, 0);
+        for (let i = 0; i < pool.length; i++) if ((r -= ws[i]) <= 0) return pool[i];
+        return pool[pool.length - 1];
+      };
+      const floor = diffId === 'nightmare' ? 2 : 0;
+      for (let i = 0; i < count; i++) {
+        const min = i === 0 && diffId === 'elite' ? 2 : floor;
+        /* the last slot is sometimes a practical prize instead of a mutation */
+        if (i === count - 1 && diffId !== 'nightmare' && Run.rnd(run) < 0.4) {
+          const opts = [{ kind: 'gold', amount: Math.round((50 + w * 9) * DIFFICULTIES[diffId].gold) }, { kind: 'temper' }];
+          const types = OMW.BASE_TOWERS.filter(t => !owned.has(t));
+          if (types.length) opts.push({ kind: 'token', type: types[Math.floor(Run.rnd(run) * types.length)] });
+          if (run.hp < run.maxHp - 3) opts.push({ kind: 'heal', amount: 6 }, { kind: 'heal', amount: 6 });
+          out.push(opts[Math.floor(Run.rnd(run) * opts.length)]);
+          continue;
+        }
+        const m = pickMut(min) || pickMut(0);
+        if (m) { taken.add(m.id); out.push({ kind: 'mut', id: m.id }); }
+        else out.push({ kind: 'gold', amount: 80 + w * 10 });
+      }
+      return out;
+    },
+    rerollCost(run) { return 20 + run.wave * 2 + run.rerolls * 30; },
+    reroll(run) {
+      const c = Run.rerollCost(run);
+      if (run.phase !== 'reward' || run.gold < c) return false;
+      run.gold -= c; run.rerolls++;
+      run.rewards = Run.rollRewards(run, run.diff);
+      return true;
+    },
+    takeReward(run, i) {
+      if (run.phase !== 'reward') return false;
+      if (i >= 0) {
+        const r = run.rewards[i];
+        if (!r) return false;
+        if (r.kind === 'mut') { run.muts[r.id] = (run.muts[r.id] || 0) + 1; if (MUT[r.id].take) MUT[r.id].take(run); }
+        else if (r.kind === 'gold') run.gold = safe(run.gold + r.amount);
+        else if (r.kind === 'heal') run.hp = Math.min(run.maxHp, run.hp + r.amount);
+        else if (r.kind === 'token') run.tokens.push(r.type);
+        else if (r.kind === 'temper' && run.towers.length) {
+          const t = run.towers.reduce((a, b) => (b.spent > a.spent ? b : a));
+          t.perm = Math.min(6, t.perm + 0.35);
+        }
+        run.rewards.splice(i, 1);
+      } else run.gold += 20 + run.wave * 2;
+      run.picks = i >= 0 ? run.picks - 1 : 0;
+      if (run.picks <= 0 || !run.rewards.length) Run.nextWave(run);
+      return true;
+    },
+    nextWave(run) { run.wave++; run.rewards = null; run.phase = 'build'; },
+    goEndless(run) { if (run.phase !== 'won') return; run.endless = true; Run.offerRewards(run, run.report.diff); },
+
+    /* ---------- persistence ---------- */
+    serialize(run) { return JSON.stringify(run, (k, v) => (k[0] === '_' ? undefined : v)); },
+    deserialize(text) {
+      try {
+        const run = JSON.parse(text);
+        if (!run || run.v !== OMW.VERSION || !COMMANDERS[run.commander] || !Array.isArray(run.towers)) return null;
+        if (!run.towers.every(t => TOWERS[t.type] && MAP.inBounds(t.x, t.y))) return null;
+        if (!(run.wave >= 1) || !(run.hp >= 0) || !(run.gold >= 0)) return null;
+        if (run.phase === 'combat') run.phase = 'build';
+        return run;
+      } catch (e) { return null; }
+    }
+  };
+  OMW.Run = Run;
+})();
+
+})();
+/* === art.js === */
+(function(){
+'use strict';
+/* All artwork is procedural: canvas sprites for the battlefield, SVG for icons and reward cards. */
+(function () {
+  const TAU = Math.PI * 2;
+  const poly = (c, pts) => { c.beginPath(); pts.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.closePath(); };
+  const circ = (c, x, y, r) => { c.beginPath(); c.arc(x, y, r, 0, TAU); };
+  const fill = (c, col) => { c.fillStyle = col; c.fill(); };
+  const stroke = (c, col, w) => { c.strokeStyle = col; c.lineWidth = w; c.stroke(); };
+
+  function glow(c, color, r, alpha) {
+    const g = c.createRadialGradient(0, 0, 0, 0, 0, r);
+    g.addColorStop(0, color); g.addColorStop(1, 'rgba(0,0,0,0)');
+    c.save(); c.globalAlpha = alpha; circ(c, 0, 0, r); fill(c, g); c.restore();
+  }
+
+  /* Draws a tower centred on the origin in a unit where one tile = 100. */
+  function drawTower(c, type, angle, anim, time) {
+    const d = OMW.TOWERS[type], col = d.color, kick = anim > 0 ? anim * 40 : 0;
+    c.lineJoin = 'round'; c.lineCap = 'round';
+    /* plinth */
+    const fused = d.fused;
+    poly(c, [[-38, 24], [-30, 40], [30, 40], [38, 24], [28, 14], [-28, 14]]); fill(c, '#23262f'); stroke(c, fused ? '#f4d27a' : '#4b5162', 3);
+    c.beginPath(); c.moveTo(-26, 30); c.lineTo(26, 30); stroke(c, col, 3);
+    if (fused) { glow(c, col, 56, 0.45); for (let i = 0; i < 3; i++) { const a = time * 1.4 + i * TAU / 3; circ(c, Math.cos(a) * 40, Math.sin(a) * 16 - 2, 4); fill(c, col); } }
+    else glow(c, col, 34, 0.28);
+
+    switch (type) {
+      case 'ballista': {
+        c.save(); c.translate(0, -4); c.rotate(angle); c.translate(-kick, 0);
+        poly(c, [[-24, -7], [28, -5], [28, 5], [-24, 7]]); fill(c, '#6b4a2e'); stroke(c, '#2a1c10', 3);
+        c.beginPath(); c.moveTo(4, -30); c.quadraticCurveTo(30, 0, 4, 30); stroke(c, col, 7);
+        c.beginPath(); c.moveTo(4, -30); c.lineTo(-14 + kick, 0); c.lineTo(4, 30); stroke(c, '#e9e2d0', 2);
+        poly(c, [[24, -6], [44, 0], [24, 6]]); fill(c, '#e9eef7');
+        c.restore(); break;
+      }
+      case 'inferno': case 'plaguefire': {
+        const hot = type === 'inferno' ? ['#ff5a1f', '#ffb13b', '#fff0a8'] : ['#4f9a1f', '#c8f03a', '#fbffd0'];
+        poly(c, [[-26, 16], [-20, -8], [20, -8], [26, 16]]); fill(c, '#3b2a2a'); stroke(c, col, 3);
+        poly(c, [[-30, -6], [30, -6], [22, -16], [-22, -16]]); fill(c, '#5a3a30');
+        for (let i = 0; i < 3; i++) {
+          const w = 20 - i * 6, h = 38 - i * 9 + Math.sin(time * 9 + i * 2) * 4 + kick;
+          c.beginPath(); c.moveTo(-w, -15); c.quadraticCurveTo(-w, -15 - h * 0.55, Math.sin(time * 6 + i) * 6, -15 - h); c.quadraticCurveTo(w, -15 - h * 0.45, w, -15); c.closePath(); fill(c, hot[i]);
+        }
+        break;
+      }
+      case 'frost': {
+        const shard = (x, y, w, h) => { poly(c, [[x, y - h], [x + w, y - h * 0.3], [x + w * 0.6, y], [x - w * 0.6, y], [x - w, y - h * 0.3]]); fill(c, '#bfeeff'); stroke(c, '#3b9ad0', 3); };
+        shard(-20, 18, 10, 32); shard(20, 18, 10, 36); shard(0, 16, 15, 60 + kick * 0.3);
+        c.beginPath(); c.moveTo(0, -38); c.lineTo(0, 8); stroke(c, '#fff', 2);
+        circ(c, 0, -54 + Math.sin(time * 2) * 3, 5); fill(c, '#e8fbff'); break;
+      }
+      case 'venom': {
+        c.beginPath(); c.moveTo(-26, -6); c.quadraticCurveTo(-34, 24, 0, 24); c.quadraticCurveTo(34, 24, 26, -6); c.closePath(); fill(c, '#2f3d28'); stroke(c, col, 4);
+        c.beginPath(); c.ellipse(0, -8, 27, 10, 0, 0, TAU); fill(c, col); stroke(c, '#2f3d28', 3);
+        for (let i = 0; i < 3; i++) { const k = (time * 0.8 + i / 3) % 1; circ(c, -12 + i * 12, -12 - k * 34, 5 * (1 - k) + 2); fill(c, 'rgba(160,240,90,' + (1 - k) + ')'); }
+        poly(c, [[-30, -12], [-36, -36], [-20, -18]]); fill(c, '#d8e8c0'); poly(c, [[30, -12], [36, -36], [20, -18]]); fill(c, '#d8e8c0');
+        break;
+      }
+      case 'tesla': {
+        poly(c, [[-12, 16], [-6, -30], [6, -30], [12, 16]]); fill(c, '#3a3550'); stroke(c, '#1d1a2b', 2);
+        for (let i = 0; i < 3; i++) { c.beginPath(); c.ellipse(0, 6 - i * 13, 19 - i * 3, 6, 0, 0, TAU); stroke(c, col, 5); }
+        circ(c, 0, -40, 13 + kick * 0.4); fill(c, '#e9dcff'); stroke(c, col, 4);
+        if (Math.sin(time * 13) > 0.4) { c.beginPath(); c.moveTo(12, -40); c.lineTo(22, -48); c.lineTo(24, -38); c.lineTo(34, -44); stroke(c, '#fff', 2); }
+        break;
+      }
+      case 'mortar': case 'goldcannon': {
+        const metal = type === 'goldcannon' ? ['#b8841e', '#ffd75e'] : ['#4a4f5c', '#8a91a3'];
+        circ(c, -22, 14, 13); fill(c, '#3a2a20'); stroke(c, metal[1], 3); circ(c, 22, 14, 13); fill(c, '#3a2a20'); stroke(c, metal[1], 3);
+        c.save(); c.translate(0, 4); c.rotate(Math.cos(angle) * 0.6); c.translate(0, kick);
+        poly(c, [[-18, 10], [-15, -34], [15, -34], [18, 10]]); fill(c, metal[0]); stroke(c, '#15171d', 3);
+        c.beginPath(); c.ellipse(0, -34, 17, 8, 0, 0, TAU); fill(c, '#14151a'); stroke(c, metal[1], 4);
+        c.beginPath(); c.moveTo(-16, -8); c.lineTo(16, -8); stroke(c, type === 'goldcannon' ? '#fff0b0' : col, 5);
+        if (type === 'goldcannon') { circ(c, 0, 0, 7); fill(c, '#fff3b0'); }
+        c.restore(); break;
+      }
+      case 'chronos': {
+        circ(c, 0, -14, 28); fill(c, '#14302e'); stroke(c, col, 5);
+        for (let i = 0; i < 8; i++) { const a = i * TAU / 8 + time * 0.6; poly(c, [[Math.cos(a) * 29, -14 + Math.sin(a) * 29], [Math.cos(a + 0.18) * 39, -14 + Math.sin(a + 0.18) * 39], [Math.cos(a + 0.36) * 29, -14 + Math.sin(a + 0.36) * 29]]); fill(c, col); }
+        c.beginPath(); c.moveTo(0, -14); c.lineTo(Math.cos(time * 3) * 20, -14 + Math.sin(time * 3) * 20); stroke(c, '#eafffa', 4);
+        c.beginPath(); c.moveTo(0, -14); c.lineTo(Math.cos(time * 0.4) * 13, -14 + Math.sin(time * 0.4) * 13); stroke(c, '#eafffa', 5);
+        break;
+      }
+      case 'midas': {
+        poly(c, [[-24, 16], [-18, 0], [18, 0], [24, 16]]); fill(c, '#7a5a16');
+        const bob = Math.sin(time * 2.5) * 4 - kick * 0.4;
+        c.save(); c.translate(0, -24 + bob); c.scale(Math.max(0.25, Math.abs(Math.cos(time * 1.2))), 1);
+        circ(c, 0, 0, 24); fill(c, col); stroke(c, '#a87412', 5); circ(c, 0, 0, 14); stroke(c, '#fff2b0', 3);
+        poly(c, [[0, -9], [7, 0], [0, 9], [-7, 0]]); fill(c, '#8a5c0a'); c.restore();
+        break;
+      }
+      case 'parasite': case 'frozeninfection': {
+        const ice = type === 'frozeninfection';
+        const p = 1 + Math.sin(time * 4) * 0.06;
+        for (let i = -2; i <= 2; i++) if (i) { c.beginPath(); c.moveTo(i * 6, 8); c.quadraticCurveTo(i * 22, -4 + Math.sin(time * 5 + i) * 8, i * 18, -34 - Math.abs(i) * 2); stroke(c, ice ? '#6f8fe0' : '#8a2a60', 7); circ(c, i * 18, -34 - Math.abs(i) * 2, 5); fill(c, col); }
+        c.beginPath(); c.ellipse(0, -6, 20 * p, 24 / p, 0, 0, TAU); fill(c, ice ? '#35508f' : '#5c1c42'); stroke(c, col, 4);
+        circ(c, 0, -10, 9); fill(c, '#ffe9f5'); circ(c, Math.cos(angle) * 3, -10 + Math.sin(angle) * 3, 4); fill(c, '#2a0a1c');
+        if (ice) { poly(c, [[0, -52], [7, -38], [0, -30], [-7, -38]]); fill(c, '#dff4ff'); }
+        break;
+      }
+      case 'reactor': case 'overload': {
+        const hex = r => [0, 1, 2, 3, 4, 5].map(i => [Math.cos(i * TAU / 6) * r, -12 + Math.sin(i * TAU / 6) * r]);
+        poly(c, hex(30)); fill(c, type === 'overload' ? '#2b1840' : '#10283a'); stroke(c, col, 4);
+        c.save(); c.translate(0, -12); c.rotate(time * (type === 'overload' ? 3 : 1.4));
+        for (let i = 0; i < 3; i++) { c.rotate(TAU / 3); c.beginPath(); c.arc(0, 0, 20, 0, 1.3); stroke(c, '#dff6ff', 4); }
+        c.restore();
+        circ(c, 0, -12, 10 + kick * 0.5 + Math.sin(time * 5) * 1.5); fill(c, type === 'overload' ? '#f0c8ff' : '#bdeeff');
+        if (type === 'overload') { c.beginPath(); c.moveTo(-6, -40); c.lineTo(4, -52); c.lineTo(0, -44); c.lineTo(8, -56); stroke(c, '#fff', 3); }
+        break;
+      }
+      case 'thunderstorm': {
+        const bob = Math.sin(time * 2) * 3;
+        poly(c, [[-9, 16], [-4, -14], [4, -14], [9, 16]]); fill(c, '#33406a');
+        c.save(); c.translate(0, -34 + bob);
+        for (const [x, y, r] of [[-18, 4, 15], [0, -5, 21], [19, 4, 14], [0, 8, 17]]) { circ(c, x, y, r); fill(c, '#6b7ab8'); }
+        for (const [x, y, r] of [[-12, -2, 9], [4, -10, 11]]) { circ(c, x, y, r); fill(c, '#aab8ee'); }
+        poly(c, [[2, 10], [-10, 30], [0, 28], [-4, 46], [14, 20], [4, 22], [12, 10]]); fill(c, anim > 0 ? '#fff' : '#ffe96b');
+        c.restore(); break;
+      }
+    }
+  }
+
+  function drawEnemy(c, e, time) {
+    const d = e.def, r = d.size * 100, col = d.color;
+    c.lineJoin = 'round';
+    const bob = Math.sin(time * 9 + e.id) * 3;
+    c.beginPath(); c.ellipse(0, r * 0.75, r * 0.9, r * 0.32, 0, 0, TAU); fill(c, 'rgba(0,0,0,.4)');
+    c.translate(0, bob);
+    const eyes = (y, sp, col2) => { circ(c, -sp, y, r * 0.14); fill(c, col2 || '#ffe9a0'); circ(c, sp, y, r * 0.14); fill(c, col2 || '#ffe9a0'); };
+    const type = e.type;
+    if (type === 'runner') { poly(c, [[r * 1.4, 0], [-r, -r * 0.9], [-r * 0.4, 0], [-r, r * 0.9]]); fill(c, col); stroke(c, '#20140a', 4); eyes(-r * 0.1, r * 0.3); }
+    else if (type === 'tank' || type === 'colossus') { poly(c, [[-r, -r * 0.6], [-r * 0.6, -r], [r * 0.6, -r], [r, -r * 0.6], [r * 0.85, r * 0.8], [-r * 0.85, r * 0.8]]); fill(c, col); stroke(c, '#1a1d25', 6); c.beginPath(); c.moveTo(-r, -r * 0.1); c.lineTo(r, -r * 0.1); c.moveTo(0, -r * 0.1); c.lineTo(0, r * 0.8); stroke(c, '#414a5c', 5); eyes(-r * 0.45, r * 0.3, '#ff7a4a'); }
+    else if (type === 'swarm') { c.beginPath(); c.ellipse(0, 0, r, r * 0.75, 0, 0, TAU); fill(c, col); for (let i = -1; i <= 1; i++) { c.beginPath(); c.moveTo(i * r * 0.5, 0); c.lineTo(i * r, r * 1.2 + bob * 0.5); stroke(c, col, 3); } eyes(-r * 0.2, r * 0.35); }
+    else if (type === 'regen') { circ(c, 0, 0, r); fill(c, col); stroke(c, '#15301c', 5); circ(c, -r * 0.8, -r * 0.6, r * 0.35); fill(c, col); circ(c, r * 0.8, -r * 0.6, r * 0.35); fill(c, col); eyes(-r * 0.2, r * 0.35); c.beginPath(); c.moveTo(-r * 0.3, r * 0.35); c.lineTo(r * 0.3, r * 0.35); c.moveTo(0, r * 0.1); c.lineTo(0, r * 0.6); stroke(c, '#b9ffc4', 4); }
+    else if (type === 'support') { poly(c, [[0, -r * 1.3], [r, r], [-r, r]]); fill(c, col); stroke(c, '#5a4a10', 5); circ(c, 0, -r * 0.35, r * 0.45); fill(c, '#3a2f0a'); eyes(-r * 0.35, r * 0.18); circ(c, 0, -r * 1.5, r * 0.22); fill(c, '#fff6c0'); }
+    else if (type === 'splitter' || type === 'shard') { circ(c, -r * 0.35, 0, r * 0.75); fill(c, col); circ(c, r * 0.35, 0, r * 0.75); fill(c, col); if (type === 'splitter') { c.beginPath(); c.moveTo(0, -r * 0.7); c.lineTo(0, r * 0.7); stroke(c, '#3a0c0c', 4); } eyes(-r * 0.15, r * 0.45); }
+    else if (type === 'brood') { for (let i = 0; i < 4; i++) { const s = i < 2 ? -1 : 1, y = (i % 2) * r * 0.6 - r * 0.2; c.beginPath(); c.moveTo(s * r * 0.5, y); c.lineTo(s * r * 1.2, y - r * 0.5 + bob); c.lineTo(s * r * 1.45, y + r * 0.5); stroke(c, '#5c2048', 7); } c.beginPath(); c.ellipse(0, 0, r, r * 0.85, 0, 0, TAU); fill(c, col); stroke(c, '#350f28', 6); for (let i = 0; i < 5; i++) { circ(c, Math.cos(i * 1.3) * r * 0.5, Math.sin(i * 1.3) * r * 0.45 + r * 0.15, r * 0.14); fill(c, '#f0a8d4'); } eyes(-r * 0.45, r * 0.25); }
+    else if (type === 'shade') { c.beginPath(); c.arc(0, -r * 0.2, r, Math.PI, 0); for (let i = 0; i <= 6; i++) c.lineTo(r - i * r / 3, r * (i % 2 ? 0.6 : 1) + Math.sin(time * 5 + i) * 4); c.closePath(); fill(c, col); stroke(c, '#bdb2ff', 4); eyes(-r * 0.3, r * 0.35, '#fff'); }
+    else if (type === 'devourer') { for (let i = 0; i < 10; i++) { const a = i * TAU / 10 + time * 0.5; poly(c, [[Math.cos(a - 0.2) * r, Math.sin(a - 0.2) * r], [Math.cos(a) * r * 1.4, Math.sin(a) * r * 1.4], [Math.cos(a + 0.2) * r, Math.sin(a + 0.2) * r]]); fill(c, '#7a1024'); } circ(c, 0, 0, r); fill(c, col); circ(c, 0, 0, r * 0.62); fill(c, '#1a0208'); circ(c, 0, 0, r * 0.3 + Math.sin(time * 4) * 3); fill(c, '#ffd24a'); c.beginPath(); c.ellipse(0, 0, r * 0.06, r * 0.26, 0, 0, TAU); fill(c, '#000'); }
+    else if (type === 'shield') { poly(c, [[0, -r], [r * 0.85, -r * 0.4], [r * 0.6, r * 0.7], [0, r], [-r * 0.6, r * 0.7], [-r * 0.85, -r * 0.4]]); fill(c, col); stroke(c, '#1c2a55', 5); eyes(-r * 0.2, r * 0.3); }
+    else { circ(c, 0, -r * 0.35, r * 0.6); fill(c, col); poly(c, [[-r * 0.8, r], [-r * 0.45, 0], [r * 0.45, 0], [r * 0.8, r]]); fill(c, col); stroke(c, '#2a2018', 3); eyes(-r * 0.4, r * 0.22); }
+    c.translate(0, -bob);
+  }
+
+  /* ---------- SVG ---------- */
+  const G = {
+    fire: 'M50 8C62 30 80 40 74 66C70 86 30 90 26 66C23 48 38 40 40 26C50 36 46 46 54 50C62 40 56 24 50 8Z',
+    frost: 'M50 8V92M14 29L86 71M86 29L14 71M38 14L50 26L62 14M38 86L50 74L62 86M14 44L30 38L26 22M86 56L70 62L74 78M14 56L30 62L26 78M86 44L70 38L74 22',
+    poison: 'M50 8C60 30 78 46 78 64C78 80 65 92 50 92C35 92 22 80 22 64C22 46 40 30 50 8ZM38 64a12 12 0 0 0 12 12',
+    lightning: 'M58 6L24 56H46L38 94L78 40H54Z',
+    explosive: 'M50 6L60 32L86 18L72 44L96 54L70 62L80 90L54 72L40 94L36 68L8 74L28 52L6 34L36 36L34 10Z',
+    gold: 'M50 10a40 40 0 1 0 .1 0ZM50 28L66 50L50 72L34 50Z',
+    time: 'M26 10H74M26 90H74M32 10C32 34 68 66 68 90M68 10C68 34 32 66 32 90M50 50v1',
+    energy: 'M50 8L86 29V71L50 92L14 71V29ZM50 32a18 18 0 1 0 .1 0Z',
+    physical: 'M16 84L70 30M58 16L84 16L84 42L70 30ZM22 62L38 78M14 70L30 86',
+    blood: 'M8 50Q50 6 92 50Q50 94 8 50ZM50 36a14 14 0 1 0 .1 0Z',
+    crit: 'M50 6L58 42L94 50L58 58L50 94L42 58L6 50L42 42Z',
+    adjacency: 'M14 14H44V44H14ZM56 56H86V86H56ZM44 44L56 56M56 14H86V44H56Z',
+    duplicate: 'M18 30H62V74H18ZM38 18H82V62H70',
+    status: 'M50 10a18 18 0 1 0 .1 0ZM26 58a18 18 0 1 0 .1 0ZM74 58a18 18 0 1 0 .1 0Z',
+    economy: 'M20 86V60M40 86V46M60 86V56M80 86V24M20 40L40 24L58 34L84 10',
+    health: 'M50 88C20 68 8 52 12 34C16 14 42 12 50 32C58 12 84 14 88 34C92 52 80 68 50 88Z',
+    support: 'M50 14a36 36 0 1 0 .1 0ZM50 34a16 16 0 1 0 .1 0ZM50 2V14M50 86V98M2 50H14M86 50H98',
+    infect: 'M50 34a16 16 0 1 0 .1 0ZM50 34V8M64 42L86 26M66 56L90 68M50 66V92M34 56L10 68M36 42L14 26',
+    single: 'M14 78L10 30L32 48L50 14L68 48L90 30L86 78Z',
+    tempo: 'M16 20L50 50L16 80ZM50 20L84 50L50 80Z',
+    skull: 'M50 8C24 8 14 28 18 48C20 58 28 60 30 66V80H70V66C72 60 80 58 82 48C86 28 76 8 50 8ZM36 40v8M64 40v8M42 80V70M58 80V70'
+  };
+  const FILLED = { fire: 1, lightning: 1, explosive: 1, crit: 1, health: 1, single: 1, tempo: 1 };
+  const TAGCOL = { fire: '#ff7a2f', frost: '#7fd8ff', poison: '#8ee04a', lightning: '#b58cff', explosive: '#ff9a3a', gold: '#ffd24a', time: '#6ef2d0', energy: '#4ac8ff', physical: '#d9b27c', blood: '#e0489c', crit: '#ffe36b', adjacency: '#9aa8ff', duplicate: '#c9d6ff', status: '#b6f08a', economy: '#ffd24a', health: '#ff6b7a', support: '#6ef2d0', infect: '#e0489c', single: '#ffb02e', tempo: '#ffa25c', skull: '#e8e2d4' };
+
+  function glyph(tag, color, x, y, s, extra) {
+    const f = FILLED[tag];
+    return `<path transform="translate(${x} ${y}) scale(${s / 100})" d="${G[tag] || G.crit}" fill="${f ? color : 'none'}" stroke="${color}" stroke-width="${f ? 2 : 7}" stroke-linecap="round" stroke-linejoin="round" ${extra || ''}/>`;
+  }
+  function icon(tag, color) { return `<svg viewBox="-4 -4 108 108" aria-hidden="true">${glyph(tag, color || TAGCOL[tag] || '#fff', 0, 0, 100)}</svg>`; }
+
+  /* Illustrated card scene: layered sky, runic ring, silhouette and a focal glyph, seeded by id. */
+  function card(id, tags) {
+    const rng = new OMW.Rng(OMW.hash(id));
+    const a = TAGCOL[tags[0]] || '#ccc', b = TAGCOL[tags[1]] || a, uid = 'g' + OMW.hash(id).toString(36);
+    let s = `<svg viewBox="0 0 200 130" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><radialGradient id="${uid}" cx="50%" cy="46%" r="65%"><stop offset="0" stop-color="${a}" stop-opacity=".55"/><stop offset=".55" stop-color="${b}" stop-opacity=".12"/><stop offset="1" stop-color="#07080d"/></radialGradient></defs><rect width="200" height="130" fill="#0b0d14"/><rect width="200" height="130" fill="url(#${uid})"/>`;
+    const n = 7 + rng.int(6);
+    for (let i = 0; i < n; i++) { const an = i / n * 6.283 + rng.next() * 0.2; s += `<path d="M100 60L${100 + Math.cos(an) * 150} ${60 + Math.sin(an) * 150}L${100 + Math.cos(an + 0.08) * 150} ${60 + Math.sin(an + 0.08) * 150}Z" fill="${a}" opacity=".09"/>`; }
+    s += `<circle cx="100" cy="60" r="46" fill="none" stroke="${a}" stroke-opacity=".5" stroke-width="1.5" stroke-dasharray="${3 + rng.int(9)} ${4 + rng.int(6)}"/><circle cx="100" cy="60" r="38" fill="none" stroke="${b}" stroke-opacity=".35"/>`;
+    /* mountains */
+    let m = 'M0 130L0 104';
+    for (let x = 20; x <= 200; x += 20) m += `L${x} ${90 + rng.int(28)}`;
+    s += `<path d="${m}L200 130Z" fill="#05060a" opacity=".9"/>`;
+    for (let i = 0; i < 14; i++) s += `<circle cx="${rng.int(200)}" cy="${rng.int(100)}" r="${(0.6 + rng.next() * 1.8).toFixed(1)}" fill="${rng.chance(0.5) ? a : b}" opacity="${(0.3 + rng.next() * 0.6).toFixed(2)}"/>`;
+    s += glyph(tags[0], a, 66, 26, 68, 'opacity=".25" style="filter:blur(5px)"');
+    s += glyph(tags[0], '#fff', 72, 32, 56, 'opacity=".25"') + glyph(tags[0], a, 70, 30, 60);
+    if (tags[1]) s += `<circle cx="146" cy="92" r="19" fill="#0b0d14" stroke="${b}" stroke-width="2"/>` + glyph(tags[1], b, 134, 80, 24);
+    return s + '</svg>';
+  }
+
+  OMW.Art = { drawTower, drawEnemy, icon, card, glyph, TAGCOL };
+})();
+
+})();
+/* === audio.js === */
+(function(){
+'use strict';
+/* Tiny synthesised sound effects: no assets, rate limited so big builds stay pleasant. */
+(function () {
+  let ctx = null;
+  const last = {};
+  const Audio = {
+    enabled: true,
+    unlock() {
+      if (!ctx) { const A = window.AudioContext || window.webkitAudioContext; if (A) ctx = new A(); }
+      if (ctx && ctx.state === 'suspended') ctx.resume();
+    },
+    tone(freq, to, dur, type, vol) {
+      const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime;
+      o.type = type; o.frequency.setValueAtTime(freq, t); o.frequency.exponentialRampToValueAtTime(to, t + dur);
+      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + dur);
+    },
+    play(name) {
+      if (!this.enabled || !ctx || ctx.state !== 'running') return;
+      const now = ctx.currentTime, gap = { boom: 0.12, bolt: 0.1, coin: 0.12, die: 0.07, freeze: 0.2 }[name] || 0.05;
+      if (now - (last[name] || 0) < gap) return;
+      last[name] = now;
+      if (name === 'boom') this.tone(120, 40, 0.25, 'sawtooth', 0.05);
+      else if (name === 'bolt') this.tone(900, 220, 0.08, 'square', 0.015);
+      else if (name === 'coin') this.tone(990, 1480, 0.09, 'triangle', 0.03);
+      else if (name === 'die') this.tone(220, 70, 0.08, 'triangle', 0.035);
+      else if (name === 'freeze') this.tone(1600, 700, 0.18, 'sine', 0.03);
+      else if (name === 'leak') this.tone(160, 60, 0.35, 'sawtooth', 0.09);
+      else if (name === 'tap') this.tone(520, 620, 0.05, 'triangle', 0.04);
+      else if (name === 'buy') this.tone(330, 660, 0.14, 'triangle', 0.06);
+      else if (name === 'reward') { this.tone(440, 880, 0.3, 'triangle', 0.06); this.tone(660, 1320, 0.45, 'sine', 0.035); }
+    }
+  };
+  OMW.Audio = Audio;
+})();
+
+})();
+/* === render.js === */
+(function(){
+'use strict';
+/* Canvas battlefield. World units are tiles; in portrait the board is transposed so it stays large. */
+(function () {
+  const { MAP, TOWERS, Art } = OMW;
+  const TAU = Math.PI * 2;
+
+  class Renderer {
+    constructor(canvas) {
+      this.cv = canvas; this.c = canvas.getContext('2d');
+      this.parts = []; this.nums = []; this.arcs = []; this.labels = []; this.booms = []; this.clouds = [];
+      this.shake = 0; this.time = 0; this.portrait = false; this.scale = 40; this.ox = 0; this.oy = 0; this.dpr = 1;
+      this.glows = {};
+      this.opts = { numbers: true, shake: true };
+    }
+    resize() {
+      const box = this.cv.parentElement.getBoundingClientRect();
+      const W = Math.max(50, box.width), H = Math.max(50, box.height);
+      this.dpr = Math.min(2, window.devicePixelRatio || 1);
+      this.cv.width = Math.round(W * this.dpr); this.cv.height = Math.round(H * this.dpr);
+      this.cv.style.width = W + 'px'; this.cv.style.height = H + 'px';
+      this.W = W; this.H = H;
+      const land = Math.min(W / MAP.cols, H / MAP.rows), port = Math.min(W / MAP.rows, H / MAP.cols);
+      this.portrait = port > land * 1.05;
+      this.scale = this.portrait ? port : land;
+      const bw = (this.portrait ? MAP.rows : MAP.cols) * this.scale, bh = (this.portrait ? MAP.cols : MAP.rows) * this.scale;
+      this.ox = (W - bw) / 2; this.oy = (H - bh) / 2;
+      this.paintBackground();
+    }
+    /* world (tile centre coords) -> css pixels */
+    sx(x, y) { return this.ox + ((this.portrait ? y : x) + 0.5) * this.scale; }
+    sy(x, y) { return this.oy + ((this.portrait ? x : y) + 0.5) * this.scale; }
+    tileAt(px, py) {
+      const u = Math.floor((px - this.ox) / this.scale), v = Math.floor((py - this.oy) / this.scale);
+      const x = this.portrait ? v : u, y = this.portrait ? u : v;
+      return MAP.inBounds(x, y) ? { x, y } : null;
+    }
+    ang(a) { return this.portrait ? Math.PI / 2 - a : a; }
+
+    paintBackground() {
+      const bg = this.bg || (this.bg = document.createElement('canvas'));
+      bg.width = this.cv.width; bg.height = this.cv.height;
+      const c = bg.getContext('2d'), s = this.scale, rng = new OMW.Rng(77);
+      c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+      c.fillStyle = '#090a10'; c.fillRect(0, 0, this.W, this.H);
+      for (let y = 0; y < MAP.rows; y++) for (let x = 0; x < MAP.cols; x++) {
+        const px = this.sx(x, y) - s / 2, py = this.sy(x, y) - s / 2;
+        if (MAP.isPath(x, y)) {
+          c.fillStyle = '#2b2119'; c.fillRect(px, py, s + 0.5, s + 0.5);
+          for (let i = 0; i < 7; i++) { c.fillStyle = rng.chance(0.5) ? '#372a1e' : '#211912'; c.beginPath(); c.arc(px + rng.next() * s, py + rng.next() * s, s * (0.03 + rng.next() * 0.07), 0, TAU); c.fill(); }
+        } else {
+          const l = 15 + rng.int(6);
+          c.fillStyle = `hsl(228 14% ${l}%)`; c.fillRect(px + 1.5, py + 1.5, s - 3, s - 3);
+          c.fillStyle = 'rgba(255,255,255,.06)'; c.fillRect(px + 1.5, py + 1.5, s - 3, 2);
+          c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(px + 1.5, py + s - 3.5, s - 3, 2);
+          if (rng.chance(0.25)) { c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 1; c.beginPath(); let qx = px + rng.next() * s, qy = py + 4; c.moveTo(qx, qy); for (let i = 0; i < 3; i++) { qx += (rng.next() - 0.5) * s * 0.4; qy += s * 0.18; c.lineTo(qx, qy); } c.stroke(); }
+        }
+      }
+      /* glowing rune line along the road */
+      c.strokeStyle = 'rgba(120,190,255,.20)'; c.lineWidth = Math.max(1, s * 0.05); c.setLineDash([s * 0.12, s * 0.22]);
+      c.beginPath();
+      MAP.way.forEach(([x, y], i) => (i ? c.lineTo(this.sx(x, y), this.sy(x, y)) : c.moveTo(this.sx(x, y), this.sy(x, y))));
+      c.stroke(); c.setLineDash([]);
+      const g = c.createRadialGradient(this.W / 2, this.H / 2, s * 2, this.W / 2, this.H / 2, Math.max(this.W, this.H) * 0.7);
+      g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.55)');
+      c.fillStyle = g; c.fillRect(0, 0, this.W, this.H);
+    }
+
+    glow(color) {
+      let g = this.glows[color];
+      if (!g) {
+        g = this.glows[color] = document.createElement('canvas'); g.width = g.height = 64;
+        const c = g.getContext('2d'), r = c.createRadialGradient(32, 32, 0, 32, 32, 32);
+        r.addColorStop(0, color); r.addColorStop(0.35, color + '99'); r.addColorStop(1, color + '00');
+        c.fillStyle = r; c.fillRect(0, 0, 64, 64);
+      }
+      return g;
+    }
+    blob(color, x, y, r, a) { const c = this.c; c.globalAlpha = a === undefined ? 1 : a; c.drawImage(this.glow(color), x - r, y - r, r * 2, r * 2); c.globalAlpha = 1; }
+
+    burst(x, y, color, n, spd, size, grav) {
+      for (let i = 0; i < n && this.parts.length < 260; i++) {
+        const a = Math.random() * TAU, v = spd * (0.35 + Math.random());
+        this.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: grav || 0, life: 0.3 + Math.random() * 0.4, t: 0, c: color, s: size * (0.6 + Math.random()) });
+      }
+    }
+    consume(sim) {
+      const A = OMW.Audio;
+      for (const f of sim.fxq) {
+        switch (f.k) {
+          case 'num': if (this.opts.numbers && this.nums.length < 60) this.nums.push({ x: f.x + (Math.random() - 0.5) * 0.4, y: f.y, v: f.v, c: f.c, crit: f.crit, small: f.small, t: 0 }); if (f.crit) this.burst(f.x, f.y, '#ffe36b', 6, 2.4, 0.05); break;
+          case 'boom': if (this.booms.length < 30) this.booms.push({ x: f.x, y: f.y, r: f.r, c: f.c, t: 0 }); this.burst(f.x, f.y, f.c, 12, f.r * 3, 0.09); this.burst(f.x, f.y, '#fff3c0', 4, f.r * 2, 0.05); A.play('boom'); break;
+          case 'bolt': if (this.arcs.length < 90) this.arcs.push({ f, t: 0, life: 0.14, jag: true }); A.play('bolt'); break;
+          case 'arc': if (this.arcs.length < 90) this.arcs.push({ f, t: 0, life: 0.3 }); break;
+          case 'drain': if (this.arcs.length < 90) this.arcs.push({ f, t: 0, life: 0.18, drain: true }); break;
+          case 'ring': if (this.booms.length < 40) this.booms.push({ x: f.x, y: f.y, r: f.r, c: f.c, t: 0, ring: true }); break;
+          case 'cloud': if (this.clouds.length < 20) this.clouds.push({ x: f.x, y: f.y, r: f.r, t: 0 }); break;
+          case 'label': if (this.labels.length < 6) this.labels.push({ x: f.x, y: f.y, text: f.text, t: 0 }); break;
+          case 'die': this.burst(f.x, f.y, f.c, f.boss ? 50 : 6, f.boss ? 4 : 1.8, f.boss ? 0.14 : 0.07, 2); A.play('die'); break;
+          case 'coin': this.burst(f.x, f.y, '#ffd24a', 4, 1.6, 0.06, 4); A.play('coin'); break;
+          case 'freeze': this.burst(f.x, f.y, '#cdf4ff', 8, 1.6, 0.06); A.play('freeze'); break;
+          case 'shake': if (this.opts.shake) this.shake = Math.max(this.shake, f.a); break;
+          case 'leak': this.burst(MAP.cols - 0.6, 5, '#ff4a5a', 24, 3, 0.1); if (this.opts.shake) this.shake = 7; A.play('leak'); break;
+        }
+      }
+      sim.fxq.length = 0;
+    }
+    clearFx() { this.parts = []; this.nums = []; this.arcs = []; this.labels = []; this.booms = []; this.clouds = []; this.shake = 0; }
+
+    /* view: {run, sim, selected, ghost:{type,x,y,ok,links}, moving, showGrid} ; dt is visual time */
+    draw(view, dt, simDt) {
+      const c = this.c, s = this.scale, { sim, run } = view;
+      this.time += dt;
+      c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+      c.drawImage(this.bg, 0, 0, this.W, this.H);
+      if (this.shake > 0.2) { c.translate((Math.random() - 0.5) * this.shake, (Math.random() - 0.5) * this.shake); this.shake *= Math.pow(0.02, dt); }
+      const X = (x, y) => this.sx(x, y), Y = (x, y) => this.sy(x, y);
+      const T = this.time;
+
+      /* portals */
+      const [ex, ey] = MAP.way[0], last = MAP.way[MAP.way.length - 1];
+      for (const [px, py, col] of [[ex + 0.35, ey, '#b05cff'], [last[0] - 0.35, last[1], '#ff5a5a']]) {
+        this.blob(col, X(px, py), Y(px, py), s * (0.75 + Math.sin(T * 3) * 0.06), 0.75);
+        c.strokeStyle = col; c.lineWidth = 2;
+        for (let i = 0; i < 2; i++) { c.beginPath(); c.arc(X(px, py), Y(px, py), s * (0.24 + i * 0.12), T * (i ? -2 : 2), T * (i ? -2 : 2) + 4); c.stroke(); }
+      }
+
+      /* adjacency links */
+      const seen = new Set();
+      for (const t of run.towers) for (const o of sim.trueNeighbors(t)) {
+        const key = t.id < o.id ? t.id + ':' + o.id : o.id + ':' + t.id;
+        if (seen.has(key)) continue; seen.add(key);
+        const fusion = OMW.FUSIONS.some(f => (f.a === t.type && f.b === o.type) || (f.b === t.type && f.a === o.type));
+        const sel = view.selected && (view.selected.id === t.id || view.selected.id === o.id);
+        const col = fusion ? '#ffd86b' : (t.type === 'chronos' || o.type === 'chronos') ? '#6ef2d0' : (t.type === 'reactor' || o.type === 'reactor') ? '#4ac8ff' : '#8b93b8';
+        c.strokeStyle = col; c.globalAlpha = sel ? 0.95 : 0.34; c.lineWidth = s * (sel ? 0.09 : 0.055);
+        c.beginPath(); c.moveTo(X(t.x, t.y), Y(t.x, t.y) + s * 0.28); c.lineTo(X(o.x, o.y), Y(o.x, o.y) + s * 0.28); c.stroke();
+        c.globalAlpha = 1;
+        const k = (T * 0.7 + (t.id % 5) / 5) % 1;
+        this.blob(col, X(t.x, t.y) + (X(o.x, o.y) - X(t.x, t.y)) * k, Y(t.x, t.y) + s * 0.28 + (Y(o.x, o.y) - Y(t.x, t.y)) * k, s * 0.12, sel ? 1 : 0.6);
+      }
+
+      /* buildable highlight while placing */
+      if (view.showGrid) {
+        for (let y = 0; y < MAP.rows; y++) for (let x = 0; x < MAP.cols; x++) {
+          if (!OMW.Run.canPlace(run, x, y)) continue;
+          c.strokeStyle = 'rgba(150,220,255,.35)'; c.lineWidth = 1;
+          c.strokeRect(X(x, y) - s * 0.42, Y(x, y) - s * 0.42, s * 0.84, s * 0.84);
+        }
+      }
+      const rangeRing = (x, y, st, color) => {
+        c.beginPath(); c.arc(X(x, y), Y(x, y), st.range * s, 0, TAU);
+        c.fillStyle = color + '18'; c.fill(); c.strokeStyle = color + 'cc'; c.lineWidth = 1.5; c.setLineDash([6, 5]); c.stroke(); c.setLineDash([]);
+        if (st.minRange) { c.beginPath(); c.arc(X(x, y), Y(x, y), st.minRange * s, 0, TAU); c.fillStyle = 'rgba(255,70,70,.12)'; c.fill(); }
+      };
+      if (view.selected) rangeRing(view.selected.x, view.selected.y, sim.stats4(view.selected), TOWERS[view.selected.type].color);
+
+      for (const cl of this.clouds) { cl.t += simDt; this.blob('#6fbf3a', X(cl.x, cl.y), Y(cl.x, cl.y), cl.r * s * 1.2, Math.max(0, 0.5 - cl.t)); }
+      this.clouds = this.clouds.filter(q => q.t < 0.5);
+
+      /* towers */
+      const sorted = run.towers.slice().sort((a, b) => Y(a.x, a.y) - Y(b.x, b.y));
+      for (const t of sorted) {
+        const r = sim.rt(t), px = X(t.x, t.y), py = Y(t.x, t.y);
+        if (r.boost > 0) this.blob('#4ac8ff', px, py, s * 0.75, 0.55);
+        if (view.selected === t) { c.strokeStyle = '#fff'; c.lineWidth = 2; c.strokeRect(px - s * 0.47, py - s * 0.47, s * 0.94, s * 0.94); }
+        c.save(); c.translate(px, py); c.scale(s / 100, s / 100);
+        Art.drawTower(c, t.type, this.ang(r.angle), r.anim, T + t.id * 0.7);
+        c.restore();
+        const pips = t.a + t.b;
+        for (let i = 0; i < pips; i++) { c.fillStyle = i < t.a ? '#ffd86b' : '#7fd8ff'; c.fillRect(px - pips * s * 0.055 + i * s * 0.11, py + s * 0.4, s * 0.075, s * 0.075); }
+        if (t.emp) this.text('+' + t.emp, px + s * 0.34, py - s * 0.34, s * 0.22, '#ffd86b');
+        if (t.type === 'reactor' || t.type === 'overload') {
+          const cap = sim.baseStats(t).ex.capacity;
+          c.strokeStyle = '#bdeeff'; c.lineWidth = s * 0.06; c.beginPath(); c.arc(px, py - s * 0.12, s * 0.4, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, r.energy / cap)); c.stroke();
+        }
+        if (r.charge > 0) this.text('x' + Math.round(r.charge), px - s * 0.34, py - s * 0.34, s * 0.22, '#ff9a8a');
+        if (r.stun > 0) { this.blob('#ff4a5a', px, py, s * 0.6, 0.7); this.text('STUN', px, py - s * 0.4, s * 0.2, '#fff'); }
+      }
+
+      /* enemies */
+      for (const e of sim.enemies) {
+        if (e.dead) continue;
+        const px = X(e.x, e.y), py = Y(e.x, e.y), r = e.def.size * s;
+        if (e.def.aura) { c.strokeStyle = 'rgba(232,210,122,.35)'; c.lineWidth = 1.5; c.beginPath(); c.arc(px, py, e.def.aura * s, 0, TAU); c.stroke(); }
+        if (e.burnN > 0) this.blob('#ff6a1f', px, py, r * 1.9, 0.55 + Math.sin(T * 20 + e.id) * 0.15);
+        if (e.poisonN > 0) this.blob('#7ee03a', px, py, r * (1.4 + Math.min(1, e.poisonN / 40)), 0.55);
+        if (e.infectT > 0) this.blob('#e0489c', px, py, r * 1.5, 0.4);
+        c.save(); c.translate(px, py); c.scale(s / 100, s / 100); Art.drawEnemy(c, e, T); c.restore();
+        if (e.flash > 0) this.blob('#ffffff', px, py, r * 1.2, 0.6);
+        if (e.frozen > 0) { c.fillStyle = 'rgba(170,230,255,.55)'; c.strokeStyle = '#e8fbff'; c.lineWidth = 1.5; c.beginPath(); for (let i = 0; i < 6; i++) { const a = i * TAU / 6 + 0.3; const rr = r * (i % 2 ? 1.15 : 1.45); c[i ? 'lineTo' : 'moveTo'](px + Math.cos(a) * rr, py + Math.sin(a) * rr); } c.closePath(); c.fill(); c.stroke(); }
+        else if (e.chillT > 0) this.blob('#7fd8ff', px, py + r * 0.6, r, 0.6);
+        if (e.shield > 0) { c.strokeStyle = 'rgba(140,180,255,.85)'; c.lineWidth = 2; c.beginPath(); c.arc(px, py, r * 1.35, 0, TAU * Math.min(1, e.shield / e.maxShield)); c.stroke(); }
+        if (e.guard) { c.fillStyle = '#e8d27a'; c.fillRect(px + r, py - r, s * 0.07, s * 0.07); }
+        if (e.mark > 0) { c.fillStyle = '#ffd24a'; c.beginPath(); c.moveTo(px, py - r * 1.9); c.lineTo(px + s * 0.07, py - r * 1.9 + s * 0.08); c.lineTo(px, py - r * 1.9 + s * 0.16); c.lineTo(px - s * 0.07, py - r * 1.9 + s * 0.08); c.fill(); }
+        if (e.hp < e.maxHp || e.boss) {
+          const w = e.boss ? s * 1.3 : r * 2.2, by = py - r * 1.5 - 4;
+          c.fillStyle = '#000b'; c.fillRect(px - w / 2 - 1, by - 1, w + 2, e.boss ? 7 : 5);
+          c.fillStyle = e.boss ? '#ff4a6a' : '#e8e2d4'; c.fillRect(px - w / 2, by, w * Math.max(0, e.hp / e.maxHp), e.boss ? 5 : 3);
+          if (e.boss) this.text(e.def.name + (e.adapt ? ' · resists ' + e.adapt : ''), px, by - 8, Math.max(10, s * 0.22), '#ffd0d8');
+        }
+      }
+
+      /* projectiles */
+      c.globalCompositeOperation = 'lighter';
+      for (const p of sim.shots) {
+        const px = X(p.x, p.y), py = Y(p.x, p.y) - (p.h || 0) * s;
+        if (p.kind === 'bolt') { const a = Math.atan2(Y(p.tx, p.ty) - py, X(p.tx, p.ty) - px); c.strokeStyle = p.c; c.lineWidth = s * 0.06; c.beginPath(); c.moveTo(px - Math.cos(a) * s * 0.3, py - Math.sin(a) * s * 0.3); c.lineTo(px, py); c.stroke(); this.blob('#fff2c8', px, py, s * 0.1); }
+        else { const big = p.kind === 'mortar'; this.blob(p.c, px, py, s * (big ? 0.28 : 0.18)); this.blob('#ffffff', px, py, s * (big ? 0.1 : 0.06)); if (Math.random() < 0.3 && this.parts.length < 200) this.parts.push({ x: p.x, y: p.y - (p.h || 0), vx: 0, vy: 0, g: 0, life: 0.25, t: 0, c: p.c, s: 0.07 }); }
+      }
+      /* arcs */
+      for (const a of this.arcs) {
+        a.t += Math.max(simDt, dt * 0.5);
+        const f = a.f, x1 = X(f.x, f.y), y1 = Y(f.x, f.y) - s * 0.3, x2 = X(f.x2, f.y2), y2 = Y(f.x2, f.y2);
+        const k = 1 - a.t / a.life;
+        if (k <= 0) continue;
+        c.globalAlpha = k; c.strokeStyle = f.c;
+        for (let pass = 0; pass < 2; pass++) {
+          c.lineWidth = pass ? 1.5 : s * (a.drain ? 0.07 : 0.1); if (pass) c.strokeStyle = '#fff';
+          c.beginPath(); c.moveTo(x1, y1);
+          if (a.jag) for (let i = 1; i < 5; i++) c.lineTo(x1 + (x2 - x1) * i / 5 + (Math.random() - 0.5) * s * 0.3, y1 + (y2 - y1) * i / 5 + (Math.random() - 0.5) * s * 0.3);
+          else c.quadraticCurveTo((x1 + x2) / 2, (y1 + y2) / 2 - s * 0.5, x2, y2);
+          c.lineTo(x2, y2); c.stroke();
+        }
+        c.globalAlpha = 1;
+      }
+      this.arcs = this.arcs.filter(a => a.t < a.life);
+      for (const b of this.booms) {
+        b.t += Math.max(simDt, dt * 0.5);
+        const k = Math.min(1, b.t / 0.35), px = X(b.x, b.y), py = Y(b.x, b.y);
+        if (!b.ring) this.blob(b.c, px, py, b.r * s * (0.5 + k * 0.7), (1 - k) * 0.9);
+        c.globalAlpha = 1 - k; c.strokeStyle = b.c; c.lineWidth = 2 + (1 - k) * 4; c.beginPath(); c.arc(px, py, b.r * s * (0.25 + 0.75 * k), 0, TAU); c.stroke(); c.globalAlpha = 1;
+      }
+      this.booms = this.booms.filter(b => b.t < 0.35);
+      for (const p of this.parts) {
+        p.t += Math.max(simDt, dt * 0.4); p.x += p.vx * dt; p.y += p.vy * dt; if (p.g) p.vy += p.g * dt;
+        this.blob(p.c, X(p.x, p.y), Y(p.x, p.y), p.s * s * 1.6, Math.max(0, 1 - p.t / p.life));
+      }
+      this.parts = this.parts.filter(p => p.t < p.life);
+      c.globalCompositeOperation = 'source-over';
+
+      for (const n of this.nums) {
+        n.t += dt;
+        const size = Math.max(9, s * (n.crit ? 0.36 : n.small ? 0.19 : 0.23)) * (n.crit ? 1 + Math.max(0, 0.15 - n.t) * 3 : 1);
+        c.globalAlpha = Math.max(0, 1 - n.t / 0.8);
+        this.text(OMW.fmt(Math.max(1, n.v)) + (n.crit ? '!' : ''), X(n.x, n.y), Y(n.x, n.y) - s * 0.35 - n.t * s * 0.6, size, n.c);
+        c.globalAlpha = 1;
+      }
+      this.nums = this.nums.filter(n => n.t < 0.8);
+      for (const l of this.labels) {
+        l.t += dt;
+        c.globalAlpha = Math.min(1, (1.3 - l.t) * 3);
+        const size = Math.max(10, s * 0.24);
+        c.font = `700 ${size}px system-ui, sans-serif`;
+        const w = c.measureText(l.text).width + 12;
+        const px = Math.max(w / 2, Math.min(this.W - w / 2, X(l.x, l.y))), py = Math.max(size, Y(l.x, l.y) - s * 0.75 - l.t * 8);
+        c.fillStyle = 'rgba(12,10,24,.85)'; c.fillRect(px - w / 2, py - size * 0.75, w, size * 1.5);
+        c.fillStyle = '#c9a8ff'; c.fillRect(px - w / 2, py + size * 0.75 - 2, w, 2);
+        this.text(l.text, px, py, size, '#fff');
+        c.globalAlpha = 1;
+      }
+      this.labels = this.labels.filter(l => l.t < 1.3);
+
+      /* placement ghost */
+      const g = view.ghost;
+      if (g) {
+        const st = sim.stats4({ id: -1, type: g.type, x: g.x, y: g.y, a: 0, b: 0, emp: 0, perm: 0, spent: 0, fusion: 0 });
+        sim._true.delete(-1); sim._adj.delete(-1);
+        const px = X(g.x, g.y), py = Y(g.x, g.y);
+        rangeRing(g.x, g.y, st, g.ok ? TOWERS[g.type].color : '#ff4a4a');
+        for (const l of g.links) if (l.tower) { c.strokeStyle = l.kind === 'fusion' ? '#ffd86b' : '#aef0ff'; c.lineWidth = 3; c.setLineDash([5, 4]); c.beginPath(); c.moveTo(px, py); c.lineTo(X(l.tower.x, l.tower.y), Y(l.tower.x, l.tower.y)); c.stroke(); c.setLineDash([]); }
+        c.globalAlpha = 0.75; c.save(); c.translate(px, py); c.scale(s / 100, s / 100); Art.drawTower(c, g.type, this.ang(-Math.PI / 2), 0, T); c.restore(); c.globalAlpha = 1;
+        c.strokeStyle = g.ok ? '#8effa0' : '#ff5a5a'; c.lineWidth = 2; c.strokeRect(px - s * 0.47, py - s * 0.47, s * 0.94, s * 0.94);
+      }
+    }
+    text(str, x, y, size, color) {
+      const c = this.c;
+      c.font = `800 ${size}px system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.lineWidth = Math.max(2, size * 0.22); c.strokeStyle = 'rgba(5,6,12,.9)'; c.strokeText(str, x, y);
+      c.fillStyle = color; c.fillText(str, x, y);
+    }
+  }
+  OMW.Renderer = Renderer;
+})();
+
+})();
+/* === ui.js === */
+(function(){
+'use strict';
+/* Screens, HUD, contextual panels, input and the main loop. */
+(function () {
+  const { TOWERS, MUT, MUTATIONS, RARITY, COMMANDERS, DIFFICULTIES, ENEMIES, FUSIONS, Run, Sim, Art, Audio, MAP, fmt } = OMW;
+  const $ = sel => document.querySelector(sel);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const KEY = { run: 'omw.run', settings: 'omw.settings', stats: 'omw.stats' };
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } },
+    del(k) { try { localStorage.removeItem(k); } catch (e) { /* private mode */ } }
+  };
+  const json = (k, d) => { try { return Object.assign(d, JSON.parse(store.get(k)) || {}); } catch (e) { return d; } };
+
+  const UIG = {
+    heart: '<svg viewBox="0 0 24 24"><path d="M12 21C5 16 2 12 3 8c1-4 7-5 9-1 2-4 8-3 9 1 1 4-2 8-9 13z" fill="#ff5d73"/></svg>',
+    coin: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#ffd24a" stroke="#a87412" stroke-width="2"/><path d="M12 6l4 6-4 6-4-6z" fill="#8a5c0a"/></svg>',
+    wave: '<svg viewBox="0 0 24 24"><path d="M2 14c3-7 6-7 10 0s7 7 10 0M2 8c3-5 6-5 10 0s7 5 10 0" fill="none" stroke="#8fc8ff" stroke-width="2.4" stroke-linecap="round"/></svg>',
+    pause: '<svg viewBox="0 0 24 24"><path d="M7 5h3v14H7zM14 5h3v14h-3z" fill="currentColor"/></svg>',
+    play: '<svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg>',
+    menu: '<svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',
+    build: '<svg viewBox="0 0 24 24"><path d="M5 21V10l2 0V6h3v3h4V6h3v4h2v11zM10 21v-5h4v5" fill="currentColor"/></svg>',
+    close: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>'
+  };
+
+  const iconCache = {};
+  function sprite(key, size, draw) {
+    if (!iconCache[key]) {
+      const c = document.createElement('canvas'); c.width = c.height = size;
+      const g = c.getContext('2d'); g.translate(size / 2, size / 2); draw(g, size);
+      iconCache[key] = c.toDataURL();
+    }
+    return iconCache[key];
+  }
+  const towerImg = type => `<img class="ticon" alt="" src="${sprite('t' + type, 112, g => { g.scale(1, 1); g.translate(0, 8); Art.drawTower(g, type, -Math.PI / 2, 0, 0.6); })}">`;
+  const enemyImg = type => `<img class="eicon" alt="" src="${sprite('e' + type, 96, g => { const d = ENEMIES[type], k = 30 / (d.size * 100); g.scale(k, k); g.translate(0, 4); Art.drawEnemy(g, { def: d, type, id: 1 }, 0); })}">`;
+  const dmgName = { physical: 'Physical', fire: 'Fire hits', burn: 'Burn', frost: 'Frost', poison: 'Poison', lightning: 'Lightning', explosion: 'Explosions', blood: 'Drain', gold: 'Coin' };
+  const dmgColor = { physical: '#d9b27c', fire: '#ff9a4a', burn: '#ff6a1f', frost: '#7fd8ff', poison: '#8ee04a', lightning: '#b58cff', explosion: '#ffcf4a', blood: '#e0489c', gold: '#ffe08a' };
+
+  const App = {
+    run: null, sim: null, r: null, sel: null, placing: null, ghost: null, moving: null,
+    speed: 1, paused: false, screen: 'menu', dockOpen: false, acc: 0, lastHud: '', modalName: null, confirmSell: false,
+    settings: json(KEY.settings, { sound: true, numbers: true, shake: true, speed: 1 }),
+    stats: json(KEY.stats, { runs: 0, wins: 0, bestWave: 0, kills: 0, damage: 0, maxChain: 0, fusions: 0, byCommander: {} }),
+
+    init() {
+      this.r = new OMW.Renderer($('#board'));
+      this.applySettings();
+      this.speed = this.settings.speed || 1;
+      document.addEventListener('click', e => this.onClick(e));
+      $('#board').addEventListener('pointerdown', e => this.onBoard(e));
+      document.addEventListener('pointerdown', () => Audio.unlock(), { once: false, passive: true });
+      document.addEventListener('keydown', e => this.onKey(e));
+      document.addEventListener('visibilitychange', () => { if (document.hidden && this.sim && this.sim.active) this.openPause(); });
+      const relayout = () => { if (this.screen === 'game') this.r.resize(); };
+      window.addEventListener('resize', relayout);
+      window.addEventListener('orientationchange', () => setTimeout(relayout, 200));
+      if (window.ResizeObserver) new ResizeObserver(relayout).observe($('#stage'));
+      this.showMenu();
+      let last = performance.now();
+      const frame = now => { const dt = Math.min(0.1, (now - last) / 1000); last = now; this.tick(dt); requestAnimationFrame(frame); };
+      requestAnimationFrame(frame);
+    },
+    applySettings() {
+      Audio.enabled = this.settings.sound;
+      this.r.opts.numbers = this.settings.numbers; this.r.opts.shake = this.settings.shake;
+      store.set(KEY.settings, JSON.stringify(this.settings));
+    },
+
+    /* ---------- loop ---------- */
+    tick(dt) {
+      if (this.screen !== 'game' || !this.sim) { this.menuTick(dt); return; }
+      const sim = this.sim;
+      let simDt = 0;
+      if (sim.active && !this.paused && !this.modalName) {
+        this.acc += dt * this.speed;
+        const max = 4 * this.speed + 2;
+        let n = 0; const t0 = performance.now();
+        while (this.acc >= OMW.DT && n < max && sim.active) {
+          sim.step(OMW.DT); this.acc -= OMW.DT; n++; simDt += OMW.DT;
+          if (performance.now() - t0 > 24) { this.acc = 0; break; } /* slow device: slow the game, keep frames */
+        }
+        if (this.acc > 0.5) this.acc = 0;
+        this.r.consume(sim);
+        if (!sim.active) this.onWaveDone();
+      }
+      this.r.draw({ run: this.run, sim, selected: this.sel, ghost: this.ghost, showGrid: !!(this.placing || this.moving) }, dt, simDt);
+      this.hud();
+    },
+    menuTick(dt) {
+      const cv = $('#menuBg');
+      if (!cv || this.screen === 'game') return;
+      const W = window.innerWidth, H = window.innerHeight;
+      if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; this.embers = Array.from({ length: 50 }, () => ({ x: Math.random(), y: Math.random(), s: 1 + Math.random() * 2.5, v: 0.02 + Math.random() * 0.05 })); }
+      const c = cv.getContext('2d');
+      this.mt = (this.mt || 0) + dt;
+      c.clearRect(0, 0, W, H);
+      for (const e of this.embers) { e.y -= e.v * dt; if (e.y < 0) { e.y = 1; e.x = Math.random(); } c.fillStyle = `rgba(150,${170 + e.s * 20 | 0},255,${0.25 + e.s / 8})`; c.beginPath(); c.arc(e.x * W + Math.sin(this.mt + e.y * 20) * 8, e.y * H, e.s, 0, 7); c.fill(); }
+      const k = Math.min(W, H) / 560, row = ['inferno', 'tesla', 'frost', 'reactor', 'venom'];
+      row.forEach((t, i) => { c.save(); c.translate(W / 2 + (i - 2) * 110 * k, H - 50 * k - (2 - Math.abs(i - 2)) * 8 * k); c.scale(k * 0.95, k * 0.95); c.globalAlpha = 0.85; Art.drawTower(c, t, -Math.PI / 2, 0, this.mt + i); c.restore(); });
+    },
+
+    /* ---------- screens ---------- */
+    show(name) {
+      this.screen = name;
+      for (const s of document.querySelectorAll('.screen')) s.classList.toggle('on', s.id === name);
+      $('#menuBg').style.display = name === 'game' ? 'none' : 'block';
+    },
+    savedRun() { const s = store.get(KEY.run); return s ? Run.deserialize(s) : null; },
+    save() { if (this.run && this.run.phase !== 'combat' && this.run.phase !== 'over') store.set(KEY.run, Run.serialize(this.run)); },
+    showMenu() {
+      this.closeModal(); this.sim = null; this.run = null;
+      const s = this.savedRun();
+      $('#menu').innerHTML = `<div class="title"><div class="sigil">${Art.icon('energy', '#8fc8ff')}</div><h1><span>ONE MORE</span><b>WAVE</b></h1><p>Forge a combat engine. Survive twenty waves.</p></div>
+        <nav>${s ? `<button class="btn primary" data-a="continue">Continue<small>${esc(COMMANDERS[s.commander].name)} · Wave ${s.wave}${s.endless ? ' · Endless' : ''}</small></button>` : ''}
+        <button class="btn ${s ? '' : 'primary'}" data-a="new">New Run</button>
+        <div class="row"><button class="btn" data-a="codex">Codex</button><button class="btn" data-a="stats">Records</button></div>
+        <div class="row"><button class="btn" data-a="help">How to Play</button><button class="btn" data-a="settings">Settings</button></div></nav>`;
+      this.show('menu');
+    },
+    showCommanders() {
+      this.closeModal();
+      const art = { alchemist: ['poison', 'fire'], engineer: ['energy', 'lightning'], merchant: ['gold', 'economy'] };
+      $('#commanders').innerHTML = `<header><button class="btn small" data-a="menu">Back</button><h2>Choose your Commander</h2></header><div class="cmds">` +
+        Object.entries(COMMANDERS).map(([id, c]) => `<button class="cmd" data-a="start" data-v="${id}" style="--c:${c.color}">
+          <div class="art">${Art.card(id, art[id])}${towerImg(c.starter)}</div>
+          <h3>${c.name}</h3><em>${c.title}</em><p>${c.passive}</p><p class="dim">${c.style}</p><span class="tag">Starts with ${TOWERS[c.starter].name}</span></button>`).join('') + '</div>';
+      this.show('commanders');
+    },
+    startRun(commander, seed) {
+      store.del(KEY.run);
+      this.run = Run.create(commander, seed);
+      this.stats.runs++;
+      this.stats.byCommander[commander] = (this.stats.byCommander[commander] || 0) + 1;
+      store.set(KEY.stats, JSON.stringify(this.stats));
+      this.enterGame();
+      this.save();
+      this.banner('Place towers, then call the wave');
+    },
+    enterGame() {
+      this.closeModal();
+      this.sim = new Sim(this.run, { visual: true });
+      this.sel = this.placing = this.ghost = this.moving = null; this.paused = false; this.dockOpen = false; this.lastHud = '';
+      this.show('game');
+      this.r.clearFx();
+      this.r.resize();
+      this.renderDock();
+      if (this.run.phase === 'reward') this.openReward();
+      else if (this.run.phase === 'won') this.openEnd(true);
+    },
+
+    /* ---------- HUD & dock ---------- */
+    hud() {
+      const run = this.run, sim = this.sim;
+      const left = sim.active ? sim.enemies.length + sim.queue.length - sim.qi : 0;
+      const sig = [Math.ceil(run.hp), run.maxHp, Math.floor(run.gold), run.wave, sim.active, this.paused, this.speed, left, this.dockOpen].join();
+      if (sig !== this.lastHud) {
+        this.lastHud = sig;
+        $('#hp').innerHTML = `${UIG.heart}<b>${Math.max(0, Math.ceil(run.hp))}</b><i>/${run.maxHp}</i>`;
+        $('#gold').innerHTML = `${UIG.coin}<b>${fmt(run.gold)}</b>`;
+        $('#wave').innerHTML = `${UIG.wave}<b>${run.wave}</b><i>${run.endless ? ' ∞' : '/' + OMW.WIN_WAVE}</i>${sim.active ? `<i class="left">${left} left</i>` : ''}`;
+        $('#speed').textContent = this.speed + 'x';
+        $('#pause').innerHTML = this.paused ? UIG.play : UIG.pause;
+        $('#pause').disabled = !sim.active;
+        $('#pause').classList.toggle('lit', this.paused);
+        $('#buildToggle').hidden = !sim.active;
+        $('#buildToggle').classList.toggle('lit', this.dockOpen);
+        /* refresh affordability without rebuilding the panel */
+        for (const b of document.querySelectorAll('#dock [data-cost]')) b.classList.toggle('poor', +b.dataset.cost > run.gold);
+      }
+      const now = performance.now();
+      if (now - (this.tickerAt || 0) > 350) {
+        this.tickerAt = now;
+        const top = sim.active ? Object.entries(sim.stats.syn).sort((a, b) => b[1] - a[1]).slice(0, 4) : [];
+        $('#ticker').innerHTML = top.map(([k, v]) => `<div>${esc(k)} <b>×${fmt(v)}</b></div>`).join('') + (sim.active && sim.stats.maxChain > 3 ? `<div class="chain">Chain ${sim.stats.maxChain}</div>` : '') + (this.paused ? '<div class="chain">Paused</div>' : '');
+        if (this.sel && sim.active && !this.modalName) this.liveInspect();
+      }
+    },
+    banner(text) {
+      const b = $('#banner');
+      b.textContent = text; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go');
+    },
+    clearBanner() { $('#banner').classList.remove('go'); },
+    dockVisible() { return !this.sim.active || this.dockOpen || !!this.sel || !!this.placing; },
+    renderDock() {
+      const d = $('#dock'), game = $('#game');
+      const vis = this.dockVisible();
+      game.classList.toggle('collapsed', !vis);
+      this.lastHud = '';
+      if (!vis) { d.innerHTML = ''; return; }
+      const keep = d.querySelector('.panel-body'); const scroll = keep ? keep.scrollTop : 0;
+      let html;
+      if (this.sel) html = this.inspectHtml(this.sel);
+      else if (this.placing) html = this.placingHtml();
+      else html = this.shopHtml();
+      if (html !== this.dockHtml || !d.firstChild) {
+        d.innerHTML = this.dockHtml = html;
+        const body = d.querySelector('.panel-body'); if (body) body.scrollTop = scroll;
+      }
+    },
+    shopHtml() {
+      const run = this.run;
+      const cards = OMW.BASE_TOWERS.map(t => {
+        const cost = Run.price(run, t);
+        return `<button class="shop ${cost > run.gold ? 'poor' : ''}" data-a="pick" data-v="${t}" data-cost="${cost}" style="--c:${TOWERS[t].color}">${towerImg(t)}<span>${TOWERS[t].name}</span><b>${cost ? cost : 'Free'}</b></button>`;
+      }).join('');
+      let foot = '';
+      if (!this.sim.active) {
+        const plan = OMW.wavePlan(run.seed, run.wave, 'normal');
+        foot = `<button class="btn primary call" data-a="warroom"><span>Call Wave ${run.wave}</span><em>${plan.slice(0, 4).map(g => enemyImg(g.type)).join('')}</em></button>`;
+      }
+      const relics = Object.keys(run.muts);
+      return `<div class="shopgrid">${cards}</div><div class="dockfoot"><button class="btn small" data-a="build-info">Build · ${relics.length} mutation${relics.length === 1 ? '' : 's'}</button>${foot}</div>`;
+    },
+    placingHtml() {
+      const type = this.placing, d = TOWERS[type], run = this.run, g = this.ghost;
+      const cost = Run.price(run, type);
+      const notes = Run.comboNotes(run, type);
+      const links = g ? g.links : [];
+      return `<div class="phead" style="--c:${d.color}">${towerImg(type)}<div><h3>${d.name}</h3><small>${d.tags.join(' · ')}</small></div><button class="x" data-a="cancel" aria-label="Close">${UIG.close}</button></div>
+        <div class="panel-body"><p>${d.desc}</p>
+        <p class="pro">Strong: ${d.good}</p><p class="con">Weak: ${d.bad}</p>
+        ${links.length ? `<h4>At this spot</h4><ul>${links.map(l => `<li class="${l.kind}">${esc(l.text)}</li>`).join('')}</ul>` : ''}
+        ${notes.length ? `<h4>Synergies</h4><ul>${notes.slice(0, 6).map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}</div>
+        <div class="dockfoot">${g && g.ok ? `<button class="btn primary ${cost > run.gold ? 'poor' : ''}" data-a="place" data-cost="${cost}">Place · ${cost || 'Free'}</button>` : `<p class="hint">Tap a stone tile to preview. Tap it again to build.</p>`}</div>`;
+    },
+    inspectHtml(t) {
+      const run = this.run, sim = this.sim, d = TOWERS[t.type], s = sim.stats4(t);
+      const stat = (k, v) => `<div><span>${k}</span><b>${v}</b></div>`;
+      const stats = d.kind === 'pulse' ? stat('Haste', '+' + Math.round(s.ex.haste * 100) + '%') + stat('Rewind', s.ex.rewind.toFixed(2) + 's') + stat('Pulse', s.cooldown.toFixed(2) + 's')
+        : d.kind === 'reactor' ? stat('Energy', s.ex.capacity) + stat('Boost', '+' + Math.round(s.ex.boostRate * 100) + '%') + stat('Arc', fmt(s.damage))
+          : stat('Damage', fmt(s.damage)) + stat('Every', s.cooldown.toFixed(2) + 's') + stat('Range', s.range.toFixed(1)) + stat('Crit', Math.round(s.crit * 100) + '%') +
+          (s.ex.burnDps ? stat('Burn', s.ex.burn + '×' + fmt(s.ex.burnDps) + '/s') : '') + (s.ex.poisonDps ? stat('Poison', s.ex.poison + '×' + fmt(s.ex.poisonDps) + '/s') : '') +
+          (s.ex.chains ? stat('Chains', s.ex.chains) : '') + (s.ex.radius ? stat('Blast', s.ex.radius.toFixed(1)) : '');
+      const up = p => {
+        const u = Run.upgradeInfo(run, t, p);
+        if (!u) return '';
+        const pname = p === 'emp' ? 'Mastery' : d.paths[p].name;
+        const tier = p === 'emp' ? '' : ' ' + '◆'.repeat(p ? t.b : t.a) + '◇'.repeat(3 - (p ? t.b : t.a));
+        if (u.max) return `<div class="up done"><i>${pname}${tier}</i><span>Mastered</span></div>`;
+        if (u.locked) return `<div class="up done"><i>${pname}${tier}</i><span>Locked by other path</span></div>`;
+        return `<button class="up ${u.cost > run.gold ? 'poor' : ''}" data-a="up" data-v="${p}" data-cost="${u.cost}"><i>${pname}${tier}</i><span>${u.name}<small>${u.desc}</small></span><b>${u.cost}</b></button>`;
+      };
+      const fusions = Run.fusionOptions(run, t).map(f => {
+        const res = TOWERS[f.recipe.result];
+        const check = (ok, text) => `<li class="${ok ? 'ok' : 'no'}">${ok ? '✓' : '✗'} ${text}</li>`;
+        return `<div class="fusion ${f.ready ? 'ready' : ''}" style="--c:${res.color}"><div class="fhead">${towerImg(f.recipe.result)}<div><b>${res.name}</b><small>${TOWERS[f.recipe.a].name} + ${TOWERS[f.recipe.b].name}</small></div></div><p>${res.desc}</p>
+          <ul>${check(f.adjacent, TOWERS[f.need].name + ' adjacent')}${check(f.selfOk, 'This tower has ' + OMW.FUSION_TIERS + '+ upgrades')}${check(f.partnerOk, 'Partner has ' + OMW.FUSION_TIERS + '+ upgrades')}${check(f.gold, OMW.FUSION_COST + ' gold')}</ul>
+          ${f.ready ? `<button class="btn primary" data-a="fuse" data-v="${f.recipe.result}">Fuse</button>` : ''}</div>`;
+      }).join('');
+      const links = Run.previewLinks(run, t.type, t.x, t.y, t.id);
+      const modes = { first: 'First', strong: 'Strongest', last: 'Last', close: 'Closest', healthy: 'Unpoisoned', unmarked: 'Unmarked', uninfected: 'Uninfected' };
+      return `<div class="phead" style="--c:${d.color}">${towerImg(t.type)}<div><h3>${d.name}</h3><small>${fmt(t.dealt)} dmg · ${t.kills} kills${t.perm ? ' · grown +' + Math.round(t.perm * 100) + '%' : ''}</small></div><button class="x" data-a="cancel" aria-label="Close">${UIG.close}</button></div>
+        <div class="panel-body"><div class="stats">${stats}</div>
+        <div class="ups">${up(0)}${up(1)}${up('emp')}</div>
+        ${fusions}
+        ${links.length ? `<h4>Links</h4><ul>${links.map(l => `<li class="${l.kind}">${esc(l.text)}</li>`).join('')}</ul>` : ''}
+        <p class="dim">${d.desc}</p></div>
+        <div class="dockfoot actions">
+          ${d.dmg && d.kind !== 'reactor' ? `<button class="btn small" data-a="target">Aim: ${modes[t.target] || t.target}</button>` : ''}
+          <button class="btn small ${this.moving ? 'lit' : ''}" data-a="move" ${sim.active ? 'disabled' : ''}>${this.moving ? 'Tap tile…' : 'Move'}</button>
+          <button class="btn small danger" data-a="sell">${this.confirmSell ? 'Confirm?' : 'Sell ' + Run.sellValue(run, t)}</button></div>`;
+    },
+
+    /* during combat only patch the changing numbers, so buttons are never replaced under a finger */
+    liveInspect() {
+      const t = document.createElement('div');
+      t.innerHTML = this.inspectHtml(this.sel);
+      for (const q of ['.phead small', '.stats']) { const a = $('#dock ' + q), b = t.querySelector(q); if (a && b && a.innerHTML !== b.innerHTML) a.innerHTML = b.innerHTML; }
+    },
+    select(t) { this.sel = t; this.placing = this.ghost = this.moving = null; this.confirmSell = false; this.dockHtml = null; this.renderDock(); },
+    changed() { this.sim.refresh(); this.dockHtml = null; this.renderDock(); this.save(); },
+
+    /* ---------- board input ---------- */
+    onBoard(e) {
+      if (this.screen !== 'game' || this.modalName) return;
+      const box = $('#board').getBoundingClientRect();
+      const tile = this.r.tileAt(e.clientX - box.left, e.clientY - box.top);
+      const run = this.run;
+      if (!tile) { this.select(null); return; }
+      const t = Run.towerAt(run, tile.x, tile.y);
+      if (this.moving) {
+        if (Run.move(run, this.moving, tile.x, tile.y)) { Audio.play('buy'); const m = this.moving; this.moving = null; this.changed(); this.select(m); this.clearBanner(); }
+        else if (t === this.moving) { this.moving = null; this.changed(); }
+        else if (t) this.select(t);
+        else this.banner('Cannot build there');
+        return;
+      }
+      if (t) { Audio.play('tap'); this.select(t); return; }
+      if (this.placing) {
+        const ok = Run.canPlace(run, tile.x, tile.y);
+        if (ok && this.ghost && this.ghost.x === tile.x && this.ghost.y === tile.y) { this.place(); return; }
+        this.ghost = ok ? { type: this.placing, x: tile.x, y: tile.y, ok, links: Run.previewLinks(run, this.placing, tile.x, tile.y) } : null;
+        Audio.play('tap'); this.dockHtml = null; this.renderDock();
+        return;
+      }
+      this.select(null);
+    },
+    place() {
+      const g = this.ghost;
+      if (!g) return;
+      const t = Run.buy(this.run, this.placing, g.x, g.y);
+      if (!t) { this.banner('Not enough gold'); return; }
+      Audio.play('buy');
+      this.r.burst(t.x, t.y, TOWERS[t.type].color, 20, 2, 0.08);
+      this.placing = this.ghost = null;
+      this.changed();
+    },
+
+    /* ---------- waves ---------- */
+    startWave(diff) {
+      const run = this.run;
+      this.closeModal();
+      this.save(); /* reload during combat returns here */
+      run.diff = diff; run.phase = 'combat';
+      this.sel = this.placing = this.ghost = this.moving = null; this.dockOpen = false; this.paused = false; this.acc = 0;
+      this.r.clearFx();
+      this.sim.startWave(diff);
+      this.dockHtml = null; this.renderDock();
+      const boss = OMW.wavePlan(run.seed, run.wave, diff).find(g => g.boss);
+      this.banner(boss ? ENEMIES[boss.type].name + ' approaches' : 'Wave ' + run.wave + ' · ' + DIFFICULTIES[diff].name);
+    },
+    onWaveDone() {
+      const run = this.run, sim = this.sim;
+      this.r.consume(sim);
+      Run.finishWave(run, sim);
+      const st = this.stats, rep = run.report;
+      st.kills += rep.kills; st.damage = OMW.safe(st.damage + rep.total); st.maxChain = Math.max(st.maxChain, rep.maxChain);
+      st.bestWave = Math.max(st.bestWave, rep.lost ? rep.wave - 1 : rep.wave);
+      if (run.phase === 'won') st.wins++;
+      store.set(KEY.stats, JSON.stringify(st));
+      this.sel = this.placing = this.ghost = this.moving = null; this.paused = false; this.dockOpen = false;
+      this.dockHtml = null; this.renderDock();
+      if (run.phase === 'over') { store.del(KEY.run); this.openEnd(false); return; }
+      this.save();
+      Audio.play('reward');
+      this.openReport();
+    },
+
+    /* ---------- modals ---------- */
+    modal(name, html, cls) {
+      this.modalName = name;
+      const o = $('#overlay');
+      o.className = 'on ' + (cls || '');
+      o.innerHTML = `<div class="sheet">${html}</div>`;
+    },
+    closeModal() { this.modalName = null; const o = $('#overlay'); o.className = ''; o.innerHTML = ''; },
+    openWarroom(diff) {
+      const run = this.run;
+      diff = diff || run.diff || 'normal';
+      const plan = OMW.wavePlan(run.seed, run.wave, diff);
+      const foes = plan.map(g => { const e = ENEMIES[g.type]; return `<div class="foe ${g.boss ? 'boss' : ''}">${enemyImg(g.type)}<div><b>${e.name}${g.boss ? '' : ' ×' + g.count}</b><small>${e.note}</small></div></div>`; }).join('');
+      const bonus = d => Math.round((26 + 5 * run.wave) * d.gold * (COMMANDERS[run.commander].bonus || 1));
+      const diffs = Object.entries(DIFFICULTIES).map(([id, d]) => `<button class="diff ${id === diff ? 'sel' : ''}" data-a="diff" data-v="${id}" style="--c:${d.color}"><b>${d.name}</b><small>${d.text}</small><i>Clear bonus ${bonus(d)} gold</i></button>`).join('');
+      this.modal('war', `<header><h2>Wave ${run.wave}</h2><button class="x" data-a="close" aria-label="Close">${UIG.close}</button></header>
+        <div class="scroll war"><div class="foes">${foes}</div><div class="diffs">${diffs}</div></div>
+        <footer><button class="btn primary wide" data-a="go" data-v="${diff}">Start Wave · ${DIFFICULTIES[diff].name}</button></footer>`);
+    },
+    reportHtml() {
+      const run = this.run, p = run.report;
+      const bars = (rows, max) => rows.map(([label, v, color]) => `<div class="bar"><span>${label}</span><i><u style="width:${Math.max(2, v / max * 100)}%;background:${color}"></u></i><b>${fmt(v)}</b></div>`).join('') || '<p class="dim">No damage dealt.</p>';
+      const towers = p.towers.slice(0, 6).map(t => [TOWERS[t.type].name, t.dmg, TOWERS[t.type].color]);
+      const types = Object.entries(p.types).sort((a, b) => b[1] - a[1]).map(([k, v]) => [dmgName[k] || k, v, dmgColor[k] || '#ccc']);
+      const mvp = p.towers[0];
+      const syn = Object.entries(p.syn).sort((a, b) => b[1] - a[1]).slice(0, 8);
+      const tile = (k, v) => `<div><b>${v}</b><span>${k}</span></div>`;
+      let advice = '';
+      if (p.leaks) advice = p.types.lightning ? 'Enemies broke through. More coverage near the start of the road, or slows, would buy time.' : 'Enemies broke through. Watch the enemy notes: armour wants big hits or poison, shields want lightning, hordes want area damage.';
+      else if (!p.synTotal) advice = 'No synergies fired yet. Put towers side by side and take mutations that react to each other.';
+      return `<div class="tiles">${tile('Defeated', p.kills)}${tile('Leaked', p.leaks)}${tile('Gold earned', fmt(p.gold))}${tile('Critical hits', fmt(p.crits))}${tile('Synergy triggers', fmt(p.synTotal))}${tile('Longest chain', p.maxChain)}</div>
+        ${mvp ? `<div class="mvp">${towerImg(mvp.type)}<div><span>Most valuable tower</span><b>${TOWERS[mvp.type].name}</b><small>${fmt(mvp.dmg)} damage · ${Math.round(mvp.dmg / (p.total || 1) * 100)}% of total</small></div></div>` : ''}
+        <div class="cols"><div><h4>Damage by tower</h4>${bars(towers, towers.length ? towers[0][1] : 1)}</div><div><h4>Damage by source</h4>${bars(types, types.length ? types[0][1] : 1)}</div></div>
+        ${syn.length ? `<h4>Synergies</h4><div class="chips">${syn.map(([k, v]) => `<span>${esc(k)} <b>×${fmt(v)}</b></span>`).join('')}</div>` : ''}
+        ${advice ? `<p class="advice">${advice}</p>` : ''}`;
+    },
+    openReport() {
+      const p = this.run.report;
+      this.modal('report', `<header><h2>Wave ${p.wave} cleared</h2><span class="gain">+${p.bonus} gold</span></header><div class="scroll">${this.reportHtml()}</div>
+        <footer>${this.run.phase === 'won' ? '<button class="btn primary wide" data-a="end-win">Claim Victory</button>' : '<button class="btn primary wide" data-a="reward">Choose Reward</button>'}</footer>`);
+    },
+    rewardCard(r, i) {
+      let rarity = 'common', title, desc, art, sub;
+      if (r.kind === 'mut') { const m = MUT[r.id]; rarity = m.rarity; title = m.name; desc = m.desc; art = Art.card(m.id, m.tags); sub = (m.tower ? TOWERS[m.tower].name + ' mutation' : 'Relic') + (this.run.muts[m.id] ? ' · stack ' + (this.run.muts[m.id] + 1) : ''); }
+      else if (r.kind === 'gold') { title = 'Treasure Cache'; desc = `Gain ${r.amount} gold now.`; art = Art.card('gold', ['gold']); sub = 'Supplies'; }
+      else if (r.kind === 'heal') { title = 'Mend the Gate'; desc = `Restore ${r.amount} health.`; art = Art.card('heal', ['health']); sub = 'Supplies'; }
+      else if (r.kind === 'token') { title = 'Blueprint: ' + TOWERS[r.type].name; desc = `Your next ${TOWERS[r.type].name} is free.`; art = Art.card('bp' + r.type, ['adjacency']).replace('</svg>', '') + '</svg>' + towerImg(r.type); sub = 'Supplies'; }
+      else { title = 'Tempering'; desc = 'Your most expensive tower permanently gains +35% damage.'; art = Art.card('temper', ['single']); sub = 'Supplies'; }
+      const R = RARITY[rarity];
+      return `<button class="card ${rarity}" data-a="choose" data-v="${i}" style="--c:${R.color};animation-delay:${i * 90}ms"><div class="art">${art}</div><em>${R.name} · ${sub}</em><h3>${title}</h3><p>${desc}</p></button>`;
+    },
+    openReward() {
+      const run = this.run;
+      this.chosen = -1;
+      const cost = Run.rerollCost(run);
+      this.modal('reward', `<header><h2>${run.picks > 1 ? 'Choose two rewards' : 'Choose a reward'}</h2><button class="btn small" data-a="report">Report</button></header>
+        <div class="scroll"><div class="cards n${run.rewards.length}">${run.rewards.map((r, i) => this.rewardCard(r, i)).join('')}</div></div>
+        <footer><button class="btn small" data-a="reroll" ${run.gold < cost ? 'disabled' : ''}>Reroll · ${cost}</button><button class="btn primary" id="take" data-a="take" disabled>Select a card</button><button class="btn small" data-a="skip">Skip · +${20 + run.wave * 2}</button></footer>`, 'dim');
+    },
+    openBuild() {
+      const run = this.run;
+      const list = Object.entries(run.muts).map(([id, n]) => { const m = MUT[id]; return `<div class="mrow" style="--c:${RARITY[m.rarity].color}">${Art.icon(m.tags[0])}<div><b>${m.name}${n > 1 ? ' ×' + n : ''}</b><small>${m.desc}</small></div></div>`; }).join('');
+      const c = COMMANDERS[run.commander];
+      this.modal('build', `<header><h2>Your Build</h2><button class="x" data-a="close" aria-label="Close">${UIG.close}</button></header><div class="scroll">
+        <div class="mrow" style="--c:${c.color}">${Art.icon(c.tags[0])}<div><b>${c.name}</b><small>${c.passive}</small></div></div>${list || '<p class="dim">No mutations yet. Clear a wave to earn one.</p>'}</div>`);
+    },
+    openPause() {
+      if (this.modalName) return;
+      this.modal('pause', `<header><h2>Paused</h2></header><div class="scroll menuCol">
+        <button class="btn primary" data-a="close">Resume</button>
+        <button class="btn" data-a="build-info">Your Build</button>
+        <button class="btn" data-a="settings">Settings</button>
+        <button class="btn" data-a="help">How to Play</button>
+        <button class="btn danger" data-a="restart">Restart Run</button>
+        <button class="btn" data-a="menu">Save and Quit</button>
+        ${this.sim && this.sim.active ? '<p class="dim">Quitting mid-wave resumes from the start of this wave.</p>' : ''}</div>`, 'dim');
+    },
+    openSettings() {
+      const s = this.settings, row = (k, label) => `<button class="toggle ${s[k] ? 'on' : ''}" data-a="toggle" data-v="${k}"><span>${label}</span><i></i></button>`;
+      this.modal('settings', `<header><h2>Settings</h2><button class="x" data-a="close" aria-label="Close">${UIG.close}</button></header><div class="scroll menuCol">
+        ${row('sound', 'Sound effects')}${row('numbers', 'Damage numbers')}${row('shake', 'Screen shake')}</div>`);
+    },
+    openHelp() {
+      this.modal('help', `<header><h2>How to Play</h2><button class="x" data-a="close" aria-label="Close">${UIG.close}</button></header><div class="scroll prose">
+        <p><b>Build.</b> Tap a tower in the shop, tap a stone tile to preview it, tap again to place. Tap any tower to upgrade, move, fuse or sell it. Moving is free between waves.</p>
+        <p><b>Call the wave.</b> See who is coming and pick a risk level. Harder waves pay more gold and better rewards.</p>
+        <p><b>Choose rewards.</b> Mutations change how towers interact. Poison that spreads, crits that power reactors, frozen enemies that explode. Stack pieces that feed each other.</p>
+        <p><b>Adjacency.</b> Towers touching (including diagonally) are linked. Chronos hastes them, Reactors feed on their attacks, and matching pairs can fuse.</p>
+        <p><b>Fusion.</b> Place two partner towers side by side, give each 2 upgrades, then open either one and fuse.</p>
+        <p><b>Survive 20 waves</b>, with a boss every fifth. Then keep going in Endless.</p></div>`);
+    },
+    openCodex(tab) {
+      tab = tab || 'towers';
+      let body = '';
+      if (tab === 'towers') body = OMW.BASE_TOWERS.map(t => { const d = TOWERS[t]; return `<div class="mrow" style="--c:${d.color}">${towerImg(t)}<div><b>${d.name} · ${d.cost}g</b><small>${d.desc} <span class="pro">${d.good}.</span> <span class="con">${d.bad}.</span><br>${d.paths.map(p => p.name + ': ' + p.tiers.map(x => x.name).join(', ')).join(' | ')}</small></div></div>`; }).join('');
+      else if (tab === 'fusions') body = FUSIONS.map(f => { const d = TOWERS[f.result]; return `<div class="mrow" style="--c:${d.color}">${towerImg(f.result)}<div><b>${d.name}</b><small><u>${TOWERS[f.a].name} + ${TOWERS[f.b].name}</u> · ${d.desc}</small></div></div>`; }).join('');
+      else if (tab === 'mutations') body = '<div class="cards codex">' + MUTATIONS.map(m => `<div class="card ${m.rarity}" style="--c:${RARITY[m.rarity].color}"><div class="art">${Art.card(m.id, m.tags)}</div><em>${RARITY[m.rarity].name}</em><h3>${m.name}</h3><p>${m.desc}</p></div>`).join('') + '</div>';
+      else body = Object.entries(ENEMIES).map(([id, e]) => `<div class="mrow" style="--c:${e.color}">${enemyImg(id)}<div><b>${e.name}</b><small>${e.note}</small></div></div>`).join('');
+      const tabs = ['towers', 'fusions', 'mutations', 'enemies'].map(t => `<button class="btn small ${t === tab ? 'lit' : ''}" data-a="tab" data-v="${t}">${t[0].toUpperCase() + t.slice(1)}</button>`).join('');
+      this.modal('codex', `<header><h2>Codex</h2><button class="x" data-a="close" aria-label="Close">${UIG.close}</button></header><div class="tabs">${tabs}</div><div class="scroll">${body}</div>`, 'tall');
+    },
+    openStats() {
+      const s = this.stats, tile = (k, v) => `<div><b>${v}</b><span>${k}</span></div>`;
+      this.modal('stats', `<header><h2>Records</h2><button class="x" data-a="close" aria-label="Close">${UIG.close}</button></header><div class="scroll"><div class="tiles">
+        ${tile('Runs', s.runs)}${tile('Victories', s.wins)}${tile('Best wave', s.bestWave)}${tile('Enemies defeated', fmt(s.kills))}${tile('Total damage', fmt(s.damage))}${tile('Longest chain', s.maxChain)}${tile('Fusions forged', s.fusions)}
+        </div></div>`);
+    },
+    openEnd(win) {
+      const run = this.run, T = run.totals;
+      const tile = (k, v) => `<div><b>${v}</b><span>${k}</span></div>`;
+      const towers = run.towers.slice().sort((a, b) => b.dealt - a.dealt).slice(0, 8).map(t => `<span>${towerImg(t.type)}<small>${fmt(t.dealt)}</small></span>`).join('');
+      this.modal('end', `<header class="${win ? 'win' : 'loss'}"><h2>${win ? 'Victory' : 'The Gate Has Fallen'}</h2><span>Wave ${win ? run.report.wave : run.wave} · ${COMMANDERS[run.commander].name}</span></header><div class="scroll">
+        <div class="tiles">${tile('Total damage', fmt(T.dmg))}${tile('Defeated', T.kills)}${tile('Gold earned', fmt(T.gold))}${tile('Synergy triggers', fmt(T.syn))}${tile('Longest chain', T.maxChain)}${tile('Leaked', T.leaks)}</div>
+        <div class="roster">${towers}</div>
+        <div class="chips">${Object.keys(run.muts).map(id => `<span style="border-color:${RARITY[MUT[id].rarity].color}">${MUT[id].name}</span>`).join('')}</div>
+        ${!win && run.report ? '<h4>Final wave</h4>' + this.reportHtml() : ''}</div>
+        <footer>${win ? '<button class="btn primary" data-a="endless">Continue · Endless</button>' : '<button class="btn primary" data-a="restart">Try Again</button>'}<button class="btn" data-a="new">New Run</button><button class="btn" data-a="quit-end">Menu</button></footer>`, 'dim');
+    },
+
+    /* ---------- actions ---------- */
+    onClick(ev) {
+      const b = ev.target.closest('[data-a]');
+      if (!b || b.disabled) return;
+      const a = b.dataset.a, v = b.dataset.v, run = this.run;
+      if (a !== 'go') Audio.play('tap');
+      switch (a) {
+        case 'continue': this.run = this.savedRun(); if (this.run) this.enterGame(); else this.showMenu(); break;
+        case 'new': if (this.savedRun() && !this.armed && !(run && (run.phase === 'won' || run.phase === 'over'))) { this.armed = true; b.innerHTML = 'Abandon saved run?<small>Tap again to confirm</small>'; setTimeout(() => (this.armed = false), 3000); return; } this.armed = false; this.showCommanders(); break;
+        case 'start': this.startRun(v); break;
+        case 'menu': this.showMenu(); break;
+        case 'quit-end': if (run && run.phase === 'won') store.del(KEY.run); this.showMenu(); break;
+        case 'codex': this.openCodex(); break;
+        case 'tab': this.openCodex(v); break;
+        case 'stats': this.openStats(); break;
+        case 'settings': this.openSettings(); break;
+        case 'help': this.openHelp(); break;
+        case 'toggle': this.settings[v] = !this.settings[v]; this.applySettings(); this.openSettings(); break;
+        case 'close': {
+          const was = this.modalName;
+          this.closeModal();
+          if (run && this.screen === 'game') {
+            if (run.phase === 'reward') this.openReward(); else if (run.phase === 'won') this.openEnd(true);
+            else if (this.sim.active && was !== 'pause') this.openPause();
+          }
+          break;
+        }
+        case 'pick': this.placing = v; this.ghost = this.sel = this.moving = null; this.dockHtml = null; this.renderDock(); break;
+        case 'cancel': this.select(null); break;
+        case 'place': this.place(); break;
+        case 'up': if (Run.upgrade(run, this.sel, v === 'emp' ? 'emp' : +v)) { Audio.play('buy'); this.r.burst(this.sel.x, this.sel.y, '#ffd86b', 16, 2, 0.07); this.changed(); } else this.banner('Not enough gold'); break;
+        case 'fuse': {
+          const n = Run.fuse(run, this.sel, v);
+          if (n) { this.stats.fusions++; store.set(KEY.stats, JSON.stringify(this.stats)); Audio.play('reward'); this.r.burst(n.x, n.y, TOWERS[n.type].color, 60, 3.5, 0.12); this.changed(); this.select(n); this.banner(TOWERS[n.type].name + ' forged'); }
+          break;
+        }
+        case 'target': {
+          const modes = ['first', 'strong', 'last', 'close', TOWERS[this.sel.type].target];
+          const uniq = [...new Set(modes)];
+          this.sel.target = uniq[(uniq.indexOf(this.sel.target) + 1) % uniq.length];
+          this.dockHtml = null; this.renderDock(); this.save(); break;
+        }
+        case 'move': this.moving = this.moving ? null : this.sel; this.dockHtml = null; this.renderDock(); if (this.moving) this.banner('Tap a free tile'); break;
+        case 'sell':
+          if (!this.confirmSell) { this.confirmSell = true; this.dockHtml = null; this.renderDock(); break; }
+          this.sim.pending = this.sim.pending.filter(p => p.tower !== this.sel);
+          Run.sell(run, this.sel); Audio.play('coin'); this.sel = null; this.confirmSell = false; this.changed(); break;
+        case 'warroom': this.openWarroom(); break;
+        case 'diff': this.openWarroom(v); break;
+        case 'go': this.startWave(v); break;
+        case 'build-info': this.closeModal(); this.openBuild(); break;
+        case 'report': this.modal('report', `<header><h2>Wave ${run.report.wave} report</h2></header><div class="scroll">${this.reportHtml()}</div><footer><button class="btn primary wide" data-a="reward">Back to rewards</button></footer>`); break;
+        case 'reward': this.openReward(); break;
+        case 'choose': {
+          this.chosen = +v;
+          for (const c of document.querySelectorAll('.cards .card')) c.classList.toggle('sel', c === b);
+          const t = $('#take'); t.disabled = false; t.textContent = 'Take'; break;
+        }
+        case 'take': if (this.chosen >= 0) { Run.takeReward(run, this.chosen); Audio.play('reward'); this.afterReward(); } break;
+        case 'skip': Run.takeReward(run, -1); this.afterReward(); break;
+        case 'reroll': if (Run.reroll(run)) { this.save(); this.openReward(); } break;
+        case 'end-win': this.openEnd(true); break;
+        case 'endless': Run.goEndless(run); this.save(); this.openReward(); break;
+        case 'restart': {
+          if (run.phase !== 'over' && !this.armed) { this.armed = true; b.textContent = 'Tap again to restart'; setTimeout(() => (this.armed = false), 3000); return; }
+          this.armed = false; this.startRun(run.commander); break;
+        }
+        case 'pause': if (this.sim.active) { this.paused = !this.paused; this.tickerAt = 0; } break;
+        case 'speed': this.speed = this.speed === 1 ? 2 : this.speed === 2 ? 4 : 1; this.settings.speed = this.speed; store.set(KEY.settings, JSON.stringify(this.settings)); break;
+        case 'gamemenu': this.openPause(); break;
+        case 'dock': this.dockOpen = !this.dockOpen; if (!this.dockOpen) this.sel = this.placing = this.ghost = null; this.dockHtml = null; this.renderDock(); break;
+      }
+    },
+    afterReward() {
+      if (this.run.phase === 'reward') { this.save(); this.openReward(); return; }
+      this.closeModal(); this.changed(); this.banner('Wave ' + this.run.wave + ' awaits');
+    },
+    onKey(e) {
+      if (this.screen !== 'game') return;
+      if (e.key === 'Escape') { if (this.modalName === 'pause' || this.modalName === 'war' || this.modalName === 'build') this.closeModal(); else if (!this.modalName) { if (this.sel || this.placing) this.select(null); else this.openPause(); } }
+      else if (e.key === ' ' && this.sim.active && !this.modalName) { e.preventDefault(); this.paused = !this.paused; this.tickerAt = 0; }
+      else if (e.key === '1' || e.key === '2' || e.key === '3') { this.speed = [1, 2, 4][+e.key - 1]; }
+    }
+  };
+  OMW.App = App;
+  if (typeof window !== 'undefined') window.addEventListener('DOMContentLoaded', () => App.init());
+})();
+
+})();
+</script>
+</body>
+</html>

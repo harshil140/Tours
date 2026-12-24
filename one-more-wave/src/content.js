@@ -1,0 +1,90 @@
+'use strict';
+/* Commanders, enemies, bosses, difficulties and wave composition. */
+(function () {
+  OMW.COMMANDERS = {
+    alchemist: {
+      name: 'The Alchemist', title: 'Catalyst of Rot and Rime', color: '#8ee04a', starter: 'venom',
+      passive: 'Catalyst: burn and poison deal +20% damage. Enemies under two or more ailments take +20% damage.',
+      style: 'Spread ailments and let them multiply.', tags: ['poison', 'fire', 'frost', 'status'],
+      mod(s) { if (s.ex.burnDps) s.ex.burnDps *= 1.2; if (s.ex.poisonDps) s.ex.poisonDps *= 1.2; },
+      taken(sim, e) { return (e.burnN > 0) + (e.poisonN > 0) + (e.chillT > 0 || e.frozen > 0) >= 2 ? 1.2 : 1; }
+    },
+    engineer: {
+      name: 'The Engineer', title: 'Architect of the Grid', color: '#4ac8ff', starter: 'tesla',
+      passive: 'Grid: each adjacent tower grants +8% attack speed (max 48%). Reactors and Engines gain +50% energy.',
+      style: 'Pack towers together into one machine.', tags: ['energy', 'lightning', 'time', 'adjacency', 'crit'],
+      energy: 1.5,
+      mod(s, c) { s.rate += Math.min(0.48, 0.08 * c.sim.neighbors(c.tower).length); }
+    },
+    merchant: {
+      name: 'The Merchant', title: 'Banker of the Last Citadel', color: '#ffd24a', starter: 'midas',
+      passive: 'Ledger: +1% damage per 25 unspent gold (max +60%). Wave bounties pay 20% more.',
+      style: 'Hoard, invest, and weaponise your wealth.', tags: ['gold', 'economy'],
+      bonus: 1.2,
+      mod(s, c) { s.add += Math.min(0.6, c.sim.run.gold / 2500); }
+    }
+  };
+
+  const E = (name, hp, speed, bounty, extra) => Object.assign({ name, hp, speed, bounty, armor: 0, leak: 1, size: 0.26 }, extra);
+  OMW.ENEMIES = {
+    grunt: E('Husk', 36, 1.0, 4, { color: '#a89078', note: 'Standard infantry' }),
+    runner: E('Skitter', 24, 1.9, 4, { color: '#e0a040', size: 0.22, note: 'Very fast' }),
+    tank: E('Bulwark', 130, 0.65, 10, { color: '#7c8798', armor: 4, leak: 2, size: 0.34, note: 'Armoured: reduces each hit' }),
+    swarm: E('Mite', 11, 1.3, 1.4, { color: '#9a5f8f', size: 0.16, note: 'Comes in hordes' }),
+    regen: E('Troll', 80, 0.9, 7, { color: '#4f9a62', regen: 0.045, size: 0.3, note: 'Regenerates (poison halves it)' }),
+    shield: E('Warden', 48, 0.95, 7, { color: '#5b79c9', shield: 1.0, size: 0.28, note: 'Shielded (lightning deals 2x to shields)' }),
+    splitter: E('Mitosis', 85, 0.85, 6, { color: '#c05050', split: 2, size: 0.32, note: 'Splits in two on death' }),
+    shard: E('Splitling', 30, 1.15, 2, { color: '#d87070', size: 0.19, note: 'Fragment' }),
+    support: E('Hierophant', 95, 0.8, 10, { color: '#e8d27a', aura: 1.6, size: 0.3, leak: 2, note: 'Nearby allies take 25% less damage and move faster' }),
+    colossus: E('Iron Colossus', 760, 0.5, 90, { boss: 'colossus', color: '#9aa4b8', armor: 5, leak: 10, size: 0.55, note: 'Heavy plating. Explosions crack its armour. Calls guards as it breaks.' }),
+    brood: E('The Broodmother', 900, 0.48, 120, { boss: 'brood', color: '#a4447e', leak: 10, size: 0.6, note: 'Births Mites continually. Area damage matters.' }),
+    shade: E('Hollow Shade', 1000, 0.52, 150, { boss: 'shade', color: '#6b5bd6', shield: 0.4, leak: 12, size: 0.52, note: 'Periodically sheds half its ailments, restores shield and surges.' }),
+    devourer: E('Aeon Devourer', 2100, 0.42, 300, { boss: 'devourer', color: '#d8364f', armor: 4, leak: 20, size: 0.68, note: 'Adapts: resists your most used damage type by 40%. Stuns towers.' })
+  };
+
+  OMW.DIFFICULTIES = {
+    normal: { name: 'Normal', color: '#b9c2d0', hp: 1, speed: 1, count: 1, gold: 1, shield: 0, rarity: 0, text: 'Standard enemies. Standard rewards.' },
+    reinforced: { name: 'Reinforced', color: '#4aa8ff', hp: 1.35, speed: 1.05, count: 1, gold: 1.35, shield: 0, rarity: 1, text: 'Enemies +35% health, +5% speed. +35% gold, better rarity odds.' },
+    elite: { name: 'Elite', color: '#c46bff', hp: 1.8, speed: 1.1, count: 1.2, gold: 1.55, shield: 0, rarity: 2, text: 'Enemies +80% health, +10% speed, +20% numbers. +55% gold, one reward is Epic or better.' },
+    nightmare: { name: 'Nightmare', color: '#ff4a5a', hp: 2.6, speed: 1.18, count: 1.3, gold: 2.1, shield: 0.25, rarity: 3, text: 'Enemies +160% health, +18% speed, +30% numbers, all gain a 25% shield. +110% gold, all rewards Epic or better, and you pick two.' }
+  };
+
+  const WAVES = [
+    [['grunt', 8]], [['grunt', 8], ['runner', 5]], [['swarm', 22]], [['grunt', 10], ['tank', 3]], [['grunt', 8], ['colossus', 1]],
+    [['regen', 8], ['runner', 9]], [['shield', 9], ['grunt', 10]], [['splitter', 8], ['swarm', 18]], [['support', 3], ['tank', 5], ['grunt', 10]], [['swarm', 14], ['brood', 1]],
+    [['runner', 20], ['shield', 8]], [['tank', 9], ['support', 2], ['regen', 7]], [['swarm', 48], ['splitter', 7]], [['shield', 12], ['support', 3], ['tank', 8]], [['runner', 12], ['shade', 1], ['shield', 6]],
+    [['regen', 14], ['splitter', 10]], [['tank', 14], ['support', 4], ['swarm', 24]], [['shield', 16], ['runner', 22], ['regen', 9]], [['splitter', 14], ['support', 5], ['tank', 10], ['swarm', 30]], [['tank', 6], ['support', 3], ['devourer', 1], ['runner', 14]]
+  ];
+  const BOSSES = ['colossus', 'brood', 'shade', 'devourer'];
+  const POOL = ['grunt', 'runner', 'tank', 'swarm', 'regen', 'shield', 'splitter', 'support'];
+
+  OMW.WIN_WAVE = 20;
+  OMW.hpScale = function (w) {
+    /* gentle while engines are being assembled, steep once they should be running */
+    let m = Math.pow(1.1, w - 1) * (1 + 0.16 * (w - 1)) * Math.pow(1.11, Math.max(0, w - 10));
+    if (w > 20) m *= Math.pow(1.12, w - 20);
+    return Math.min(m, 1e10);
+  };
+
+  /* Deterministic composition for (seed, wave), so the preview always matches combat. */
+  OMW.wavePlan = function (seed, wave, diffId) {
+    const rng = new OMW.Rng(OMW.hash(seed + ':w' + wave));
+    const d = OMW.DIFFICULTIES[diffId || 'normal'];
+    let base;
+    if (wave <= WAVES.length) base = WAVES[wave - 1].map(g => g.slice());
+    else {
+      base = [];
+      const n = 3 + rng.int(2), grow = 1 + (wave - 20) * 0.07;
+      for (let i = 0; i < n; i++) {
+        const t = rng.pick(POOL);
+        base.push([t, Math.round((t === 'swarm' ? 30 : t === 'support' ? 3 : 10) * Math.min(3, grow))]);
+      }
+      if (wave % 5 === 0) base.push([BOSSES[(wave / 5 - 1) % 4], 1]);
+    }
+    return base.map(([type, count]) => {
+      const boss = !!OMW.ENEMIES[type].boss;
+      if (!boss) count = Math.max(1, Math.round(count * d.count * (wave > 2 ? 0.9 + rng.next() * 0.2 : 1)));
+      return { type, count, boss };
+    });
+  };
+})();

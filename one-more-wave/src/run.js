@@ -1,0 +1,281 @@
+'use strict';
+/* Run state and every between-wave rule: economy, placement, upgrades, fusion, rewards, persistence. */
+(function () {
+  const { MAP, TOWERS, FUSIONS, MUT, MUTATIONS, COMMANDERS, DIFFICULTIES, safe } = OMW;
+  const RANK = { common: 0, rare: 1, epic: 2, legendary: 3 };
+
+  const Run = {
+    create(commander, seed) {
+      seed = seed === undefined ? Math.floor(Math.random() * 1e9) : seed >>> 0;
+      const run = {
+        v: OMW.VERSION, seed, commander, wave: 1, hp: 20, maxHp: 20, gold: 150, towers: [], muts: {}, invested: 0,
+        nextId: 1, phase: 'build', rewards: null, picks: 0, rerolls: 0, endless: false, diff: 'normal', tokens: [], rng: OMW.hash('rw' + seed),
+        totals: { dmg: 0, kills: 0, gold: 0, crits: 0, maxChain: 0, leaks: 0, syn: 0, time: 0 }, report: null
+      };
+      const c = COMMANDERS[commander];
+      const spot = Run.bestSpot(run, c.starter);
+      run.towers.push(Run.newTower(run, c.starter, spot.x, spot.y, 0));
+      return run;
+    },
+    newTower(run, type, x, y, spent) {
+      return { id: run.nextId++, type, x, y, a: 0, b: 0, emp: 0, perm: 0, spent: spent || TOWERS[type].cost, target: TOWERS[type].target, dealt: 0, kills: 0, fusion: 0 };
+    },
+    towerAt(run, x, y) { return run.towers.find(t => t.x === x && t.y === y) || null; },
+    canPlace(run, x, y) { return MAP.inBounds(x, y) && !MAP.isPath(x, y) && !Run.towerAt(run, x, y); },
+    bestSpot(run, type) {
+      const d = TOWERS[type];
+      let best = null, bv = -1e9;
+      for (let y = 0; y < MAP.rows; y++) for (let x = 0; x < MAP.cols; x++) {
+        if (!Run.canPlace(run, x, y)) continue;
+        const near = run.towers.filter(t => Math.max(Math.abs(t.x - x), Math.abs(t.y - y)) <= 1).length;
+        const v = MAP.coverage(x, y, d.range, d.minRange || 0) + near * 0.6 - Math.abs(x - 5) * 0.01;
+        if (v > bv) { bv = v; best = { x, y }; }
+      }
+      return best;
+    },
+
+    /* ---------- economy ---------- */
+    price(run, type) {
+      if (run.tokens.includes(type)) return 0;
+      const owned = run.towers.filter(t => t.type === type).length;
+      return Math.round(TOWERS[type].cost * (1 + 0.22 * owned) / 5) * 5;
+    },
+    buy(run, type, x, y) {
+      if (!OMW.BASE_TOWERS.includes(type) || !Run.canPlace(run, x, y)) return null;
+      const cost = Run.price(run, type);
+      if (run.gold < cost) return null;
+      run.gold -= cost;
+      const i = run.tokens.indexOf(type);
+      if (i >= 0) run.tokens.splice(i, 1);
+      const t = Run.newTower(run, type, x, y, cost || TOWERS[type].cost);
+      run.towers.push(t);
+      return t;
+    },
+    move(run, t, x, y) {
+      if (run.phase === 'combat' || !Run.canPlace(run, x, y)) return false;
+      t.x = x; t.y = y; return true;
+    },
+    /* Paths: either may reach tier 3, the other then stops at tier 1. */
+    upgradeInfo(run, t, p) {
+      const def = TOWERS[t.type];
+      if (p === 'emp') {
+        const ready = def.fused || t.a + t.b >= 4;
+        if (!ready || t.emp >= 8) return null;
+        return { name: 'Empower ' + (t.emp + 1), desc: '+35% damage (multiplies)', cost: Math.round(160 * Math.pow(1.6, t.emp)) };
+      }
+      if (!def.paths[p]) return null;
+      const tier = p ? t.b : t.a, other = p ? t.a : t.b;
+      if (tier >= 3) return { max: true };
+      if (tier >= 1 && other >= 2) return { locked: true, name: def.paths[p].tiers[tier].name };
+      return def.paths[p].tiers[tier];
+    },
+    upgrade(run, t, p) {
+      const u = Run.upgradeInfo(run, t, p);
+      if (!u || u.max || u.locked || run.gold < u.cost) return false;
+      run.gold -= u.cost; t.spent += u.cost;
+      if (p === 'emp') t.emp++; else if (p) t.b++; else t.a++;
+      return true;
+    },
+    sellValue(run, t) { return Math.round(t.spent * (run.muts.recycling ? 0.9 : 0.7)); },
+    sell(run, t) {
+      const i = run.towers.indexOf(t);
+      if (i < 0) return null;
+      run.towers.splice(i, 1);
+      run.gold = safe(run.gold + Run.sellValue(run, t));
+      let heir = null;
+      if (run.muts.recycling && run.towers.length) {
+        const adj = run.towers.filter(o => Math.max(Math.abs(o.x - t.x), Math.abs(o.y - t.y)) <= 1);
+        heir = (adj.length ? adj : run.towers).reduce((a, b) => (b.spent > a.spent ? b : a));
+        heir.perm = Math.min(6, heir.perm + t.perm + 0.25 * (t.a + t.b + t.emp * 2 + t.fusion) * 0.5);
+      }
+      return { heir };
+    },
+
+    /* ---------- fusion ---------- */
+    fusionOptions(run, t) {
+      const out = [];
+      for (const f of FUSIONS) {
+        if (t.type !== f.a && t.type !== f.b) continue;
+        const need = t.type === f.a ? f.b : f.a;
+        const partners = run.towers.filter(o => o.type === need);
+        const adjacent = partners.filter(o => Math.max(Math.abs(o.x - t.x), Math.abs(o.y - t.y)) <= 1);
+        const partner = adjacent.sort((a, b) => (b.a + b.b) - (a.a + a.b))[0] || null;
+        const selfOk = t.a + t.b >= OMW.FUSION_TIERS;
+        const partnerOk = !!partner && partner.a + partner.b >= OMW.FUSION_TIERS;
+        out.push({
+          recipe: f, need, partner, selfOk, partnerOk, adjacent: !!partner, owned: partners.length > 0,
+          gold: run.gold >= OMW.FUSION_COST, ready: selfOk && partnerOk && run.gold >= OMW.FUSION_COST && run.phase !== 'combat'
+        });
+      }
+      return out;
+    },
+    fuse(run, t, result) {
+      const o = Run.fusionOptions(run, t).find(f => f.recipe.result === result);
+      if (!o || !o.ready) return null;
+      const p = o.partner;
+      run.gold -= OMW.FUSION_COST;
+      const n = Run.newTower(run, result, t.x, t.y, t.spent + p.spent + OMW.FUSION_COST);
+      n.fusion = t.a + t.b + p.a + p.b;
+      n.perm = Math.min(6, t.perm + p.perm);
+      n.emp = t.emp + p.emp;
+      n.dealt = t.dealt + p.dealt; n.kills = t.kills + p.kills;
+      run.towers = run.towers.filter(q => q !== t && q !== p);
+      run.towers.push(n);
+      return n;
+    },
+
+    /* ---------- synergy preview ---------- */
+    previewLinks(run, type, x, y, ignoreId) {
+      const links = [];
+      const adj = run.towers.filter(t => t.id !== ignoreId && Math.max(Math.abs(t.x - x), Math.abs(t.y - y)) <= 1);
+      const me = TOWERS[type];
+      const say = (tower, text, kind) => links.push({ tower, text, kind });
+      for (const o of adj) {
+        const od = TOWERS[o.type];
+        const f = FUSIONS.find(f => (f.a === type && f.b === o.type) || (f.b === type && f.a === o.type));
+        if (f) say(o, 'Fusion: ' + TOWERS[f.result].name, 'fusion');
+        if (o.type === 'chronos') say(o, 'Chronos hastes this tower', 'buff');
+        if (type === 'chronos' && o.type !== 'chronos') say(o, 'Hastes ' + od.name, 'buff');
+        if ((o.type === 'reactor' || o.type === 'overload') && type !== 'reactor') say(o, 'Feeds energy to ' + od.name, 'energy');
+        if (type === 'reactor' && o.type !== 'reactor') say(o, od.name + ' powers this Reactor', 'energy');
+        if (run.muts.resonance && me.kind === 'mortar') say(o, od.name + ' charges Siege Choir', 'buff');
+        if (run.muts.resonance && od.kind === 'mortar') say(o, 'Charges ' + od.name, 'buff');
+        if (run.commander === 'engineer') say(o, 'Grid: +8% attack speed', 'buff');
+        if (run.muts.kinship && o.type !== type) say(o, 'Elemental Kinship', 'buff');
+      }
+      if (run.muts.isolation) say(null, adj.length ? 'Hermit\'s Oath is lost here' : 'Hermit\'s Oath: 2x damage', adj.length ? 'warn' : 'buff');
+      return links;
+    },
+    /* Strategic notes for a tower type, given what the player already owns. */
+    comboNotes(run, type) {
+      const def = TOWERS[type], notes = [];
+      const has = tag => run.towers.some(t => TOWERS[t.type].tags.includes(tag));
+      for (const id in run.muts) {
+        const m = MUT[id];
+        if (m && (m.tower === type || m.tags.some(g => def.tags.includes(g)))) notes.push('Works with ' + m.name);
+      }
+      for (const f of FUSIONS) if (f.a === type || f.b === type) {
+        const other = f.a === type ? f.b : f.a;
+        notes.push('Fuses with ' + TOWERS[other].name + ' into ' + TOWERS[f.result].name);
+      }
+      if (type === 'frost' && has('poison')) notes.push('Slowed enemies stay in your poison longer');
+      if (type === 'venom' && has('frost')) notes.push('Your Frost holds enemies while poison works');
+      if (type === 'reactor' && run.towers.length >= 3) notes.push('Place among fast attackers');
+      return notes;
+    },
+
+    /* ---------- waves & rewards ---------- */
+    rnd(run) { const r = new OMW.Rng(run.rng); const v = r.next(); run.rng = r.s; return v; },
+    finishWave(run, sim) {
+      const s = sim.stats, T = run.totals;
+      const dmg = Object.values(s.dmgByType).reduce((a, b) => a + b, 0);
+      const syn = Object.values(s.syn).reduce((a, b) => a + b, 0);
+      T.dmg = safe(T.dmg + dmg); T.kills += s.kills; T.gold = safe(T.gold + s.gold); T.crits += s.crits; T.leaks += s.leaks; T.syn += syn; T.time += s.duration;
+      T.maxChain = Math.max(T.maxChain, s.maxChain);
+      const towers = Object.entries(s.dmgByTower).map(([id, r]) => ({ id: +id, type: r.type, dmg: r.dmg })).sort((a, b) => b.dmg - a.dmg);
+      run.report = { wave: sim.wave, diff: sim.diffId, towers, types: s.dmgByType, total: dmg, crits: s.crits, gold: s.gold, syn: s.syn, synTotal: syn, maxChain: s.maxChain, kills: s.kills, leaks: s.leaks, hpLost: s.hpLost, bonus: sim.bonus || 0, duration: s.duration, lost: sim.lost };
+      for (const t of run.towers) delete t._pmax, delete t._bmax;
+      if (sim.lost) { run.phase = 'over'; return; }
+      if (sim.wave === OMW.WIN_WAVE && !run.endless) { run.phase = 'won'; return; }
+      Run.offerRewards(run, sim.diffId);
+    },
+    offerRewards(run, diffId) {
+      run.phase = 'reward';
+      run.diff = diffId;
+      run.rerolls = 0;
+      run.picks = diffId === 'nightmare' ? 2 : 1;
+      run.rewards = Run.rollRewards(run, diffId);
+    },
+    rollRewards(run, diffId) {
+      const d = DIFFICULTIES[diffId].rarity, w = run.wave;
+      const weights = {
+        common: Math.max(8, 68 - 2.2 * w) * Math.max(0.2, 1 - 0.22 * d),
+        rare: 27 + w,
+        epic: (5 + 0.9 * w) * (1 + 0.6 * d),
+        legendary: (0.3 + 0.28 * w) * (1 + 0.7 * d)
+      };
+      const commander = COMMANDERS[run.commander];
+      const owned = new Set(run.towers.map(t => t.type));
+      const taken = new Set();
+      const count = diffId === 'nightmare' ? 4 : 3;
+      const out = [];
+      const pickMut = minRank => {
+        const pool = MUTATIONS.filter(m => (run.muts[m.id] || 0) < m.max && !taken.has(m.id) && RANK[m.rarity] >= minRank);
+        if (!pool.length) return null;
+        const per = {};
+        for (const m of pool) per[m.rarity] = (per[m.rarity] || 0) + 1;
+        const ws = pool.map(m => {
+          let v = weights[m.rarity] / per[m.rarity];
+          if (m.tower) v *= owned.has(m.tower) ? 2.2 : 0.35;
+          if (m.tags.some(g => commander.tags.includes(g))) v *= 1.5;
+          if (m.tags.some(g => run.towers.some(t => TOWERS[t.type].tags.includes(g)))) v *= 1.4;
+          if (run.muts[m.id]) v *= 0.8;
+          return v;
+        });
+        let r = Run.rnd(run) * ws.reduce((a, b) => a + b, 0);
+        for (let i = 0; i < pool.length; i++) if ((r -= ws[i]) <= 0) return pool[i];
+        return pool[pool.length - 1];
+      };
+      const floor = diffId === 'nightmare' ? 2 : 0;
+      for (let i = 0; i < count; i++) {
+        const min = i === 0 && diffId === 'elite' ? 2 : floor;
+        /* the last slot is sometimes a practical prize instead of a mutation */
+        if (i === count - 1 && diffId !== 'nightmare' && Run.rnd(run) < 0.4) {
+          const opts = [{ kind: 'gold', amount: Math.round((50 + w * 9) * DIFFICULTIES[diffId].gold) }, { kind: 'temper' }];
+          const types = OMW.BASE_TOWERS.filter(t => !owned.has(t));
+          if (types.length) opts.push({ kind: 'token', type: types[Math.floor(Run.rnd(run) * types.length)] });
+          if (run.hp < run.maxHp - 3) opts.push({ kind: 'heal', amount: 6 }, { kind: 'heal', amount: 6 });
+          out.push(opts[Math.floor(Run.rnd(run) * opts.length)]);
+          continue;
+        }
+        const m = pickMut(min) || pickMut(0);
+        if (m) { taken.add(m.id); out.push({ kind: 'mut', id: m.id }); }
+        else out.push({ kind: 'gold', amount: 80 + w * 10 });
+      }
+      return out;
+    },
+    rerollCost(run) { return 20 + run.wave * 2 + run.rerolls * 30; },
+    reroll(run) {
+      const c = Run.rerollCost(run);
+      if (run.phase !== 'reward' || run.gold < c) return false;
+      run.gold -= c; run.rerolls++;
+      run.rewards = Run.rollRewards(run, run.diff);
+      return true;
+    },
+    takeReward(run, i) {
+      if (run.phase !== 'reward') return false;
+      if (i >= 0) {
+        const r = run.rewards[i];
+        if (!r) return false;
+        if (r.kind === 'mut') { run.muts[r.id] = (run.muts[r.id] || 0) + 1; if (MUT[r.id].take) MUT[r.id].take(run); }
+        else if (r.kind === 'gold') run.gold = safe(run.gold + r.amount);
+        else if (r.kind === 'heal') run.hp = Math.min(run.maxHp, run.hp + r.amount);
+        else if (r.kind === 'token') run.tokens.push(r.type);
+        else if (r.kind === 'temper' && run.towers.length) {
+          const t = run.towers.reduce((a, b) => (b.spent > a.spent ? b : a));
+          t.perm = Math.min(6, t.perm + 0.35);
+        }
+        run.rewards.splice(i, 1);
+      } else run.gold += 20 + run.wave * 2;
+      run.picks = i >= 0 ? run.picks - 1 : 0;
+      if (run.picks <= 0 || !run.rewards.length) Run.nextWave(run);
+      return true;
+    },
+    nextWave(run) { run.wave++; run.rewards = null; run.phase = 'build'; },
+    goEndless(run) { if (run.phase !== 'won') return; run.endless = true; Run.offerRewards(run, run.report.diff); },
+
+    /* ---------- persistence ---------- */
+    serialize(run) { return JSON.stringify(run, (k, v) => (k[0] === '_' ? undefined : v)); },
+    deserialize(text) {
+      try {
+        const run = JSON.parse(text);
+        if (!run || run.v !== OMW.VERSION || !COMMANDERS[run.commander] || !Array.isArray(run.towers)) return null;
+        if (!run.towers.every(t => TOWERS[t.type] && MAP.inBounds(t.x, t.y))) return null;
+        if (!(run.wave >= 1) || !(run.hp >= 0) || !(run.gold >= 0)) return null;
+        if (run.phase === 'combat') run.phase = 'build';
+        return run;
+      } catch (e) { return null; }
+    }
+  };
+  OMW.Run = Run;
+})();

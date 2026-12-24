@@ -62,7 +62,7 @@ h4{font-size:11px;text-transform:uppercase;letter-spacing:.14em;color:var(--acce
 @media (orientation:portrait){.cmds{flex-direction:column;overflow-y:auto;justify-content:flex-start;align-items:center}.cmd{flex:none;width:100%;max-width:440px;display:grid;grid-template-columns:96px 1fr;text-align:left;column-gap:10px;overflow:visible}.cmd .art{grid-row:1/6;height:100%}.cmd .art .ticon{right:50%;transform:translateX(50%);bottom:4px}}
 
 /* game layout */
-#game{display:none;grid-template-columns:minmax(0,1fr) clamp(190px,27vw,320px);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"hud hud" "stage dock"}
+#game{--dockw:clamp(190px,27vw,320px);--dockh:clamp(190px,30vh,300px);display:none;grid-template-columns:minmax(0,1fr) var(--dockw);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"hud hud" "stage dock"}
 #game.on{display:grid}
 #game.collapsed{grid-template-columns:minmax(0,1fr) 0}
 #hud{grid-area:hud;display:flex;align-items:center;gap:6px;padding:4px 8px;background:linear-gradient(#171a29,#0e1019);border-bottom:1px solid var(--line);min-height:48px}
@@ -87,6 +87,8 @@ h4{font-size:11px;text-transform:uppercase;letter-spacing:.14em;color:var(--acce
 
 #dock{grid-area:dock;min-height:0;min-width:0;display:flex;flex-direction:column;background:linear-gradient(#141725,#0c0e17);border-left:1px solid var(--line);overflow:hidden}
 .collapsed #dock{display:none}
+/* tower panel: grows over the battlefield instead of resizing it */
+.inspecting #dock{display:flex;grid-area:dock;position:relative;z-index:5;box-shadow:0 0 28px #000b}
 .shopgrid{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(46px,1fr);gap:4px;padding:5px;overflow-y:auto}
 .shop{display:grid;grid-template-columns:auto 1fr;grid-template-rows:1fr 1fr;align-items:center;column-gap:3px;background:var(--panel2);border:1px solid var(--line);border-bottom:2px solid var(--c);border-radius:8px;padding:1px 4px;min-width:0;text-align:left}
 .shop .ticon{grid-row:1/3;width:36px;height:36px}
@@ -119,10 +121,10 @@ div.fusion.ready{border-color:var(--c);box-shadow:0 0 14px -4px var(--c)}
 div.fusion p{font-size:11.5px;margin:4px 0}div.fusion li.ok{color:#9fe6a8}div.fusion li.no{color:var(--dim)}div.fusion .btn{width:100%;margin-top:6px}
 
 @media (orientation:portrait){
-  #game{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"hud" "stage" "dock"}
+  #game{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) var(--dockh);grid-template-areas:"hud" "stage" "dock"}
   #game.collapsed{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) 0}
-  #dock{border-left:0;border-top:1px solid var(--line);height:clamp(190px,30vh,300px)}
-  #game.inspecting #dock{height:clamp(300px,46vh,440px)}
+  #dock{border-left:0;border-top:1px solid var(--line);height:var(--dockh)}
+  #game.inspecting #dock{height:clamp(300px,46vh,440px);align-self:end}
   #stage{flex-direction:column}
   #feed{width:auto;height:48px;flex-direction:row;flex-wrap:wrap;align-content:flex-start;padding:3px 4px;font-size:11px}
   .shopgrid{grid-template-columns:repeat(5,1fr);grid-auto-rows:minmax(56px,1fr)}
@@ -138,7 +140,7 @@ div.fusion p{font-size:11.5px;margin:4px 0}div.fusion li.ok{color:#9fe6a8}div.fu
 }
 
 @media (orientation:landscape){
-  #game.inspecting{grid-template-columns:minmax(0,1fr) clamp(250px,37vw,400px)}
+  #game.inspecting #dock{width:clamp(250px,37vw,400px);justify-self:end}
 }
 .inspecting .panel-body{padding:5px 6px}
 .inspecting .stats{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:5px}
@@ -1888,7 +1890,7 @@ OMW.MAP = (function () {
     constructor(canvas) {
       this.cv = canvas; this.c = canvas.getContext('2d');
       this.parts = []; this.nums = []; this.arcs = []; this.notes = []; this.booms = []; this.clouds = [];
-      this.shake = 0; this.time = 0; this.portrait = false; this.scale = 40; this.ox = 0; this.oy = 0; this.dpr = 1;
+      this.shake = 0; this.time = 0; this.pan = { x: 0, y: 0 }; this.portrait = false; this.scale = 40; this.ox = 0; this.oy = 0; this.dpr = 1;
       this.glows = {};
       this.opts = { numbers: true, shake: true };
     }
@@ -1900,7 +1902,7 @@ OMW.MAP = (function () {
       this.cv.style.width = W + 'px'; this.cv.style.height = H + 'px';
       this.W = W; this.H = H;
       const land = Math.min(W / MAP.cols, H / MAP.rows), port = Math.min(W / MAP.rows, H / MAP.cols);
-      this.portrait = port > land * 1.05;
+      this.portrait = window.innerHeight > window.innerWidth;
       this.scale = this.portrait ? port : land;
       const bw = (this.portrait ? MAP.rows : MAP.cols) * this.scale, bh = (this.portrait ? MAP.cols : MAP.rows) * this.scale;
       this.ox = (W - bw) / 2; this.oy = (H - bh) / 2;
@@ -1910,7 +1912,7 @@ OMW.MAP = (function () {
     sx(x, y) { return this.ox + ((this.portrait ? y : x) + 0.5) * this.scale; }
     sy(x, y) { return this.oy + ((this.portrait ? x : y) + 0.5) * this.scale; }
     tileAt(px, py) {
-      const u = Math.floor((px - this.ox) / this.scale), v = Math.floor((py - this.oy) / this.scale);
+      const u = Math.floor((px - this.pan.x - this.ox) / this.scale), v = Math.floor((py - this.pan.y - this.oy) / this.scale);
       const x = this.portrait ? v : u, y = this.portrait ? u : v;
       return MAP.inBounds(x, y) ? { x, y } : null;
     }
@@ -1991,6 +1993,17 @@ OMW.MAP = (function () {
       const c = this.c, s = this.scale, { sim, run } = view;
       this.time += dt;
       c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+      /* slide the board just enough to keep the inspected tower clear of the panel over it */
+      let tx = 0, ty = 0;
+      const cover = view.cover, sel = view.selected;
+      if (cover && sel) {
+        if (this.portrait) ty = Math.min(0, this.H - cover.h - s * 0.8 - this.sy(sel.x, sel.y));
+        else tx = Math.min(0, this.W - cover.w - s * 0.8 - this.sx(sel.x, sel.y));
+      }
+      const ease = Math.min(1, dt * 14);
+      this.pan.x += (tx - this.pan.x) * ease; this.pan.y += (ty - this.pan.y) * ease;
+      c.fillStyle = '#090a10'; c.fillRect(0, 0, this.W, this.H);
+      c.translate(this.pan.x, this.pan.y);
       c.drawImage(this.bg, 0, 0, this.W, this.H);
       if (this.shake > 0.2) { c.translate((Math.random() - 0.5) * this.shake, (Math.random() - 0.5) * this.shake); this.shake *= Math.pow(0.02, dt); }
       const X = (x, y) => this.sx(x, y), Y = (x, y) => this.sy(x, y);
@@ -2237,8 +2250,14 @@ OMW.MAP = (function () {
         this.r.consume(sim);
         if (!sim.active) this.onWaveDone();
       }
-      this.r.draw({ run: this.run, sim, selected: this.sel, ghost: this.ghost, showGrid: !!(this.placing || this.moving) }, dt, simDt);
+      this.r.draw({ run: this.run, sim, cover: this.cover(), selected: this.sel, ghost: this.ghost, showGrid: !!(this.placing || this.moving) }, dt, simDt);
       this.hud();
+    },
+    /* how much of the battlefield the floating tower panel hides */
+    cover() {
+      if (!this.sel) return null;
+      const d = $('#dock').getBoundingClientRect(), f = $('#field').getBoundingClientRect();
+      return { w: Math.max(0, f.right - d.left), h: Math.max(0, f.bottom - d.top) };
     },
     menuTick(dt) {
       const cv = $('#menuBg');
@@ -2357,10 +2376,12 @@ OMW.MAP = (function () {
     },
     clearBanner() { $('#banner').classList.remove('go'); },
     dockVisible() { return !this.sim.active || this.dockOpen || !!this.sel || !!this.placing; },
+    /* whether the dock takes up layout space; the tower panel alone only floats over the board */
+    dockReserved() { return !this.sim.active || this.dockOpen || !!this.placing; },
     renderDock() {
       const d = $('#dock'), game = $('#game');
       const vis = this.dockVisible();
-      game.classList.toggle('collapsed', !vis);
+      game.classList.toggle('collapsed', !this.dockReserved());
       game.classList.toggle('fighting', this.sim.active);
       game.classList.toggle('inspecting', !!this.sel);
       this.lastHud = '';

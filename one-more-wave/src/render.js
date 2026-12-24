@@ -8,7 +8,7 @@
     constructor(canvas) {
       this.cv = canvas; this.c = canvas.getContext('2d');
       this.parts = []; this.nums = []; this.arcs = []; this.notes = []; this.booms = []; this.clouds = [];
-      this.shake = 0; this.time = 0; this.portrait = false; this.scale = 40; this.ox = 0; this.oy = 0; this.dpr = 1;
+      this.shake = 0; this.time = 0; this.pan = { x: 0, y: 0 }; this.portrait = false; this.scale = 40; this.ox = 0; this.oy = 0; this.dpr = 1;
       this.glows = {};
       this.opts = { numbers: true, shake: true };
     }
@@ -20,7 +20,7 @@
       this.cv.style.width = W + 'px'; this.cv.style.height = H + 'px';
       this.W = W; this.H = H;
       const land = Math.min(W / MAP.cols, H / MAP.rows), port = Math.min(W / MAP.rows, H / MAP.cols);
-      this.portrait = port > land * 1.05;
+      this.portrait = window.innerHeight > window.innerWidth;
       this.scale = this.portrait ? port : land;
       const bw = (this.portrait ? MAP.rows : MAP.cols) * this.scale, bh = (this.portrait ? MAP.cols : MAP.rows) * this.scale;
       this.ox = (W - bw) / 2; this.oy = (H - bh) / 2;
@@ -30,7 +30,7 @@
     sx(x, y) { return this.ox + ((this.portrait ? y : x) + 0.5) * this.scale; }
     sy(x, y) { return this.oy + ((this.portrait ? x : y) + 0.5) * this.scale; }
     tileAt(px, py) {
-      const u = Math.floor((px - this.ox) / this.scale), v = Math.floor((py - this.oy) / this.scale);
+      const u = Math.floor((px - this.pan.x - this.ox) / this.scale), v = Math.floor((py - this.pan.y - this.oy) / this.scale);
       const x = this.portrait ? v : u, y = this.portrait ? u : v;
       return MAP.inBounds(x, y) ? { x, y } : null;
     }
@@ -111,6 +111,17 @@
       const c = this.c, s = this.scale, { sim, run } = view;
       this.time += dt;
       c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+      /* slide the board just enough to keep the inspected tower clear of the panel over it */
+      let tx = 0, ty = 0;
+      const cover = view.cover, sel = view.selected;
+      if (cover && sel) {
+        if (this.portrait) ty = Math.min(0, this.H - cover.h - s * 0.8 - this.sy(sel.x, sel.y));
+        else tx = Math.min(0, this.W - cover.w - s * 0.8 - this.sx(sel.x, sel.y));
+      }
+      const ease = Math.min(1, dt * 14);
+      this.pan.x += (tx - this.pan.x) * ease; this.pan.y += (ty - this.pan.y) * ease;
+      c.fillStyle = '#090a10'; c.fillRect(0, 0, this.W, this.H);
+      c.translate(this.pan.x, this.pan.y);
       c.drawImage(this.bg, 0, 0, this.W, this.H);
       if (this.shake > 0.2) { c.translate((Math.random() - 0.5) * this.shake, (Math.random() - 0.5) * this.shake); this.shake *= Math.pow(0.02, dt); }
       const X = (x, y) => this.sx(x, y), Y = (x, y) => this.sy(x, y);

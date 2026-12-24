@@ -84,8 +84,14 @@
         this.r.consume(sim);
         if (!sim.active) this.onWaveDone();
       }
-      this.r.draw({ run: this.run, sim, selected: this.sel, ghost: this.ghost, showGrid: !!(this.placing || this.moving) }, dt, simDt);
+      this.r.draw({ run: this.run, sim, cover: this.cover(), selected: this.sel, ghost: this.ghost, showGrid: !!(this.placing || this.moving) }, dt, simDt);
       this.hud();
+    },
+    /* how much of the battlefield the floating tower panel hides */
+    cover() {
+      if (!this.sel) return null;
+      const d = $('#dock').getBoundingClientRect(), f = $('#field').getBoundingClientRect();
+      return { w: Math.max(0, f.right - d.left), h: Math.max(0, f.bottom - d.top) };
     },
     menuTick(dt) {
       const cv = $('#menuBg');
@@ -204,10 +210,12 @@
     },
     clearBanner() { $('#banner').classList.remove('go'); },
     dockVisible() { return !this.sim.active || this.dockOpen || !!this.sel || !!this.placing; },
+    /* whether the dock takes up layout space; the tower panel alone only floats over the board */
+    dockReserved() { return !this.sim.active || this.dockOpen || !!this.placing; },
     renderDock() {
       const d = $('#dock'), game = $('#game');
       const vis = this.dockVisible();
-      game.classList.toggle('collapsed', !vis);
+      game.classList.toggle('collapsed', !this.dockReserved());
       game.classList.toggle('fighting', this.sim.active);
       game.classList.toggle('inspecting', !!this.sel);
       this.lastHud = '';

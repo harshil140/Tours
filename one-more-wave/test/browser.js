@@ -8,7 +8,7 @@ let failures = 0;
 const check = (ok, msg) => { console.log((ok ? '  ok   ' : '  FAIL ') + msg); if (!ok) failures++; };
 
 async function tapTile(page, x, y, touch = true) {
-  const p = await page.evaluate(([x, y]) => { const r = OMW.App.r, b = document.querySelector('#board').getBoundingClientRect(); return { x: b.left + r.sx(x, y), y: b.top + r.sy(x, y) }; }, [x, y]);
+  const p = await page.evaluate(([x, y]) => { const r = OMW.App.r, b = document.querySelector('#board').getBoundingClientRect(); return { x: b.left + r.sx(x, y) + r.pan.x, y: b.top + r.sy(x, y) + r.pan.y }; }, [x, y]);
   if (touch) await page.touchscreen.tap(p.x, p.y); else await page.mouse.click(p.x, p.y);
 }
 const shot = async (page, name) => { if (out) await page.screenshot({ path: path.join(out, name + '.png') }); };
@@ -57,7 +57,12 @@ async function run(browser, name, viewport, touch) {
   check(await page.evaluate(() => OMW.App.run.towers.length === 2 && OMW.App.run.gold === 80), 'placing spends gold');
 
   /* inspect, move, sell */
+  const view = () => page.evaluate(() => { const r = OMW.App.r; return [r.portrait, r.scale.toFixed(2), r.W, r.H].join(); });
+  const before0 = await view();
   await tapTile(page, ...spot, touch);
+  await page.waitForTimeout(350);
+  check(before0 === await view(), 'selecting a tower keeps the board the same size and direction: ' + before0 + ' / ' + await view());
+  check(await page.evaluate(() => { const r = OMW.App.r, t = OMW.App.sel, c = document.querySelector('#board').getBoundingClientRect(), d = document.querySelector('#dock').getBoundingClientRect(); const x = c.left + r.sx(t.x, t.y) + r.pan.x, y = c.top + r.sy(t.x, t.y) + r.pan.y; return x < d.left || y < d.top; }), 'selected tower is not hidden by its panel');
   check(await page.evaluate(() => OMW.App.sel && OMW.App.sel.type === 'frost'), 'tap selects tower');
   await shot(page, name + '-4inspect'); await layout(page, 'inspect');
   await page.waitForTimeout(200);
@@ -65,7 +70,7 @@ async function run(browser, name, viewport, touch) {
   await tap('[data-a=up][data-v="0"]');
   check(await page.evaluate(() => OMW.App.sel.a === 1), 'upgrade from the panel');
   const free = await page.evaluate(() => { for (let x = 0; x < 12; x++) if (OMW.Run.canPlace(OMW.App.run, x, 6)) return [x, 6]; });
-  await tap('[data-a=move]'); await tapTile(page, ...free, touch);
+  await tap('[data-a=move]'); await page.waitForTimeout(300); await tapTile(page, ...free, touch);
   check(await page.evaluate(([x, y]) => OMW.App.sel.x === x && OMW.App.sel.y === y, free), 'move between waves');
   await tap('[data-a=sell]'); await tap('[data-a=sell]');
   check(await page.evaluate(() => OMW.App.run.towers.length === 1), 'sell needs a confirm tap');

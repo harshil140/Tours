@@ -22,6 +22,9 @@ export interface SceneHost {
   onSlotTap(slot: number): void;
   /** Ground tap during a battle. */
   onGroundTap(x: number, y: number): void;
+  /** A soldier was tapped, or a squad dragged off the field, during a battle. */
+  onTroopTap(kind: TroopKind, x: number, y: number): void;
+  onSquadDrop(kind: TroopKind, x: number, y: number): void;
   /** Squad currently chosen in the command bar. */
   readonly selection: TroopKind | 'all' | null;
   onPrepChanged(): void;
@@ -56,6 +59,8 @@ export class BattleScene extends Phaser.Scene {
   private drag: TroopKind | null = null;
   private armed: TroopKind | null = null;
   private dragged = false;
+  /** a squad picked up by one of its soldiers mid-battle */
+  private grab: { kind: TroopKind; sx: number; sy: number; x: number; y: number; moved: boolean } | null = null;
   /** camera: zoom relative to "whole map visible", and the world point at the middle of the play area */
   private zoomMul = 1;
   private focus = { x: HUT.x, y: HUT.y };
@@ -145,6 +150,7 @@ export class BattleScene extends Phaser.Scene {
     this.laneKey = '';
     this.selectedSlot = this.armedSlot = null;
     this.armed = this.drag = null;
+    this.grab = null;
     this.pan = this.pinch = null;
     if (this.fxs) this.recentre();
   }
@@ -156,6 +162,7 @@ export class BattleScene extends Phaser.Scene {
     const a = this.input.pointer1, b = this.input.pointer2;
     if (a.isDown && b.isDown) {
       this.drag = null;
+      this.grab = null;
       this.pan = null;
       this.pinch = { dist: Math.max(20 * DPR, Math.hypot(a.x - b.x, a.y - b.y)), mul: this.zoomMul, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, fx: this.focus.x, fy: this.focus.y };
       return;
@@ -172,6 +179,15 @@ export class BattleScene extends Phaser.Scene {
       }
       if (best) { this.drag = best; this.dragged = false; audio.play('click'); return; }
     }
+    if (w.phase === 'battle') {
+      const pt = this.cameras.main.getWorldPoint(p.x, p.y);
+      let best: TroopKind | null = null, bd = Math.max(30, (26 * DPR) / this.cameras.main.zoom);
+      for (const t of w.troops) {
+        const d = Math.hypot(pt.x - t.x, pt.y - (t.y - 18));
+        if (t.alive && d < bd) { bd = d; best = t.kind; }
+      }
+      if (best) { this.grab = { kind: best, sx: p.x, sy: p.y, x: pt.x, y: pt.y, moved: false }; return; }
+    }
     this.pan = { x: p.x, y: p.y, fx: this.focus.x, fy: this.focus.y, moved: false };
   }
 
@@ -186,7 +202,11 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
     const w = this.host.world;
-    if (this.drag && w) {
+    if (this.grab) {
+      if (!this.grab.moved && Math.hypot(p.x - this.grab.sx, p.y - this.grab.sy) < 12 * DPR) return;
+      const pt = this.cameras.main.getWorldPoint(p.x, p.y);
+      Object.assign(this.grab, { x: pt.x, y: pt.y, moved: true });
+    } else if (this.drag && w) {
       if (!this.dragged && p.getDistance() < 10 * DPR) return; // a tap wobbles; don't nudge the squad
       this.dragged = true;
       const pt = this.cameras.main.getWorldPoint(p.x, p.y);
@@ -202,6 +222,13 @@ export class BattleScene extends Phaser.Scene {
   private pointerUp(p: Phaser.Input.Pointer) {
     if (this.pinch) {
       if (!this.input.pointer1.isDown && !this.input.pointer2.isDown) this.pinch = null;
+      return;
+    }
+    if (this.grab) {
+      const g = this.grab;
+      this.grab = null;
+      if (g.moved) this.host.onSquadDrop(g.kind, g.x, g.y);
+      else this.host.onTroopTap(g.kind, g.x, g.y);
       return;
     }
     if (this.drag) {
@@ -463,6 +490,17 @@ export class BattleScene extends Phaser.Scene {
         if (!t.alive) continue;
         if (t.order) posts.set(`${t.order.gx},${t.order.gy}`, { x: t.order.gx, y: t.order.gy });
         if (sel === 'all' || sel === t.kind) g.lineStyle(3, 0xf2e7cb, 0.95).strokeEllipse(t.x, t.y + 6, t.r * 2.6, t.r * 1.5);
+      }
+      const grab = this.grab;
+      if (grab?.moved) {
+        // an arrow from the squad to the finger, so you can see what you are moving
+        const squad = w.troops.filter((t) => t.alive && t.kind === grab.kind);
+        if (squad.length) {
+          const cx = squad.reduce((a, t) => a + t.x, 0) / squad.length, cy = squad.reduce((a, t) => a + t.y, 0) / squad.length;
+          g.lineStyle(8, 0x2e2733, 0.5).lineBetween(cx, cy, grab.x, grab.y);
+          g.lineStyle(4, 0xf2e7cb, 1).lineBetween(cx, cy, grab.x, grab.y);
+        }
+        g.lineStyle(4, 0xf2e7cb, 1).strokeEllipse(grab.x, grab.y, 110, 74);
       }
       for (const p of posts.values()) {
         g.fillStyle(0x4e84c4, 0.18).fillEllipse(p.x, p.y, 96, 64);

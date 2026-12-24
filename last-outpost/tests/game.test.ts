@@ -288,4 +288,18 @@ describe('troop commands', () => {
     w.recall();
     expect(posted(w).length).toBe(0);
   });
+
+  it('pulls troops out of a fight', () => {
+    const w = new World(7);
+    w.startWave();
+    const engaged = () => w.troops.some((t) => t.alive && w.enemies.some((e) => Math.hypot(e.x - t.x, e.y - t.y) < 40));
+    for (let i = 0; i < 1800 && !engaged(); i++) w.step();
+    for (let i = 0; i < 30; i++) w.step();
+    expect(engaged()).toBe(true);
+    const start = new Map(w.troops.filter((t) => t.alive).map((t) => [t.id, Math.hypot(t.x - 360, t.y - 900)]));
+    w.command('all', 99, 360, 900);
+    for (let i = 0; i < 45; i++) w.step();
+    for (const t of w.troops.filter((t) => t.alive && start.get(t.id)! > 150))
+      expect(start.get(t.id)! - Math.hypot(t.x - 360, t.y - 900)).toBeGreaterThan(50);
+  });
 });

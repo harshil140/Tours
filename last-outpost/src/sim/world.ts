@@ -425,14 +425,13 @@ export class World {
     const home = this.rally[t.kind];
     const order = t.order;
     const hx = order ? order.x : home.x + t.ox, hy = order ? order.y : home.y + t.oy;
-    if (order?.marching && Math.hypot(hx - t.x, hy - t.y) <= 14) order.marching = false;
+    if (order?.marching && Math.hypot(hx - t.x, hy - t.y) <= 24) order.marching = false;
 
     let target = this.byId.get(t.targetId) as Enemy | undefined;
     if (!target?.alive || --t.think <= 0) {
       t.think = 8;
       // Own patch first, then answer any threat closing on the outpost.
-      // Marching troops only fight what is in their way.
-      let found = this.nearestEnemy(t.x, t.y, order?.marching ? s.range : ranged ? s.range : s.range + 70);
+      let found = this.nearestEnemy(t.x, t.y, order?.marching || ranged ? s.range : s.range + 70);
       if (!found && !order?.marching) found = this.nearestEnemy(hx, hy, ranged ? s.range + 60 : COMBAT.leash);
       // Commanded troops hold their post instead of running back to the outpost.
       if (!found && !order) found = this.nearestEnemy(HUT.x, HUT.y, COMBAT.defendRadius);
@@ -441,13 +440,19 @@ export class World {
     }
     if (this.build.flag('sanctuary') && Math.hypot(t.x - HUT.x, t.y - HUT.y) < 170) t.hp = Math.min(t.maxHp, t.hp + t.maxHp * 0.03 * dt);
 
-    if (target) {
+    if (order?.marching) {
+      // An order always wins: disengage and go, swinging at whatever is in reach on the way.
+      const mx = hx - t.x, my = hy - t.y, md = Math.hypot(mx, my) || 1;
+      this.walk(t, mx / md, my / md, s.speed * 1.3, dt);
+      if (target && t.cd <= 0 && Math.hypot(target.x - t.x, target.y - t.y) <= s.range + target.r) {
+        t.cd = 1 / Math.max(0.05, s.attackSpeed);
+        t.swing = 1;
+        this.attack(t, target, s, shares);
+      }
+    } else if (target) {
       const dx = target.x - t.x, dy = target.y - t.y, d = Math.hypot(dx, dy) || 1;
       if (Math.abs(dx) > 2) t.facing = Math.sign(dx);
-      if (order?.marching && d > s.range + target.r) {
-        const mx = hx - t.x, my = hy - t.y, md = Math.hypot(mx, my) || 1;
-        this.walk(t, mx / md, my / md, s.speed, dt);
-      } else if (d <= s.range + target.r) {
+      if (d <= s.range + target.r) {
         if (t.cd <= 0) {
           t.cd = 1 / Math.max(0.05, s.attackSpeed);
           t.swing = 1;

@@ -164,6 +164,22 @@ export class App implements SceneHost {
     else this.toast('Troops cannot stand there.');
   }
 
+  onTroopTap(kind: TroopKind, x: number, y: number) {
+    if (this.paused) return;
+    // With a squad already chosen, a tap is a destination, even if soldiers stand there.
+    if (this.selection) { this.onGroundTap(x, y); return; }
+    this.selection = kind;
+    this.sendCount = 0;
+    audio.play('click');
+  }
+  onSquadDrop(kind: TroopKind, x: number, y: number) {
+    const w = this.world;
+    if (!w || this.paused) return;
+    const count = this.selection === kind ? this.sending : this.available(kind);
+    if (w.command(kind, count, x, y)) audio.play('horn');
+    else if (w.phase === 'battle') this.toast('Troops cannot stand there.');
+  }
+
   private persist() {
     const w = this.world;
     // A run that has been written to history is finished and must not come back.
@@ -297,6 +313,7 @@ export class App implements SceneHost {
       for (const b of this.hud.querySelectorAll<HTMLElement>('.bar.bottom > .btn')) b.hidden = battle;
       this.hud.classList.toggle('fighting', battle);
       this.selection = null; this.sendCount = 0;
+      delete this.hudCache.squads; delete this.hudCache.send; delete this.hudCache.counter;
     });
     if (w.phase === 'battle') this.updateCommand();
     this.set('startd', String(!!w.pendingTower), (v) => $('[data-act="start"]', this.hud).classList.toggle('off', v === 'true'));
@@ -309,19 +326,30 @@ export class App implements SceneHost {
   }
 
   private updateCommand() {
-    const kinds = (Object.keys(TROOPS) as TroopKind[]).filter((k) => this.available(k));
-    if (this.selection && this.selection !== 'all' && !kinds.includes(this.selection)) this.selection = null;
+    const w = this.world!;
+    // Buttons are only rebuilt when a new kind appears: replacing one mid-tap would swallow the tap.
+    const kinds = (Object.keys(TROOPS) as TroopKind[]).filter((k) => w.roster.some((r) => r.kind === k) || this.available(k));
     const chips: (TroopKind | 'all')[] = ['all', ...kinds];
-    this.set('squads', `${this.selection}|${chips.map((k) => `${k}:${this.available(k)}`).join()}`, () => {
+    this.set('squads', chips.join(), () => {
       $('.squads', this.hud).innerHTML = chips.map((k) =>
-        `<button class="chip ${this.selection === k ? 'on' : ''}" data-act="squad" data-arg="${k}" aria-pressed="${this.selection === k}">
-          <b>${this.available(k)}</b><span>${k === 'all' ? 'All' : TROOPS[k].name}</span></button>`).join('');
+        `<button class="chip" data-act="squad" data-arg="${k}"><b></b><span>${k === 'all' ? 'All' : TROOPS[k].name}</span></button>`).join('');
+      for (const k of chips) { delete this.hudCache[`n-${k}`]; delete this.hudCache[`on-${k}`]; }
+    });
+    for (const k of chips) {
+      const chip = () => $(`.squads [data-arg="${k}"]`, this.hud);
+      this.set(`n-${k}`, `${this.available(k)}`, (v) => ($('b', chip()).textContent = v));
+      this.set(`on-${k}`, String(this.selection === k), (v) => { chip().classList.toggle('on', v === 'true'); chip().setAttribute('aria-pressed', v); });
+    }
+    // The count controls need a chosen squad; Recall is there whenever someone is away, however they were sent.
+    const away = w.troops.some((t) => t.alive && t.order);
+    this.set('counter', `${!!this.selection}|${away}`, () => {
+      $('.counter', this.hud).hidden = !this.selection && !away;
+      for (const el of this.hud.querySelectorAll<HTMLElement>('.counter > :not([data-act="recall"])')) el.hidden = !this.selection;
     });
     this.set('send', `${this.selection}|${this.sending}`, () => {
-      $('.counter', this.hud).hidden = !this.selection;
       $('.counter b', this.hud).textContent = `${this.sending}`;
       $('.cmdhint', this.hud).textContent = this.selection
-        ? `Tap the ground to send ${this.sending}` : 'Pick a squad to move it';
+        ? `Tap the ground to send ${this.sending}` : 'Drag your soldiers, or pick a squad';
     });
   }
 

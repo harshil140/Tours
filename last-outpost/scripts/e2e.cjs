@@ -131,6 +131,19 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     await shot('07-stress');
 
     const posted = () => page.evaluate(() => window.app.world.troops.filter((t) => t.alive && t.order).length);
+    // drag a squad by one of its soldiers, using real touch events
+    const dragCdp = await page.context().newCDPSession(page);
+    const grabAt = await page.evaluate(() => { const t = window.app.world.troops.find((t) => t.alive); return { x: t.x, y: t.y - 18, kind: t.kind }; });
+    const grabbed = await screenOf(grabAt.x, grabAt.y), drop = await screenOf(420, 700);
+    const dragTouch = (type, pt) => dragCdp.send('Input.dispatchTouchEvent', { type, touchPoints: pt ? [pt] : [] });
+    await dragTouch('touchStart', grabbed);
+    for (let i = 1; i <= 8; i++) await dragTouch('touchMove', { x: grabbed.x + ((drop.x - grabbed.x) * i) / 8, y: grabbed.y + ((drop.y - grabbed.y) * i) / 8 });
+    await sleep(150);
+    await dragTouch('touchEnd');
+    await sleep(300);
+    check((await posted()) > 0, `dragging a soldier moves that squad mid-battle (${await posted()} ${grabAt.kind})`);
+    await page.tap('[data-act="recall"]');
+
     await page.tap('[data-act="squad"][data-arg="infantry"]');
     await page.tap('[data-act="half"]');
     const half = Number(await page.locator('.counter b').textContent());

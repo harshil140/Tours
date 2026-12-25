@@ -523,6 +523,48 @@ header.win h2{color:var(--gold);text-shadow:0 0 18px #ffb02e}header.loss h2{colo
   .cmd{grid-template-columns:52px minmax(0,1fr);padding:5px 7px;row-gap:2px}.cmd .art{min-height:52px;height:56px}.cmd p{line-height:1.18}
   .shop .ticon{height:25px;margin-bottom:1px}.shop{overflow:hidden}
 }
+/* === menus === */
+.bicon{width:19px;height:19px;flex:none;vertical-align:-4px;margin-right:8px;filter:drop-shadow(0 1px 1px #000)}
+.btn .lbl{display:flex;align-items:center;justify-content:center}
+#menu{padding-bottom:128px}
+#menu nav{background:#0f0c18c4;border:1px solid #c99a4e88;border-radius:14px;padding:12px;box-shadow:0 18px 50px #000b,inset 0 1px 0 #ffffff14;width:min(360px,92vw)}
+.resume{flex-direction:row!important;gap:12px;justify-content:flex-start!important;text-align:left;padding:7px 12px!important}
+.resume img{width:44px;height:52px;object-fit:cover;object-position:50% 25%;border-radius:6px;border:1px solid #ffe2a0;flex:none}
+.resume>div{flex:1;min-width:0}.resume b{display:block;font-size:16px}
+.resume s{display:block;height:5px;margin-top:5px;background:#2a1a06;border-radius:3px;text-decoration:none;overflow:hidden}
+.resume u{display:block;height:100%;background:#ffe9a8}
+.record{display:flex;gap:8px;justify-content:center;margin-top:10px}
+.record span{background:#0c0a14c8;border:1px solid #6a5230;border-radius:8px;padding:3px 10px;font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim)}
+.record b{display:block;font-family:var(--head);font-size:15px;color:var(--parch)}
+@media (orientation:landscape) and (max-height:560px){#menu{padding-bottom:58px;gap:5vw}#menu nav{width:min(340px,44vw);padding:9px}.sigil{display:none}.record{margin-top:7px}}
+
+/* picker screens */
+#commanders{background:#0b0913a6}
+#commanders header h2{flex:1}
+.cmd{border-top:3px solid var(--c);background:linear-gradient(160deg,color-mix(in srgb,var(--c) 22%,#241f30),#17141f 62%);box-shadow:0 0 0 2px var(--edge),0 8px 20px #0008}
+.cmd .tag{background:#0c0a12c0;border:1px solid color-mix(in srgb,var(--c) 55%,transparent);border-radius:8px;padding:2px 8px;align-self:flex-start;justify-self:start}
+.cmd.fate{justify-content:center;align-content:center;text-align:center}
+.cmd.fate .bicon{width:44px;height:44px;margin:0 auto 4px;color:var(--c)}
+.cmd.fate>*{grid-column:1/-1!important}
+@media (orientation:landscape){.cmd.fate{grid-template-rows:auto auto auto;justify-items:center}}
+.mapcard img{width:100%;aspect-ratio:378/228;display:block;border-radius:6px;border:1px solid #6a5230}
+.mapcard{position:relative;overflow:hidden}
+.mapcard h3{margin-top:2px}
+.mapcard.fate{align-items:center;justify-content:center;min-height:110px}
+.mapcard.fate .bicon{width:44px;height:44px;margin:0;color:var(--corner)}
+.mapcard.fate span{margin-top:0}
+@media (orientation:landscape) and (max-height:480px){.mapcard img{aspect-ratio:378/200;object-fit:cover}.mapcard.fate{min-height:0}}
+
+/* pop-ups */
+.sheet h4.sub{margin:8px 0 2px;text-align:center}
+@media (orientation:landscape) and (max-height:520px){
+  .menuCol{display:grid;grid-template-columns:1fr 1fr;width:min(520px,100%);gap:9px;align-content:start}
+  .menuCol>.dim{grid-column:1/-1;font-size:12px;text-align:center}
+  .endart{height:64px}
+}
+@media (max-width:460px){.tabs{gap:5px;padding-inline:6px;flex-wrap:nowrap}.tabs .btn{flex:1;min-width:0;padding-inline:2px;font-size:10.5px;letter-spacing:0}}
+#menu .row .btn{min-width:0;flex:1 1 0;padding-inline:6px}
+@media (max-width:700px){#menu .row .btn{font-size:13px;letter-spacing:0}#menu .bicon{width:16px;height:16px;margin-right:5px}#menu .lbl{white-space:nowrap}}
 
 </style>
 </head>
@@ -4365,6 +4407,68 @@ Art.endScene = function (win) {
 })();
 
 })();
+/* === art-menu.js === */
+(function(){
+'use strict';
+/* === menus === button icons, painted map previews and the siege playing behind the title. */
+(function () {
+  const OMW = globalThis.OMW, Art = OMW.Art, TAU = Math.PI * 2;
+
+  const ICONS = {
+    play: '<path d="M8 5l11 7-11 7z" fill="currentColor"/>',
+    swords: '<path d="M4 4h4l9 9-3 3-9-9zM20 4h-4l-3 3 3 3 4-4zM5 17l3-3 2 2-3 3H5z" fill="currentColor"/>',
+    sun: '<circle cx="12" cy="12" r="5" fill="currentColor"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4M4 4l3 3M17 17l3 3M20 4l-3 3M7 17l-3 3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+    book: '<path d="M3 5q5-2 8 1v13q-3-3-8-1zM21 5q-5-2-8 1v13q3-3 8-1z" fill="currentColor"/>',
+    cup: '<path d="M6 3h12v5a6 6 0 01-12 0zM10 14h4v4h3v3H7v-3h3z" fill="currentColor"/><path d="M6 5H3q0 5 4 6M18 5h3q0 5-4 6" fill="none" stroke="currentColor" stroke-width="2"/>',
+    help: '<circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 9.5q0-3 3-3t3 2.7q0 1.8-3 3v1.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.4" fill="currentColor"/>',
+    gear: '<path d="M10 2h4l.5 3 2 1 2.7-1.6 2 3.4-2.4 2v2.4l2.4 2-2 3.4-2.7-1.6-2 1-.5 3h-4l-.5-3-2-1-2.7 1.6-2-3.4 2.4-2V9.800L2.800 7.800l2-3.400L7.5 6l2-1z" fill="currentColor"/><circle cx="12" cy="11" r="3.2" fill="#1b1924"/>',
+    again: '<path d="M5 12a7 7 0 107-7H9" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M11 1L6 5l5 4z" fill="currentColor"/>',
+    exit: '<path d="M4 3h10v4h-2V5H6v14h6v-2h2v4H4z" fill="currentColor"/><path d="M10 11h7V7l5 5-5 5v-4h-7z" fill="currentColor"/>',
+    dice: '<rect x="3.5" y="3.5" width="17" height="17" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8.5" cy="8.5" r="1.8" fill="currentColor"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.8" fill="currentColor"/>'
+  };
+  Art.ui = name => `<svg class="bicon" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
+
+  /* the real battlefield painting, shrunk to a card */
+  const thumbs = {};
+  Art.mapThumb = function (id) {
+    if (thumbs[id]) return thumbs[id];
+    const prev = OMW.MAP.id, s = 30, mx = 9, my = 9, W = 12 * s + mx * 2, H = 7 * s + my * 2;
+    OMW.useMap(id);
+    const R = Object.create(OMW.Renderer.prototype);
+    Object.assign(R, { cv: { width: W, height: H }, bg: null, scale: s, dpr: 1, W, H, ox: mx, oy: my, portrait: false });
+    R.paintBackground();
+    const c = R.bg.getContext('2d'), way = OMW.MAP.way, end = (p, x, fill, rim) => { c.fillStyle = fill; c.strokeStyle = rim; c.lineWidth = 3; c.beginPath(); c.arc(x, R.sy(x, p[1]), 11, 0, TAU); c.fill(); c.stroke(); };
+    end(way[0], mx + 14, '#7a3ae8', '#e0c8ff'); end(way[way.length - 1], W - mx - 14, '#c02a38', '#ffd88a');
+    if (prev) OMW.useMap(prev);
+    return (thumbs[id] = R.bg.toDataURL('image/jpeg', .86));
+  };
+
+  /* under the rampart an endless warband marches, and the towers above shoot at it */
+  const MARCH = ['grunt', 'runner', 'grunt', 'tank', 'swarm', 'shield', 'regen', 'support', 'splitter', 'colossus', 'runner', 'grunt'];
+  Art.siege = function (c, W, H, k, t, towers) {
+    const road = H - 17 * k, span = W + 160 * k;
+    c.fillStyle = '#120d12d8'; c.fillRect(0, H - 30 * k, W, 30 * k);
+    c.fillStyle = '#6e54386a'; c.fillRect(0, H - 25 * k, W, 19 * k);
+    const at = i => ((t * 26 * k + i * span / MARCH.length) % span) - 80 * k;
+    MARCH.forEach((type, i) => {
+      const x = at(i), boss = type === 'colossus', sc = k * (boss ? .62 : .95), w = (t * (type === 'runner' ? 2.4 : 1.5) + i * .37) % 1;
+      c.save(); c.translate(x, road - (boss ? 7 : 3) * k - Math.abs(Math.sin(w * TAU)) * 2 * k); c.scale(sc, sc); Art.drawEnemy(c, type, w, {}); c.restore();
+    });
+    /* each tower looses a bolt at whatever is passing below */
+    towers.forEach(([tx, ty, col], i) => {
+      const q = (t * .9 + i * .23) % 1; if (q > .5) return;
+      let best = 1e9, x = tx;
+      for (let j = 0; j < MARCH.length; j++) { const d = Math.abs(at(j) - tx); if (d < best) { best = d; x = at(j); } }
+      if (best > 120 * k) return;
+      const p = q / .5, at2 = f => [tx + (x - tx) * f, ty + (road - 8 * k - ty) * f * f];
+      const [ax, ay] = at2(Math.max(0, p - .18)), [bx, by] = at2(p);
+      c.strokeStyle = col; c.lineCap = 'round'; c.lineWidth = 3 * k; c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.stroke();
+      if (p > .8) { c.globalAlpha = (1 - p) * 5; c.lineWidth = 2 * k; c.beginPath(); c.arc(bx, by, (p - .8) * 60 * k, 0, TAU); c.stroke(); c.globalAlpha = 1; }
+    });
+  };
+})();
+
+})();
 /* === ui.js === */
 (function(){
 'use strict';
@@ -4515,6 +4619,7 @@ Art.endScene = function (win) {
       row.forEach((t, i) => { c.save(); c.translate(W / 2 + (i - 2) * step, H - 86 * k - (i === 2 ? 8 * k : 0)); c.scale(k * 1.45, k * 1.45); Art.drawTower(c, t, -Math.PI / 2 + Math.sin(this.mt * .6 + i) * .4, this.mt * .5 + i * .2, 2); c.restore(); });
       for (const x of [0.07, 0.93]) { c.save(); c.translate(W * x, H - 68 * k); c.scale(k * 1.4, k * 1.4); Art.brazier(c, 0, 0, Math.sin(this.mt * 9 + x * 10)); c.restore(); }
       for (let i = 0; i < 3; i++) { const q = (this.mt * .16 + i * .37) % 1, fx = W * (1.05 - q * (.5 + i * .12)), fy = H * (.5 - Math.sin(q * Math.PI) * (.36 - i * .05)); for (let j = 8; j >= 0; j--) { c.fillStyle = `rgba(255,${120 + (8 - j) * 14},40,${(9 - j) / 11 * (1 - q * .5)})`; c.beginPath(); c.arc(fx + j * 7 * k, fy + j * (q < .5 ? 3.4 : -3.4) * k * Math.abs(.5 - q) * 2, (4.5 - j * .4) * k, 0, 7); c.fill(); } }
+      Art.siege(c, W, H, k, this.mt, row.map((t, i) => [W / 2 + (i - 2) * step, H - 100 * k, TOWERS[t].color]));
       for (const e of this.embers) { e.y -= e.v * dt; if (e.y < 0) { e.y = 1; e.x = Math.random(); } c.fillStyle = `rgba(255,${130 + e.s * 40 | 0},60,${0.15 + e.y * 0.5})`; c.beginPath(); c.arc(e.x * W + Math.sin(this.mt + e.y * 20) * 10, e.y * H, e.s, 0, 7); c.fill(); }
     },
 
@@ -4529,11 +4634,13 @@ Art.endScene = function (win) {
     showMenu() {
       this.closeModal(); this.sim = null; this.run = null;
       const s = this.savedRun();
-      $('#menu').innerHTML = `<div class="title"><div class="sigil">${Art.icon('energy', '#8fc8ff')}</div><h1><span>ONE MORE</span><b>WAVE</b></h1><p>Forge a combat engine. Survive twenty waves.</p></div>
-        <nav>${s ? `<button class="btn primary" data-a="continue">Continue<small>${esc(COMMANDERS[s.commander].name)} · Wave ${s.wave}${s.endless ? ' · Endless' : ''}</small></button>` : ''}
-        <div class="row"><button class="btn ${s ? '' : 'primary'}" data-a="new">New Run</button><button class="btn" data-a="daily">Daily Challenge<small>${this.dailyNote()}</small></button></div>
-        <div class="row"><button class="btn" data-a="codex">Codex</button><button class="btn" data-a="stats">Records</button></div>
-        <div class="row"><button class="btn" data-a="help">How to Play</button><button class="btn" data-a="settings">Settings</button></div></nav>`;
+      const st = this.stats, label = (icon, text) => `<span class="lbl">${Art.ui(icon)}${text}</span>`;
+      const record = st.runs ? `<div class="record"><span><b>${st.bestWave}</b>Best wave</span><span><b>${st.wins}</b>Victories</span><span><b>${fmt(st.kills)}</b>Defeated</span></div>` : '';
+      $('#menu').innerHTML = `<div class="title"><div class="sigil">${Art.icon('energy', '#8fc8ff')}</div><h1><span>ONE MORE</span><b>WAVE</b></h1><p>Forge a combat engine. Survive twenty waves.</p>${record}</div>
+        <nav>${s ? `<button class="btn primary resume" data-a="continue"><img alt="" src="${Art.portrait(s.commander)}"><div><b>Continue</b><small>${esc(COMMANDERS[s.commander].name)} · Wave ${s.wave}${s.endless ? ' · Endless' : ''}</small><s><u style="width:${Math.min(100, s.wave / OMW.WIN_WAVE * 100)}%"></u></s></div>${Art.ui('play')}</button>` : ''}
+        <div class="row"><button class="btn ${s ? '' : 'primary'}" data-a="new">${label('swords', 'New Run')}</button><button class="btn" data-a="daily">${label('sun', 'Daily')}<small>${this.dailyNote()}</small></button></div>
+        <div class="row"><button class="btn" data-a="codex">${label('book', 'Codex')}</button><button class="btn" data-a="stats">${label('cup', 'Records')}</button></div>
+        <div class="row"><button class="btn" data-a="help">${label('help', 'Guide')}</button><button class="btn" data-a="settings">${label('gear', 'Settings')}</button></div></nav>`;
       this.show('menu');
     },
     today() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); },
@@ -4543,18 +4650,12 @@ Art.endScene = function (win) {
       const run = Run.daily(date);
       return OMW.mapDef(run.map).name;
     },
-    mapSvg(m) {
-      const th = OMW.themeOf(m.id);
-      const pts = m.way.map(([x, y]) => `${(x + 0.5) * 10},${(y + 0.5) * 10}`).join(' ');
-      let tiles = '';
-      for (let y = 0; y < 7; y++) for (let x = 0; x < 12; x++) tiles += `<rect x="${x * 10 + 0.8}" y="${y * 10 + 0.8}" width="8.4" height="8.4" rx="1.5" fill="${th.ground}"/>`;
-      return `<svg viewBox="0 0 120 70" aria-hidden="true"><rect width="120" height="70" fill="${th.gap}"/>${tiles}<polyline points="${pts}" fill="none" stroke="#08070a" stroke-width="10.5" stroke-linecap="square"/><polyline points="${pts}" fill="none" stroke="${th.road}" stroke-width="7.5" stroke-linecap="square"/><circle cx="4" cy="${(m.way[0][1] + 0.5) * 10}" r="4" fill="#8d4cff" stroke="#d9b8ff"/><rect x="114" y="${(m.way[m.way.length - 1][1] + 0.5) * 10 - 6}" width="5" height="12" fill="#b3202e" stroke="#ffcf7a"/></svg>`;
-    },
     showMaps(commander) {
       this.pickedCommander = commander;
       const best = this.stats.byMap || {};
-      $('#commanders').innerHTML = `<header><button class="btn small" data-a="new-back">Back</button><h2>Choose your Battlefield</h2><button class="btn small" data-a="map" data-v="random">Random</button></header><div class="maps">` +
-        OMW.MAPS.map(m => `<button class="mapcard" data-a="map" data-v="${m.id}">${this.mapSvg(m)}<h3>${m.name}</h3><p>${m.note}</p><span>${best[m.id] ? 'Best: wave ' + best[m.id] : 'Unplayed'}</span></button>`).join('') + '</div>';
+      $('#commanders').innerHTML = `<header><button class="btn small" data-a="new-back">Back</button><h2>Choose your Battlefield</h2></header><div class="maps">` +
+        OMW.MAPS.map(m => `<button class="mapcard" data-a="map" data-v="${m.id}"><img alt="" src="${Art.mapThumb(m.id)}"><h3>${m.name}</h3><p>${m.note}</p><span>${best[m.id] ? 'Best: wave ' + best[m.id] : 'Unplayed'}</span></button>`).join('') +
+        `<button class="mapcard fate" data-a="map" data-v="random">${Art.ui('dice')}<h3>Random</h3><span>Let fate choose</span></button></div>`;
       this.show('commanders');
     },
     showCommanders() {
@@ -4563,7 +4664,8 @@ Art.endScene = function (win) {
       $('#commanders').innerHTML = `<header><button class="btn small" data-a="menu">Back</button><h2>Choose your Commander</h2></header><div class="cmds">` +
         Object.entries(COMMANDERS).map(([id, c]) => `<button class="cmd" data-a="start" data-v="${id}" style="--c:${c.color}">
           <div class="art"><img class="portrait" alt="" src="${Art.portrait(id)}">${towerImg(c.starter)}</div>
-          <h3>${c.name}</h3><em>${c.title}</em><p>${c.passive}</p><p class="dim">${c.style}</p><span class="tag">Starts with ${TOWERS[c.starter].name}</span></button>`).join('') + '</div>';
+          <h3>${c.name}</h3><em>${c.title}</em><p>${c.passive}</p><p class="dim">${c.style}</p><span class="tag">Starts with ${TOWERS[c.starter].name}</span></button>`).join('') +
+        `<button class="cmd fate" data-a="start" data-v="random" style="--c:#d9b06a">${Art.ui('dice')}<h3>Random</h3><em>Let fate choose your commander</em></button></div>`;
       this.show('commanders');
     },
     startRun(commander, map, daily) {
@@ -4879,12 +4981,12 @@ Art.endScene = function (win) {
     openPause() {
       if (this.modalName) return;
       this.modal('pause', `<header><h2>Paused</h2></header><div class="scroll menuCol">
-        <button class="btn primary" data-a="close">Resume</button>
-        <button class="btn" data-a="build-info">Your Build</button>
-        <button class="btn" data-a="settings">Settings</button>
-        <button class="btn" data-a="help">How to Play</button>
-        <button class="btn danger" data-a="restart">Restart Run</button>
-        <button class="btn" data-a="menu">Save and Quit</button>
+        <button class="btn primary" data-a="close"><span class="lbl">${Art.ui('play')}Resume</span></button>
+        <button class="btn" data-a="build-info"><span class="lbl">${Art.ui('swords')}Your Build</span></button>
+        <button class="btn" data-a="settings"><span class="lbl">${Art.ui('gear')}Settings</span></button>
+        <button class="btn" data-a="help"><span class="lbl">${Art.ui('help')}How to Play</span></button>
+        <button class="btn danger" data-a="restart"><span class="lbl">${Art.ui('again')}Restart Run</span></button>
+        <button class="btn" data-a="menu"><span class="lbl">${Art.ui('exit')}Save and Quit</span></button>
         ${this.sim && this.sim.active ? '<p class="dim">Quitting mid-wave resumes from the start of this wave.</p>' : ''}</div>`, 'dim');
     },
     openSettings() {
@@ -4925,7 +5027,7 @@ Art.endScene = function (win) {
       this.modal('end', `<header class="${win ? 'win' : 'loss'}"><h2>${win ? 'Victory' : 'The Gate Has Fallen'}</h2><span>Wave ${win ? run.report.wave : run.wave} · ${COMMANDERS[run.commander].name}</span></header><div class="scroll">
         <img class="endart" alt="" src="${Art.endScene(win)}">
         <div class="tiles">${tile('Total damage', fmt(T.dmg))}${tile('Defeated', T.kills)}${tile('Gold earned', fmt(T.gold))}${tile('Synergy triggers', fmt(T.syn))}${tile('Longest chain', T.maxChain)}${tile('Leaked', T.leaks)}</div>
-        <div class="roster">${towers}</div>
+        ${towers ? `<h4 class="sub">Your towers · damage dealt</h4><div class="roster">${towers}</div>` : ''}
         <div class="chips">${Object.keys(run.muts).map(id => `<span style="border-color:${RARITY[MUT[id].rarity].color}">${MUT[id].name}</span>`).join('')}</div>
         ${!win && run.report ? '<h4>Final wave</h4>' + this.reportHtml() : ''}</div>
         <footer>${win ? '<button class="btn primary" data-a="endless">Continue · Endless</button>' : '<button class="btn primary" data-a="restart">Try Again</button>'}<button class="btn" data-a="new">New Run</button><button class="btn" data-a="quit-end">Menu</button></footer>`, 'dim');
@@ -4940,7 +5042,7 @@ Art.endScene = function (win) {
       switch (a) {
         case 'continue': this.run = this.savedRun(); if (this.run) this.enterGame(); else this.showMenu(); break;
         case 'new': if (this.savedRun() && !this.armed && !(run && (run.phase === 'won' || run.phase === 'over'))) { this.armed = true; b.innerHTML = 'Abandon saved run?<small>Tap again to confirm</small>'; setTimeout(() => (this.armed = false), 3000); return; } this.armed = false; this.showCommanders(); break;
-        case 'start': this.showMaps(v); break;
+        case 'start': { const ids = Object.keys(COMMANDERS); this.showMaps(v === 'random' ? ids[Math.floor(Math.random() * ids.length)] : v); break; }
         case 'new-back': this.showCommanders(); break;
         case 'map': this.startRun(this.pickedCommander, v === 'random' ? OMW.MAPS[Math.floor(Math.random() * OMW.MAPS.length)].id : v); break;
         case 'daily':

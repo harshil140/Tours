@@ -146,6 +146,7 @@
       row.forEach((t, i) => { c.save(); c.translate(W / 2 + (i - 2) * step, H - 86 * k - (i === 2 ? 8 * k : 0)); c.scale(k * 1.45, k * 1.45); Art.drawTower(c, t, -Math.PI / 2 + Math.sin(this.mt * .6 + i) * .4, this.mt * .5 + i * .2, 2); c.restore(); });
       for (const x of [0.07, 0.93]) { c.save(); c.translate(W * x, H - 68 * k); c.scale(k * 1.4, k * 1.4); Art.brazier(c, 0, 0, Math.sin(this.mt * 9 + x * 10)); c.restore(); }
       for (let i = 0; i < 3; i++) { const q = (this.mt * .16 + i * .37) % 1, fx = W * (1.05 - q * (.5 + i * .12)), fy = H * (.5 - Math.sin(q * Math.PI) * (.36 - i * .05)); for (let j = 8; j >= 0; j--) { c.fillStyle = `rgba(255,${120 + (8 - j) * 14},40,${(9 - j) / 11 * (1 - q * .5)})`; c.beginPath(); c.arc(fx + j * 7 * k, fy + j * (q < .5 ? 3.4 : -3.4) * k * Math.abs(.5 - q) * 2, (4.5 - j * .4) * k, 0, 7); c.fill(); } }
+      Art.siege(c, W, H, k, this.mt, row.map((t, i) => [W / 2 + (i - 2) * step, H - 100 * k, TOWERS[t].color]));
       for (const e of this.embers) { e.y -= e.v * dt; if (e.y < 0) { e.y = 1; e.x = Math.random(); } c.fillStyle = `rgba(255,${130 + e.s * 40 | 0},60,${0.15 + e.y * 0.5})`; c.beginPath(); c.arc(e.x * W + Math.sin(this.mt + e.y * 20) * 10, e.y * H, e.s, 0, 7); c.fill(); }
     },
 
@@ -160,11 +161,13 @@
     showMenu() {
       this.closeModal(); this.sim = null; this.run = null;
       const s = this.savedRun();
-      $('#menu').innerHTML = `<div class="title"><div class="sigil">${Art.icon('energy', '#8fc8ff')}</div><h1><span>ONE MORE</span><b>WAVE</b></h1><p>Forge a combat engine. Survive twenty waves.</p></div>
-        <nav>${s ? `<button class="btn primary" data-a="continue">Continue<small>${esc(COMMANDERS[s.commander].name)} · Wave ${s.wave}${s.endless ? ' · Endless' : ''}</small></button>` : ''}
-        <div class="row"><button class="btn ${s ? '' : 'primary'}" data-a="new">New Run</button><button class="btn" data-a="daily">Daily Challenge<small>${this.dailyNote()}</small></button></div>
-        <div class="row"><button class="btn" data-a="codex">Codex</button><button class="btn" data-a="stats">Records</button></div>
-        <div class="row"><button class="btn" data-a="help">How to Play</button><button class="btn" data-a="settings">Settings</button></div></nav>`;
+      const st = this.stats, label = (icon, text) => `<span class="lbl">${Art.ui(icon)}${text}</span>`;
+      const record = st.runs ? `<div class="record"><span><b>${st.bestWave}</b>Best wave</span><span><b>${st.wins}</b>Victories</span><span><b>${fmt(st.kills)}</b>Defeated</span></div>` : '';
+      $('#menu').innerHTML = `<div class="title"><div class="sigil">${Art.icon('energy', '#8fc8ff')}</div><h1><span>ONE MORE</span><b>WAVE</b></h1><p>Forge a combat engine. Survive twenty waves.</p>${record}</div>
+        <nav>${s ? `<button class="btn primary resume" data-a="continue"><img alt="" src="${Art.portrait(s.commander)}"><div><b>Continue</b><small>${esc(COMMANDERS[s.commander].name)} · Wave ${s.wave}${s.endless ? ' · Endless' : ''}</small><s><u style="width:${Math.min(100, s.wave / OMW.WIN_WAVE * 100)}%"></u></s></div>${Art.ui('play')}</button>` : ''}
+        <div class="row"><button class="btn ${s ? '' : 'primary'}" data-a="new">${label('swords', 'New Run')}</button><button class="btn" data-a="daily">${label('sun', 'Daily')}<small>${this.dailyNote()}</small></button></div>
+        <div class="row"><button class="btn" data-a="codex">${label('book', 'Codex')}</button><button class="btn" data-a="stats">${label('cup', 'Records')}</button></div>
+        <div class="row"><button class="btn" data-a="help">${label('help', 'Guide')}</button><button class="btn" data-a="settings">${label('gear', 'Settings')}</button></div></nav>`;
       this.show('menu');
     },
     today() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); },
@@ -174,18 +177,12 @@
       const run = Run.daily(date);
       return OMW.mapDef(run.map).name;
     },
-    mapSvg(m) {
-      const th = OMW.themeOf(m.id);
-      const pts = m.way.map(([x, y]) => `${(x + 0.5) * 10},${(y + 0.5) * 10}`).join(' ');
-      let tiles = '';
-      for (let y = 0; y < 7; y++) for (let x = 0; x < 12; x++) tiles += `<rect x="${x * 10 + 0.8}" y="${y * 10 + 0.8}" width="8.4" height="8.4" rx="1.5" fill="${th.ground}"/>`;
-      return `<svg viewBox="0 0 120 70" aria-hidden="true"><rect width="120" height="70" fill="${th.gap}"/>${tiles}<polyline points="${pts}" fill="none" stroke="#08070a" stroke-width="10.5" stroke-linecap="square"/><polyline points="${pts}" fill="none" stroke="${th.road}" stroke-width="7.5" stroke-linecap="square"/><circle cx="4" cy="${(m.way[0][1] + 0.5) * 10}" r="4" fill="#8d4cff" stroke="#d9b8ff"/><rect x="114" y="${(m.way[m.way.length - 1][1] + 0.5) * 10 - 6}" width="5" height="12" fill="#b3202e" stroke="#ffcf7a"/></svg>`;
-    },
     showMaps(commander) {
       this.pickedCommander = commander;
       const best = this.stats.byMap || {};
-      $('#commanders').innerHTML = `<header><button class="btn small" data-a="new-back">Back</button><h2>Choose your Battlefield</h2><button class="btn small" data-a="map" data-v="random">Random</button></header><div class="maps">` +
-        OMW.MAPS.map(m => `<button class="mapcard" data-a="map" data-v="${m.id}">${this.mapSvg(m)}<h3>${m.name}</h3><p>${m.note}</p><span>${best[m.id] ? 'Best: wave ' + best[m.id] : 'Unplayed'}</span></button>`).join('') + '</div>';
+      $('#commanders').innerHTML = `<header><button class="btn small" data-a="new-back">Back</button><h2>Choose your Battlefield</h2></header><div class="maps">` +
+        OMW.MAPS.map(m => `<button class="mapcard" data-a="map" data-v="${m.id}"><img alt="" src="${Art.mapThumb(m.id)}"><h3>${m.name}</h3><p>${m.note}</p><span>${best[m.id] ? 'Best: wave ' + best[m.id] : 'Unplayed'}</span></button>`).join('') +
+        `<button class="mapcard fate" data-a="map" data-v="random">${Art.ui('dice')}<h3>Random</h3><span>Let fate choose</span></button></div>`;
       this.show('commanders');
     },
     showCommanders() {
@@ -194,7 +191,8 @@
       $('#commanders').innerHTML = `<header><button class="btn small" data-a="menu">Back</button><h2>Choose your Commander</h2></header><div class="cmds">` +
         Object.entries(COMMANDERS).map(([id, c]) => `<button class="cmd" data-a="start" data-v="${id}" style="--c:${c.color}">
           <div class="art"><img class="portrait" alt="" src="${Art.portrait(id)}">${towerImg(c.starter)}</div>
-          <h3>${c.name}</h3><em>${c.title}</em><p>${c.passive}</p><p class="dim">${c.style}</p><span class="tag">Starts with ${TOWERS[c.starter].name}</span></button>`).join('') + '</div>';
+          <h3>${c.name}</h3><em>${c.title}</em><p>${c.passive}</p><p class="dim">${c.style}</p><span class="tag">Starts with ${TOWERS[c.starter].name}</span></button>`).join('') +
+        `<button class="cmd fate" data-a="start" data-v="random" style="--c:#d9b06a">${Art.ui('dice')}<h3>Random</h3><em>Let fate choose your commander</em></button></div>`;
       this.show('commanders');
     },
     startRun(commander, map, daily) {
@@ -510,12 +508,12 @@
     openPause() {
       if (this.modalName) return;
       this.modal('pause', `<header><h2>Paused</h2></header><div class="scroll menuCol">
-        <button class="btn primary" data-a="close">Resume</button>
-        <button class="btn" data-a="build-info">Your Build</button>
-        <button class="btn" data-a="settings">Settings</button>
-        <button class="btn" data-a="help">How to Play</button>
-        <button class="btn danger" data-a="restart">Restart Run</button>
-        <button class="btn" data-a="menu">Save and Quit</button>
+        <button class="btn primary" data-a="close"><span class="lbl">${Art.ui('play')}Resume</span></button>
+        <button class="btn" data-a="build-info"><span class="lbl">${Art.ui('swords')}Your Build</span></button>
+        <button class="btn" data-a="settings"><span class="lbl">${Art.ui('gear')}Settings</span></button>
+        <button class="btn" data-a="help"><span class="lbl">${Art.ui('help')}How to Play</span></button>
+        <button class="btn danger" data-a="restart"><span class="lbl">${Art.ui('again')}Restart Run</span></button>
+        <button class="btn" data-a="menu"><span class="lbl">${Art.ui('exit')}Save and Quit</span></button>
         ${this.sim && this.sim.active ? '<p class="dim">Quitting mid-wave resumes from the start of this wave.</p>' : ''}</div>`, 'dim');
     },
     openSettings() {
@@ -556,7 +554,7 @@
       this.modal('end', `<header class="${win ? 'win' : 'loss'}"><h2>${win ? 'Victory' : 'The Gate Has Fallen'}</h2><span>Wave ${win ? run.report.wave : run.wave} · ${COMMANDERS[run.commander].name}</span></header><div class="scroll">
         <img class="endart" alt="" src="${Art.endScene(win)}">
         <div class="tiles">${tile('Total damage', fmt(T.dmg))}${tile('Defeated', T.kills)}${tile('Gold earned', fmt(T.gold))}${tile('Synergy triggers', fmt(T.syn))}${tile('Longest chain', T.maxChain)}${tile('Leaked', T.leaks)}</div>
-        <div class="roster">${towers}</div>
+        ${towers ? `<h4 class="sub">Your towers · damage dealt</h4><div class="roster">${towers}</div>` : ''}
         <div class="chips">${Object.keys(run.muts).map(id => `<span style="border-color:${RARITY[MUT[id].rarity].color}">${MUT[id].name}</span>`).join('')}</div>
         ${!win && run.report ? '<h4>Final wave</h4>' + this.reportHtml() : ''}</div>
         <footer>${win ? '<button class="btn primary" data-a="endless">Continue · Endless</button>' : '<button class="btn primary" data-a="restart">Try Again</button>'}<button class="btn" data-a="new">New Run</button><button class="btn" data-a="quit-end">Menu</button></footer>`, 'dim');
@@ -571,7 +569,7 @@
       switch (a) {
         case 'continue': this.run = this.savedRun(); if (this.run) this.enterGame(); else this.showMenu(); break;
         case 'new': if (this.savedRun() && !this.armed && !(run && (run.phase === 'won' || run.phase === 'over'))) { this.armed = true; b.innerHTML = 'Abandon saved run?<small>Tap again to confirm</small>'; setTimeout(() => (this.armed = false), 3000); return; } this.armed = false; this.showCommanders(); break;
-        case 'start': this.showMaps(v); break;
+        case 'start': { const ids = Object.keys(COMMANDERS); this.showMaps(v === 'random' ? ids[Math.floor(Math.random() * ids.length)] : v); break; }
         case 'new-back': this.showCommanders(); break;
         case 'map': this.startRun(this.pickedCommander, v === 'random' ? OMW.MAPS[Math.floor(Math.random() * OMW.MAPS.length)].id : v); break;
         case 'daily':

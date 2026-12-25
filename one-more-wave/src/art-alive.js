@@ -19,10 +19,11 @@
     if (pale) { g.globalCompositeOperation = 'destination-over'; g.shadowColor = 'rgba(255,240,205,.95)'; g.shadowBlur = Math.max(2, w / 45); g.drawImage(v, 0, 0); g.drawImage(v, 0, 0); }
     g.restore();
   };
+  const halo = g => { const v = g.canvas; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'destination-over'; g.shadowColor = 'rgba(255,240,205,.8)'; g.shadowBlur = Math.max(2, v.width / 60); g.drawImage(v, 0, 0); g.restore(); };
   const budget = R.budget;
   R.budget = function (base, key, w, h, ax, ay, paint) {
     const unit = key.startsWith('pu:'); if (!MAP.big || !(unit || key.startsWith('pt:'))) return budget.apply(this, arguments);
-    return budget.call(this, base, key, w, h, ax, ay, g => { paint(g); soften(g, unit); });
+    return budget.call(this, base, key, w, h, ax, ay, g => { paint(g); const real = Art.real(key.slice(3).split(':')[0].replace(/(true|false).*/, '').replace(/\d+$/, '')); if (!real) soften(g, unit); else if (unit) halo(g); });
   };
   const GROW = 1.24, drawUnit = R.drawUnit, tall = Art.unitHeight; let big = false;
   Art.unitHeight = t => tall(t) * (big && !(OMW.ENEMIES[t] || {}).boss ? GROW : 1);
@@ -32,8 +33,12 @@
   };
   const draw = R.draw; R.draw = function (view, dt) {
     /* a phone that cannot keep 40 frames a second keeps its trees still */
-    if (MAP.big && !this.calm && dt > 0) { this.pace = (this.pace || .016) * .985 + Math.min(.1, dt) * .015; this.warm = (this.warm || 0) + 1; if (this.warm > 240 && this.pace > .025) this.calm = true; }
+    if (MAP.big && dt > 0) { this.pace = (this.pace || .016) * .985 + Math.min(.1, dt) * .015; this.warm = (this.warm || 0) + 1; if (this.warm > 150 && this.pace > .025) { if (!this.calm) this.calm = true; else if ((this.cap || 2) > 1.1 && !(this.time - this.dragT < .4)) { this.cap = Math.max(1.1, Math.min(this.cap || 2, window.devicePixelRatio || 1) * .75); this.save_(); this.resize(); } this.warm = 60; this.pace = .02; } }
     big = !!MAP.big; try { return draw.apply(this, arguments); } finally { big = false; } };
+
+  /* what this phone can manage is remembered, so the next visit starts smooth */
+  const KEY = 'omw.pace'; R.save_ = function () { try { localStorage.setItem(KEY, String(Math.max(1.5, this.cap))); } catch (e) { /* private mode */ } };
+  const size = R.resize; R.resize = function () { if (this.cap === undefined) { let v = 0; try { v = +localStorage.getItem(KEY); } catch (e) { /* private mode */ } this.cap = v >= 1.1 && v <= 2 ? v : 2; if (this.cap < 2) this.calm = true; } return size.apply(this, arguments); };
 
   /* ---------- trees ---------- each crown is lifted from the picture through a soft mask and leans a little with the gusts */
   let black = null; const dark = im => { if (!black) { black = document.createElement('canvas'); black.width = im.naturalWidth; black.height = im.naturalHeight; const g = black.getContext('2d'); g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#0a0a18'; g.fillRect(0, 0, 9999, 9999); } return black; };
@@ -41,7 +46,7 @@
   const crown = (p, i, t) => {
     let v = crowns.get(i); if (v) { crowns.delete(i); crowns.set(i, v); return v; }
     const z = p.naturalWidth / VW, r = t[3] * z, n = Math.ceil(r * 2), k = Math.min(1, 150 / n); v = document.createElement('canvas'); v.width = v.height = Math.ceil(n * k); const g = v.getContext('2d'), m = v.width / 2;
-    g.drawImage(p, (t[0] - V.x0) * z - r, (t[1] - V.y0) * z - r, n, n, 0, 0, v.width, v.height); g.globalCompositeOperation = 'destination-in'; const q = g.createRadialGradient(m, m, m * .5, m, m, m); q.addColorStop(0, '#000'); q.addColorStop(1, '#0000'); g.fillStyle = q; g.fillRect(0, 0, v.width, v.height);
+    { const X0 = (t[0] - V.x0) * z - r, Y0 = (t[1] - V.y0) * z - r; for (const [im, x, y, w, h] of R.mapTiles()) if (x < X0 + n && y < Y0 + n && x + w > X0 && y + h > Y0) g.drawImage(im, (x - X0) * k, (y - Y0) * k, w * k, h * k); } g.globalCompositeOperation = 'destination-in'; const q = g.createRadialGradient(m, m, m * .5, m, m, m); q.addColorStop(0, '#000'); q.addColorStop(1, '#0000'); g.fillStyle = q; g.fillRect(0, 0, v.width, v.height);
     crowns.set(i, v); if (crowns.size > 110) crowns.delete(crowns.keys().next().value); return v;
   };
   const ground = R.drawGround;
@@ -49,9 +54,11 @@
     ground.call(this); const p = pic(), L = LAND[MAP.id]; if (!p || !L || !this.cam) return;
     if (from !== p) { from = p; crowns.clear(); }
     const c = this.c, s = this.scale, T = this.time, X = x => this.ox + (x + .5) * s, Y = y => this.oy + (y + .5) * s; let made = 0;
-    if (s > 30 && !this.calm) L.woods.forEach((t, i) => {
-      const r = t[3] * s, x = X(t[0]), y = Y(t[1]); if (x < -r || y < -r || x > this.W + r || y > this.H + r) return; if (!crowns.has(i) && ++made > 3) return;
-      const im = crown(p, i, t), gust = .55 + .45 * Math.sin(T * .37 - t[0] * .22), a = (Math.sin(T * 1.5 - t[0] * .5 + i) * .7 + Math.sin(T * 2.9 + i * 2.1) * .3 + .35) * gust * .042;
+    /* no wind while the map is being dragged: nothing may compete with the finger */
+    const moved = Math.abs(this.ox - (this._ox || 0)) + Math.abs(this.oy - (this._oy || 0)) > .5; this._ox = this.ox; this._oy = this.oy; if (moved) this.dragT = T; this.wind = (this.wind || 0) + ((T - this.dragT < .3 ? 0 : 1) - (this.wind || 0)) * .12;
+    if (s > 30 && !this.calm && this.wind > .04) L.woods.forEach((t, i) => {
+      const r = t[3] * s, x = X(t[0]), y = Y(t[1]); if (x < -r || y < -r || x > this.W + r || y > this.H + r) return; if (!crowns.has(i) && (++made > 1 || moved)) return;
+      const im = crown(p, i, t), gust = .55 + .45 * Math.sin(T * .37 - t[0] * .22), a = (Math.sin(T * 1.5 - t[0] * .5 + i) * .7 + Math.sin(T * 2.9 + i * 2.1) * .3 + .35) * gust * .042 * this.wind;
       c.save(); c.translate(x, y + r); c.transform(1, 0, -a, 1 + a * .25, 0, 0); c.drawImage(im, -r, -r * 2, r * 2, r * 2); c.restore();
     });
     /* the mill: a render without sails, and the sails turning on the slanted plane the camera sees */
@@ -74,8 +81,8 @@
   R.drawPortal = function (T) {
     portal.call(this, T); const h = MAP.big && MAP.def.haze; if (!h) return;
     const c = this.c, s = this.scale, p = {}; c.save(); c.globalCompositeOperation = 'lighter';
-    for (const lane of MAP.side && this.wave >= MAP.side.from ? [0, 1] : [0]) for (let i = 0; i < 9; i++) {
-      const q = ((i + T * .11) % 9) / 9 * h; MAP.pos(MAP.start(lane) + q, p, lane); const x = this.sx(p.x, p.y), y = this.sy(p.x, p.y) + Math.sin(T * .8 + i * 2) * s * .12; if (x < -s * 2 || y < -s * 2 || x > this.W + s * 2 || y > this.H + s * 2) continue;
+    for (const lane of MAP.side && this.wave >= MAP.side.from ? [0, 1] : [0]) for (let i = 0, n = this.calm ? 5 : 9; i < n; i++) {
+      const q = ((i + T * .11) % n) / n * h; MAP.pos(MAP.start(lane) + q, p, lane); const x = this.sx(p.x, p.y), y = this.sy(p.x, p.y) + Math.sin(T * .8 + i * 2) * s * .12; if (x < -s * 2 || y < -s * 2 || x > this.W + s * 2 || y > this.H + s * 2) continue;
       this.blob('#8a4ae0', x, y, s * (1.3 + .2 * Math.sin(T * .6 + i)), .34 * Math.min(1, (h - q) / 1.5) * Math.min(1, .4 + q));
     }
     c.restore();

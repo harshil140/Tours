@@ -105,7 +105,7 @@
     return squads.call(this, sim, run);
   };
   R.consume = function (sim) {
-    for (const f of sim.fxq) if (f.k === 'die' && f.e && Art.actCell('d_', f.type, 1)) fall(this, { boss: f.boss, type: f.type, x: f.x, y: f.y, face: f.e._face || 1, off: f.type === 'swarm' || f.type === 'runner' || f.type === 'shard' ? (f.e.id % 3 - 1) * 6.5 : 0, ice: f.e.frozen > 0 });
+    for (const f of sim.fxq) if (f.k === 'die' && f.e && (Art.actCell('d_', f.type, 1) || Art.real(f.type))) fall(this, { boss: f.boss, type: f.type, x: f.x, y: f.y, face: f.e._face || 1, off: f.type === 'swarm' || f.type === 'runner' || f.type === 'shard' ? (f.e.id % 3 - 1) * 6.5 : 0, ice: f.e.frozen > 0 });
     return eat.apply(this, arguments);
   };
   /* bodies lie on top of stains and scorch marks */
@@ -114,6 +114,12 @@
     for (const o of this.fallen) {
       o.t += dt || 0; const [down, lie, fade] = spell(o), f = Math.min(7, Math.floor(o.t / down * 8)), guardH = o.gold ? 29 : 26, a = Math.min(1, (down + lie + fade - o.t) / fade); if (a <= 0) continue;
       const px = X(o.x, o.y), foot = Y(o.x, o.y) + (o.type === 'guard' ? 10.5 : 11 + o.off) * k; let w, h, paint;
+      /* no painted death: the figure buckles, topples backwards and sinks into the ground */
+      if (Art.real(o.type)) {
+        const im = img('a_' + o.type), H = Art.unitHeight(o.type) * 1.06, iw = im.naturalWidth / 8, W = H * iw / im.naturalHeight, q = Math.min(1, o.t / down), z = q * q * (3 - 2 * q), low = o.type === 'swarm' || o.type === 'runner' || o.type === 'shard'; c.save(); c.globalAlpha = a; c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(px, foot - k, W * .45 * k, W * .13 * k, 0, 0, TAU); c.fill();
+        c.translate(px, foot); c.scale(o.face * k, k); if (low) { c.scale(1, 1 - z * .55); c.rotate(-z * .18); } else { c.translate(-z * H * .18, -Math.sin(q * Math.PI) * 4); c.rotate(-z * 1.42); c.scale(1 - z * .12, 1); }
+        c.drawImage(im, iw * 2, 0, iw, im.naturalHeight, -W / 2, -H + (low ? 0 : z * W * .22), W, H); if (o.ice) this.blob('#9fe6ff', 0, -H * .3, H * .5, .5 * a); c.restore(); continue;
+      }
       if (o.type === 'guard') { const im = img('d_guard'), s = guardH / img('a_guard').naturalHeight, iw = im.naturalWidth / 8; w = iw * s; h = im.naturalHeight * s; paint = g => g.drawImage(im, iw * f, 0, iw, im.naturalHeight, -w / 2, -h, w, h); }
       else { const H = Art.unitHeight(o.type); [w, h] = Art.actCell('d_', o.type, H); paint = g => Art.drawAct(g, 'd_', o.type, f, H); }
       const key = 'dead:' + o.type + !!o.gold + !!o.ice, pic = this.budget(key, key + f, w + 6, h + 6, w / 2 + 3, h + 3, g => { g.imageSmoothingQuality = 'high'; paint(g); if (o.ice || o.gold) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = o.ice ? 'rgba(150,220,255,.5)' : 'rgba(255,190,50,.34)'; g.fillRect(-w, -h - 6, w * 2, h * 2); } });

@@ -161,7 +161,7 @@
       this.rts = new Map(); this.time = 0; this.active = true; this.lost = false; this.nextEnemy = 1; this.goldFrac = 0; this.lastLabel = {};
       const queue = [];
       let at = 0.6, at2 = 1.6;
-      this.haze = MAP.def.haze || 0; this.learn = MAP.def.learns && this.run.learn || null; this.camps = []; this.mines = []; this.drops = []; this.cuts = MAP.bridges.length ? 1 : 0; this.gaps = [];
+      this.haze = MAP.def.haze || 0; this.learn = MAP.def.learns && this.run.learn || null; this.camps = []; this.mines = []; this.drops = [];
       for (const g of OMW.lanes(OMW.wavePlan(run.seed, run.wave, this.diffId), run.wave)) {
         const gap = g.type === 'swarm' ? 0.17 : g.type === 'runner' ? 0.38 : g.type === 'tank' ? 1.0 : 0.65;
         if (g.boss) at += 1.5;
@@ -175,14 +175,6 @@
       this.total = queue.length;
       OMW.Hero.muster(this);
       this.bus.emit('onWaveStart', this, { wave: run.wave });
-    }
-    /* once a wave the player may cut one bridge: whoever is on it is swept back, the rest wait until it is mended */
-    cutBridge(i) {
-      const b = MAP.bridges[i]; if (!this.active || !b || !(this.cuts > 0) || this.gaps.length) return false;
-      this.cuts--; this.gaps.push({ i, d: b.d, t: 6 }); let n = 0;
-      for (const e of this.enemies) if (!e.dead && (!e.lane || e.d >= MAP.side.join) && Math.abs(e.d - b.d) < 0.95) { n++; e.d = b.d - 1.6 - (n % 4) * 0.2; e.reelT = 2; MAP.pos(e.d, e, e.lane); this.damage(e, e.maxHp * (e.boss ? 0.04 : 0.3), { type: 'physical', pierce: 1e9 }); }
-      this.fx('bridge', { x: b.x, y: b.y, i, n });
-      return true;
     }
     spawn(type, dist, lane) {
       if (this.enemies.length >= LIMIT.enemies) return null;
@@ -823,8 +815,6 @@
       return true;
     }
     stepEnemies(dt) {
-      for (const g of this.gaps) if ((g.t -= dt) <= 0) this.fx('mended', { i: g.i });
-      if (this.gaps.length) this.gaps = this.gaps.filter(g => g.t > 0);
       const supports = this.enemies.filter(e => !e.dead && e.def.aura);
       const coldRot = this.mut('cold_rot');
       for (const e of this.enemies) {
@@ -864,9 +854,7 @@
         else {
           if (e.holdT > 0) continue;
           if (MAP.big) { if ((e.rushT -= dt) <= 0) { e.rushT = 0.25; e.run = this.hurried(e); } e.rush += ((e.run && !(e.poisonN > 0 || e.burnN > 0) ? 2.4 : 1) - e.rush) * Math.min(1, dt * 4); }
-          const was = e.d;
           e.d += e.speed * e.rush * (1 - (e.chillT > 0 ? e.slow : 0)) * (e.hurry ? 1.15 : 1) * (e.haste > 0 ? 1.8 : 1) * dt;
-          for (const g of this.gaps) if (was <= g.d - 0.9 && e.d > g.d - 0.9 && (!e.lane || e.d >= MAP.side.join)) e.d = Math.max(was, g.d - 0.9 - (e.id % 5) * 0.13);
         }
         e.out = e.d - MAP.start(e.lane); MAP.pos(e.d, e, e.lane);
         if (e.d >= MAP.length) {

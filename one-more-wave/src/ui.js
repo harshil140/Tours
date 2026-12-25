@@ -508,7 +508,6 @@
         return;
       }
       if (!this.moving && !this.placing) {
-        const b = this.r.bridgeAt(px, py, this.sim); if (b >= 0) { if (this.sim.cutBridge(b)) this.note('Bridge down for 6 seconds'); return; }
         const far = (this.r.alerts || []).find(a => Math.hypot(a.x - px, a.y - py) < 26); if (far) { Audio.play('tap'); this.r.look(far.e.x, far.e.y); return; }
       }
       if (!this.moving && !this.placing && this.r.onHero(px, py) && !(tile && Run.towerAt(run, tile.x, tile.y))) { Audio.play('tap'); this.heroOrder(); return; }
@@ -563,7 +562,6 @@
         setTimeout(() => { if (this.run === run && this.r.cam && (this.r.glide === g || !this.r.glide) && g && Math.hypot(this.r.cam.x - g.x, this.r.cam.y - g.y) < 1) this.r.glide = { ...v, scale: s }; }, 2600);
         return;
       }
-      if (this.sim.cuts > 0 && run.wave < 3) this.note('Tap an axe to cut a bridge under them, once a wave');
       this.banner(boss ? ENEMIES[boss.type].name + ' approaches' : 'Wave ' + run.wave + ' · ' + DIFFICULTIES[diff].name);
     },
     onWaveDone() {
@@ -682,7 +680,7 @@
       this.modal('help', `<header><h2>How to Play</h2><button class="x" data-a="close" aria-label="Close">${UIG.close}</button></header><div class="scroll prose">
         <p><b>Build.</b> Tap a tower in the shop, tap a mound with a sign to preview it, tap again to place. You can also tap a sign first and then choose the tower. Tap any tower to upgrade, move, fuse or sell it. Moving is free between waves.</p>
         <p><b>Battle items.</b> The coins beside the map are used once each: call reinforcements, freeze a group, lay a landmine, drop a meteor or heal the citadel. Every boss you beat brings one more of each.</p>
-        <p><b>Use the land.</b> On the Citadel Walk, towers on high ground (blue flags) reach 18% further. Once a wave you can tap an axe to cut a bridge: whoever stands on it is thrown back, and the road is closed for six seconds. From wave 6 a second rift opens in the south. Enemies hurry where nothing guards the road. Enemies fresh out of a rift are wrapped in purple haze and take half damage, so fight them further along. If one damage type does more than half the work, the rift learns it and resists it next wave. After waves 6, 9, 12, 15 and 18 the crown pays for a tower.</p>
+        <p><b>Use the land.</b> On the Citadel Walk, towers on high ground (blue flags) reach 18% further. From wave 6 a second rift opens in the south. Enemies hurry where nothing guards the road. Enemies fresh out of a rift are wrapped in purple haze and take half damage, so fight them further along. If one damage type does more than half the work, the rift learns it and resists it next wave. After waves 6, 9, 12, 15 and 18 the crown pays for a tower.</p>
         <p><b>Battlefields.</b> Seven roads, each with its own shape. The Daily Challenge gives everyone the same map, commander and seed for the day.</p>
         <p><b>Your commander.</b> Fights beside your towers and blocks the road. Tap the commander, then tap anywhere to send them there: they walk straight across country and use the bridges. During a wave the buttons at the bottom left use two powers: tap one, then tap or drag to aim if it asks for a target. Enemies that fall nearby raise the commander's level; each level gives a skill point to spend between waves. A fallen commander returns after a short rest.</p>
         <p><b>Call the wave.</b> See who is coming and pick a risk level. Risk grows with the run. Above Normal, burn and poison bite harder, and chilled, frozen or infected enemies take extra damage. Harder waves pay more gold and better rewards.</p>

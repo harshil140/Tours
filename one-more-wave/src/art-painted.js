@@ -6,6 +6,13 @@
   const OMW = globalThis.OMW, Art = OMW.Art, R = OMW.Renderer.prototype, TAU = Math.PI * 2, { Pen, TOWERS } = OMW;
   const IMG = {};
   for (const [name, src] of Object.entries(globalThis.OMW_PAINT || {})) { const i = new Image(); i.src = src; IMG[name] = i; }
+  /* the realistic set (tools/slice_real.py): three buildings for every tower type, and walks for the eight common enemies */
+  const REAL = { ballista: [.17, .22, .22], inferno: [.12, .1, .1], frost: [.12, .12, .1], venom: [.08, .08, .07], tesla: [.07, .1, .1], mortar: [.21, .18, .16], barracks: [.3, .3, .3] };
+  const WALK = ['grunt', 'tank', 'regen', 'shield', 'splitter', 'support', 'runner', 'swarm', 'shard'];
+  for (const t in REAL) { IMG[t] = IMG['r1_' + t]; if (IMG['rw_' + t]) IMG['w_' + t] = IMG['rw_' + t]; }
+  IMG.shard = IMG.splitter; IMG.a_shard = IMG.a_splitter; Art.real = t => !!REAL[t] || WALK.includes(t);
+  /* which building stands at an upgrade stage, and its size: feet of equal width, higher with every stage */
+  const house = (type, st) => { const n = [1, 2, 2, 3][st.stage], im = IMG['r' + n + '_' + type], k = Math.min(35 / 190, (52 + n * 4) / im.naturalHeight) * (st.stage === 1 ? .94 : 1); return { im, w: im.naturalWidth * k, h: im.naturalHeight * k, m: REAL[type][n - 1] }; };
   const has = n => IMG[n] && IMG[n].naturalWidth > 0;
   Art.img = n => (has(n) ? IMG[n] : null);
   const smooth = g => { g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; };
@@ -28,7 +35,8 @@
   const height = type => T[type].w * IMG[type].naturalHeight / IMG[type].naturalWidth;
   const painted = type => T[type] && has(type) && (!T[type].gun || has('w_' + type));
   Art.hasGun = type => !!(T[type] && T[type].gun && painted(type));
-  Art.muzzleOf = type => (painted(type) ? height(type) * (1 - T[type].m) - FOOT : 0);
+  const lip = (type, st) => { if (!REAL[type]) return Art.muzzleOf(type) * grown(st); const b = house(type, st); return b.h * (1 - b.m) - FOOT; };
+  Art.muzzleOf = type => (REAL[type] ? lip(type, { stage: 1 }) : painted(type) ? height(type) * (1 - T[type].m) - FOOT : 0);
 
   /* rows above `line` slide sideways in a travelling wave, more the higher they are */
   function ripple(g, img, x, y, w, h, line, phase, amp, below) {
@@ -41,7 +49,20 @@
     }
   }
   const S = Art.stage, grown = st => 1 + st.stage * .035;
+  /* one lantern on the footing for every tier: gold on the right for the first path, blue on the left for the second */
+  function lamps(g, n, side, tone, core, t) {
+    for (let i = 0; i < n; i++) {
+      const q = .42 + i * .5, x = side * Math.sin(q) * 16.5, y = 11 + Math.cos(q) * 5.5, r = 6 + Math.sin(t * 5 + i * 2) * .5, l = g.createRadialGradient(x, y - 3, 0, x, y - 3, r);
+      g.fillStyle = '#17130f'; g.fillRect(x - 1.7, y - 5.4, 3.4, 5.6); g.fillStyle = tone; g.fillRect(x - 1.1, y - 4.6, 2.2, 3.8); g.fillStyle = core; g.fillRect(x - .5, y - 4, 1, 2.6);
+      g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha *= .6; l.addColorStop(0, tone); l.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = l; g.fillRect(x - r, y - 3 - r, r * 2, r * 2); g.restore();
+    }
+  }
   function towerBody(g, type, t, st) {
+    if (REAL[type]) {
+      const { im, w, h } = house(type, st), sway = { inferno: [.2, 1.3], venom: [.06, .5] }[type]; smooth(g); g.save(); g.translate(1.5, FOOT - 5); g.scale(1, .4); const q = g.createRadialGradient(0, 0, 8, 0, 0, 23); q.addColorStop(0, '#0009'); q.addColorStop(1, '#0000'); g.fillStyle = q; g.fillRect(-24, -24, 48, 48); g.restore();
+      if (sway) ripple(g, im, -w / 2, FOOT - h, w, h, sway[0], t, sway[1]); else g.drawImage(im, -w / 2, FOOT - h, w, h);
+      lamps(g, st.a, 1, '#ffb43c', '#fff3c4', t); lamps(g, st.b, -1, '#3fa8ff', '#e2f6ff', t); return;
+    }
     const d = T[type], img = S.skin(type, type, st.dark, st.stage), h = height(type), sc = grown(st), w = d.w * sc, hh = h * sc;
     smooth(g);
     Pen(g).ell(2, FOOT - 5, w * .52, w * .2, '#0007'); S.dais(g, w, st, TOWERS[type].color); S.dress(g, type, st, true); smooth(g);
@@ -60,7 +81,7 @@
     barrel(g, type, a, kick, st, 1 + st.a * .07);
   }
   function barrel(g, type, a, kick, st, z) {
-    const how = T[type].gun[1], w = T[type].gun[0] * z, img = S.skin('w_' + type, type, st.dark, st.stage), h = w * img.naturalHeight / img.naturalWidth, left = Math.cos(a) < 0;
+    const how = T[type].gun[1], w = T[type].gun[0] * z, img = REAL[type] ? IMG['w_' + type] : S.skin('w_' + type, type, st.dark, st.stage), h = w * img.naturalHeight / img.naturalWidth, left = Math.cos(a) < 0;
     smooth(g);
     if (how === 'flip') { g.scale(left ? -1 : 1, 1); g.translate(-kick * 2.4, kick * 2.6); g.drawImage(img, -w * .5, -h * .55, w, h); return; }
     g.rotate(a); if (left) g.scale(1, -1);
@@ -72,13 +93,13 @@
     if (!painted(type)) return vector(c, type, a, t, tier, noBase);
     const st = stage || S.of(type, tier, 0, 0);
     c.save(); towerBody(c, type, t, st);
-    if (T[type].gun) { c.save(); c.translate(0, -Art.muzzleOf(type) * grown(st)); gun(c, type, a, 0, st); c.restore(); }
+    if (T[type].gun) { c.save(); c.translate(0, -lip(type, st)); gun(c, type, a, 0, st); c.restore(); }
     pips(c, type, tier || 0); c.restore();
   };
   const vectorIcon = Art.towerIcon;
   Art.towerIcon = function (g, type, size, t) {
     if (!painted(type)) return vectorIcon(g, type, size);
-    const st = t ? S.of(type, t.a, t.b, t.emp) : S.of(type, 0, 0, 0), h = (height(type) + (T[type].gun ? 9 : 0)) * grown(st) + st.stage * 2, k = size * .97 / Math.max(h, T[type].w + st.stage * 3);
+    const st = t ? S.of(type, t.a, t.b, t.emp) : S.of(type, 0, 0, 0), h = (REAL[type] ? house(type, st).h : height(type) * grown(st)) + (T[type].gun ? 9 : 0) + st.stage * 2, k = size * .97 / Math.max(h, T[type].w + st.stage * 3);
     g.scale(k, k); g.translate(0, h / 2 - FOOT - (st.stage ? 2 : 0)); Art.drawTower(g, type, -.35, .1, 0, false, st);
   };
 
@@ -92,7 +113,7 @@
     const img = this.budget('pt:' + look, 'pt:' + look + ':' + frame, 84, 100, 42, 75, g => { towerBody(g, type, frame / 10, st); pips(g, type, lv); });
     c.drawImage(img, px - 42 * k, py - 75 * k, 84 * k, 100 * k);
     if (type === 'venom' && st.b > 1 && has('a_slime')) { const im = IMG.a_slime, w = im.naturalWidth / 8, h = 9 * k; c.drawImage(im, w * (Math.floor(time * 7) % 8), 0, w, im.naturalHeight, px - h * w / im.naturalHeight / 2, py + 11 * k, h * w / im.naturalHeight, h); }
-    const up = Art.muzzleOf(type) * grown(st);
+    const up = lip(type, st);
     if (d.gun) {
       /* the barrel swings round instead of snapping */
       let a = angle;
@@ -130,7 +151,7 @@
   /* one pose of the walk, feet at y = 0 */
   const walk = type => (has('a_' + type) ? IMG['a_' + type] : null);
   /* full walk cycles, one per so many tiles so the feet keep to the ground */
-  const PACE = { grunt: .95, runner: .8, tank: .85, swarm: 1.3, regen: .85, shield: .95, splitter: .85, shard: 1.25, support: .9, colossus: .5, brood: .7, shade: .55, devourer: .6 };
+  const PACE = { grunt: .8, runner: .6, tank: .75, swarm: 1.1, regen: .7, shield: .75, splitter: .75, shard: 1.3, support: .85, colossus: .5, brood: .7, shade: .55, devourer: .6 };
   Art.walkPace = type => (walk(type) ? PACE[type] : 0);
   /* size of one frame when the monster itself is H tall */
   const cell = (type, H) => { const im = walk(type), h = H * 1.06; return [h * im.naturalWidth / 8 / im.naturalHeight, h]; };
@@ -180,7 +201,7 @@
       const pose = act ? () => Art.drawAct(g, 'x_', type, af, H) : pose0;
       pose(g, type, f / N, H);
       /* lit a little brighter than painted, to stand clear of the road */
-      g.globalCompositeOperation = 'lighter'; g.globalAlpha = strip ? .2 : .34; pose(g, type, f / N, H); g.globalAlpha = 1;
+      g.globalCompositeOperation = 'lighter'; g.globalAlpha = strip ? .22 : .34; pose(g, type, f / N, H); g.globalAlpha = 1;
       if (ice) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(150,220,255,.6)'; g.fillRect(-w, -h, w * 2, h * 2); }
       else if (rage) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(255,40,20,.24)'; g.fillRect(-w, -h, w * 2, h * 2); }
     });

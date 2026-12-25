@@ -152,7 +152,6 @@
     autoTrain(run) { for (let n = 0; Hero.points(run) && n < 20; n++) Hero.train(run, [2, 0, 1, 3].reduce((a, b) => (run.heroSk[b] < run.heroSk[a] ? b : a))); },
     /* a plain player's use of the powers, for the balance bots */
     auto(sim) {
-      if (sim.cuts > 0) for (let i = 0; i < MAP.bridges.length; i++) if (sim.enemies.filter(e => !e.dead && Math.abs(e.d - MAP.bridges[i].d) < 0.95).length >= (i === MAP.bridges.length - 1 ? 2 : 5)) { sim.cutBridge(i); break; }
       const h = sim.hero, [a, b] = OMW.HEROES[h.id].powers; if (h.dead) return;
       if (!(h.ready[0] > 0)) { let best = null, bv = 0; for (const e of sim.enemies) { if (e.d < 1.5) continue; const v = sim.enemiesNear(e.x, e.y, a.r).length + (e.boss ? 4 : 0); if (v > bv) { bv = v; best = e; } } if (bv >= 4) Hero.power(sim, 0, best.x, best.y); }
       if (!(h.ready[1] > 0) && sim.enemiesNear(h.x, h.y, 2.4).length >= 3) Hero.power(sim, 1);

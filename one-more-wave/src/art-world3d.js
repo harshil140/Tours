@@ -5,7 +5,7 @@
   const OMW = globalThis.OMW, Art = OMW.Art, R = OMW.Renderer.prototype, TAU = Math.PI * 2, { MAP } = OMW;
   /* the picture's edges in tile-centre coordinates: VIEW in tools/world/scene.py */
   const V = { x0: -3.7, y0: -3.1, x1: 34.7, y1: 17.9 }, VW = V.x1 - V.x0, VH = V.y1 - V.y0;
-  const LIVE = { citadel: { fires: [[10.7, 17.1], [3.6, 1.05], [24.4, 15.2], [30.6, 14]], fall: { x: 14.42, y: -.62, w: .74, h: 3.4 }, cut: [[11.9, 1.5, 15.7, 3.9], [11.8, 5.65, 15.6, 8.05], [11.4, 10.35, 15.2, 12.75]] } };
+  const LIVE = { citadel: { fires: [[10.7, 17.1], [3.6, 1.05], [24.4, 15.2], [30.6, 14]], fall: { x: 14.42, y: -.62, w: .74, h: 3.4 } } };
   const pic = () => MAP.big && Art.img('world_' + MAP.id);
   const clamp = (v, a, b) => (a > b ? (a + b) / 2 : Math.max(a, Math.min(b, v)));
 
@@ -39,7 +39,7 @@
   R.resize = function () {
     if (!MAP.big) { this.cam = this.camOf = null; return resize.call(this); }
     const box = this.cv.parentElement.getBoundingClientRect(), W = Math.max(50, box.width), H = Math.max(50, box.height), was = this.scale && this._mid ? this.scale / this._mid : 1;
-    this.dpr = Math.min(2, window.devicePixelRatio || 1); this.cv.width = Math.round(W * this.dpr); this.cv.height = Math.round(H * this.dpr); this.cv.style.width = W + 'px'; this.cv.style.height = H + 'px';
+    this.dpr = Math.min(this.cap || 2, window.devicePixelRatio || 1); this.cv.width = Math.round(W * this.dpr); this.cv.height = Math.round(H * this.dpr); this.cv.style.width = W + 'px'; this.cv.style.height = H + 'px';
     this.W = W; this.H = H; this.portrait = false; this.pan.x = this.pan.y = 0;
     const z = this.zoomRange(), fresh = !this.cam || this.camOf !== MAP.id; this._mid = z.mid;
     this.scale = fresh ? z.mid : clamp(z.mid * was, z.min, z.max); if (fresh) { this.cam = { x: 8, y: 6 }; this.camOf = MAP.id; }
@@ -86,9 +86,9 @@
       }
       view = Object.assign({}, view, { cover: null });
     }
-    this.view = view; this.wave = view.run.wave; this.gaps = view.sim.active ? view.sim.gaps : null;
+    this.view = view; this.wave = view.run.wave;
     draw.call(this, view, dt, simDt);
-    if (MAP.big) { this.drawBridgeMarks(view); this.drawWarnings(view); }
+    if (MAP.big) { this.drawWarnings(view); }
   };
   /* ---------- the picture's sun ---------- everything that stands throws the same long shadow as the trees in the render.
      SUN: how far the shadow of a spot runs right and down for each unit of height on screen (the light in tools/world/scene.py) */
@@ -108,26 +108,6 @@
     if (sim.hero && !sim.hero.dead) man(sim.hero.x, sim.hero.y, 34);
     for (const t of run.towers) if (OMW.TOWERS[t.type].kind === 'guard') for (const m of sim.rt(t).squad) if (!m.dead) man(m.x, m.y, 24);
   };
-  /* ---------- breaking bridges ---------- a medal over each bridge while one can still be cut this wave */
-  const coin = (r, b) => [r.sx(b.x, b.y), r.sy(b.x, b.y) - r.scale * 1.05, Math.max(17, r.scale * .36)];
-  R.bridgeAt = function (px, py, sim) {
-    if (!MAP.big || !sim.active || !(sim.cuts > 0) || sim.gaps.length) return -1;
-    return MAP.bridges.findIndex(b => { const [x, y, r] = coin(this, b); return Math.hypot(px - x, py - y) < r + 7; });
-  };
-  R.drawBridgeMarks = function ({ sim, showGrid }) {
-    if (!sim.active || !(sim.cuts > 0) || sim.gaps.length || showGrid) return;
-    const c = this.c, T = this.time;
-    for (const b of MAP.bridges) {
-      const [x, y, r0] = coin(this, b); if (x < -30 || y < -30 || x > this.W + 30 || y > this.H + 30) continue;
-      const on = sim.enemies.some(e => !e.dead && Math.hypot(e.x - b.x, e.y - b.y) < 1), r = r0 * (on ? 1.08 + .07 * Math.sin(T * 9) : 1);
-      c.save(); c.translate(x, y); if (on) { c.globalCompositeOperation = 'lighter'; this.blob('#ff9a3a', 0, 0, r * 2, .6); c.globalCompositeOperation = 'source-over'; }
-      const g = c.createLinearGradient(0, -r, 0, r); g.addColorStop(0, '#ffe6a4'); g.addColorStop(.5, '#c98a35'); g.addColorStop(1, '#6d3f12');
-      c.fillStyle = '#0009'; c.beginPath(); c.arc(0, 2.5, r + 1.5, 0, TAU); c.fill(); c.fillStyle = g; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fill(); c.fillStyle = on ? '#7a2410' : '#2c3a52'; c.beginPath(); c.arc(0, 0, r * .8, 0, TAU); c.fill();
-      /* an axe */
-      c.rotate(.6 + (on ? Math.sin(T * 9) * .16 : 0)); c.lineCap = 'round'; c.strokeStyle = '#2a1608'; c.lineWidth = r * .24; c.beginPath(); c.moveTo(0, r * .56); c.lineTo(0, -r * .5); c.stroke(); c.strokeStyle = '#d39a56'; c.lineWidth = r * .14; c.stroke();
-      c.fillStyle = '#eef4fb'; c.strokeStyle = '#1a2030'; c.lineWidth = r * .07; c.beginPath(); c.moveTo(-r * .06, -r * .46); c.quadraticCurveTo(r * .3, -r * .5, r * .46, -r * .66); c.quadraticCurveTo(r * .62, -r * .28, r * .44, r * .1); c.quadraticCurveTo(r * .3, -r * .1, -r * .06, -r * .12); c.closePath(); c.fill(); c.stroke(); c.restore();
-    }
-  };
   /* ---------- what is happening off screen ---------- arrows at the edge: a boss, whoever is closest to the gate, whoever leads from the second rift */
   R.drawWarnings = function ({ sim, run, selected, showGrid }) {
     this.alerts = []; if (!sim.active || selected || showGrid) return;
@@ -143,10 +123,21 @@
       c.rotate(a); c.fillStyle = hot ? '#ff5a40' : '#ffb23a'; c.strokeStyle = '#2a0e06'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(r + 11, 0); c.lineTo(r + 2, -7); c.lineTo(r + 2, 7); c.closePath(); c.fill(); c.stroke(); c.restore();
     }
   };
+  /* the picture is cut once into small canvases: phones redraw those far faster than a corner of one huge image.
+     A half-size set serves the zoomed-out view. */
+  const TILE = 512, sets = {};
+  const cut = (p, half) => {
+    const key = MAP.id + half; if (sets[key]) return sets[key]; const z = half ? .5 : 1, step = TILE / z, l = [];
+    for (let y = 0; y < p.naturalHeight; y += step) for (let x = 0; x < p.naturalWidth; x += step) {
+      const w = Math.min(step + 2, p.naturalWidth - x), h = Math.min(step + 2, p.naturalHeight - y), v = document.createElement('canvas'); v.width = Math.ceil(w * z); v.height = Math.ceil(h * z); const g = v.getContext('2d', { alpha: false }); g.imageSmoothingQuality = 'high'; g.drawImage(p, x, y, w, h, 0, 0, w * z, h * z); l.push([v, x, y, w, h]);
+    }
+    return (sets[key] = l);
+  };
+  R.mapTiles = () => { const p = pic(); return p && cut(p, false); };
   R.drawGround = function () {
     const c = this.c, p = pic(); if (!p || !this.cam) return c.drawImage(this.bg, 0, 0, this.W, this.H);
-    const s = this.scale, z = p.naturalWidth / VW, x = Math.max(0, (-this.ox / s - .5 - V.x0) * z), y = Math.max(0, (-this.oy / s - .5 - V.y0) * z), w = Math.min(p.naturalWidth - x, this.W / s * z), h = Math.min(p.naturalHeight - y, this.H / s * z);
-    c.imageSmoothingQuality = 'medium'; c.drawImage(p, x, y, w, h, 0, 0, this.W, this.H);
+    const s = this.scale, k = s / (p.naturalWidth / VW), ox = this.ox + (V.x0 + .5) * s, oy = this.oy + (V.y0 + .5) * s; c.imageSmoothingQuality = 'low';
+    for (const [v, x, y, w, h] of cut(p, k * this.dpr < .6)) { const a = ox + x * k, b = oy + y * k; if (a < this.W && b < this.H && a + w * k > 0 && b + h * k > 0) c.drawImage(v, a, b, w * k, h * k); }
   };
   const hash = n => { const v = Math.sin(n * 127.1) * 43758.5; return v - Math.floor(v); };
   const portal = R.drawPortal;
@@ -167,8 +158,6 @@
         c.globalAlpha = 1;
         for (let i = 0; i < 9; i++) { const q = (T * .33 + i / 9) % 1; this.blob('#ffffff', fx + (hash(i + 1) - .5) * 2 * F.w * s * (1 + q * .7), fy - q * 26 * k, (12 + q * 22) * k, (1 - q) * .3); }
       }
-      /* a cut bridge: the same scene rendered with its middle gone */
-      for (const g of this.gaps || []) { const im = Art.img('cut_' + MAP.id + '_' + g.i), b = L.cut[g.i]; if (!im) continue; c.globalAlpha = Math.max(0, Math.min(1, (6 - g.t) * 9, g.t * 3)); c.drawImage(im, this.ox + (b[0] + .5) * s, this.oy + (b[1] + .5) * s, (b[2] - b[0]) * s, (b[3] - b[1]) * s); }
       c.globalAlpha = 1; this.sunShadows(c, s, k);
     }
     portal.call(this, T);

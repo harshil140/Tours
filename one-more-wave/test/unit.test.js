@@ -402,13 +402,8 @@ test('Citadel Walk: second rift, high ground, bridges, hurrying', () => {
   const a = cell((x, y) => MAP.high(x, y)), b = cell((x, y) => !MAP.high(x, y)), t = o => Object.assign(Run.newTower(run, 'ballista', o.x, o.y));
   const sim = new Sim(run); assert.ok(Math.abs(sim.stats4(t(a)).range / sim.stats4(t(b)).range - 1 - MAP.HIGH) < 1e-6);
   run.wave = 12; run.hp = 1e6; run.towers = []; run.hero = { x: 30, y: 9 }; sim.startWave('normal'); const seen = new Set(); let fast = 0;
-  assert.equal(sim.cutBridge(9), false);
   for (let i = 0; i < 700; i++) { sim.step(OMW.DT); for (const e of sim.enemies) { seen.add(e.lane); if (e.rush > 1.6) fast++; assert.ok(MAP.away(e.x, e.y) < 0.06, 'on a road'); } }
   assert.equal(seen.size, 2); assert.ok(fast > 0, 'nobody lingers on an empty road');
-  const g = MAP.bridges[2]; for (let i = 0; i < 6000 && !sim.enemies.some(e => e.d > g.d - 4 && e.d < g.d - 2); i++) sim.step(OMW.DT);
-  assert.ok(sim.cutBridge(2)); assert.equal(sim.cutBridge(0), false, 'once a wave');
-  const before = sim.enemies.filter(e => e.d < g.d - 0.9); for (let i = 0; i < 5.5 / OMW.DT; i++) sim.step(OMW.DT); assert.ok(before.every(e => e.dead || e.d <= g.d - 0.88), 'the gap holds them');
-  for (let i = 0; i < 8 / OMW.DT; i++) sim.step(OMW.DT); assert.equal(sim.gaps.length, 0); assert.ok(before.some(e => e.d > g.d), 'and is mended');
   /* a named spot on the side road works for soldiers */
   const c = cell((x, y) => MAP.spots.some(s => s[0] < -3 && s[0] > -7 && Math.hypot(s[1] - x, s[2] - y) < 1.7)), camp = Run.newTower(run, 'barracks', c.x, c.y); run.towers = [camp];
   const s = MAP.spots.find(s => s[0] < -4); assert.ok(sim.postSquad(camp, s[1], s[2])); assert.ok(camp.post < 0 && sim.rally(camp) === camp.post);

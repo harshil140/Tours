@@ -463,6 +463,7 @@
     kill(e, info, excess) {
       e.dead = true;
       this.stats.kills++; if (info.hero) this.stats.heroKills++;
+      OMW.Hero.fell(this, e, info);
       const t = info.tower;
       if (t) t.kills = (t.kills || 0) + 1;
       let g = e.def.bounty * this.diff.gold * (1 + 0.025 * (this.wave - 1)) + (e.mark > 0 ? e.markGold : 0);
@@ -471,7 +472,7 @@
       const whole = Math.floor(this.goldFrac);
       if (whole) { this.goldFrac -= whole; this.gold(whole, t); }
       if (e.mark > 0) this.fx('coin', { x: e.x, y: e.y });
-      this.fx('die', { x: e.x, y: e.y, c: e.def.color, s: e.def.size, boss: !!e.boss, type: e.type });
+      this.fx('die', { x: e.x, y: e.y, c: e.def.color, s: e.def.size, boss: !!e.boss, type: e.type, e });
       if (e.def.split) for (let i = 0; i < e.def.split; i++) this.spawn('shard', Math.max(0, e.d - i * 0.35));
       this.bus.emit('onKill', this, { enemy: e, tower: t, type: info.type, dot: info.dot, excess, overflow: info.overflow, chain: info.chain });
     }

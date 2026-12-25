@@ -31,10 +31,10 @@
     infect: 'M50 34a16 16 0 1 0 .1 0ZM50 34V8M64 42L86 26M66 56L90 68M50 66V92M34 56L10 68M36 42L14 26',
     single: 'M14 78L10 30L32 48L50 14L68 48L90 30L86 78Z',
     tempo: 'M16 20L50 50L16 80ZM50 20L84 50L50 80Z',
-    skull: 'M50 8C24 8 14 28 18 48C20 58 28 60 30 66V80H70V66C72 60 80 58 82 48C86 28 76 8 50 8ZM36 40v8M64 40v8M42 80V70M58 80V70'
+    skull: 'M50 6C58 26 82 36 82 62C82 82 67 94 50 94C33 94 18 82 18 62C18 48 28 42 32 28C40 34 44 40 44 48C52 38 54 22 50 6ZM50 60C56 68 60 72 60 80C60 86 56 88 50 88C44 88 40 86 40 80C40 72 46 70 50 60Z'
   };
   const FILLED = { fire: 1, lightning: 1, explosive: 1, crit: 1, health: 1, single: 1, tempo: 1 };
-  const TAGCOL = { control: '#c9ced8', light: '#ffe27a', wind: '#8fe8d8', death: '#b8a8ff', fire: '#ff7a2f', frost: '#7fd8ff', poison: '#8ee04a', lightning: '#b58cff', explosive: '#ff9a3a', gold: '#ffd24a', time: '#6ef2d0', energy: '#4ac8ff', physical: '#d9b27c', blood: '#e0489c', crit: '#ffe36b', adjacency: '#9aa8ff', duplicate: '#c9d6ff', status: '#b6f08a', economy: '#ffd24a', health: '#ff6b7a', support: '#6ef2d0', infect: '#e0489c', single: '#ffb02e', tempo: '#ffa25c', skull: '#e8e2d4' };
+  const TAGCOL = { control: '#c9ced8', light: '#ffe27a', wind: '#8fe8d8', death: '#b8a8ff', fire: '#ff7a2f', frost: '#7fd8ff', poison: '#8ee04a', lightning: '#b58cff', explosive: '#ff9a3a', gold: '#ffd24a', time: '#6ef2d0', energy: '#4ac8ff', physical: '#d9b27c', blood: '#e0489c', crit: '#ffe36b', adjacency: '#9aa8ff', duplicate: '#c9d6ff', status: '#b6f08a', economy: '#ffd24a', health: '#ff6b7a', support: '#6ef2d0', infect: '#e0489c', single: '#ffb02e', tempo: '#ffa25c', orb: '#e8e2d4' };
 
   function glyph(tag, color, x, y, s, extra) {
     const f = FILLED[tag];

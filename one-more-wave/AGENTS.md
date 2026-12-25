@@ -12,7 +12,9 @@
 - The React app at the repository root is unrelated; leave it alone.
 
 ## The commander
-- `src/hero.js` holds the hero's fighting and both powers of every commander; damage is in units of `Hero.unit(sim)`, which follows enemy health. `Hero.auto` plays the powers for the balance bots. `src/art-hero.js` draws the hero and uses `src/painted/h_<id>.webp` (8 walk frames) and `h_<id>_atk.webp` (8 attack frames) as soon as they exist.
+- `src/hero.js`: fighting, the two powers, the special 4th blow, levels (`run.heroXp`) and skills (`run.heroSk`). Damage is in units of `Hero.unit(sim)`, which follows enemy health. `Hero.auto` and `Hero.autoTrain` play for the balance bots.
+- `src/art-rig.js` draws the seven jointed figures (idle, walk, strike, cast, fall); `src/art-hero.js` plays them and shows the powers. Painted sheets `h_<id>`, `h_<id>_atk`, `h_<id>_fall` replace a figure as soon as they exist.
+- `tools/slice_actions.py` turns attack and death sheets into `x_<type>` and `d_<type>` at the scale of the walk strips; monsters and guards use them automatically.
 
 ## Maps and effects
 - Add a map by appending to `OMW.MAPS`; the road is a smooth curve through `way`, left edge to right edge, on a 16x9 board; an optional `river` is bridged where they cross. Tiles are road, wild (woods, water, doors) or open: use `MAP.isOpen`. Tune `hp` with `node tools/maps.js 8 normal id=0.8`. Call `OMW.useMap(run.map)` before reading `OMW.MAP`.

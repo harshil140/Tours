@@ -2,7 +2,7 @@
 /* === artpack: world === themed battlefields, road, portal, gate, braziers, sprite framing. */
 (function(){
 'use strict';
-const OMW = globalThis.OMW, Art = OMW.Art, TAU = Math.PI * 2, { Pen, shade, outlined, flame, skull, crystal, MAP, TOWERS } = OMW;
+const OMW = globalThis.OMW, Art = OMW.Art, TAU = Math.PI * 2, { Pen, shade, outlined, flame, orb, crystal, MAP, TOWERS } = OMW;
 const R = OMW.Renderer.prototype;
 
 const THEMES = {
@@ -27,7 +27,7 @@ function drawRift(c, T) {
     for (let i = 0; i < 5; i++) { g.beginPath(); g.ellipse(0, -5, 16 - i * 3, 24 - i * 4.6, T * TAU * (1 + i % 2) + i, 0, 4.3); q.st(['#5a1eb8', '#8a3cff', '#b57dff', '#e0c4ff', '#ffffff'][i], 3.4 - i * .4); }
     g.restore();
     for (const s of [-1, 1]) { q.poly([[s * 16, -28], [s * 27, -46], [s * 9, -35]], q.cyl(-27, 27, '#c8c0d8')); }
-    skull(q, 0, -35, 5.6, '#d8d0e8', '#c08aff');
+    orb(q, 0, -35, 5.6, '#d8d0e8', '#c08aff');
     q.rr(-22, 17, 44, 7, 2, q.cyl(-22, 22, '#3a3450'));
   }, { width: 1.6, rimAlpha: .4, rim: '#d8c0ff' });
   for (let i = 0; i < 6; i++) { const q = (T + i / 6) % 1; p.circ(14 + q * 20, -6 + Math.sin(i * 9 + q * 5) * 14 * (1 - q * .5), 2 * (1 - q), '#c99bff'); }
@@ -96,7 +96,7 @@ R.squads = function (sim, run) {
   for (const t of run.towers) {
     if (OMW.TOWERS[t.type].kind !== 'guard') continue;
     const gold = t.type === 'royalguard';
-    if (sim.active) { for (const m of sim.rt(t).squad) if (!m.dead && !(m.wait > 0)) out.push(Object.assign({ gold }, m)); continue; }
+    if (sim.active) { for (const m of sim.rt(t).squad) if (!m.dead && !(m.wait > 0)) out.push(Object.assign({ gold, src: m }, m)); continue; }
     const d = sim.rally(t), n = sim.stats4(t).ex.guards;
     for (let i = 0; i < n; i++) out.push(sim.post(d, i, { gold, hp: 1, face: 1, id: i }));
   }

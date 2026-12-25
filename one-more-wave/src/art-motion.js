@@ -83,6 +83,7 @@
       dx = ux * away * k; dy = uy * away * k * .6;
       lean = -.2 * wind + .28 * go; sy = 1 + wind * .08 - go * .05; sx = 1 - wind * .05 + go * .08;
       lift = flying ? 4 : kind === 'slam' ? wind * 5 : 0;
+      if (Art.actCell && Art.actCell('x_', e.type, 1)) { lean = lift = 0; sx = sy = 1; dx = ux * go * reach * .45 * k; dy = 0; } /* the painted attack does the rest */
       if (q >= .55 && q < .85) hit = (q - .55) / .3;
     } else if (!frozen) {
       const real = Art.walkPace && Art.walkPace(e.type), w = (e.d * (real || STRIDE[e.type] || 1.8) + e.id * .37) % 1;
@@ -108,7 +109,7 @@
     drawUnit.call(this, e, px, py, T);
     c.restore();
     /* drawn with the other effects, above every soldier */
-    if (hit >= 0 && this.blows) this.blows.push({ x: tx, y: ty - 5 * k, face, size: (e.boss ? 2 : 1.35) * k, kind: ATTACK[e.type][2], q: hit, col: e.def.color });
+    if (hit >= 0 && this.blows && (ATTACK[e.type][2] === 'slam' || !(Art.actCell && Art.actCell('x_', e.type, 1)))) this.blows.push({ x: tx, y: ty - 5 * k, face, size: (e.boss ? 2 : 1.35) * k, kind: ATTACK[e.type][2], q: hit, col: e.def.color });
   };
   /* stride cycles per tile walked, so feet keep pace with the ground (slowed, hurried or pushed) */
   const STRIDE = { swarm: 2.4, grunt: 2, runner: 1.7, tank: 1.8, regen: 1.9, shield: 1.9, splitter: 1.6, shard: 1.8, colossus: 1.4, brood: 2.2 };

@@ -111,9 +111,8 @@ const crystal = (p, x, y, w, h, lean, base) => { const tx = x + lean, ty = y - h
   p.poly([[x + w, y], [x + w * .95 + lean * .6, y - h * .68], [tx, ty], [x + lean * .3, y + 2]], p.lg(x, ty, x + w, y, [shade(base, .3), shade(base, -.25), shade(base, -.55)]));
   p.line([[tx, ty], [x + lean * .3, y]], '#ffffffcc', .9); };
 const horns = (p, s, x, y, col) => { const c = p.c; for (const d of [-1, 1]) { c.beginPath(); c.moveTo(d * x, y); c.quadraticCurveTo(d * (x + 11 * s), y - 6 * s, d * (x + 4 * s), y - 22 * s); c.quadraticCurveTo(d * (x + 4 * s), y - 9 * s, d * (x - 5 * s), y - 5 * s); c.closePath(); c.fillStyle = p.cyl(d > 0 ? x - 4 : -x - 14, d > 0 ? x + 14 : -x + 4, col); c.fill(); } };
-const skull = (p, x, y, r, col, eye) => { p.ball(x, y, r, col); p.rr(x - r * .55, y + r * .45, r * 1.1, r * .75, 2, shade(col, -.12));
-  for (const s of [-1, 1]) { p.ell(x + s * r * .4, y + r * .05, r * .28, r * .34, '#14090f'); p.circ(x + s * r * .4, y + r * .1, r * .13, eye); p.line([[x + s * r * .18, y + r * .75], [x + s * r * .18, y + r * 1.15]], '#4a4050', .9); }
-  p.poly([[x, y + r * .3], [x - 1.6, y + r * .55], [x + 1.6, y + r * .55]], '#2a1c20'); };
+/* a soul orb: the owner wants no skulls in the game */
+const orb = (p, x, y, r, col, soul) => { p.glow(x, y, r * 2.1, soul, .5); p.ball(x, y, r, soul); p.ell(x - r * .32, y - r * .38, r * .3, r * .2, '#ffffffdd'); p.line([[x + r * .1, y - r * .3], [x - r * .15, y + r * .08], [x + r * .2, y + r * .2], [x, y + r * .6]], '#ffffffaa', Math.max(.6, r * .13)); };
 const aimed = (c, y, a, fn) => { c.save(); c.translate(0, y); c.scale(1, .84); c.rotate(a); if (Math.cos(a) < -.01) c.scale(1, -1); fn(); c.restore(); };
 
 const HEADS = {
@@ -150,7 +149,7 @@ const HEADS = {
     p.ell(0, -15.5, 17, 6.5, null, '#9a7a4a', 2.6);
     p.poly([[-9, -12], [-7, -2], [-5, -11]], '#a8f04a'); p.poly([[6, -11], [8, -5], [10, -12]], '#a8f04a');
     [[-5, 0, 4.2], [5, .35, 3.2], [0, .7, 2.4]].forEach(b => { const q = (t + b[1]) % 1; p.circ(b[0] + Math.sin(q * 6) * 2, -16 - q * 22, b[2] * (1.1 - q * .7), '#c4f56a'); p.circ(b[0] + Math.sin(q * 6) * 2 - 1, -17 - q * 22, b[2] * .25, '#fff'); });
-    skull(p, 0, -5, 4.6, '#d8d8b0', '#8ee04a');
+    orb(p, 0, -5, 4.6, '#d8d8b0', '#8ee04a');
     horns(p, .75, 17, -8, '#d8d0b0');
   },
   tesla(p, a, t) {
@@ -249,9 +248,9 @@ const HEADS = {
     const rot = K === 'plaguecrypt', soul = rot ? '#a8f04a' : '#a892ff', w = Math.sin(t * TAU);
     p.glow(0, -20, 30, soul, .5 + w * .1);
     p.rr(-15, -4, 30, 15, 3, p.cyl(-15, 15, '#4c465c')); p.rr(-17, -7, 34, 6, 2, p.cyl(-17, 17, '#6a627c'));
-    for (const x of [-9, 0, 9]) skull(p, x, 3, 3.6, '#c8c0a8', soul);
+    for (const x of [-9, 0, 9]) orb(p, x, 3, 3.6, '#c8c0a8', soul);
     horns(p, 1.35, 14, -5, '#e4dcc0');
-    skull(p, 0, -23 - w * 1.5, 12.5, rot ? '#d4e8a0' : '#f0e8d0', soul);
+    orb(p, 0, -23 - w * 1.5, 12.5, rot ? '#d4e8a0' : '#f0e8d0', soul);
     p.poly([[-9, -33 - w], [-6, -42 - w], [-3, -36 - w], [0, -45 - w], [3, -36 - w], [6, -42 - w], [9, -33 - w]], '#c99a4e');
     for (let i = 0; i < 3; i++) { const q = (t + i / 3) % 1; p.circ(-19 + i * 19 + Math.sin(q * 6) * 2, -4 - q * 32, 2.8 * (1 - q), soul); }
   },
@@ -270,7 +269,7 @@ const HEADS = {
     flame(p, 0, -14, 15, 32, ['#3f8a12', '#8ed02a', '#d8ff6a', '#fbffe0'], t);
     p.poly([[-19, -14], [19, -14], [14, 4], [0, 7], [-14, 4]], p.cyl(-19, 19, '#8a6a34'));
     p.rr(-21, -17, 42, 6, 3, p.cyl(-21, 21, '#ffcf6a'));
-    skull(p, 0, -5, 6.4, '#d8e0a8', '#ff7a2f'); horns(p, 1.1, 20, -12, '#e8dfc0');
+    orb(p, 0, -5, 6.4, '#d8e0a8', '#ff7a2f'); horns(p, 1.1, 20, -12, '#e8dfc0');
   }
 };
 const ALIAS = { goldcannon: 'mortar', overload: 'reactor', frozeninfection: 'parasite', royalguard: 'barracks', prism: 'mirror', cyclone: 'gale', plaguecrypt: 'bone' };
@@ -326,5 +325,5 @@ function drawSoldier(c, gold, pose) {
 }
 
 Object.assign(Art, { drawTower, towerIcon, drawSoldier });
-OMW.Pen = pen; OMW.shade = shade; OMW.outlined = outlined; OMW.flame = flame; OMW.skull = skull; OMW.horns = horns; OMW.crystal = crystal;
+OMW.Pen = pen; OMW.shade = shade; OMW.outlined = outlined; OMW.flame = flame; OMW.orb = orb; OMW.horns = horns; OMW.crystal = crystal;
 })();

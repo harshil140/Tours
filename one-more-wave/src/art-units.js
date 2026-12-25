@@ -3,7 +3,7 @@
 (function(){
 'use strict';
 const OMW = globalThis.OMW, Art = OMW.Art, TAU = Math.PI * 2;
-const { Pen, shade, outlined, skull } = OMW;
+const { Pen, shade, outlined, orb } = OMW;
 
 /* two-segment limb with a fist or foot */
 const limb = (p, a, k, b, col, w, end) => { p.line([a, k, b], shade(col, -.15), w); p.line([a, k], col, w * .65); if (end) p.ell(b[0] + (end === 'foot' ? w * .3 : 0), b[1], w * (end === 'foot' ? .85 : .62), w * (end === 'foot' ? .52 : .62), shade(col, -.35)); };
@@ -72,7 +72,7 @@ const UNIT = {
     p.poly([[-7, 3 - h], [-9, -6 - h], [-1, 1 - h]], '#e8707a'); eyes(p, -1, 5 - h, 6, 2.1, '#fff6a0'); p.curve([0, 11 - h], [3, 13 - h], [6, 10 - h], '#3a0410', 1.4); } },
   support: { h: 46, draw(p, t) { const b = Math.sin(t * TAU) * 1.2;
     legs(p, t, 6, 3.5, 6, '#3a5a5a', 4); p.c.save(); p.c.translate(0, -Math.abs(b));
-    p.line([[13, 12], [13, -29]], '#c8c0b0', 2.6); skull(p, 13, -33, 5.4, '#e4ecd8', '#6affd0'); p.glow(13, -33, 14, '#4affc8', .65 + b * .1);
+    p.line([[13, 12], [13, -29]], '#c8c0b0', 2.6); orb(p, 13, -33, 5.4, '#e4ecd8', '#6affd0'); p.glow(13, -33, 14, '#4affc8', .65 + b * .1);
     p.poly([[-13, 12], [-7, -12], [0, -17], [7, -10], [11, 12], [4, 9], [-3, 13]], p.lg(-12, -16, 10, 12, ['#eef4e4', '#a8c4b4', '#4a6a68']));
     p.line([[-1, -10], [-1, 9]], '#2e6a62', 3.4); for (const y of [-6, 0, 6]) p.circ(-1, y, 1.2, '#6affd0');
     p.c.beginPath(); p.c.moveTo(-9, -12); p.c.quadraticCurveTo(-7, -26, 2, -40); p.c.quadraticCurveTo(10, -25, 9, -12); p.c.quadraticCurveTo(0, -8, -9, -12); p.c.fillStyle = p.lg(-8, -38, 9, -10, ['#f8fcee', '#b8d4c4', '#587a76']); p.c.fill();

@@ -1,7 +1,7 @@
 'use strict';
 /* === terrain === open landscapes for the four battlefield themes, plus drifting weather. Visual only. */
 (function () {
-  const TAU = Math.PI * 2, OMW = globalThis.OMW, Art = OMW.Art, R = OMW.Renderer.prototype, { Pen, shade, skull, crystal, MAP, THEMES } = OMW;
+  const TAU = Math.PI * 2, OMW = globalThis.OMW, Art = OMW.Art, R = OMW.Renderer.prototype, { Pen, shade, crystal, MAP, THEMES } = OMW;
 
   /* shared with the map thumbnails (ground, road, curb, wall, accent) */
   Object.assign(THEMES.citadel, { ground: '#557040', road: '#b8945f', curb: '#6e5434', gap: '#24331e', wall: '#2c4028' });
@@ -50,7 +50,7 @@
     citadel: [[.42, (p, s, r) => pine(p, s, r.pick(['#2f5434', '#3a6238', '#26482e']))], [.4, (p, s, r) => oak(p, s, r.pick(['#4c7a34', '#62883a', '#8a7a30']))], [.1, (p, s) => rock(p, s, '#8d8880')], [.08, (p, s) => ruin(p, s)]],
     frost: [[.62, (p, s, r) => pine(p, s, r.pick(['#2f4e5c', '#3a5c66']), true)], [.26, (p, s) => rock(p, s, '#7f8ea4', '#f4faff')], [.12, (p, s) => { shadow(p, 10 * s); crystal(p, -4 * s, 0, 4 * s, 19 * s, -4, '#8ad0f4'); crystal(p, 4 * s, 1, 3 * s, 12 * s, 3, '#a8e0fc'); }]],
     mire: [[.34, (p, s) => dead(p, s, '#3a3426')], [.36, (p, s, r) => oak(p, s, r.pick(['#38582e', '#4a6428']))], [.16, (p, s) => { for (let i = 0; i < 6; i++) { p.line([[i * 3 * s - 8 * s, 1], [i * 3.4 * s - 9 * s, -(10 + i % 3 * 4) * s]], '#7a8a3a', 1.6); p.ell(i * 3.4 * s - 9 * s, -(10 + i % 3 * 4) * s, 1.5 * s, 3.4 * s, '#6a4424'); } }], [.14, (p, s) => { mushroom(p, '#8a5aa8', s * 2); p.c.translate(9 * s, 2); mushroom(p, '#a86a5a', s * 1.3); }]],
-    ember: [[.36, (p, s) => dead(p, s, '#1e1412')], [.38, (p, s, r) => rock(p, s, r.pick(['#4a3430', '#5a3a30', '#362624']))], [.14, (p, s) => { shadow(p, 10 * s); skull(p, 0, -5 * s, 6 * s, '#c8bca8', '#2a1a1a'); p.line([[-13 * s, 1], [-2 * s, -2 * s]], '#c8bca8', 2.4 * s); }], [.12, (p, s) => { rock(p, s, '#2e201e'); p.glow(0, -5 * s, 16 * s, '#ff5a1f', .55); p.line([[-5 * s, -3 * s], [-1 * s, -7 * s], [2 * s, -4 * s], [6 * s, -6 * s]], '#ff9a3a', 1.6); }]]
+    ember: [[.36, (p, s) => dead(p, s, '#1e1412')], [.38, (p, s, r) => rock(p, s, r.pick(['#4a3430', '#5a3a30', '#362624']))], [.14, (p, s) => { shadow(p, 10 * s); crystal(p, 0, 0, 4 * s, 15 * s, 2, '#ff8a4a'); }], [.12, (p, s) => { rock(p, s, '#2e201e'); p.glow(0, -5 * s, 16 * s, '#ff5a1f', .55); p.line([[-5 * s, -3 * s], [-1 * s, -7 * s], [2 * s, -4 * s], [6 * s, -6 * s]], '#ff9a3a', 1.6); }]]
   };
   Art.scenery = (p, kind, rng) => { let q = rng.next(); for (const [w, draw] of BIG[kind]) if ((q -= w) <= 0) return draw(p, 1, rng); };
   const SMALL = {

@@ -13,7 +13,7 @@
     ballista: [[[1, 'u_shield', 12, 0, 17], [2, 'o_post', 24, 19, 10, both], ...flags(3, 14, 15, -25)], [[1, 'a_archer', 22, -16, 20, { frame: 1 }], [2, 'a_archer', 22, 17, 20, { frame: 1 }], [3, 'o_brazier', 11, 15, -21, both]]],
     inferno: [[[1, 'o_brazier', 12, -18, 17], [2, 'o_brazier', 12, 18, 17], [3, 'o_halo', 25, 0, -18, back]], [[1, 'o_post', 21, -19, 13], [2, 'o_post', 21, 19, 13], [3, 'o_pillar', 27, 20, 6, backs], [3, 'o_brazier', 12, 20, -17, both]]],
     frost: [[[1, 'o_shard', 15, -18, 17], [2, 'o_ice', 21, 19, 17], [3, 'o_ice', 30, 13, -4, backs]], [[1, 'u_rune', 11, 0, 17], [2, 'o_shard', 18, 19, 16, both], [3, 'o_orb', 13, 18, -10, { both: 1, hue: -75 }]]],
-    venom: [[[1, 'o_skull', 11, 0, 17], [2, 'o_fang', 16, 18, 17, both], [3, 'o_horn', 34, 15, 4, backs]], [[1, 'o_vat', 17, -19, 17], [2, 'o_vat', 17, 19, 17], [3, 'f_gas', 20, 20, 0, backs]]],
+    venom: [[[1, 'o_spore', 11, 0, 17], [2, 'o_fang', 16, 18, 17, both], [3, 'o_horn', 34, 15, 4, backs]], [[1, 'o_vat', 17, -19, 17], [2, 'o_vat', 17, 19, 17], [3, 'f_gas', 20, 20, 0, backs]]],
     tesla: [[[1, 'o_orb', 11, -18, 16], [2, 'o_orb', 11, 18, 16], [3, 'o_halo', 27, 0, -14, back]], [[1, 'u_crystal', 15, -18, 17], [2, 'u_crystal', 15, 18, 17], [3, 'o_orb', 11, 20, -8, both]]],
     mortar: [[[1, 'u_shield', 12, 0, 16], [2, 'o_brazier', 12, 19, 15, both], [3, 'o_pillar', 27, 21, 8, backs]], [[1, 's_crate', 13, -19, 18], [2, 's_crates', 15, 19, 18], ...flags(3, 14, 16, -10)]],
     chronos: [[[1, 'o_gear', 14, -17, 17], [2, 'o_gear', 14, 17, 17], [3, 'o_halo', 30, 0, -12, back]], [[1, 'u_clock', 14, 0, 18], [2, 'o_orb', 12, 18, 15, { both: 1, hue: -100 }], [3, 'o_gear', 22, 17, -6, backs]]],
@@ -23,7 +23,7 @@
     barracks: [[[1, 'u_swords', 14, 0, 0], [2, 'o_brazier', 12, 19, 16, both], [3, 'u_crown', 13, 0, -19]], [[1, 'o_flag', 15, 22, -15], [2, 'o_flag', 15, -8, -15], [3, 'o_statue', 21, 18, 18, both]]],
     mirror: [[[1, 'o_brazier', 12, -18, 17], [2, 'o_brazier', 12, 18, 17], [3, 'o_halo', 34, 0, -14, back]], [[1, 'u_rune', 11, 0, 17], [2, 'o_shard', 18, 18, 16, both], [3, 'o_shard', 21, 17, -10, backs]]],
     gale: [[[1, 'f_wind', 15, 17, 16], [2, 'o_post', 24, 19, 12, both], ...flags(3, 14, 11, -8)], [[1, 'u_rune', 12, 0, 18], [2, 'o_orb', 12, 18, 15, { both: 1, hue: -100 }], [3, 'u_crystal', 17, 14, -10, { both: 1, back: 1, hue: -95 }]]],
-    bone: [[[1, 'o_skull', 12, -17, 18], [2, 'o_skull', 12, 17, 18], [3, 'o_horn', 42, 16, 8, backs]], [[1, 'o_candle', 14, 17, 18], [2, 'o_candle', 14, -17, 18], [3, 'u_crystal', 17, 18, -4, { both: 1, back: 1 }]]]
+    bone: [[[1, 'o_soul', 12, -17, 18], [2, 'o_soul', 12, 17, 18], [3, 'o_horn', 42, 16, 8, backs]], [[1, 'o_candle', 14, 17, 18], [2, 'o_candle', 14, -17, 18], [3, 'u_crystal', 17, 18, -4, { both: 1, back: 1 }]]]
   };
   /* fused towers have no paths; mastery gilds them */
   const MASTER = [[1, 'o_brazier', 12, 21, 17, both], [2, 'o_post', 25, 23, 8, backs], [3, 'u_crown', 12, 0, 20]];

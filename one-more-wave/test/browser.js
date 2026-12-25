@@ -81,6 +81,11 @@ async function run(browser, name, viewport, touch) {
   const h0 = await page.evaluate(() => [OMW.App.sim.hero.x, OMW.App.sim.hero.y, OMW.App.run.hero]), dest = await page.evaluate(() => OMW.MAP.pos(OMW.App.run.hero > 12 ? OMW.App.run.hero - 5 : OMW.App.run.hero + 5, {}));
   await page.evaluate(() => OMW.App.select(null)); await page.waitForTimeout(150); await tapTile(page, h0[0], h0[1], touch); await tapTile(page, dest.x, dest.y, touch); await page.waitForTimeout(200);
   check(await page.evaluate(h => Math.abs(OMW.App.run.hero - h) > 2, h0[2]), 'the commander moves between waves');
+  await page.evaluate(() => { const A = OMW.App; A.run.heroXp = 1; A.select(null); }); await tap('.dockfoot [data-a=hero]'); await page.waitForTimeout(150); await layout(page, 'commander panel'); await shot(page, name + '-4hero');
+  check(await page.evaluate(() => { const b = document.querySelector('#dock .panel-body').getBoundingClientRect(), u = [...document.querySelectorAll('#dock .up')]; return u.length === 4 && u.every(e => { const r = e.getBoundingClientRect(); return r.top >= b.top - 1 && r.bottom <= b.bottom + 1; }); }), 'all four skills visible without scrolling');
+  check(await page.evaluate(() => { const r = OMW.App.r, b = document.querySelector('#board').getBoundingClientRect(), d = document.querySelector('#dock').getBoundingClientRect(); return !(d.left < b.right - 1 && d.right > b.left + 1 && d.top < b.bottom - 1 && d.bottom > b.top + 1); }), 'the commander panel leaves the whole road free');
+  await tap('[data-a=train][data-v="0"]'); check(await page.evaluate(() => OMW.App.run.heroSk[0] === 1 && !OMW.Hero.points(OMW.App.run)), 'a skill point is spent');
+  await page.evaluate(() => { OMW.App.run.heroXp = 0; OMW.App.run.heroSk = [0, 0, 0, 0]; OMW.App.select(null); });
 
   /* wave */
   await tap('[data-a=warroom]'); await page.waitForTimeout(450); await layout(page, 'war room'); await shot(page, name + '-5war');

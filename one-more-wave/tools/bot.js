@@ -91,6 +91,7 @@ function play(name, seed, opts = {}) {
     shop(run, strat);
     const diff = typeof opts.diff === 'function' ? opts.diff(run) : opts.diff || 'normal';
     const sim = new Sim(run);
+    OMW.Hero.autoTrain(run);
     run.phase = 'combat';
     sim.startWave(diff);
     sim.resolve(OMW.Hero.auto);

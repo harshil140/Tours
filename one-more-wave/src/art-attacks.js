@@ -74,7 +74,7 @@
     },
     cyclone(R, c, p, a) { FX.gale(R, c, p, a, '#ffb05a'); FX.inferno(R, c, p); },
     bone(R, c, p, a, col) {
-      /* a shade of the shrine's skull rises as it casts */
+      /* a shade of the shrine's orb rises as it casts */
       const y = -4 - 14 * p, tone = col || '#d8ccff';
       c.globalAlpha *= 1 - p; dot(c, 0, y, 6, tone); c.fillStyle = tone; c.fillRect(-3, y + 3, 6, 4.5); dot(c, -2.3, y, 1.8, '#14100e'); dot(c, 2.3, y, 1.8, '#14100e');
       ring(c, 0, 4, 6 + 10 * p, 2.5 + 4 * p, tone, 1.8);

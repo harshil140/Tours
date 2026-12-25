@@ -2,7 +2,7 @@
 /* === artpack: effects === status overlays, death puffs, fireballs, end-of-run art. Visual only. */
 (function(){
 'use strict';
-const OMW = globalThis.OMW, Art = OMW.Art, TAU = Math.PI * 2, { Pen, flame, skull } = OMW, R = OMW.Renderer.prototype;
+const OMW = globalThis.OMW, Art = OMW.Art, TAU = Math.PI * 2, { Pen, flame, orb } = OMW, R = OMW.Renderer.prototype;
 const unit = R.drawUnit;
 R.drawUnit = function (e, px, py, T) {
   unit.call(this, e, px, py, T);
@@ -32,7 +32,7 @@ R.drawImpacts = function (X, Y) {
     c.save(); c.translate(x, y); c.globalAlpha = 1 - k * k;
     if (d.kind === 'puff') {
       for (let i = 0; i < 5; i++) { const a = i * TAU / 5 + 1, r = (.08 + k * .3) * s; p.circ(Math.cos(a) * r, Math.sin(a) * r * .6, (.13 - k * .09) * s, '#d8d0e8'); }
-      c.scale(s / 41.5, s / 41.5); skull(p, 0, -8 - k * 24, 5.5, '#f4f0ff', d.c);
+      c.scale(s / 41.5, s / 41.5); orb(p, 0, -8 - k * 24, 5.5, '#f4f0ff', d.c);
     } else {
       const g = Math.sqrt(k), r = d.r * s;
       for (let i = 0; i < 7; i++) { const a = i * 2.4, q = i ? r * .55 * g : 0, size = r * (.5 - (i % 3) * .08) * (.5 + g * .6); p.circ(Math.cos(a) * q, Math.sin(a) * q * .7 - k * s * .2, size, k < .4 ? '#ff8a1f' : '#6a4a48'); if (k < .6) p.circ(Math.cos(a) * q - size * .15, Math.sin(a) * q * .7 - size * .2 - k * s * .2, size * .55, '#ffe27a'); }

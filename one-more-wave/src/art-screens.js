@@ -2,7 +2,7 @@
 /* === artpack: screens === commander portraits, title key art, relic cards, map thumbnails. */
 (function(){
 'use strict';
-const OMW = globalThis.OMW, Art = OMW.Art, TAU = Math.PI * 2, { Pen, shade, outlined, flame, skull, crystal, horns } = OMW;
+const OMW = globalThis.OMW, Art = OMW.Art, TAU = Math.PI * 2, { Pen, shade, outlined, flame, orb, crystal, horns } = OMW;
 
 /* ---------- commander portraits (waist up, 100 x 130) ---------- */
 function bust(p, o) {
@@ -55,8 +55,8 @@ const P = {
     p.glow(0, -20, 56, '#8a6aff', .4);
     p.c.beginPath(); p.c.moveTo(-30, 14); p.c.bezierCurveTo(-40, -44, -18, -66, 0, -68); p.c.bezierCurveTo(18, -66, 40, -44, 30, 14); p.c.closePath(); p.c.fillStyle = p.lg(-30, -60, 30, 10, ['#6a569a', '#342650', '#140c24']); p.c.fill();
     bust(p, o); face(p, o); p.poly([[-18, -30], [-9, -38], [0, -32], [9, -38], [18, -30], [16, -44], [0, -50], [-16, -44]], '#1c1030');
-    for (const s of [-1, 1]) { p.line([[s * 11, -17], [s * 9, -9]], '#7a5a9a', 1.6); skull(p, s * 30, 24, 9, '#e8e0c8', '#b8a8ff'); }
-    skull(p, 0, 30, 6, '#e8e0c8', '#b8a8ff'); p.line([[-18, 16], [0, 27], [18, 16]], '#c99a4e', 1.8);
+    for (const s of [-1, 1]) { p.line([[s * 11, -17], [s * 9, -9]], '#7a5a9a', 1.6); orb(p, s * 30, 24, 9, '#e8e0c8', '#b8a8ff'); }
+    orb(p, 0, 30, 6, '#e8e0c8', '#b8a8ff'); p.line([[-18, 16], [0, 27], [18, 16]], '#c99a4e', 1.8);
     p.glow(27, 48, 22, '#a892ff', .9); arm(p, o, [27, 24], [40, 50], [27, 52], 8); flame(p, 27, 46, 7, 18, ['#6a3cd8', '#a892ff', '#efe8ff'], .3); }
 };
 const cache = {};

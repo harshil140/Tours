@@ -134,7 +134,10 @@
   Art.walkPace = type => (walk(type) ? PACE[type] : 0);
   /* size of one frame when the monster itself is H tall */
   const cell = (type, H) => { const im = walk(type), h = H * 1.06; return [h * im.naturalWidth / 8 / im.naturalHeight, h]; };
-  function pose(g, type, t, H) {
+  /* attack (x_) and death (d_) strips share the scale of the walk strip and stand on their bottom edge */
+  Art.actCell = (kind, type, H) => { const im = IMG[kind + type], base = walk(type); if (!im || !base || !has(kind + type)) return null; const k = H * 1.06 / base.naturalHeight; return [im.naturalWidth / 8 * k, im.naturalHeight * k, im]; };
+  Art.drawAct = (g, kind, type, f, H) => { const [w, h, im] = Art.actCell(kind, type, H), iw = im.naturalWidth / 8; smooth(g); g.drawImage(im, iw * f, 0, iw, im.naturalHeight, -w / 2, -h, w, h); };
+  function pose0(g, type, t, H) {
     const strip = walk(type);
     if (strip) { const iw = strip.naturalWidth / 8, [w, h] = cell(type, H); smooth(g); g.drawImage(strip, iw * (Math.floor(t * 8 + .01) % 8), 0, iw, strip.naturalHeight, -w / 2, -h, w, h); return w; }
     const u = U[type], img = IMG[type], iw = img.naturalWidth, ih = img.naturalHeight, W = H * iw / ih, x = -W / 2;
@@ -151,7 +154,7 @@
   Art.drawEnemy = function (c, type, t, opt) {
     if (!has(type)) return oldEnemy(c, type, t, opt);
     const H = U[type].h / oldScale(type), W = H * IMG[type].naturalWidth / IMG[type].naturalHeight;
-    c.save(); c.translate(0, 14); Pen(c).ell(1, -1, W * .42, W * .13, '#0008'); pose(c, type, t, H); c.restore();
+    c.save(); c.translate(0, 14); Pen(c).ell(1, -1, W * .42, W * .13, '#0008'); pose0(c, type, t, H); c.restore();
   };
   Art.enemyIcon = function (g, type, size) {
     if (!has(type)) return oldEnemyIcon(g, type, size);
@@ -169,8 +172,12 @@
     const strip = walk(type), N = strip ? 8 : 10, foe = this.foes && this.foes.get(e);
     /* in a fight: gather, then the long step of the lunge */
     const f = e.frozen > 0 ? 0 : strip && foe ? (this.strikePhase(e) < .45 ? 1 : 0) : still && stride ? 2 : Math.floor((((stride ? e.d * stride : clock * .8) + e.id * .37) % 1) * N);
-    const ice = e.frozen > 0, rage = e.boss && e.hp < e.maxHp * .4, w = (strip ? cell(type, H)[0] : W) + 12, h = H * (strip ? 1.06 : 1) + 10;
-    const img = this.budget('pu:' + type + rage + ice, 'pu:' + type + ':' + f + rage + ice, w, h, w / 2, h - 6, g => {
+    const ice = e.frozen > 0, rage = e.boss && e.hp < e.maxHp * .4;
+    /* a painted attack: four frames of wind-up, the blow as strikePhase passes .5, three to recover */
+    const act = strip && foe && !ice ? Art.actCell('x_', type, H) : null, sp = act ? this.strikePhase(e) : 0, af = act ? (sp < .5 ? Math.floor(sp * 8) : sp < .64 ? 4 : Math.min(7, 5 + Math.floor((sp - .64) / .12))) : 0;
+    const w = (act ? act[0] : strip ? cell(type, H)[0] : W) + 12, h = (act ? act[1] : H * (strip ? 1.06 : 1)) + 10;
+    const img = this.budget('pu:' + type + rage + ice + !!act, 'pu:' + type + ':' + (act ? 'x' + af : f) + rage + ice, w, h, w / 2, h - 6, g => {
+      const pose = act ? () => Art.drawAct(g, 'x_', type, af, H) : pose0;
       pose(g, type, f / N, H);
       /* lit a little brighter than painted, to stand clear of the road */
       g.globalCompositeOperation = 'lighter'; g.globalAlpha = strip ? .2 : .34; pose(g, type, f / N, H); g.globalAlpha = 1;

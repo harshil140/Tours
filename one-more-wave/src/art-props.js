@@ -62,23 +62,50 @@
 
   /* the royal guard: a full eight-step march; in a fight he gathers, then drives forward behind the blade */
   function guard(m, X, Y, time) {
-    const c = this.c, k = this.scale / Art.TILE, im = img('a_guard'), H = m.gold ? 29 : 26, iw = im.naturalWidth / 8, W = H * iw / im.naturalHeight, px = X(m.x, m.y), py = Y(m.x, m.y) + 9 * k;
-    const dt = m._at === undefined ? 0 : Math.max(0, Math.min(.05, time - m._at)); m._at = time;
-    if (m.swing > 0 && !(m._was > 0)) m._blow = 0; m._was = m.swing;
-    if (m._blow !== undefined) { m._blow += dt; if (m._blow > .38) m._blow = undefined; }
-    const b = m._blow, f = b !== undefined ? (b < .11 ? 1 : 0) : m.moving ? Math.floor((time * 1.6 + m.x * .3) % 1 * 8) : 6, w = W + 6, h = H + 6;
-    const pic = this.budget('gd' + !!m.gold, 'gd' + !!m.gold + f, w, h, w / 2, H + 3, g => {
-      const draw = () => g.drawImage(im, iw * f, 0, iw, im.naturalHeight, -W / 2, -H, W, H); g.imageSmoothingQuality = 'high'; draw(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = .16; draw(); g.globalAlpha = 1;
+    const c = this.c, k = this.scale / Art.TILE, H = m.gold ? 29 : 26, base = img('a_guard'), hit = img('x_guard'), a = m.src || m, px = X(m.x, m.y), py = Y(m.x, m.y) + 9 * k;
+    /* the list holds copies, so the clock of the blow lives on the soldier itself */
+    const dt = a._at === undefined ? 0 : Math.max(0, Math.min(.05, time - a._at)); a._at = time;
+    if (m.swing > 0 && !(a._was > 0)) a._blow = 0; a._was = m.swing;
+    if (a._blow !== undefined) { a._blow += dt; if (a._blow > .46) a._blow = undefined; }
+    const b = a._blow, on = b !== undefined && hit, im = on || m.engaged && hit || base, f = on ? Math.min(7, 2 + Math.floor(b / .46 * 6)) : im === hit ? 0 : m.moving ? Math.floor((time * 1.6 + m.x * .3) % 1 * 8) : 6;
+    const s = H / base.naturalHeight, iw = im.naturalWidth / 8, W = iw * s, h0 = im.naturalHeight * s, w = W + 6, h = h0 + 6, foot = H * base.naturalWidth / 8 / base.naturalHeight, tag = 'gd' + !!m.gold + (im === hit);
+    const pic = this.budget(tag, tag + f, w, h, w / 2, h0 + 3, g => {
+      const draw = () => g.drawImage(im, iw * f, 0, iw, im.naturalHeight, -W / 2, -h0, W, h0); g.imageSmoothingQuality = 'high'; draw(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = .16; draw(); g.globalAlpha = 1;
       if (m.gold) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(255,190,50,.34)'; g.fillRect(-w, -h, w * 2, h * 2); }
     });
-    const breathe = m.moving ? 1 : 1 + Math.sin(time * 2.6 + m.x * 5) * .018, jab = b === undefined ? 0 : b < .11 ? -b * 30 : 7 * (1 - (b - .11) / .27), lean = b === undefined ? 0 : b < .11 ? -b * 1.6 : .22 * (1 - (b - .11) / .27);
-    c.fillStyle = 'rgba(0,0,0,.4)'; c.beginPath(); c.ellipse(px, py, W * .36 * k, W * .12 * k, 0, 0, TAU); c.fill();
-    c.strokeStyle = m.gold ? 'rgba(255,205,80,.8)' : 'rgba(110,190,255,.65)'; c.lineWidth = 1.2 * k; c.beginPath(); c.ellipse(px, py, W * .38 * k, W * .14 * k, 0, 0, TAU); c.stroke();
-    c.save(); c.translate(px + m.face * jab * k, py + 1.5 * k); c.scale(m.face, breathe); c.rotate(lean); c.drawImage(pic, -w / 2 * k, -(H + 3) * k, w * k, h * k); c.restore();
-    const cutIn = img('v_slash');
-    if (cutIn && b > .11) { const q = (b - .11) / .27; c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 1 - q; c.translate(px + m.face * (15 + q * 4) * k, py - 12 * k); c.scale(m.face, 1); c.rotate(-.9 + q * 1.5); c.drawImage(cutIn, -15 * k, -7 * k, 30 * k, 12 * k); c.restore(); }
+    const breathe = m.moving ? 1 : 1 + Math.sin(time * 2.6 + m.x * 5) * .018;
+    c.fillStyle = 'rgba(0,0,0,.4)'; c.beginPath(); c.ellipse(px, py, foot * .36 * k, foot * .12 * k, 0, 0, TAU); c.fill();
+    c.strokeStyle = m.gold ? 'rgba(255,205,80,.8)' : 'rgba(110,190,255,.65)'; c.lineWidth = 1.2 * k; c.beginPath(); c.ellipse(px, py, foot * .38 * k, foot * .14 * k, 0, 0, TAU); c.stroke();
+    c.save(); c.translate(px, py + 1.5 * k); c.scale(m.face, breathe); c.drawImage(pic, -w / 2 * k, -(h0 + 3) * k, w * k, h * k); c.restore();
     if (m.hp < .999) { const bw = 16 * k, y = py - (H + 5) * k; c.fillStyle = '#000c'; c.fillRect(px - bw / 2 - 1, y - 1, bw + 2, 2.6 * k + 2); c.fillStyle = m.hp < .4 ? '#ffb04a' : '#6ab8ff'; c.fillRect(px - bw / 2, y, bw * Math.max(0, m.hp), 2.6 * k); }
   }
+
+  /* ---------- the fallen ---------- a painted death plays once, the body lies a moment and fades */
+  const DOWN = .62, LIE = .9, FADE = .6, squads = R.squads, eat = R.consume, ground = R.drawDecals, wipe = R.clearFx;
+  const fall = (r, o) => { const l = r.fallen || (r.fallen = []); if (l.length > 26) l.shift(); l.push(Object.assign({ t: 0, face: 1, off: 0 }, o)); };
+  R.squads = function (sim, run) {
+    if (sim.active) for (const t of run.towers) if (OMW.TOWERS[t.type].kind === 'guard') for (const m of sim.rt(t).squad) { if (m.dead && !m._fell && img('d_guard')) fall(this, { type: 'guard', x: m.x, y: m.y, face: m.face, gold: t.type === 'royalguard' }); m._fell = m.dead; }
+    return squads.call(this, sim, run);
+  };
+  R.consume = function (sim) {
+    for (const f of sim.fxq) if (f.k === 'die' && f.e && Art.actCell('d_', f.type, 1)) fall(this, { type: f.type, x: f.x, y: f.y, face: f.e._face || 1, off: f.type === 'swarm' || f.type === 'runner' || f.type === 'shard' ? (f.e.id % 3 - 1) * 6.5 : 0, ice: f.e.frozen > 0 });
+    return eat.apply(this, arguments);
+  };
+  R.drawDecals = function (X, Y, dt) {
+    ground.apply(this, arguments);
+    const c = this.c, k = this.scale / Art.TILE; if (!this.fallen || !this.fallen.length) return;
+    for (const o of this.fallen) {
+      o.t += dt || 0; const f = Math.min(7, Math.floor(o.t / DOWN * 8)), guardH = o.gold ? 29 : 26, a = Math.min(1, (DOWN + LIE + FADE - o.t) / FADE); if (a <= 0) continue;
+      const px = X(o.x, o.y), foot = Y(o.x, o.y) + (o.type === 'guard' ? 10.5 : 11 + o.off) * k; let w, h, paint;
+      if (o.type === 'guard') { const im = img('d_guard'), s = guardH / img('a_guard').naturalHeight, iw = im.naturalWidth / 8; w = iw * s; h = im.naturalHeight * s; paint = g => g.drawImage(im, iw * f, 0, iw, im.naturalHeight, -w / 2, -h, w, h); }
+      else { const H = Art.unitHeight(o.type); [w, h] = Art.actCell('d_', o.type, H); paint = g => Art.drawAct(g, 'd_', o.type, f, H); }
+      const key = 'dead:' + o.type + !!o.gold + !!o.ice, pic = this.budget(key, key + f, w + 6, h + 6, w / 2 + 3, h + 3, g => { g.imageSmoothingQuality = 'high'; paint(g); if (o.ice || o.gold) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = o.ice ? 'rgba(150,220,255,.5)' : 'rgba(255,190,50,.34)'; g.fillRect(-w, -h - 6, w * 2, h * 2); } });
+      c.save(); c.globalAlpha = a; c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(px, foot - k, w * .34 * k, w * .09 * k, 0, 0, TAU); c.fill();
+      c.translate(px, foot); c.scale(o.face, 1); c.drawImage(pic, -(w / 2 + 3) * k, -(h + 3) * k, (w + 6) * k, (h + 6) * k); c.restore();
+    }
+    this.fallen = this.fallen.filter(o => o.t < DOWN + LIE + FADE);
+  };
+  R.clearFx = function () { this.fallen = []; return wipe && wipe.apply(this, arguments); };
 
   /* ---------- soldiers ---------- march with spear and shield, then sword up, sword down */
   const oldSoldier = R.drawSoldier;

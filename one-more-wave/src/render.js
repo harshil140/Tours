@@ -332,15 +332,12 @@
         if (r.stun > 0) { this.blob('#ff4a5a', px, py, s * 0.6, 0.7); this.text('STUN', px, py - s * 0.4, s * 0.2, '#fff'); }
       }
 
-      /* skeletons marching back to the portal */
+      /* freed souls drift back to the portal as little flames */
       for (const m of sim.minions) {
-        const px = X(m.x, m.y), py = Y(m.x, m.y) + Math.sin(T * 14 + m.d * 9) * 2 * k, rot = m.tower.type === 'plaguecrypt';
-        this.blob(rot ? '#8ee04a' : '#b8a8ff', px, py, s * 0.34, 0.6);
-        c.strokeStyle = '#e8e0c8'; c.lineWidth = s * 0.05; c.lineCap = 'round'; c.beginPath();
-        const step = Math.sin(T * 14 + m.d * 9) * 0.07 * s;
-        c.moveTo(px, py - s * 0.08); c.lineTo(px, py + s * 0.08); c.moveTo(px, py + s * 0.08); c.lineTo(px - s * 0.07 - step, py + s * 0.2); c.moveTo(px, py + s * 0.08); c.lineTo(px + s * 0.07 + step, py + s * 0.2); c.moveTo(px - s * 0.11, py); c.lineTo(px + s * 0.11, py - s * 0.03); c.stroke();
-        c.fillStyle = '#f4ecd4'; c.beginPath(); c.arc(px, py - s * 0.15, s * 0.08, 0, TAU); c.fill();
-        c.fillStyle = '#14100e'; c.fillRect(px - s * 0.045, py - s * 0.17, s * 0.03, s * 0.035); c.fillRect(px + s * 0.015, py - s * 0.17, s * 0.03, s * 0.035);
+        const px = X(m.x, m.y), py = Y(m.x, m.y) - s * 0.08 + Math.sin(T * 7 + m.d * 9) * s * 0.05, col = m.tower.type === 'plaguecrypt' ? '#8ee04a' : '#a884ff', w = Math.sin(T * 13 + m.d * 7) * s * 0.05;
+        this.blob(col, px, py, s * 0.42, 0.75);
+        const drop = (r, h, dx) => { c.beginPath(); c.moveTo(px + dx + w, py - h); c.bezierCurveTo(px + r * 1.1, py - r * 0.9, px + r * 1.25, py + r, px, py + r); c.bezierCurveTo(px - r * 1.25, py + r, px - r * 1.1, py - r * 0.9, px + dx + w, py - h); c.closePath(); };
+        drop(s * 0.15, s * 0.38, 0); c.fillStyle = col; c.strokeStyle = '#1b0f22'; c.lineWidth = s * 0.05; c.stroke(); c.fill(); drop(s * 0.08, s * 0.18, 0); c.fillStyle = '#ffffff'; c.fill();
       }
 
       /* enemies */

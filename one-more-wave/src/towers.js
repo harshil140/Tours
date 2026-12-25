@@ -138,11 +138,11 @@
     bone: {
       name: 'Bone Shrine', cost: 85, color: '#d8d2b8', kind: 'bone', tags: ['death', 'explosive'],
       dmg: 14, cd: 1.0, range: 2.5, crit: 0.05, ex: { souls: 6, skull: 4.5, radius: 0.9 },
-      desc: 'Collects souls from nearby deaths, and by striking bosses, then raises skeletons that march back and explode.',
+      desc: 'Collects souls from nearby deaths, and by striking bosses, then raises spirits that march back and explode.',
       good: 'Big crowds', bad: 'Lone bosses', target: 'first',
       paths: [
         { name: 'Legion', tiers: [T('Grave Dust', 'Needs 1 fewer soul', 60, { ex: { souls: -1 } }), T('Mass Grave', 'Needs 2 fewer souls', 120, { ex: { souls: -2 } }), T('Bone Tide', '+60% speed and damage', 220, { rate: 0.6, dmg: 0.6 })] },
-        { name: 'Ruin', tiers: [T('Cursed Bones', 'Skeletons hit 40% harder', 70, { ex: { skull: 2 } }), T('Bone Bombs', 'Bigger blasts', 110, { ex: { radius: 0.35 } }), T('Dread Host', 'Damage x1.8', 240, { mul: 1.8 })] }
+        { name: 'Ruin', tiers: [T('Cursed Bones', 'Spirits hit 40% harder', 70, { ex: { skull: 2 } }), T('Bone Bombs', 'Bigger blasts', 110, { ex: { radius: 0.35 } }), T('Dread Host', 'Damage x1.8', 240, { mul: 1.8 })] }
       ]
     },
 

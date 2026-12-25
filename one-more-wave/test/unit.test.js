@@ -321,13 +321,26 @@ test('the commander holds the road, falls, returns, obeys orders and uses both p
     const e = sim.spawn('grunt', 11); e.hp = e.maxHp = 1e6; const go = s => { for (let i = 0; i < s * 30; i++) sim.step(OMW.DT); };
     go(3); assert.ok(sim.hero.engaged && sim.stats.heroDmg > 0, id + ' fights'); const d = e.d; go(1); assert.ok(e.d - d < 0.1, id + ' blocks');
     const hp = () => [...sim.enemies].map(q => q.hp + q.poisonN + q.chillT * 100 - q.d).join() + sim.minions.length + sim.run.towers.map(t => sim.rt(t).boost).join() + sim.enemies.map(q => q.holdT > 1).join();
-    for (const i of [0, 1]) { run.towers[0].x = Math.round(sim.hero.x); run.towers[0].y = Math.round(sim.hero.y); const was = hp(); assert.ok(Hero.power(sim, i, e.x, e.y), id); for (let k = 0; k < 2; k++) sim.step(OMW.DT); assert.notStrictEqual(hp(), was); assert.ok(!Hero.power(sim, i, e.x, e.y), 'cooling down'); }
+    for (const i of [0, 1]) { run.towers[0].x = Math.round(sim.hero.x); run.towers[0].y = Math.round(sim.hero.y); const was = hp(); assert.ok(Hero.power(sim, i, e.x, e.y), id); for (let k = 0; k < 14; k++) sim.step(OMW.DT); assert.notStrictEqual(hp(), was); assert.ok(!Hero.power(sim, i, e.x, e.y), 'cooling down'); }
     for (const q of sim.enemies) q.holdT = 0; Object.assign(e, { d: 11.5, frozen: 0, chillT: 0, chillN: 0, slow: 0, freezes: 99 }); go(1); sim.hero.hp = 0.0001; go(3); assert.ok(sim.hero.dead, id + ' falls'); assert.ok(!Hero.power(sim, 0, e.x, e.y));
     go(Hero.RESPAWN); assert.ok(!sim.hero.dead, id + ' returns');
-    const p = MAP.pos(20, {}); Hero.order(sim, p.x, p.y); go(6); assert.ok(Math.hypot(sim.hero.x - p.x, sim.hero.y - p.y) < 1.3, id + ' marches');
+    const p = MAP.pos(20, {}); Hero.order(sim, p.x, p.y); go(6); assert.ok(Math.hypot(sim.hero.x - p.x, sim.hero.y - p.y) < 1.3, id + ' marches'); const on = MAP.pos(sim.hero.d, {}); assert.ok(Math.hypot(sim.hero.x - on.x, sim.hero.y - on.y) < 1e-6, 'keeps to the road');
     const back = Run.deserialize(Run.serialize(run)); assert.strictEqual(back.hero, run.hero);
   }
   const old = Run.create('engineer', 5, 'serpent'); delete old.hero; assert.ok(new Sim(Run.deserialize(Run.serialize(old))).hero.x > 0, 'older saves get a commander');
+});
+
+test('the commander learns from nearby kills and spends points between waves', () => {
+  const { Hero } = OMW, run = Run.create('marshal', 4, 'citadel'); run.hero = 12;
+  const sim = new Sim(run); sim.startWave('normal'); const xp = sim.hero.xp;
+  let e = sim.spawn('grunt', 12); sim.damage(e, 1e9, { type: 'physical' }); assert.ok(sim.hero.xp > xp, 'near'); const near = sim.hero.xp;
+  e = sim.spawn('grunt', 30); sim.damage(e, 1e9, { type: 'physical' }); assert.strictEqual(sim.hero.xp, near, 'far away teaches nothing');
+  run.phase = 'combat'; run.heroXp = 2.2; assert.ok(!Hero.train(run, 0), 'not during a wave'); run.phase = 'build';
+  assert.strictEqual(Hero.level(2.2), 3); assert.strictEqual(Hero.points(run), 2); const cd = Hero.cooldown(run, 0);
+  assert.ok(Hero.train(run, 0) && Hero.train(run, 0) && !Hero.train(run, 0)); assert.strictEqual(Hero.cooldown(run, 0), cd - 6);
+  run.heroXp = 12; assert.ok(Hero.train(run, 0) && !Hero.train(run, 0), 'three ranks at most');
+  assert.strictEqual(Run.deserialize(Run.serialize(run)).heroSk.join(), '3,0,0,0');
+  const old = Run.create('engineer', 5, 'serpent'); old.heroXp = 'x'; old.heroSk = [9]; new Sim(old); assert.strictEqual(old.heroXp, 0); assert.strictEqual(old.heroSk.join(), '0,0,0,0');
 });
 
 test('hero powers survive every mutation at once', () => {

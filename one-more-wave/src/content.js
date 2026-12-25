@@ -44,7 +44,7 @@
     },
     necromancer: {
       name: 'The Necromancer', title: 'Warden of the Ossuary', color: '#b8a8ff', starter: 'bone',
-      passive: 'Dominion: shrines need 1 fewer soul and skeletons hit 20% harder. All towers gain +1% damage per 40 kills (max +50%).',
+      passive: 'Dominion: shrines need 1 fewer soul and spirits hit 20% harder. All towers gain +1% damage per 40 kills (max +50%).',
       style: 'Every death feeds the next.', tags: ['death', 'explosive'],
       mod(s, c) { if (s.ex.souls) { s.ex.souls -= 1; s.ex.skull *= 1.2; } s.add += Math.min(0.5, (c.sim.run.totals.kills + c.sim.stats.kills) / 4000); }
     }

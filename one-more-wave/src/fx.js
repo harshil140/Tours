@@ -39,12 +39,9 @@
       const k = d.t / d.life; if (k >= 1) continue;
       const x = X(d.x, d.y), y = Y(d.x, d.y), fade = 1 - k;
       c.save(); c.translate(x, y);
-      if (d.kind === 'scorch') { c.globalAlpha = fade * 0.5; c.fillStyle = '#140a06'; c.beginPath(); c.ellipse(0, 0, d.r * s, d.r * s * 0.6, 0, 0, TAU); c.fill(); c.globalAlpha = 1; this.blob(d.c, 0, 0, d.r * s * 1.3, fade * 0.7); }
+      if (d.kind === 'scorch') { OMW.Art.stain(c, 0, 0, d.r * s, '#140a06', fade * 0.6); this.blob(d.c, 0, 0, d.r * s * 1.3, fade * 0.7); }
       else if (d.kind === 'crater') {
-        c.globalAlpha = Math.min(1, fade * 1.6) * 0.6; c.fillStyle = '#1a100c'; c.beginPath(); c.ellipse(0, 0, d.r * s, d.r * s * 0.7, 0, 0, TAU); c.fill();
-        c.strokeStyle = '#120a08'; c.lineWidth = 1.5; c.beginPath();
-        for (let i = 0; i < 6; i++) { const a = i * TAU / 6 + d.seed; c.moveTo(Math.cos(a) * d.r * s * 0.6, Math.sin(a) * d.r * s * 0.4); c.lineTo(Math.cos(a + 0.2) * d.r * s * 1.5, Math.sin(a + 0.2) * d.r * s); }
-        c.stroke(); if (k < 0.25) this.blob('#ff7a2f', 0, 0, d.r * s * 1.4, 1 - k * 4);
+        OMW.Art.crater(c, 0, 0, d.r * s, Math.min(1, fade * 2), d.seed); if (k < 0.25) this.blob('#ff7a2f', 0, 0, d.r * s * 1.4, 1 - k * 4);
       } else if (d.kind === 'splat') {
         c.globalAlpha = Math.min(1, fade * 2) * 0.75; c.fillStyle = '#4c9a1c';
         for (let i = 0; i < 6; i++) { const a = i * 2.4 + d.seed, r = i ? (0.1 + (i % 3) * 0.05) * s : 0; c.beginPath(); c.ellipse(Math.cos(a) * r * 1.5, Math.sin(a) * r, (i ? 0.07 : 0.19) * s, (i ? 0.05 : 0.12) * s, 0, 0, TAU); c.fill(); }
@@ -74,7 +71,7 @@
         for (let i = 0; i < 8; i++) { const a = i * TAU / 8, q = i % 2 ? r * 0.25 : r; c[i ? 'lineTo' : 'moveTo'](Math.cos(a) * q, Math.sin(a) * q); }
         c.fill();
       } else if (d.kind === 'shock') {
-        const r = d.r * s * (0.3 + 0.7 * Math.sqrt(k)); c.strokeStyle = d.c; c.lineWidth = 1 + fade * 5; c.beginPath(); c.ellipse(0, 0, r, r * 0.8, 0, 0, TAU); c.stroke();
+        const r = d.r * s * (0.3 + 0.7 * Math.sqrt(k)); c.strokeStyle = d.c; c.globalAlpha = fade * .55; c.lineWidth = 1 + fade * 3; c.beginPath(); c.ellipse(0, 0, r, r * 0.7, 0, 0, TAU); c.stroke();
       } else if (d.kind === 'clock') {
         /* Chronos: a dial sweeps outwards and its hands run backwards */
         const r = d.r * s * (0.35 + 0.65 * Math.sqrt(k));
@@ -91,21 +88,21 @@
         c.globalAlpha = Math.min(1, fade * 2.5); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
         c.beginPath(); c.moveTo(0, d.mz * s / OMW.Art.TILE); c.lineTo(tx, ty);
         c.strokeStyle = d.c; c.lineWidth = w * 2; c.globalAlpha *= 0.45; c.stroke(); c.globalAlpha = Math.min(1, fade * 2.5);
-        c.lineWidth = w; c.stroke(); c.strokeStyle = '#ffffff'; c.lineWidth = w * 0.35; c.stroke();
-        this.blob(d.c, tx, ty, s * (0.18 + 0.2 * d.w), 0.9);
+        c.lineWidth = w; c.globalCompositeOperation = 'source-over'; c.stroke(); c.strokeStyle = '#fffdf0'; c.lineWidth = w * 0.3; c.stroke();
+        c.globalCompositeOperation = 'lighter'; this.blob(d.c, tx, ty, s * (0.14 + 0.14 * d.w), 0.6);
       } else if (d.kind === 'gust') {
         const fire = d.c === '#ffa04a';
         c.strokeStyle = d.c; c.lineCap = 'round';
         for (let i = 0; i < 5; i++) { const r = d.r * s * (0.25 + 0.75 * k) * (0.7 + (i % 3) * 0.15), a = i * TAU / 5 + k * 5; c.lineWidth = (fire ? 5 : 3) * fade + 0.5; c.beginPath(); c.arc(0, 0, r, a, a + 1.1); c.stroke(); }
         if (fire) this.blob('#ff6a1f', 0, 0, d.r * s * k, fade * 0.7);
       } else if (d.kind === 'clash') {
-        c.strokeStyle = '#ffffff'; c.lineWidth = 2; c.beginPath();
-        const r = (0.12 + k * 0.2) * s; c.moveTo(-r, -r); c.lineTo(r, r); c.moveTo(r, -r); c.lineTo(-r, r); c.stroke();
+        const cut = OMW.Art.img && OMW.Art.img('v_slash'); c.globalCompositeOperation = 'lighter'; this.blob('#fff0c0', 0, -s * .2, s * (.2 + k * .2), fade * .8);
+        if (cut) { c.save(); c.translate(0, -s * .22); c.rotate(-.7 + k * 1.1); c.drawImage(cut, -s * .4, -s * .17, s * .8, s * .34); c.restore(); } c.globalCompositeOperation = 'source-over';
         c.strokeStyle = d.c; c.lineWidth = 1.5; c.setLineDash([3, 4]); c.beginPath(); c.moveTo(0, 0); c.lineTo(X(d.x2, d.y2) - x, Y(d.x2, d.y2) - y); c.stroke(); c.setLineDash([]);
       } else if (d.kind === 'storm') {
         c.globalAlpha = Math.min(1, fade * 2);
         c.fillStyle = '#3c4468';
-        for (const [cx, cy, cr] of [[-0.3, -1.45, 0.2], [0, -1.6, 0.27], [0.3, -1.45, 0.2], [0, -1.4, 0.24]]) { c.beginPath(); c.arc(cx * s, cy * s, cr * s, 0, TAU); c.fill(); }
+        for (const [cx, cy, cr] of [[-0.3, -1.45, 0.2], [0, -1.6, 0.27], [0.3, -1.45, 0.2], [0, -1.4, 0.24]]) OMW.Art.smoke(c, cx * s, cy * s, cr * s * 1.25, '#5c668e', .95, cx * 3 + 1);
         if (k < 0.5) {
           c.beginPath(); c.moveTo(0, -1.35 * s); c.lineTo(rand(-0.2, 0.05) * s, -0.9 * s); c.lineTo(rand(-0.02, 0.2) * s, -0.55 * s); c.lineTo(0, 0);
           c.strokeStyle = '#9fb4ff'; c.lineWidth = 0.14 * s; c.stroke(); c.strokeStyle = '#ffffff'; c.lineWidth = 0.05 * s; c.stroke();
@@ -167,8 +164,7 @@
         const gold = type === 'goldcannon', h = p.h || 0;
         c.fillStyle = `rgba(0,0,0,${0.45 - h * 0.2})`; c.beginPath(); c.ellipse(px, ground, s * 0.15, s * 0.08, 0, 0, TAU); c.fill();
         const rad = s * (gold ? 0.2 : 0.16) * (1 + h * 0.4);
-        c.fillStyle = gold ? '#ffd24a' : '#2c2a34'; c.strokeStyle = gold ? '#5a3a04' : '#e8605a'; c.lineWidth = 2; c.beginPath(); c.arc(px, py, rad, 0, TAU); c.fill(); c.stroke();
-        this.blob(gold ? '#fff3b8' : '#ff9a4a', px, py - rad, rad * 0.9);
+        this.blob(gold ? '#ffe9a0' : '#ff7a2a', px, py, rad * 2, .55); OMW.Art.shot(c, px, py, rad, gold);
         if (Math.random() < 0.6) this.addSpark({ x: p.x, y: p.y - h, vy: -0.2, life: 0.4, c: gold ? '#ffd24a' : '#8a8494', s: 0.08 });
       } else if (p.kind === 'bone') {
         this.blob(type === 'plaguecrypt' ? '#8ee04a' : '#b8a8ff', px, py, s * 0.26, 0.85);

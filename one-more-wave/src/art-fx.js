@@ -10,8 +10,7 @@ R.drawUnit = function (e, px, py, T) {
   c.save(); c.translate(px, py); c.scale(k * Art.unitScale(e.type) * 1.15, k * Art.unitScale(e.type) * 1.15);
   if (e.burnN > 0) for (let i = 0; i < 3; i++) flame(p, (i - 1) * 8 * w, 10 - (i === 1 ? h * .5 : 4), 3.4 * w, 9 * w, ['#e8381a', '#ff9a1f', '#ffe9a0'], (T * 2 + i * .33 + e.id * .1) % 1);
   if (e.poisonN > 0) for (let i = 0; i < 3; i++) { const q = (T * 1.2 + i / 3 + e.id * .2) % 1; p.circ(Math.sin(i * 5 + e.id) * 10 * w, 6 - q * h, 2.6 * (1 - q * .6) * w, '#b8f86a', '#1e4a08', .8); }
-  if (e.holdT > 0 || e.frozen > 0) { /* drawn by the renderer */ }
-  else if (e.chillT > 0) for (const s of [-1, 1]) { const x = s * 9 * w; p.poly([[x, 6], [x + 2.6, 11], [x, 16], [x - 2.6, 11]], '#d8f6ff', '#2a6a9a', .8); }
+  if (e.chillT > 0 && !(e.holdT > 0 || e.frozen > 0) && !(Art.img && Art.img(e.type))) for (const s of [-1, 1]) { const x = s * 9 * w; p.poly([[x, 6], [x + 2.6, 11], [x, 16], [x - 2.6, 11]], '#d8f6ff', '#2a6a9a', .8); }
   c.restore();
 };
 const consume = R.consume;
@@ -31,11 +30,11 @@ R.drawImpacts = function (X, Y) {
     const x = X(d.x, d.y), y = Y(d.x, d.y);
     c.save(); c.translate(x, y); c.globalAlpha = 1 - k * k;
     if (d.kind === 'puff') {
-      for (let i = 0; i < 5; i++) { const a = i * TAU / 5 + 1, r = (.08 + k * .3) * s; p.circ(Math.cos(a) * r, Math.sin(a) * r * .6, (.13 - k * .09) * s, '#d8d0e8'); }
+      for (let i = 0; i < 5; i++) { const a = i * TAU / 5 + 1, r = (.08 + k * .3) * s; Art.smoke(c, Math.cos(a) * r, Math.sin(a) * r * .6, (.15 - k * .06) * s, '#cfc6de', 1, a); }
       c.scale(s / 41.5, s / 41.5); orb(p, 0, -8 - k * 24, 5.5, '#f4f0ff', d.c);
     } else {
       const g = Math.sqrt(k), r = d.r * s;
-      for (let i = 0; i < 7; i++) { const a = i * 2.4, q = i ? r * .55 * g : 0, size = r * (.5 - (i % 3) * .08) * (.5 + g * .6); p.circ(Math.cos(a) * q, Math.sin(a) * q * .7 - k * s * .2, size, k < .4 ? '#ff8a1f' : '#6a4a48'); if (k < .6) p.circ(Math.cos(a) * q - size * .15, Math.sin(a) * q * .7 - size * .2 - k * s * .2, size * .55, '#ffe27a'); }
+      for (let i = 0; i < 7; i++) { const a = i * 2.4, q = i ? r * .55 * g : 0, size = r * (.5 - (i % 3) * .08) * (.5 + g * .6); Art.smoke(c, Math.cos(a) * q, Math.sin(a) * q * .7 - k * s * .2, size * 1.1, k < .4 ? '#ff8a1f' : '#6a4a48', 1, a + 1); if (k < .6) this.blob('#ffe27a', Math.cos(a) * q, Math.sin(a) * q * .7 - size * .2 - k * s * .2, size, 1 - k); }
     }
     c.restore();
   }

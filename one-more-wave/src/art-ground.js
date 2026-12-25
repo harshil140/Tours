@@ -81,13 +81,37 @@
       const w = layer(), shapes = grow => {
         if (river) line(w, river, s * .92 + grow * 2, '#000');
         for (const [x, y, r] of ponds) { const mem = new OMW.Rng(OMW.hash('pond' + Math.round(x / s) + ',' + Math.round(y / s))), n = 10; w.beginPath(); const q = []; for (let i = 0; i < n; i++) { const a = i * TAU / n, m = .78 + mem.next() * .36; q.push([x + Math.cos(a) * Math.max(1, r * m + grow), y + Math.sin(a) * Math.max(1, r * .58 * m + grow)]); } for (let i = 0; i < n; i++) { const a = q[i], b = q[(i + 1) % n], z = q[(i + n - 1) % n]; if (!i) w.moveTo((z[0] + a[0]) / 2, (z[1] + a[1]) / 2); w.quadraticCurveTo(a[0], a[1], (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); } w.fillStyle = '#000'; w.fill(); }
-        if (river) for (const [x, y, nx, ny] of wet) { w.beginPath(); w.arc(x + nx * s * .43, y + ny * s * .43, Math.max(0.1, wet.r * .6 + grow), 0, TAU); w.fill(); }
+        if (river) for (const [x, y, nx, ny] of wet) { const m = .5 + ((x * 7 + y * 13) % 10 + 10) % 10 * .09; w.beginPath(); w.ellipse(x + nx * s * .4, y + ny * s * .4, Math.max(0.1, wet.r * 1.7 * m + grow), Math.max(0.1, wet.r * .75 * m + grow), Math.atan2(nx, -ny), 0, TAU); w.fill(); }
       };
       if (river) { wet.push(...sides(river, 17 * k).filter(() => rng.chance(.7))); wet.r = 9 * k; }
       const coat = (grow, paint, a) => { w.globalCompositeOperation = 'source-over'; w.clearRect(0, 0, W, H); shapes(grow); w.globalCompositeOperation = 'source-in'; w.fillStyle = paint; w.fillRect(0, 0, W, H); lay(w, a); };
       const [deep, shallow, shore, glint] = tint.water;
       coat(7 * k, tint.patch[1], .4); coat(4.6 * k, shore, .95); coat(2.2 * k, OMW.shade(shore, -.45), .9); coat(0, OMW.shade(deep, -.35), 1);
       const g = c.createLinearGradient(0, 0, W * .4, H); g.addColorStop(0, deep); g.addColorStop(1, OMW.shade(deep, -.12)); c.save(); c.translate(0, 2.6 * k); coat(-1.2 * k, g, 1); coat(-5 * k, shallow, .3); coat(-10 * k, shallow, .32); c.restore();
+      /* brushwork: long strokes that follow the current, broken plates of crust on lava, foam and stones at the bank */
+      if (river) {
+        w.globalCompositeOperation = 'source-over'; w.clearRect(0, 0, W, H); w.lineCap = 'round'; w.lineJoin = 'round';
+        const hot = kind === 'ember', at = (i, o) => { i = Math.max(0, Math.min(river.length - 1, i)); const a = river[Math.max(0, i - 1)], b = river[Math.min(river.length - 1, i + 1)], len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, q = river[Math.max(0, Math.min(river.length - 1, i))]; return [q[0] - (b[1] - a[1]) / len * o * s, q[1] + (b[0] - a[0]) / len * o * s]; };
+        const stroke = (i, n, o, wide, col, a) => { w.globalAlpha = a; w.strokeStyle = col; w.lineWidth = wide; w.beginPath(); for (let j = 0; j <= n; j++) { const [x, y] = at(i + j, o + Math.sin((i + j) * .55) * .025); w[j ? 'lineTo' : 'moveTo'](x, y); } w.stroke(); };
+        for (let i = 0; i < river.length * 5; i++) { const o = (rng.next() - .5) * .76, edge = Math.abs(o) / .38, dark = rng.chance(.5); stroke(Math.floor(rng.next() * river.length), 3 + Math.floor(rng.next() * 9), o, (1.2 + rng.next() * 3.4) * k, dark ? OMW.shade(deep, hot ? -.25 : -.3) : edge > .55 ? glint : shallow, dark ? .2 : .1 + edge * .16); }
+        if (hot) for (let i = 0; i < river.length * .8; i++) { /* cooled crust, glowing at its edges */
+          const [x, y] = at(Math.floor(rng.next() * river.length), (rng.next() < .5 ? -1 : 1) * (.08 + rng.next() * .3)), r = (4 + rng.next() * 8) * k, n = 6, sh = Array.from({ length: n }, (_, j) => [Math.cos(j * TAU / n) * r * (.7 + rng.next() * .5), Math.sin(j * TAU / n) * r * (.45 + rng.next() * .35)]);
+          for (const [z, col, a] of [[1.25, '#ffd24a', .8], [1, '#4a1408', .92], [.7, '#7a2a12', .7]]) { w.globalAlpha = a; w.fillStyle = col; w.beginPath(); sh.forEach(([a, b], j) => w[j ? 'lineTo' : 'moveTo'](x + a * z, y + b * z - (z < 1 ? k : 0))); w.closePath(); w.fill(); }
+        } else for (let i = 0; i < river.length * 1.6; i++) { const side = rng.next() < .5 ? -1 : 1; stroke(Math.floor(rng.next() * river.length), 2 + Math.floor(rng.next() * 5), side * (.36 + rng.next() * .05), (1 + rng.next() * 1.6) * k, '#f4fdff', .22 + rng.next() * .3); }
+        w.globalAlpha = 1; lay(w, 1);
+        /* painted rocks here and there, in twos and threes */
+        for (let i = 6; i < river.length - 6; i += 7) for (const side of [-1, 1]) if (rng.chance(.34)) for (let n = 1 + Math.floor(rng.next() * 3); n > 0; n--) { const [x, y] = at(i + n * 2, side * (.47 + rng.next() * .14)); if (far(x, y) > .8) Art.prop(c, rng.chance(.6) ? 's_rocks' : 's_boulder', kind, (7 + rng.next() * 7) * k, x, y + 4 * k); }
+      }
+      /* ponds get the same brush: ripples round the middle, or drifting crust */
+      if (ponds.length) {
+        w.globalCompositeOperation = 'source-over'; w.clearRect(0, 0, W, H); w.lineCap = 'round';
+        for (const [x, y, r] of ponds) for (let i = 0; i < 26; i++) {
+          const a = rng.next() * TAU, m = .15 + rng.next() * .55, rx = r * m, len = .3 + rng.next() * .7;
+          if (kind === 'ember' && i < 9) { const cx = x + Math.cos(a) * rx, cy = y + Math.sin(a) * rx * .55, q = (3 + rng.next() * 6) * k, sh = Array.from({ length: 6 }, (_, j) => [Math.cos(j * TAU / 6) * q * (.7 + rng.next() * .5), Math.sin(j * TAU / 6) * q * (.4 + rng.next() * .3)]); for (const [z, col, al] of [[1.25, '#ffd24a', .8], [1, '#4a1408', .92], [.7, '#7a2a12', .7]]) { w.globalAlpha = al; w.fillStyle = col; w.beginPath(); sh.forEach(([u, v], j) => w[j ? 'lineTo' : 'moveTo'](cx + u * z, cy + v * z - (z < 1 ? k : 0))); w.closePath(); w.fill(); } continue; }
+          w.globalAlpha = .12 + rng.next() * .16; w.strokeStyle = rng.chance(.45) ? OMW.shade(deep, -.3) : i % 3 ? shallow : glint; w.lineWidth = (1 + rng.next() * 2.4) * k; w.beginPath(); w.ellipse(x, y, rx, rx * .55, 0, a, a + len); w.stroke();
+        }
+        w.globalAlpha = 1; lay(w, 1);
+      }
       /* kept for the live glints */
       const spots = []; if (river) for (let i = 4; i < river.length - 4; i += 5) spots.push([river[i][0] + (rng.next() - .5) * s * .5, river[i][1] + (rng.next() - .5) * s * .4]);
       for (const [x, y, r] of ponds) for (let i = 0; i < 5; i++) { const a = rng.next() * TAU, m = rng.next() * .6; spots.push([x + Math.cos(a) * r * m, y + Math.sin(a) * r * .5 * m]); }
@@ -130,9 +154,18 @@
       const [ax, ay] = P(...MAP.line[Math.max(0, i - 4)]), [bx, by] = P(...MAP.line[Math.min(MAP.line.length - 1, i + 8)]);
       c.save(); c.translate((ax + bx) / 2, (ay + by) / 2); c.rotate(Math.atan2(by - ay, bx - ax)); const L = s * .78, wd = s * .46;
       c.fillStyle = '#0007'; c.fillRect(-L, -wd + 5 * k, L * 2, wd * 2 + 3 * k);
-      const planks = 13; for (let j = 0; j < planks; j++) { const x = -L + j * L * 2 / planks; c.fillStyle = OMW.shade(kind === 'frost' ? '#a89a90' : kind === 'ember' ? '#7a4a34' : '#a8743e', -.12 + rng.next() * .24); c.fillRect(x, -wd + rng.next() * 2 * k, L * 2 / planks - k, wd * 2 - 2 * k); c.fillStyle = '#ffffff24'; c.fillRect(x, -wd + 2 * k, 1.2 * k, wd * 2 - 6 * k); c.fillStyle = '#2a14087a'; c.fillRect(x + L * 2 / planks - 1.6 * k, -wd + 2 * k, 1.2 * k, wd * 2 - 5 * k); }
-      for (const q of [-1, 1]) { c.fillStyle = '#1c0f08'; c.fillRect(-L - 2 * k, q * wd - 3.6 * k, L * 2 + 4 * k, 6.4 * k); c.fillStyle = '#7d5530'; c.fillRect(-L - k, q * wd - 2.8 * k, L * 2 + 2 * k, 4 * k); c.fillStyle = '#d09a5a'; c.fillRect(-L, q * wd - 2.8 * k, L * 2, 1.4 * k);
-        for (const e of [-1, 0, 1]) { c.fillStyle = '#1c0f08'; c.beginPath(); c.arc(e * L, q * wd - k, 5.4 * k, 0, TAU); c.fill(); c.fillStyle = OMW.shade(th.stone, .02); c.beginPath(); c.arc(e * L, q * wd - 1.6 * k, 4.2 * k, 0, TAU); c.fill(); c.fillStyle = '#ffffff50'; c.beginPath(); c.arc(e * L - k, q * wd - 3 * k, 1.8 * k, 0, TAU); c.fill(); } }
+      const planks = 15, wood = kind === 'frost' ? '#9a7f68' : kind === 'ember' ? '#70402c' : '#a0692f', pw = L * 2 / planks;
+      for (let j = 0; j < planks; j++) {
+        const x = -L + j * pw, a = -wd - rng.next() * 3 * k, h = wd * 2 + rng.next() * 5 * k, tone = OMW.shade(wood, -.2 + rng.next() * .3), g = c.createLinearGradient(0, a, 0, a + h);
+        g.addColorStop(0, OMW.shade(tone, -.35)); g.addColorStop(.2, tone); g.addColorStop(.5, OMW.shade(tone, .14)); g.addColorStop(.8, tone); g.addColorStop(1, OMW.shade(tone, -.45));
+        c.fillStyle = '#1c0f08'; c.fillRect(x - .6 * k, a - k, pw + .6 * k, h + 2 * k); c.fillStyle = g; c.fillRect(x + .3 * k, a, pw - 1.3 * k, h); c.fillStyle = '#ffffff30'; c.fillRect(x + .3 * k, a, k, h);
+        c.strokeStyle = '#2a140850'; c.lineWidth = .8 * k; for (let q = 0; q < 2; q++) { const gx = x + (.3 + rng.next() * .5) * pw, gy = a + rng.next() * h * .5; c.beginPath(); c.moveTo(gx, gy); c.quadraticCurveTo(gx + (rng.next() - .5) * 2 * k, gy + h * .2, gx, gy + h * .42); c.stroke(); }
+        c.fillStyle = '#2a1408'; for (const q of [-.78, .78]) { c.beginPath(); c.arc(x + pw / 2, q * wd, .9 * k, 0, TAU); c.fill(); }
+      }
+      for (const q of [-1, 1]) {
+        for (const [col, wide, up] of [['#1c0f08', 4.4, 0], ['#b98a4e', 2.6, .4], ['#f0d090', .9, 1]]) { c.strokeStyle = col; c.lineWidth = wide * k; c.lineCap = 'round'; c.beginPath(); c.moveTo(-L, q * wd - up * k); for (const e of [0, 1]) c.quadraticCurveTo((e - .5) * L, q * wd + 5 * k * q - up * k, e * L, q * wd - up * k); c.stroke(); }
+        for (const e of [-1, 0, 1]) { const x = e * L, y = q * wd, r = 5.4 * k, g = c.createRadialGradient(x - r * .35, y - r * .45, 0, x, y, r); g.addColorStop(0, OMW.shade(wood, .45)); g.addColorStop(.55, wood); g.addColorStop(1, OMW.shade(wood, -.5)); c.fillStyle = '#0007'; c.beginPath(); c.arc(x + 1.5 * k, y + 2.5 * k, r, 0, TAU); c.fill(); c.fillStyle = '#1c0f08'; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); c.fillStyle = g; c.beginPath(); c.arc(x, y - .5 * k, r * .8, 0, TAU); c.fill(); c.strokeStyle = '#2a140870'; c.lineWidth = .7 * k; c.beginPath(); c.arc(x, y - .5 * k, r * .42, 0, TAU); c.stroke(); if (kind === 'frost') { c.fillStyle = '#f6fbff'; c.beginPath(); c.ellipse(x - k, y - 2 * k, r * .55, r * .4, 0, 0, TAU); c.fill(); } }
+      }
       c.restore();
     }
 

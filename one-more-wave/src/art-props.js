@@ -77,7 +77,7 @@
     c.fillStyle = 'rgba(0,0,0,.4)'; c.beginPath(); c.ellipse(px, py, foot * .36 * k, foot * .12 * k, 0, 0, TAU); c.fill();
     c.strokeStyle = m.gold ? 'rgba(255,205,80,.8)' : 'rgba(110,190,255,.65)'; c.lineWidth = 1.2 * k; c.beginPath(); c.ellipse(px, py, foot * .38 * k, foot * .14 * k, 0, 0, TAU); c.stroke();
     c.save(); c.translate(px, py + 1.5 * k); c.scale(m.face, breathe); c.drawImage(pic, -w / 2 * k, -(h0 + 3) * k, w * k, h * k); c.restore();
-    if (m.hp < .999) { const bw = 16 * k, y = py - (H + 5) * k; c.fillStyle = '#000c'; c.fillRect(px - bw / 2 - 1, y - 1, bw + 2, 2.6 * k + 2); c.fillStyle = m.hp < .4 ? '#ffb04a' : '#6ab8ff'; c.fillRect(px - bw / 2, y, bw * Math.max(0, m.hp), 2.6 * k); }
+    if (m.hp < .999) { const bw = 16 * k, y = py - (H + 5) * k; this.bar(px, y, bw, 2.6 * k, m.hp, m.hp < .4 ? 'hurt' : 'ally'); }
   }
 
   /* ---------- the fallen ---------- a painted death plays once, the body lies a moment and fades */
@@ -134,7 +134,7 @@
     c.save(); c.translate(px + m.face * jab * k, py - bob * k); c.scale(m.face, 1); c.drawImage(pic, -w / 2 * k, -(H + 4) * k, w * k, h * k); c.restore();
     const cutIn = img('v_slash');
     if (cutIn && b > .11) { const q = (b - .11) / .27; c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 1 - q; c.translate(px + m.face * (15 + q * 4) * k, py - 13 * k); c.scale(m.face, 1); c.rotate(-.9 + q * 1.5); c.drawImage(cutIn, -15 * k, -7 * k, 30 * k, 12 * k); c.restore(); }
-    if (m.hp < .999) { const bw = 16 * k, y = py - (H + 6) * k; c.fillStyle = '#000c'; c.fillRect(px - bw / 2 - 1, y - 1, bw + 2, 2.6 * k + 2); c.fillStyle = m.hp < .4 ? '#ffb04a' : '#6ab8ff'; c.fillRect(px - bw / 2, y, bw * Math.max(0, m.hp), 2.6 * k); }
+    if (m.hp < .999) { const bw = 16 * k, y = py - (H + 6) * k; this.bar(px, y, bw, 2.6 * k, m.hp, m.hp < .4 ? 'hurt' : 'ally'); }
   };
 
   /* ---------- bursts ---------- a painted flash that swells, turns a little and fades */

@@ -40,7 +40,7 @@
     spray(r, 20, x, y, .1, 'spark', ['#ffffff', '#ffd27a', col], rad * 4.5, 3.4, .06, .55, 9, 1.5);
     spray(r, 9, x, y, .1, 'chunk', ['#4a3628', '#6e5640', '#2c221c'], rad * 2.4, 4, .075, .9, 12);
     spray(r, 7, x, y, .2, 'smoke', ['#4a4048', '#2e2830'], rad * .7, .9, .26, 1.1, -.3, 2);
-    stain(r, x, y, rad * .65, '#120a06', 6);
+    stain(r, x, y, rad * .45, '#120a06', 4);
     if (r.opts.shake) r.shake = Math.max(r.shake, Math.min(7, 2 + rad * 2.5));
   }
 
@@ -53,7 +53,7 @@
         light(this, f.x, f.y, .7, c[0], .55, .18);
         spray(this, 6, f.x, f.y, .25, 'spark', c, 3.2, 2, .045, .28, 7, 2);
         if (f.kind === 'frost') spray(this, 4, f.x, f.y, .25, 'shard', c, 1.8, 2.4, .09, .55, 9);
-        else if (f.kind === 'venom') spray(this, 4, f.x, f.y, .25, 'chunk', ['#6cc22a', '#a8e85a'], 1.6, 2.2, .06, .5, 10);
+        else if (f.kind === 'venom') spray(this, 4, f.x, f.y, .25, 'drop', ['#6cc22a', '#a8e85a'], 1.6, 2.2, .045, .5, 10);
         else if (f.kind === 'flame' || f.kind === 'plaguefire') spray(this, 3, f.x, f.y, .2, 'glow', c, .5, 1.6, .12, .5, -1);
       } else if (f.k === 'boom') explode(this, f.x, f.y, Math.min(2, Math.max(.6, f.r)), f.c);
       else if (f.k === 'die') {
@@ -115,9 +115,7 @@
     const j = state(this), c = this.c, s = this.scale;
     for (const d of j.stains) {
       d.t += j.jdt; const fade = Math.min(1, (1 - d.t / d.life) * 2); if (fade <= 0) continue;
-      c.globalAlpha = fade * .42; c.fillStyle = d.c; c.beginPath();
-      for (let i = 0; i < 5; i++) { const a = i * 2.4 + d.seed, q = i ? d.r * s * .75 : 0, px = X(d.x, d.y) + Math.cos(a) * q, py = Y(d.x, d.y) + Math.sin(a) * q * .6; c.moveTo(px + d.r * s * (i ? .34 : .85), py); c.ellipse(px, py, d.r * s * (i ? .34 : .85), d.r * s * (i ? .24 : .55), 0, 0, TAU); }
-      c.fill(); c.globalAlpha = 1;
+      Art.stain(c, X(d.x, d.y), Y(d.x, d.y), d.r * s, d.c, fade * .6);
     }
     j.stains = j.stains.filter(d => d.t < d.life);
     c.globalCompositeOperation = 'lighter';
@@ -157,13 +155,13 @@
       if (sim.active && Math.random() < .8 * j.quality) emit(this, { x: p.x + rand(-.05, .05), y: p.y + rand(-.05, .05), z, kind: p.kind === 'mortar' ? 'smoke' : 'glow', c: p.kind === 'mortar' ? '#5a505a' : col, s: p.kind === 'mortar' ? .11 : .09, life: p.kind === 'mortar' ? .45 : .22 });
     }
     for (const b of sim.beams) for (const n of b.nodes) if (!n.e.dead) {
-      halo(X(n.e.x, n.e.y), Y(n.e.x, n.e.y), s * .7, b.c, .55);
+      halo(X(n.e.x, n.e.y), Y(n.e.x, n.e.y), s * .55, b.c, .3);
       if (Math.random() < .12 * j.quality) spray(this, 1, n.e.x, n.e.y, .25, 'spark', [b.c, '#ffffff'], 2.2, 2, .04, .25, 7, 2);
     }
     /* enemies on fire shed embers; infected ones drip */
     for (const e of sim.enemies) if (!e.dead && e.d >= .6) {
       if (e.burnN > 0 && Math.random() < .06 * j.quality) emit(this, { x: e.x + rand(-.15, .15), y: e.y, z: rand(.1, .5), kind: 'glow', c: '#ff8a1f', vz: rand(.6, 1.3), s: .06, life: .6 });
-      else if (e.poisonN > 0 && Math.random() < .03 * j.quality) emit(this, { x: e.x + rand(-.15, .15), y: e.y, z: .35, kind: 'chunk', c: '#8ee04a', g: 6, s: .045, life: .4 });
+      else if (e.poisonN > 0 && Math.random() < .03 * j.quality) emit(this, { x: e.x + rand(-.15, .15), y: e.y, z: .35, kind: 'drop', c: '#8ee04a', g: 6, s: .032, life: .4 });
     }
 
     /* shockwaves */
@@ -171,9 +169,9 @@
       w.t += dt; const k = w.t / w.life; if (k >= 1) continue;
       const x = X(w.x, w.y), y = Y(w.x, w.y), rr = w.r * s * (.15 + .85 * Math.sqrt(k));
       c.globalCompositeOperation = 'lighter';
-      c.globalAlpha = (1 - k) * .9; c.strokeStyle = w.c; c.lineWidth = Math.max(1, w.w * s * (1 - k) * 1.6);
+      c.globalAlpha = (1 - k) * .5 * (.35 + calm * .65); c.strokeStyle = w.c; c.lineWidth = Math.max(1, w.w * s * (1 - k) * 1.3);
       c.beginPath(); c.ellipse(x, y, rr, rr * .72, 0, 0, TAU); c.stroke();
-      if (j.bloom) g.globalAlpha = (1 - k) * .7; g.strokeStyle = w.c; g.lineWidth = Math.max(1, w.w * s * (1 - k)); g.beginPath(); g.ellipse(x / 4, y / 4, rr / 4, rr * .18, 0, 0, TAU); g.stroke();
+      g.globalAlpha = (1 - k) * .35 * calm; g.strokeStyle = w.c; g.lineWidth = Math.max(1, w.w * s * (1 - k)); g.beginPath(); g.ellipse(x / 4, y / 4, rr / 4, rr * .18, 0, 0, TAU); g.stroke();
       c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
     }
     j.rings = j.rings.filter(w => w.t < w.life);
@@ -192,7 +190,8 @@
         c.globalCompositeOperation = 'lighter'; c.globalAlpha = fade * (.45 + calm * .55); c.strokeStyle = p.c; c.lineWidth = Math.max(1, size * fade); c.lineCap = 'round';
         c.beginPath(); c.moveTo(x, y); c.lineTo(x - (tx - x), y - (ty - y)); c.stroke(); c.globalCompositeOperation = 'source-over';
         halo(x, y, size * 3, p.c, fade * .7);
-      } else if (p.kind === 'smoke') { c.globalAlpha = fade * .34; c.fillStyle = p.c; c.beginPath(); c.arc(x, y, size * (.5 + k * 1.3), 0, TAU); c.fill(); }
+      } else if (p.kind === 'smoke') { Art.smoke(c, x, y, size * (.55 + k * 1.2), p.c, Math.min(1, k * 8) * fade * .72, p.spin); }
+      else if (p.kind === 'drop') { c.globalAlpha = Math.min(1, fade * 2.5); c.fillStyle = p.c; c.beginPath(); c.arc(x, y, size, 0, TAU); c.fill(); c.fillStyle = '#ffffffb0'; c.beginPath(); c.arc(x - size * .3, y - size * .3, size * .32, 0, TAU); c.fill(); }
       else if (p.kind === 'chunk' || p.kind === 'shard') {
         const a = p.spin + p.t * 11, shard = p.kind === 'shard';
         c.globalAlpha = Math.min(1, fade * 2.5); c.fillStyle = p.c; c.strokeStyle = shard ? '#3b86b8' : '#0009'; c.lineWidth = 1;

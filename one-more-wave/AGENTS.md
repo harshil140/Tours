@@ -31,3 +31,5 @@
 Barracks: `Sim.postSquad(tower, x, y)` posts a squad within `reach(tower)` and stores it as `tower.post` (saved); in the UI via "Move troops" or a tap on a soldier (`cmd.kind === 'rally'`). No skull images anywhere (tools/no_skulls.py).
 
 Balance knobs in `src/content.js`: `RISK_*` (how each damage type keeps pace on higher risk), `GOLD_START` (risk gold grows with the danger), `SURGE`/`RESTRIKE` (spare lightning returns to the toughest foe), `DOOM` (Doomsday cap). Targets: about 55-95% on Normal, 35-80% on Elite over all maps. Start screens show faction emblems, not faces.
+
+`src/art-polish.js` holds the baked sprites that replace flat shapes: `Art.smoke`, `Art.crater`, `Art.stain`, `Art.shot`, `Art.ward` (shields) and `Renderer.bar` (all health bars). Use these rather than plain circles or rectangles. No skull shapes anywhere, drawn ones included.

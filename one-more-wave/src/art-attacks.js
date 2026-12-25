@@ -42,7 +42,7 @@
     mortar(R, c, p, a, gold) {
       /* muzzle fireball, then a rolling ring of smoke */
       if (p < .4) { spark(c, 0, -4, 17 * (1 - p), gold ? '#ffe48a' : '#ff9a3a'); dot(c, 0, -4, 7 * (1 - p * 2), '#fff6d8'); }
-      for (let i = 0; i < 7; i++) { const q = i * TAU / 7; dot(c, Math.cos(q) * (5 + 13 * p), -8 - 12 * p + Math.sin(q) * (3 + 5 * p), 4.2 * (1 - p), gold ? '#d8c490' : '#9a94a8'); }
+      for (let i = 0; i < 7; i++) { const q = i * TAU / 7; Art.smoke(c, Math.cos(q) * (5 + 13 * p), -8 - 12 * p + Math.sin(q) * (3 + 5 * p), 5.5 * (1 - p * .5), gold ? '#d8c490' : '#9a94a8', 1 - p, q); }
     },
     goldcannon(R, c, p, a) { FX.mortar(R, c, p, a, true); for (let i = 0; i < 4; i++) dot(c, (i - 1.5) * 9 * p, -6 - 4 * p * (1 - p) * 24 + i * 2, 2, '#ffd24a'); },
     chronos(R, c, p) {
@@ -74,9 +74,9 @@
     },
     cyclone(R, c, p, a) { FX.gale(R, c, p, a, '#ffb05a'); FX.inferno(R, c, p); },
     bone(R, c, p, a, col) {
-      /* a shade of the shrine's orb rises as it casts */
+      /* a wisp of soul-light rises as it casts */
       const y = -4 - 14 * p, tone = col || '#d8ccff';
-      c.globalAlpha *= 1 - p; dot(c, 0, y, 6, tone); c.fillStyle = tone; c.fillRect(-3, y + 3, 6, 4.5); dot(c, -2.3, y, 1.8, '#14100e'); dot(c, 2.3, y, 1.8, '#14100e');
+      c.globalAlpha *= 1 - p; for (let i = 5; i >= 0; i--) R.blob(i ? tone : '#ffffff', Math.sin(p * 9 - i * .8) * 2.4, y + i * 3.4, i ? 7 - i * .8 : 4, i ? .8 - i * .1 : 1);
       ring(c, 0, 4, 6 + 10 * p, 2.5 + 4 * p, tone, 1.8);
     },
     plaguecrypt(R, c, p, a) { FX.bone(R, c, p, a, '#b8f86a'); },

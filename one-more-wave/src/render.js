@@ -220,17 +220,15 @@
         c.globalCompositeOperation = 'lighter';
         path(); c.strokeStyle = b.c + '55'; c.lineWidth = 11 * k * pulse; c.stroke();
         c.globalCompositeOperation = 'source-over';
-        path(); c.strokeStyle = b.c; c.lineWidth = 4.4 * k * pulse; c.stroke();
-        path(); c.strokeStyle = '#ffffff'; c.lineWidth = 1.6 * k; c.stroke();
+        path(); c.strokeStyle = b.c; c.lineWidth = 3.8 * k * pulse; c.stroke();
+        path(); c.strokeStyle = '#ffffff'; c.lineWidth = 1.1 * k; c.stroke();
         this.blob(b.c, pts[0][0], pts[0][1], 9 * k * pulse);
         for (const [px, py, n] of hit) {
-          this.blob(b.c, px, py, (n.crit ? 17 : 12) * k * pulse, 0.55);
-          this.blob('#ffffff', px, py, 4 * k, 0.8);
+          this.blob(b.c, px, py, (n.crit ? 14 : 10) * k * pulse, 0.4);
+          this.blob('#ffffff', px, py, 3 * k, 0.6);
           c.strokeStyle = n.crit ? '#ffe36b' : '#f0e4ff'; c.lineWidth = 1.2 * k; c.beginPath();
           for (let i = 0; i < 4; i++) { const a = T * 9 + i * TAU / 4 + n.e.id, r0 = 7 * k, r1 = (11 + Math.sin(T * 40 + i * 3) * 3) * k; c.moveTo(px + Math.cos(a) * r0, py + Math.sin(a) * r0); c.lineTo(px + Math.cos(a) * r1, py + Math.sin(a) * r1); }
           c.stroke();
-          const e = n.e;
-          if (!e.boss) { const w = e.def.size * s * 2.2, by = py - e.def.size * s * 1.5 - 4; c.fillStyle = '#000c'; c.fillRect(px - w / 2 - 1, by - 1, w + 2, 5); c.fillStyle = e.hp < e.maxHp * 0.5 ? '#ff6a5a' : '#9fe870'; c.fillRect(px - w / 2, by, w * Math.max(0, e.hp / e.maxHp), 3); }
         }
       }
     }
@@ -350,7 +348,7 @@
         /* nothing shows until it steps out of the rift */
         if (e.dead || e.d < 0.6) continue;
         const px = X(e.x, e.y), py = Y(e.x, e.y), r = e.def.size * s;
-        if (e.def.aura) { c.strokeStyle = 'rgba(90,66,10,.6)'; c.lineWidth = 1.5; c.beginPath(); c.arc(px, py, e.def.aura * s, 0, TAU); c.stroke(); }
+        if (e.def.aura) { const q = e.def.aura * s, g = c.createRadialGradient(0, 0, q * .5, 0, 0, q); g.addColorStop(0, '#ffd86b00'); g.addColorStop(.9, '#ffd86b2c'); g.addColorStop(1, '#ffd86b00'); c.save(); c.translate(px, py); c.scale(1, .8); c.fillStyle = g; c.beginPath(); c.arc(0, 0, q, 0, TAU); c.fill(); c.restore(); }
         if (e.burnN > 0) this.blob('#ff6a1f', px, py, r * 1.9, 0.65 + Math.sin(T * 20 + e.id) * 0.15);
         if (e.poisonN > 0) this.blob('#5cc41e', px, py, r * (1.5 + Math.min(1, e.poisonN / 40)), 0.7);
         if (e.infectT > 0) this.blob('#e0489c', px, py, r * 1.5, 0.55);
@@ -360,13 +358,12 @@
         if (e.frozen > 0 && Art.img && Art.img(e.type)) { /* the painted unit wears its own ice */ }
         else if (e.frozen > 0) { c.fillStyle = 'rgba(170,230,255,.55)'; c.strokeStyle = '#e8fbff'; c.lineWidth = 1.5; c.beginPath(); for (let i = 0; i < 6; i++) { const a = i * TAU / 6 + 0.3; const rr = r * (i % 2 ? 1.15 : 1.45); c[i ? 'lineTo' : 'moveTo'](px + Math.cos(a) * rr, py + Math.sin(a) * rr); } c.closePath(); c.fill(); c.stroke(); }
         else if (e.chillT > 0) this.blob('#7fd8ff', px, py + r * 0.6, r, 0.6);
-        if (e.shield > 0) { c.strokeStyle = 'rgba(140,180,255,.85)'; c.lineWidth = 2; c.beginPath(); c.arc(px, py, r * 1.35, 0, TAU * Math.min(1, e.shield / e.maxShield)); c.stroke(); }
+        if (e.shield > 0) { const h = Art.unitHeight(e.type) * k; Art.ward(c, px, py + 11 * k - h * .46, Math.max(r * 1.1, h * .58), Math.min(1, e.shield / e.maxShield), T + e.id); }
         if (e.guard) { c.fillStyle = '#e8d27a'; c.fillRect(px + r, py - r, s * 0.07, s * 0.07); }
         if (e.mark > 0) { c.fillStyle = '#ffd24a'; c.beginPath(); c.moveTo(px, py - r * 1.9); c.lineTo(px + s * 0.07, py - r * 1.9 + s * 0.08); c.lineTo(px, py - r * 1.9 + s * 0.16); c.lineTo(px - s * 0.07, py - r * 1.9 + s * 0.08); c.fill(); }
         if (e.hp < e.maxHp || e.boss) {
           const w = e.boss ? s * 1.3 : r * 2.2, by = py - (Art.unitHeight(e.type) - 8) * k - 4;
-          c.fillStyle = '#000c'; c.fillRect(px - w / 2 - 1, by - 1, w + 2, e.boss ? 7 : 5);
-          c.fillStyle = e.boss || e.hp < e.maxHp * 0.5 ? '#ff6a5a' : '#9fe870'; c.fillRect(px - w / 2, by, w * Math.max(0, e.hp / e.maxHp), e.boss ? 5 : 3);
+          this.bar(px, by, w, (e.boss ? 5 : 2.8) * Math.max(1, k * .9), e.hp / e.maxHp, e.boss ? 'boss' : '', e);
           if (e.boss) this.text(e.def.name + (e.adapt ? ' · resists ' + e.adapt : ''), px, by - 8, Math.max(10, s * 0.22), '#ffd0d8');
         }
       }

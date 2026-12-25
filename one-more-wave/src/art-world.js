@@ -103,9 +103,7 @@ R.squads = function (sim, run) {
     for (let i = 0; i < n; i++) {
       const key = run.seed + ':' + t.id + ':' + i, goal = sim.post(d, i, {});
       let m = walk.get(key); if (!m) walk.set(key, m = { x: goal.x, y: goal.y, face: 1 });
-      const to = sim.wayTo(m, d, goal), dx = to.x - m.x, dy = to.y - m.y, len = Math.hypot(dx, dy), step = 2.6 * dt;
-      m.moving = len > .04;
-      if (len <= step) { m.x = to.x; m.y = to.y; } else if (step) { m.x += dx / len * step; m.y += dy / len * step; if (Math.abs(dx) > .02) m.face = dx < 0 ? -1 : 1; }
+      MAP.stride(m, goal, 2.6 * dt, run.towers);
       out.push({ x: m.x, y: m.y, face: m.face, moving: m.moving, gold, hp: 1, id: i, t, src: m });
     }
   }

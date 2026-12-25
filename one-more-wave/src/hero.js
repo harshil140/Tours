@@ -1,6 +1,7 @@
 'use strict';
 /* === the commander on the field === DOM-free and deterministic like the rest of the simulation.
-   The hero keeps to a spot on the road, blocks and strikes whoever comes near, and has two powers.
+   The hero stands wherever the player sends them, walks there across country (MAP.route), blocks and strikes
+   whoever comes near, and has two powers. run.hero is the spot: { x, y }.
    Damage is measured in `u`, which grows with the health of the wave, so the hero never falls behind. */
 (function () {
   const { safe } = OMW, MAP = OMW.MAP;
@@ -41,7 +42,7 @@
     marshal: { name: 'Cleave', desc: 'Every 4th blow is a wide sweep that hits everyone in front.', hit(sim, h, e, u) { for (const o of near(sim, e, 1.1)) sim.damage(o, u * 1.1, { type: 'physical', hero: true, pierce: 5 + sim.wave }); } },
     sunpriest: { name: 'Searing Light', desc: 'Every 4th blow sets the target and its neighbours alight.', hit(sim, h, e, u) { for (const o of [e, ...near(sim, e, 0.9)]) sim.applyBurn(o, 3, u * 0.08, null, true); } },
     tempest: { name: 'Gust', desc: 'Every 4th strike throws the target back.', hit(sim, h, e) { push(sim, e, 0.7); } },
-    necromancer: { name: 'Spirit Servant', desc: 'Every 4th strike calls up a spirit.', hit(sim, h, e, u) { raise(sim, h.d, u * 0.8); } }
+    necromancer: { name: 'Spirit Servant', desc: 'Every 4th strike calls up a spirit.', hit(sim, h, e, u) { raise(sim, OMW.Hero.nearest(h.x, h.y).d, u * 0.8); } }
   };
   for (const id in SPECIAL) OMW.HEROES[id].special = SPECIAL[id];
 
@@ -81,15 +82,15 @@
     learn(run, sim) { run.heroXp = Math.min(4 * MAXR, OMW.safe(run.heroXp + sim.hero.xp + 0.35)); },
 
     make(run) {
-      if (!(run.hero >= 1 && run.hero <= MAP.length - 1)) { const t = run.towers[0]; run.hero = t ? Hero.nearest(t.x, t.y).d : MAP.length / 2; }
+      const at = run.hero; if (!at || !(at.x >= -1 && at.x <= MAP.cols && at.y >= -1 && at.y <= MAP.rows)) { const t = run.towers[0]; run.hero = MAP.pos(at >= 1 && at <= MAP.length - 1 ? at : t ? Hero.nearest(t.x, t.y).d : MAP.length / 2, {}); }
       if (!(run.heroXp >= 0)) run.heroXp = 0;
       if (!Array.isArray(run.heroSk) || run.heroSk.length !== 4 || !run.heroSk.every(v => v >= 0 && v <= MAXR)) run.heroSk = [0, 0, 0, 0];
-      const h = { hero: true, id: run.commander, d: run.hero, x: 0, y: 0, hp: 1, dead: false, respawn: 0, target: null, engaged: false, moving: false, swing: 0, beat: 0, face: 1, ready: [0, 0], casts: [], blow: null, blows: 0, xp: 0, pose: '', poseN: 0 };
-      MAP.pos(h.d, h); return h;
+      const h = { hero: true, id: run.commander, x: run.hero.x, y: run.hero.y, hp: 1, dead: false, respawn: 0, target: null, engaged: false, moving: false, swing: 0, beat: 0, face: 1, ready: [0, 0], casts: [], blow: null, blows: 0, xp: 0, pose: '', poseN: 0 };
+      return h;
     },
     /* a new wave: rested, both powers ready */
     muster(sim) { Object.assign(sim.hero, { hp: 1, dead: false, respawn: 0, target: null, engaged: false, beat: 0.3, swing: 0, ready: [0, 0], casts: [], blow: null, blows: 0, xp: 0 }); },
-    order(sim, x, y) { sim.run.hero = Hero.nearest(x, y).d; sim.hero.target = null; sim.hero.march = true; sim.hero.blow = null; sim.fx('heroflag', { ...MAP.pos(sim.run.hero, {}), c: OMW.COMMANDERS[sim.run.commander].color }); },
+    order(sim, x, y) { sim.run.hero = MAP.stand(x, y, sim.run.towers); sim.hero.target = null; sim.hero.march = true; sim.hero.blow = null; sim.fx('heroflag', { ...sim.run.hero, c: OMW.COMMANDERS[sim.run.commander].color }); },
     act(h, pose) { h.pose = pose; h.poseN++; }, /* tells the painter to start an animation */
     /* the power is thrown now and lands FLY seconds later, when its picture arrives */
     power(sim, i, x, y) {
@@ -102,39 +103,32 @@
       h.casts.push({ t: FLY, i, x, y });
       return true;
     },
-    /* the hero keeps to the road: every step is a step along it */
-    walk(h, d, dt, haste) {
-      const gap = d - h.d, step = SPEED * (haste || 1) * dt, x = h.x;
-      h.moving = Math.abs(gap) > 0.03; if (!h.moving) return true;
-      h.d = Math.abs(gap) <= step ? d : h.d + Math.sign(gap) * step; MAP.pos(h.d, h);
-      if (Math.abs(h.x - x) > step * 0.2) h.face = h.x < x ? -1 : 1;
-      return h.d === d;
-    },
+    walk: (sim, h, goal, dt, haste) => MAP.stride(h, goal, SPEED * (haste || 1) * dt, sim.run.towers),
     /* between waves the hero only walks */
-    idle(sim, dt) { const h = sim.hero; h.target = null; h.engaged = h.dead = false; if (Hero.walk(h, sim.run.hero, dt, 1.7)) h.march = false; },
+    idle(sim, dt) { const h = sim.hero; h.target = null; h.engaged = h.dead = false; if (sim.run.towers.some(t => Math.hypot(t.x - sim.run.hero.x, t.y - sim.run.hero.y) < 0.5)) sim.run.hero = MAP.stand(sim.run.hero.x, sim.run.hero.y, sim.run.towers); /* a tower was built here */ if (Hero.walk(sim, h, sim.run.hero, dt, 1.7)) h.march = false; },
     step(sim, dt) {
       const h = sim.hero, def = OMW.HEROES[h.id];
       for (let i = 0; i < 2; i++) if (h.ready[i] > 0) h.ready[i] = Math.max(0, h.ready[i] - dt);
       for (let i = h.casts.length - 1; i >= 0; i--) { const q = h.casts[i]; if ((q.t -= dt) > 0) continue; h.casts.splice(i, 1); const k = rank(sim, q.i); def.powers[q.i].cast(sim, h, q.x, q.y, Hero.unit(sim) * (1 + 0.3 * k), k); }
       if (h.swing > 0) h.swing -= dt;
       h.engaged = h.moving = false;
-      const home = sim.run.hero, HP = MAP.pos(home, {});
-      if (h.dead) { if ((h.respawn -= dt) > 0) return; Object.assign(h, { dead: false, hp: 1, d: home, beat: 0.4 }); MAP.pos(home, h); Hero.act(h, 'rise'); sim.fx('herorise', { x: h.x, y: h.y, c: sim.commander.color }); }
+      const home = sim.run.hero;
+      if (h.dead) { if ((h.respawn -= dt) > 0) return; Object.assign(h, { dead: false, hp: 1, x: home.x, y: home.y, _way: null, beat: 0.4 }); Hero.act(h, 'rise'); sim.fx('herorise', { x: h.x, y: h.y, c: sim.commander.color }); }
       /* an order to move is carried out before anything else */
-      if (h.march) { if (!Hero.walk(h, home, dt, 1.35)) return; h.march = false; }
-      const close = e => !e.dead && e.d >= 0.8 && (e.x - HP.x) ** 2 + (e.y - HP.y) ** 2 <= REACH * REACH && Math.abs(e.d - home) < 2;
+      if (h.march) { if (!Hero.walk(sim, h, home, dt, 1.35)) return; h.march = false; }
+      const close = e => !e.dead && e.d >= 0.8 && (e.x - home.x) ** 2 + (e.y - home.y) ** 2 <= REACH * REACH;
       if (h.target && !close(h.target)) h.target = null;
       if (!h.target) for (const e of sim.enemies) if (close(e) && (!h.target || e.d > h.target.d)) h.target = e;
       let e = h.target;
       if (e) {
-        Hero.walk(h, Math.min(MAP.length - 0.5, e.d + 0.42), dt, 1.35);
+        Hero.walk(sim, h, MAP.pos(Math.min(MAP.length - 0.5, e.d + 0.42), {}), dt, 1.35);
         if ((e.x - h.x) ** 2 + (e.y - h.y) ** 2 <= 0.36) {
           h.engaged = true; if (Math.abs(e.x - h.x) > 0.02) h.face = e.x < h.x ? -1 : 1;
           if (!e.boss) e.holdT = Math.max(e.holdT, 0.1);
           if (!(e.frozen > 0)) h.hp -= (e.boss ? 0.6 : 0.3 + 0.15 * e.def.leak) * dt / (TOUGH * (1 + 0.35 * rank(sim, 3)));
           if (h.hp <= 0) { Object.assign(h, { dead: true, respawn: RESPAWN - 2 * rank(sim, 3), target: null, engaged: false, blow: null, casts: [] }); sim.fx('herofall', { x: h.x, y: h.y, id: h.id, face: h.face, c: sim.commander.color }); sim.fx('label', { x: h.x, y: h.y, text: 'Commander down' }); return; }
         }
-      } else { Hero.walk(h, home, dt); h.hp = Math.min(1, h.hp + 0.12 * dt); }
+      } else { Hero.walk(sim, h, home, dt); h.hp = Math.min(1, h.hp + 0.12 * dt); }
       /* the weapon lands a moment after the swing begins */
       if (h.blow && (h.blow.t -= dt) <= 0) {
         const b = h.blow, o = b.e; h.blow = null;

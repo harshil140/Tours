@@ -47,6 +47,8 @@
     const P = (x, y) => [this.sx(x, y), this.sy(x, y)], back = (px, py) => { const u = (px - ox) / s - .5, v = (py - oy) / s - .5; return this.portrait ? [v, u] : [u, v]; };
     const layer = () => { const v = document.createElement('canvas'); v.width = bg.width; v.height = bg.height; const g = v.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.imageSmoothingQuality = 'high'; return g; };
     const lay = (g, a) => { c.globalAlpha = a === undefined ? 1 : a; c.drawImage(g.canvas, 0, 0, W, H); c.globalAlpha = 1; };
+    /* blurred once as a whole: blurring every dab takes seconds. Painted small and stretched, which softens it for free */
+    const haze = (g, r, a) => { const v = document.createElement('canvas'), z = Math.max(1, r * dpr * .9), q = v.getContext('2d'); v.width = Math.ceil(bg.width / z); v.height = Math.ceil(bg.height / z); q.imageSmoothingQuality = 'high'; q.drawImage(g.canvas, 0, 0, v.width, v.height); c.save(); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.globalAlpha = a; c.drawImage(v, 0, 0, W, H); c.restore(); };
     /* textures are shrunk once, so stones and leaves stay crisp at board size */
     const tile = (g, tex, size) => {
       const n = Math.max(8, Math.round(size * dpr)), key = tex.key + n; let t = shrunk.get(key);
@@ -127,14 +129,28 @@
     }
 
     /* ---- the road: a dark bank, a worn stone rim, bright cobbles ---- */
-    const road = layer(); line(road, pts, s * .88, '#000');
+    /* worn earth spills out beside the paving, more in some places than others */
+    { const soil = layer(), drift = new OMW.Rng(OMW.hash('soil' + MAP.id)); soil.fillStyle = { citadel: '#6e4c26', frost: '#7a8ca8', mire: '#3a2c1c', ember: '#2a1712' }[kind];
+      edge.forEach(([x, y, nx, ny], i) => { const m = .5 + .5 * Math.sin(i * .21 + (i % 2) * 2.4) * Math.sin(i * .083 + 1), o = s * (.4 + m * .16), r = s * (.1 + m * .16 + drift.next() * .06); soil.beginPath(); soil.ellipse(x + nx * o, y + ny * o, r * 1.3, r, Math.atan2(nx, -ny), 0, TAU); soil.fill(); }); haze(soil, 3 * k, .62); }
+    const road = layer(); line(road, pts, s * .8, '#000');
+    /* no road is laid with a ruler: it swells and narrows */
+    road.fillStyle = '#000'; pts.forEach(([x, y], i) => { road.beginPath(); road.arc(x, y, s * (.42 + .055 * Math.sin(i * .19) * Math.sin(i * .047 + 2)), 0, TAU); road.fill(); });
     for (const [x, y, nx, ny] of edge) { const o = s * (.38 + rng.next() * .05), r = (3 + rng.next() * 4.5) * k; road.beginPath(); road.ellipse(x + nx * o, y + ny * o, r, r * (.6 + rng.next() * .4), rng.next() * 3, 0, TAU); road.fillStyle = '#000'; road.fill(); }
     c.save(); c.shadowColor = kind === 'frost' ? '#20304c' : '#1a0d04'; c.shadowBlur = 8 * k * dpr; c.shadowOffsetY = 2 * k * dpr; for (let i = 0; i < 2; i++) lay(road, .8); c.restore();
-    const rim = layer(); rim.drawImage(road.canvas, 0, 0, W, H); rim.globalCompositeOperation = 'source-in'; rim.fillStyle = OMW.shade(tint.road[0], -.58); rim.fillRect(0, 0, W, H); lay(rim);
+    const rim = layer(); rim.drawImage(road.canvas, 0, 0, W, H); rim.globalCompositeOperation = 'source-in'; rim.fillStyle = OMW.shade(tint.road[0], -.59); rim.fillRect(0, 0, W, H); c.save(); c.translate(k, 3.5 * k); lay(rim); c.restore();
+    const mask = layer(); mask.drawImage(road.canvas, 0, 0, W, H);
     road.globalCompositeOperation = 'source-in'; road.fillStyle = tile(road, stone, (land ? 128 : 112) * k); road.fillRect(0, 0, W, H);
     road.globalCompositeOperation = 'source-atop';
     for (const [x, y, nx, ny] of edge) { road.fillStyle = '#2a140638'; road.beginPath(); road.arc(x + nx * s * .47, y + ny * s * .47, 7 * k, 0, TAU); road.fill(); }
     for (const w of [.6, .44, .28]) line(road, pts, s * w, '#fff0cc20');
+    /* a bevel along the road's own ragged edge: lit from above left, shaded below right */
+    const bevel = layer();
+    for (const [offset, color] of [[1.4, '#fff4cf80'], [-2.6, '#24151070']]) {
+      bevel.globalCompositeOperation = 'source-over'; bevel.clearRect(0, 0, W, H); bevel.drawImage(mask.canvas, 0, 0, W, H);
+      bevel.globalCompositeOperation = 'source-in'; bevel.fillStyle = color; bevel.fillRect(0, 0, W, H);
+      bevel.globalCompositeOperation = 'destination-out'; bevel.drawImage(mask.canvas, offset * k * .55, offset * k, W, H);
+      road.drawImage(bevel.canvas, 0, 0, W, H);
+    }
     c.save(); c.translate(0, -1.6 * k); lay(road); c.restore();
     /* loose stones along the way */
     for (const [x, y, nx, ny] of edge) if (rng.chance(.24)) { const o = s * (.46 + rng.next() * .07), qx = x + nx * o, qy = y + ny * o, r = (1.8 + rng.next() * 2.4) * k; c.fillStyle = '#0007'; c.beginPath(); c.ellipse(qx + k * .8, qy + k, r * 1.1, r * .8, 0, 0, TAU); c.fill(); c.fillStyle = OMW.shade(tint.road[0], -.3 + rng.next() * .16); c.beginPath(); c.ellipse(qx, qy, r, r * .74, rng.next(), 0, TAU); c.fill(); c.fillStyle = '#ffffff40'; c.beginPath(); c.ellipse(qx - r * .2, qy - r * .28, r * .5, r * .24, 0, 0, TAU); c.fill(); }
@@ -151,8 +167,7 @@
       else if (kind === 'ember') { c.strokeStyle = '#1e0a06a0'; c.lineWidth = 1.4 * k; c.beginPath(); c.moveTo(x - 7 * k, y); c.lineTo(x - 2 * k, y - 3 * k); c.lineTo(x + 2 * k, y + k); c.lineTo(x + 8 * k, y - 2 * k); c.stroke(); }
     }
 
-    /* ---- plots: a soft trodden oval, only where a tower can stand ---- */
-    for (let y = 0; y < MAP.rows; y++) for (let x = 0; x < MAP.cols; x++) if (MAP.isOpen(x, y) && MAP.away(x, y) < 1.6) { const [px, py] = P(x, y); blob(c, px, py + 4 * k, s * .36, s * .25, .22); c.fillStyle = OMW.shade(tint.road[0], -.42); c.globalAlpha = kind === 'frost' ? .22 : .3; c.fill(); c.lineWidth = 1.2 * k; c.strokeStyle = tint.patch[0]; c.globalAlpha = .16; c.stroke(); c.globalAlpha = 1; }
+    /* plots are not marked here: open ground looks natural, and rings appear on every free plot while placing */
 
     /* ---- bridges, wherever the road meets the river ---- */
     if (river) for (let i = 1, on = false; i < MAP.line.length; i++) {
@@ -196,6 +211,15 @@
       }
       for (let i = 0; i < 120 && fires.length < 4; i++) { const x = rng.next() * W, y = (30 + rng.next() * (H / k - 50)) * k; if (room(x, y) && room(x + 14 * k, y) && room(x - 14 * k, y) && !wetAt(x, y + 12 * k) && !wetAt(x - 20 * k, y + 6 * k) && !wetAt(x + 20 * k, y + 6 * k) && !byDoor(x, y, 1.6) && !fires.some(q => Math.hypot(q[0] - x, q[1] - y) < 130 * k)) fires.push([x, y, .9]); }
     }
+    /* a footpath winds from each camp to the road */
+    { const trail = layer(), col = { citadel: '#8a6534', frost: '#8fa2bf', mire: '#5a4830', ember: '#4a2a20' }[kind]; trail.fillStyle = col;
+      for (const [x, y] of camps) {
+        let to = null, bd = 1e9; for (const q of pts) { const d = Math.hypot(q[0] - x, q[1] - y); if (d < bd) { bd = d; to = q; } } if (!to || bd > s * 6) continue;
+        const nx = -(to[1] - y) / bd, ny = (to[0] - x) / bd, bow = (rng.next() - .5) * bd * .5, n = Math.ceil(bd / (4 * k)); let wetness = false; const dots = [];
+        for (let i = 0; i <= n; i++) { const q = i / n, off = Math.sin(q * Math.PI) * bow + Math.sin(q * 11) * 3 * k, px = x + (to[0] - x) * q + nx * off, py = y + 10 * k * (1 - q) + (to[1] - y) * q + ny * off; if (wetAt(px, py)) wetness = true; dots.push([px, py]); }
+        if (!wetness) for (const [px, py] of dots) { if (far(px, py) < .42) continue; trail.beginPath(); trail.ellipse(px, py, (5.5 + rng.next() * 2.5) * k, (4 + rng.next() * 1.5) * k, 0, 0, TAU); trail.fill(); }
+      }
+      haze(trail, 1.6 * k, .6); }
     for (let row = 0, y = step * .4; y < H + step * 1.4; row++, y += step * .62) for (let x = (row % 2) * step / 2; x < W + step; x += step) {
       const qx = x + (rng.next() - .5) * step * .7, qy = y + (rng.next() - .5) * step * .5, sc = .95 + rng.next() * .5, skip = rng.chance(.2);
       if (skip || !room(qx, qy) || !room(qx + 9 * k, qy) || !room(qx - 9 * k, qy) || wetAt(qx, qy) || byDoor(qx, qy, 1.1)) continue;

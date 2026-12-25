@@ -133,10 +133,18 @@
       c.strokeStyle = '#ffd86b'; c.globalAlpha = .26 + .12 * Math.sin(this.time * 6); c.lineWidth = this.scale * .95; c.stroke(); c.globalAlpha = .9; c.strokeStyle = '#fff4c8'; c.lineWidth = 2; c.setLineDash([9, 8]); c.lineDashOffset = -this.time * 22; c.stroke();
       c.globalAlpha = .5; c.setLineDash([]); c.beginPath(); c.arc(X, Y, q.r * this.scale, 0, Math.PI * 2); c.stroke(); c.restore();
     }
+    /* the way the commander is taking, and a turning ring while waiting for an order */
+    const c = this.c, h = this.hero, s = this.scale; if (!h || h.dead) return;
+    if (h.march && h._way && h._way.length) {
+      const end = h._way[h._way.length - 1], col = OMW.COMMANDERS[h.id].color; c.save(); c.lineCap = c.lineJoin = 'round';
+      c.beginPath(); c.moveTo(X(h.x, h.y), Y(h.x, h.y)); for (const p of h._way) c.lineTo(X(p.x, p.y), Y(p.x, p.y));
+      c.setLineDash([2, s * .28]); c.lineDashOffset = -this.time * 26; c.strokeStyle = '#1a0f08a0'; c.lineWidth = s * .17; c.stroke(); c.strokeStyle = '#fff0b8'; c.lineWidth = s * .1; c.stroke(); c.setLineDash([]);
+      const q = .5 + .5 * Math.sin(this.time * 7); c.strokeStyle = col; c.lineWidth = 2.5; c.beginPath(); c.ellipse(X(end.x, end.y), Y(end.x, end.y) + s * .1, s * (.3 + q * .08), s * (.17 + q * .05), 0, 0, Math.PI * 2); c.stroke(); c.restore();
+    }
     if (!this.heroLit) return;
-    const c = this.c, l = OMW.MAP.line, pulse = .5 + .5 * Math.sin(this.time * 6);
-    c.save(); c.lineCap = c.lineJoin = 'round'; c.beginPath(); for (let i = 20; i < l.length - 20; i += 4) c[i > 20 ? 'lineTo' : 'moveTo'](X(l[i][0], l[i][1]), Y(l[i][0], l[i][1]));
-    c.strokeStyle = this.heroLit; c.globalAlpha = .16 + pulse * .12; c.lineWidth = this.scale * .95; c.stroke(); c.globalAlpha = .75; c.strokeStyle = '#fff4c8'; c.lineWidth = 2; c.setLineDash([9, 8]); c.lineDashOffset = -this.time * 22; c.stroke(); c.restore();
+    c.save(); c.translate(X(h.x, h.y), Y(h.x, h.y) + s * .12); c.strokeStyle = '#fff4c8'; c.lineWidth = 2.5; c.globalAlpha = .9;
+    for (const [r, v] of [[.75, 1], [1.05, -.7]]) { c.setLineDash([s * .22, s * .2]); c.lineDashOffset = this.time * 30 * v; c.beginPath(); c.ellipse(0, 0, r * s, r * s * .62, 0, 0, Math.PI * 2); c.stroke(); c.strokeStyle = this.heroLit; }
+    c.restore();
   };
   const clear = R.clearFx; R.clearFx = function () { this.feats = []; this.heroAim = null; return clear.apply(this, arguments); };
 })();

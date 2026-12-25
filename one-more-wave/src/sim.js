@@ -277,14 +277,6 @@
       this.fx('heroflag', { ...MAP.pos(best, {}), c: OMW.TOWERS[t.type].color });
       return true;
     }
-    /* the next step of a marching soldier: along the road, unless straight across is far shorter */
-    wayTo(m, d, goal) {
-      const gap = Math.hypot(goal.x - m.x, goal.y - m.y);
-      if (gap < 0.9) return goal;
-      const n = OMW.Hero.nearest(m.x, m.y), along = Math.abs(d - n.d);
-      if (along > gap * 2 + 1) return goal;
-      return MAP.pos(n.gap > 0.5 ? n.d : n.d + Math.sign(d - n.d) * Math.min(0.6, along), {});
-    }
     /* each soldier's own spot: staggered along the road, alternating sides */
     post(d, i, out) {
       const at = Math.max(0.8, Math.min(MAP.length - 0.3, d + [0, -0.4, 0.4, -0.8, 0.8, -1.2, 1.2][i % 7]));
@@ -313,7 +305,7 @@
           if (m.swing > 0) m.swing -= dt;
           if (m.dead) {
             if ((m.respawn -= dt) > 0) continue;
-            m.dead = false; m.hp = 1; m.x = t.x; m.y = t.y + 0.25;
+            m._way = null; m.dead = false; m.hp = 1; m.x = t.x; m.y = t.y + 0.25;
           }
           if (m.wait > 0) { m.wait -= dt; continue; }
           if (m.target && (m.target.dead || !list.includes(m.target))) m.target = null;
@@ -326,13 +318,8 @@
           }
           const e = m.target;
           if (e) { MAP.pos(Math.min(MAP.length, e.d + 0.26), goal); goal.y += (i % 3 - 1) * 0.12; }
-          else { this.post(r.rally, i, goal); const w = this.wayTo(m, r.rally, goal); goal.x = w.x; goal.y = w.y; }
-          const dx = goal.x - m.x, dy = goal.y - m.y, d = Math.hypot(dx, dy), step = 2.6 * dt;
-          if (d > 0.04) {
-            m.moving = true;
-            if (Math.abs(dx) > 0.02) m.face = dx < 0 ? -1 : 1;
-            if (d <= step) { m.x = goal.x; m.y = goal.y; } else { m.x += dx / d * step; m.y += dy / d * step; }
-          }
+          else this.post(r.rally, i, goal);
+          MAP.stride(m, goal, 2.6 * dt, this.run.towers); /* straight across country */
           if (e && (e.x - m.x) ** 2 + (e.y - m.y) ** 2 <= 0.25) {
             m.engaged = true; e.engaged++;
             if (Math.abs(e.x - m.x) > 0.02) m.face = e.x < m.x ? -1 : 1;

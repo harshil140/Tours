@@ -17,7 +17,7 @@
 - `tools/slice_actions.py` turns attack and death sheets into `x_<type>` and `d_<type>` at the scale of the walk strips; monsters and guards use them automatically.
 
 ## Maps and effects
-- Add a map by appending to `OMW.MAPS`; the road is a smooth curve through `way`, left edge to right edge, on a 16x9 board; an optional `river` is bridged where they cross. Tiles are road, wild (woods, water, doors) or open: use `MAP.isOpen`. Tune `hp` with `node tools/maps.js 8 normal id=0.8`. Call `OMW.useMap(run.map)` before reading `OMW.MAP`.
+- Add a map by appending to `OMW.MAPS`; the road is a smooth curve through `way`, left edge to right edge, on a 22x8 board; an optional `river` is bridged where they cross. Tiles are road, wild (woods, water, doors) or open: use `MAP.isOpen`. Tune `hp` with `node tools/maps.js 8 normal id=0.8`. Call `OMW.useMap(run.map)` before reading `OMW.MAP`.
 - Attack visuals live in `src/fx.js` and must never be read by the simulation.
 
 ## Art direction: "The Carved Bastion"
@@ -47,3 +47,9 @@ Balance knobs in `src/content.js`: `RISK_*` (how each damage type keeps pace on 
 
 ## Animated effects
 `tools/slice_fx.py` cuts the 8-cell effect sheets into `z_<name>` strips and writes their frame sizes into `src/art-sheets.js`, which plays them (`playSheet` for bursts, `drawUnit` for status loops). Older effects check for the matching `z_` image and step aside.
+
+## Layout, maps and walking
+- The map fills the screen between the header and footer plates (`#foot` in shell.html). Every panel (`#dock`: `shopping`, `placing`, `tower`, `chief`) floats over it and is closed until asked for; `R.resize` must give the same board size whatever is open.
+- Boards are 22x8 tiles. `OMW.MAPS` holds `way`, optional `river`, `grove` (tiles taken by woods) and `hp`, which is tuned per map with the bots: re-tune it after changing a road.
+- The commander and soldiers walk across open country with `MAP.route`/`MAP.stride`: over bridges only, around towers. `run.hero` is a spot `{x, y}`; older saves are converted.
+- Unit tests with fixed plots use their own `drill` map.

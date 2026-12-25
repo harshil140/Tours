@@ -20,12 +20,19 @@
     <div class="plate" id="plateL"><canvas aria-hidden="true"></canvas><div class="stat" id="hp"></div><div class="stat" id="gold"></div><div class="stat" id="wave"></div></div>
     <div class="grow" id="htitle"><span>The Siege of the Last Citadel</span></div>
     <div class="plate" id="plateR"><canvas aria-hidden="true"></canvas>
-    <button class="hbtn" id="buildToggle" data-a="dock" aria-label="Build panel" hidden><svg viewBox="0 0 24 24"><path d="M5 21V10h2V6h3v3h4V6h3v4h2v11h-5v-5h-4v5z" fill="currentColor"/></svg></button>
     <button class="hbtn" id="speed" data-a="speed" aria-label="Game speed">1x</button>
     <button class="hbtn" id="pause" data-a="pause" aria-label="Pause"></button>
     <button class="hbtn cog" data-a="gamemenu" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>
   </header>
-  <main id="stage"><div id="feed"></div><div id="herobar"></div><div id="field"><canvas id="board"></canvas></div><div id="banner"></div><div id="card" aria-live="polite"></div></main>
+  <main id="stage"><div id="field"><canvas id="board"></canvas></div><div id="banner"></div><div id="card" aria-live="polite"></div></main>
+  <footer id="foot">
+    <div class="plate" id="plateA"><canvas aria-hidden="true"></canvas><div id="herobar"></div></div>
+    <div id="feed"></div>
+    <div class="plate" id="plateB"><canvas aria-hidden="true"></canvas>
+    <button id="buildToggle" data-a="dock" aria-label="Build a tower"><img alt=""><span>Towers</span></button>
+    <button id="relics" data-a="build-info" aria-label="Your relics"><img alt=""><b></b></button>
+    <button class="btn primary call" id="call" data-a="warroom"></button></div>
+  </footer>
   <aside id="dock"></aside>
 </section>
 <div id="overlay"></div>

@@ -20,15 +20,13 @@
       this.cv.style.width = W + 'px'; this.cv.style.height = H + 'px';
       this.W = W; this.H = H;
       this.portrait = window.innerHeight > window.innerWidth;
-      const feed = document.querySelector('.fighting #feed');
-      this.rail = !feed ? 0 : this.portrait ? feed.offsetHeight : feed.offsetWidth;
-      /* the landscape fills the screen; the board keeps clear of the notices, with half a tile of headroom for tall towers */
-      const bar = this.portrait && document.querySelector('.fighting #herobar'), foot = bar ? bar.offsetHeight : 0;
-      const cols = this.portrait ? MAP.rows : MAP.cols, rows = this.portrait ? MAP.cols : MAP.rows, side = this.portrait ? 0 : this.rail || 0, head = document.getElementById('hud'), roof = head ? Math.max(0, head.getBoundingClientRect().bottom - box.top) : 0, top = roof + (this.portrait ? this.rail || 0 : 0);
-      this.scale = Math.min((W - side) / cols, (H - top - foot) / (rows + 0.5));
-      const bw = cols * this.scale, bh = rows * this.scale;
-      this.ox = Math.max((W - bw) / 2, Math.min(side, W - bw));
-      this.oy = foot ? Math.max(top, H - foot - bh) : Math.max((H - bh) / 2, Math.min(H - bh, top + this.scale / 2));
+      /* the landscape fills the screen; the board lies between the header and the footer plates, with a little headroom for
+         tall towers. It never changes size during play, whatever panel is open. */
+      const cols = this.portrait ? MAP.rows : MAP.cols, rows = this.portrait ? MAP.cols : MAP.rows, el = id => document.getElementById(id), head = el('hud'), foot = el('foot'), feed = el('feed');
+      const top = (head ? Math.max(0, head.getBoundingClientRect().bottom - box.top) : 0) + (this.portrait && feed ? feed.offsetHeight : 0), low = foot && foot.offsetHeight ? Math.max(0, box.bottom - foot.getBoundingClientRect().top) : 0;
+      this.scale = Math.min(W / cols, (H - top - low) / (rows + 0.35));
+      this.ox = (W - cols * this.scale) / 2;
+      this.oy = top + this.scale * 0.35 + Math.max(0, H - top - low - (rows + 0.35) * this.scale) / 2;
       this.sprites.clear();
       this.paintBackground();
     }
@@ -262,6 +260,8 @@
       /* camera punch for big moments */
       if (this.punch > 0.02) { const z = 1 + this.punch * 0.045; c.translate(this.W / 2, this.H / 2); c.scale(z, z); c.translate(-this.W / 2, -this.H / 2); this.punch *= Math.pow(0.008, dt); }
       c.drawImage(this.bg, 0, 0, this.W, this.H);
+      /* the map slid aside for a panel: mirror the landscape past its edge */
+      for (const [on, x, y] of [[this.pan.x < -0.5, 1, 0], [this.pan.x > 0.5, -1, 0], [this.pan.y < -0.5, 0, 1], [this.pan.y > 0.5, 0, -1]]) if (on) { c.save(); c.translate(x > 0 ? 2 * this.W : 0, y > 0 ? 2 * this.H : 0); c.scale(x ? -1 : 1, y ? -1 : 1); c.drawImage(this.bg, 0, 0, this.W, this.H); c.restore(); }
       if (this.shake > 0.2) { c.translate((Math.random() - 0.5) * this.shake, (Math.random() - 0.5) * this.shake); this.shake *= Math.pow(0.02, dt); }
       const X = (x, y) => this.sx(x, y), Y = (x, y) => this.sy(x, y);
       const T = this.time;

@@ -6,9 +6,11 @@ const load = require('./load');
 const OMW = load();
 const { Run, Sim, TOWERS, MUTATIONS, FUSIONS, ENEMIES, MAP } = OMW;
 
+/* a drill ground of its own, so tests with fixed plots survive new maps */
+OMW.MAPS.push({ id: 'drill', name: 'Drill Ground', note: '', hp: 1.47, way: [[-0.7, 1.2], [3, 1], [7.5, 1.4], [11.6, 0.9], [13.6, 2.3], [11.6, 4], [7.5, 3.8], [3.8, 4.1], [2, 5.7], [4, 7.1], [8, 6.7], [12, 7.1], [21.7, 6.7]] });
 /* a run with an explicit board */
 function setup(types, muts = [], opts = {}) {
-  const run = Run.create(opts.commander || 'alchemist', opts.seed || 1);
+  const run = Run.create(opts.commander || 'alchemist', opts.seed || 1, 'drill');
   run.towers = []; run.gold = opts.gold === undefined ? 0 : opts.gold; run.wave = opts.wave || 8;
   run.hp = run.maxHp = opts.hp || 1000;
   for (const t of types) {
@@ -316,7 +318,7 @@ test('the commander holds the road, falls, returns, obeys orders and uses both p
   const { Hero, HEROES, COMMANDERS } = OMW;
   for (const id of Object.keys(COMMANDERS)) {
     assert.strictEqual(HEROES[id].powers.length, 2, id);
-    const run = Run.create(id, 4, 'citadel'); run.towers.length = 1; run.towers[0].x = 0; run.towers[0].y = 8; run.hero = 12;
+    const run = Run.create(id, 4, 'citadel'); run.towers.length = 1; run.towers[0].x = 0; run.towers[0].y = 7; run.hero = 12;
     const sim = new Sim(run); sim.startWave('normal'); sim.queue.length = 0; sim.qi = 0;
     const e = sim.spawn('grunt', 11); e.hp = e.maxHp = 1e6; const go = s => { for (let i = 0; i < s * 30; i++) sim.step(OMW.DT); };
     go(3); assert.ok(sim.hero.engaged && sim.stats.heroDmg > 0, id + ' fights'); const d = e.d; go(1); assert.ok(e.d - d < 0.1, id + ' blocks');
@@ -324,10 +326,22 @@ test('the commander holds the road, falls, returns, obeys orders and uses both p
     for (const i of [0, 1]) { run.towers[0].x = Math.round(sim.hero.x); run.towers[0].y = Math.round(sim.hero.y); const was = hp(); assert.ok(Hero.power(sim, i, e.x, e.y), id); for (let k = 0; k < 14; k++) sim.step(OMW.DT); assert.notStrictEqual(hp(), was); assert.ok(!Hero.power(sim, i, e.x, e.y), 'cooling down'); }
     for (const q of sim.enemies) q.holdT = 0; Object.assign(e, { d: 11.5, frozen: 0, chillT: 0, chillN: 0, slow: 0, freezes: 99 }); go(1); sim.hero.hp = 0.0001; go(3); assert.ok(sim.hero.dead, id + ' falls'); assert.ok(!Hero.power(sim, 0, e.x, e.y));
     go(Hero.RESPAWN); assert.ok(!sim.hero.dead, id + ' returns');
-    const p = MAP.pos(20, {}); Hero.order(sim, p.x, p.y); go(6); assert.ok(Math.hypot(sim.hero.x - p.x, sim.hero.y - p.y) < 1.3, id + ' marches'); const on = MAP.pos(sim.hero.d, {}); assert.ok(Math.hypot(sim.hero.x - on.x, sim.hero.y - on.y) < 1e-6, 'keeps to the road');
-    const back = Run.deserialize(Run.serialize(run)); assert.strictEqual(back.hero, run.hero);
+    run.towers[0].x = 0; run.towers[0].y = 7; const p = MAP.pos(20, {}); Hero.order(sim, p.x, p.y); go(6); assert.ok(Math.hypot(sim.hero.x - p.x, sim.hero.y - p.y) < 1.3, id + ' marches');
+    const back = Run.deserialize(Run.serialize(run)); assert.strictEqual(JSON.stringify(back.hero), JSON.stringify(run.hero));
   }
   const old = Run.create('engineer', 5, 'serpent'); delete old.hero; assert.ok(new Sim(Run.deserialize(Run.serialize(old))).hero.x > 0, 'older saves get a commander');
+});
+
+test('walkers cross open country, use the bridges and step around towers', () => {
+  for (const m of OMW.MAPS) {
+    OMW.useMap(m.id); const towers = [{ x: 10, y: 4 }, { x: 11, y: 4 }], rng = new OMW.Rng(9);
+    for (let n = 0; n < 40; n++) {
+      const a = MAP.stand(rng.next() * 21, rng.next() * 7, towers), b = MAP.stand(rng.next() * 21, rng.next() * 7, towers), w = { ...a }; let left = 60 * 30, len = 0;
+      for (const t of towers) assert.ok(Math.hypot(b.x - t.x, b.y - t.y) > 0.3, 'nobody is posted on a tower');
+      while (left-- && !MAP.stride(w, b, 0.12, towers)) { len += 0.12; assert.ok(!MAP.river || MAP.away(w.x, w.y, MAP.river) > 0.45 || MAP.away(w.x, w.y) < 0.75, m.id + ' stays out of the water at ' + w.x + ',' + w.y); }
+      assert.ok(left > 0, m.id + ' arrives'); assert.ok(len < Math.hypot(a.x - b.x, a.y - b.y) * 1.5 + (m.river ? 16 : 3), m.id + ' takes a sensible way');
+    }
+  }
 });
 
 test('the commander learns from nearby kills and spends points between waves', () => {

@@ -577,11 +577,7 @@ header.win h2{color:var(--gold);text-shadow:0 0 18px #ffb02e}header.loss h2{colo
 .stat .medal.gem{object-fit:contain;filter:drop-shadow(0 2px 2px #000c)}
 
 /* the commander's portrait and powers, in the corner of the battlefield */
-#herobar{display:none;position:absolute;left:4px;bottom:5px;z-index:2;width:clamp(104px,13vw,180px);grid-template-columns:1fr 1fr;gap:5px}
-.fighting #herobar{display:grid}
-.fighting #feed{bottom:118px}
 #herobar button{position:relative;overflow:hidden;height:50px;padding:0;border:2px solid #c99a4e;border-radius:8px;background:radial-gradient(circle at 50% 35%,#4a4260,#17131f);box-shadow:0 0 0 2px #08070b,0 3px 6px #000a;touch-action:manipulation}
-#herobar .hero{grid-column:1/3;border-color:var(--c)}
 #herobar img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:4px;pointer-events:none}
 #herobar .hero img{object-fit:cover;object-position:50% 10%;padding:0}
 #herobar u{position:absolute;left:0;bottom:0;height:5px;background:#7be05a;box-shadow:0 0 0 1px #0a0810}
@@ -591,12 +587,6 @@ header.win h2{color:var(--gold);text-shadow:0 0 18px #ffb02e}header.loss h2{colo
 #herobar .power:not(.wait){box-shadow:0 0 0 2px #08070b,0 0 11px var(--c)}
 #herobar .lit{border-color:#fff;box-shadow:0 0 0 2px #08070b,0 0 16px 3px var(--c)!important}
 .cmd .powers{font-size:12px;line-height:1.3;color:#e8d9b8}.cmd .powers b{color:var(--c)}
-@media (orientation:portrait){
-  #herobar{left:50%;transform:translateX(-50%);bottom:0;width:auto;padding:5px 0 6px;grid-template-columns:84px 58px 58px;gap:9px}
-  #herobar .hero{grid-column:auto}
-  .fighting #feed{bottom:auto}
-}
-@media (max-height:380px) and (orientation:landscape){#herobar button{height:42px}.fighting #feed{bottom:101px}}
 
 /* the commander's own panel and the button that opens it */
 .dockfoot .btn.face{position:relative;flex:0 0 44px!important;width:44px;min-height:42px;padding:0;overflow:visible;border:2px solid var(--c)}
@@ -724,10 +714,6 @@ header.win h2,header.loss h2{color:#fff0c8;text-shadow:0 1px 2px #4a0a08}
 @media (max-width:460px){.plate{gap:3px}#plateL{padding:0 27px 0 4px}#plateR{padding:0 4px 0 27px;gap:1px}.stat{padding-right:6px;height:24px}.stat .medal{margin-left:-2px}.stat b{padding-left:8px;padding-right:0;border:0}#hud{padding:0}#plateR .hbtn{width:38px;height:38px;margin:0}#plateR{gap:0}}
 @media (max-width:700px) and (orientation:landscape){.stat i.left{margin-left:5px}.plate{gap:5px}#plateL{padding-right:36px}#plateR{padding-left:36px}}
 
-/* beside the open shop the right plate is as wide as the shop and its tip reaches out over the field */
-@media (orientation:landscape){#game:not(.collapsed) #plateR{min-width:calc(var(--dockw) + 46px);justify-content:flex-end}}
-@media (orientation:landscape) and (max-width:700px){#game:not(.collapsed) #plateR{min-width:calc(var(--dockw) + 36px)}}
-
 /* === start page === logo, one big button, small round ones; the castle does the rest */
 #menu,#menu.screen{flex-direction:column;justify-content:flex-start;gap:0;padding:calc(3.5vh + var(--sat)) 10px 80px;overflow:hidden auto}
 .title .logo,#menu .title .logo{width:min(50vw,330px);filter:drop-shadow(0 5px 10px #2a1008b0);animation:bob 5s ease-in-out infinite}
@@ -762,6 +748,62 @@ header.win h2,header.loss h2{color:#fff0c8;text-shadow:0 1px 2px #4a0a08}
 #menu .resume.play{min-height:62px;padding-block:9px!important}#menu .resume b{line-height:1.1}#menu .resume small{line-height:1.15;display:block}#menu .resume s{height:4px;margin-top:4px}
 @media (min-width:1000px) and (min-height:560px){#menu,#menu.screen{padding-top:8vh}#menu nav{margin-top:5vh}#menu .resume.play{min-height:78px;min-width:310px}}
 
+/* === footer === the map fills the screen; the commander stands at the left corner, building and the next wave at the right.
+   Every panel floats over the map and is closed until asked for. */
+#game{--footh:54px}
+#game,#game.collapsed{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"hud" "stage"}
+#foot{position:absolute;left:0;right:0;bottom:0;height:var(--footh);z-index:4;display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none}
+#foot .plate{height:calc(var(--footh) - 4px);padding-top:5px}#foot .plate>canvas{top:auto;bottom:0}
+#plateA{padding:0 46px 0 calc(7px + var(--sal))}#plateB{padding:0 calc(7px + var(--sar)) 0 46px;gap:7px}
+#herobar{display:flex;gap:6px;align-items:center}
+#herobar button{width:52px;height:44px;flex:none}#herobar .hero{width:62px;border-color:var(--c);overflow:visible}
+#herobar .hero img,#herobar .hero u{border-radius:6px}#game:not(.fighting) #herobar .power,#game:not(.fighting) #herobar u{display:none}
+#herobar em{position:absolute;right:-6px;top:-8px;min-width:19px;height:19px;border-radius:10px;background:#ffd24a;color:#2a1608;font:900 13px/19px var(--head);box-shadow:0 0 0 2px #120a06,0 0 10px #ffd24a}#herobar em:empty{display:none}
+#buildToggle{position:relative;align-self:flex-end;width:66px;height:64px;margin:0 0 1px;padding:0;border:0;background:var(--ui-round-blank) 50%/64px no-repeat;filter:drop-shadow(0 3px 4px #000a);flex:none;touch-action:manipulation}
+#buildToggle img{position:absolute;left:50%;top:-7px;width:58px;height:58px;transform:translateX(-50%);object-fit:contain;pointer-events:none;-webkit-mask-image:linear-gradient(#000 78%,#0000 96%);mask-image:linear-gradient(#000 78%,#0000 96%)}
+#buildToggle span{position:absolute;left:50%;bottom:1px;transform:translateX(-50%);font-family:var(--head);font-weight:900;font-size:10.5px;line-height:15px;padding:0 7px;border-radius:8px;color:#fff3cf;background:#2a0f08e8;box-shadow:0 0 0 1px #d8a044}
+#buildToggle.able{animation:able 1.8s ease-in-out infinite}@keyframes able{50%{filter:drop-shadow(0 3px 4px #000a) drop-shadow(0 0 9px #ffd86b)}}
+#buildToggle.lit{filter:drop-shadow(0 3px 4px #000a) drop-shadow(0 0 8px #fff2b0) brightness(1.15)}
+#relics{position:relative;width:42px;height:42px;padding:0;border:0;background:var(--ui-round-blank) 50%/contain no-repeat;flex:none}#relics img{position:absolute;inset:7px;width:28px;height:28px;object-fit:contain}
+#relics b{position:absolute;right:-3px;top:-3px;min-width:17px;height:17px;border-radius:9px;background:#b8262e;color:#fff;font:900 11px/17px var(--head);box-shadow:0 0 0 1.5px #ffd88a}#relics b:empty{display:none}
+#call{min-height:42px;min-width:150px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;padding:2px 15px!important;border-image-width:50% 18px}#call[hidden]{display:none}#call em{display:flex}#call .eicon{width:26px;height:26px;margin-left:-5px}
+#feed,.fighting #feed{position:static;display:flex;flex:1;flex-flow:row wrap;align-content:flex-end;justify-content:center;gap:3px 5px;height:46px;width:auto;min-width:0;padding:0 6px 4px;overflow:hidden}
+#feed .note{font-size:11px;line-height:1.45;padding:1px 10px 1px 7px}#feed .note small{display:inline;font-size:10px;margin-left:5px}
+#feed .chain{margin:0;border:0;font-size:9px;line-height:19px;text-shadow:0 1px 2px #000}#feed .chain b{display:inline;font-size:15px;margin-left:4px;line-height:1}
+#banner{bottom:calc(var(--footh) + 8px);left:50%;translate:-50% 0}
+#dock,#game.inspecting #dock{position:absolute;z-index:6;grid-area:auto;border:2px solid #8a6430;border-radius:12px;box-shadow:0 0 0 2px #120803,0 6px 22px #000c;height:auto;width:auto}
+#dock.shopping{left:50%;transform:translateX(-50%);bottom:calc(var(--footh) + 13px);width:min(820px,calc(100% - 14px));animation:rise .16s ease-out}
+@keyframes rise{from{opacity:0;translate:0 14px}}
+#dock.shopping .shopgrid{grid-template-columns:repeat(7,minmax(0,1fr));grid-auto-rows:minmax(66px,auto);gap:6px;padding:8px;overflow:visible}
+#dock.shopping .shop .ticon{width:56px;height:36px}
+#dock.placing{left:0;right:0;bottom:0;height:calc(var(--footh) + 5px);border-radius:14px 14px 0 0;border-bottom:0;flex-direction:row;align-items:center;gap:8px;padding:0 6px;animation:rise .14s ease-out}
+.placing .phead{flex:0 1 auto;border:0;background:none;padding:0}.placing .phead .ticon{width:44px;height:44px}.placing .phead h3{white-space:nowrap}.placing .phead small{font-size:10.5px;white-space:nowrap}
+.placing .tell{flex:1;min-width:0;margin:0;font-size:12px;line-height:1.3;max-height:3.9em;overflow:hidden;color:#f0e2c4}.placing .tell i{display:block;font-style:normal;color:var(--dim);font-size:11px}.placing .tell span{margin-right:7px}
+.placing .btn{flex:none;min-height:42px}
+#game.inspecting #dock.tower,#dock.chief{right:0;left:auto;bottom:0;border-radius:14px 0 0 0;border-right:0;border-bottom:0}
+@media (orientation:landscape){
+  #game.inspecting #dock.tower{top:calc(var(--hudh) + 3px);width:clamp(250px,37vw,400px)}
+  #dock.chief{right:auto;left:0;top:calc(var(--hudh) + 3px);width:clamp(236px,34vw,380px);border-radius:0 14px 0 0;border-right:2px solid #8a6430;border-left:0}
+}
+@media (orientation:landscape) and (min-height:600px){#game.inspecting #dock.tower,#dock.chief{top:auto;max-height:calc(100% - var(--hudh) - 10px)}#game{--footh:66px}#herobar button{height:52px;width:60px}#herobar .hero{width:74px}#buildToggle{width:82px;height:80px;background-size:80px}#buildToggle img{width:74px;height:74px;top:-9px}#call{min-height:50px;min-width:200px;font-size:16px}#relics{width:48px;height:48px}#relics img{width:32px;height:32px;inset:8px}#dock.shopping .shopgrid{grid-auto-rows:minmax(88px,auto)}#dock.shopping .shop .ticon{width:80px;height:54px}#dock.shopping .shop span{font-size:13px}#dock.shopping .shop b{font-size:13px}.placing .tell{font-size:14px}.placing .tell i{font-size:12.5px}}
+@media (orientation:landscape) and (max-width:700px){#game{--footh:50px}#plateA{padding-right:36px}#plateB{padding-left:36px;gap:4px}#herobar{gap:4px}#herobar button{width:44px;height:40px}#herobar .hero{width:52px}#call{min-width:118px;font-size:12px;padding:2px 10px!important}#call .eicon{width:22px;height:22px}#dock.shopping .shopgrid{grid-auto-rows:minmax(60px,auto);gap:4px;padding:6px}}
+@media (orientation:portrait){
+  #game{--footh:58px}#plateA{padding-right:26px}#plateB{padding-left:26px;gap:4px}
+  #herobar{gap:4px}#herobar button{width:46px}#herobar .hero{width:54px}#call{min-width:112px;font-size:12px;padding:2px 9px!important}#call em{display:none}
+  #feed,.fighting #feed{position:fixed;left:0;right:0;top:var(--hudh);height:24px;flex:none;align-content:flex-start;padding:2px 4px}
+  #dock.shopping .shopgrid{grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:minmax(74px,auto);gap:5px}
+  #game.inspecting #dock.tower,#dock.chief{left:0;right:0;width:auto;border-radius:14px 14px 0 0;border-left:0}#game.inspecting #dock.tower{height:clamp(300px,46vh,440px)}
+  .placing .tell i{display:none}.placing .phead small{display:none}.placing .tell{font-size:11px}.placing .phead .ticon{width:38px;height:38px}#dock.placing{gap:5px}
+}
+
+/* === wave cleared === a ribbon unrolls across the field */
+#card.cleared{top:26%;gap:0}
+#card.cleared.go{animation:won 2.7s cubic-bezier(.2,.9,.3,1) forwards}
+@keyframes won{0%{opacity:0;transform:scale(.35)}14%{opacity:1;transform:scale(1.09)}22%{transform:scale(1)}86%{opacity:1;transform:scale(1)}100%{opacity:0;transform:translateY(-16px)}}
+#card.cleared::before{content:"";position:absolute;left:50%;top:50%;width:min(90vw,620px);height:210px;transform:translate(-50%,-50%);background:radial-gradient(closest-side,#ffe9a0b0,#ffb02e40 45%,#0000);z-index:-1}
+#card.cleared b{border:1px solid transparent;border-image:var(--ui-ribbon) 49% 21.5% fill/50% clamp(46px,12vmin,84px)/3px 0;padding:clamp(9px,2.6vmin,18px) clamp(58px,15vmin,108px) clamp(21px,6vmin,42px);font-size:clamp(19px,5.6vmin,40px);letter-spacing:.03em;text-transform:none;color:#fff3cf;text-shadow:0 2px 0 #4a0a08,0 0 14px #ffb02e80;filter:drop-shadow(0 6px 8px #000a);white-space:nowrap}
+#card.cleared span{margin-top:-4px;font-weight:800;color:#ffe9b0;background:#1f0f08ee;border:1px solid #c99a4e;border-radius:12px;padding:3px 16px;font-size:clamp(12px,3vmin,17px)}
+
 </style>
 </head>
 <body>
@@ -773,12 +815,19 @@ header.win h2,header.loss h2{color:#fff0c8;text-shadow:0 1px 2px #4a0a08}
     <div class="plate" id="plateL"><canvas aria-hidden="true"></canvas><div class="stat" id="hp"></div><div class="stat" id="gold"></div><div class="stat" id="wave"></div></div>
     <div class="grow" id="htitle"><span>The Siege of the Last Citadel</span></div>
     <div class="plate" id="plateR"><canvas aria-hidden="true"></canvas>
-    <button class="hbtn" id="buildToggle" data-a="dock" aria-label="Build panel" hidden><svg viewBox="0 0 24 24"><path d="M5 21V10h2V6h3v3h4V6h3v4h2v11h-5v-5h-4v5z" fill="currentColor"/></svg></button>
     <button class="hbtn" id="speed" data-a="speed" aria-label="Game speed">1x</button>
     <button class="hbtn" id="pause" data-a="pause" aria-label="Pause"></button>
     <button class="hbtn cog" data-a="gamemenu" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>
   </header>
-  <main id="stage"><div id="feed"></div><div id="herobar"></div><div id="field"><canvas id="board"></canvas></div><div id="banner"></div><div id="card" aria-live="polite"></div></main>
+  <main id="stage"><div id="field"><canvas id="board"></canvas></div><div id="banner"></div><div id="card" aria-live="polite"></div></main>
+  <footer id="foot">
+    <div class="plate" id="plateA"><canvas aria-hidden="true"></canvas><div id="herobar"></div></div>
+    <div id="feed"></div>
+    <div class="plate" id="plateB"><canvas aria-hidden="true"></canvas>
+    <button id="buildToggle" data-a="dock" aria-label="Build a tower"><img alt=""><span>Towers</span></button>
+    <button id="relics" data-a="build-info" aria-label="Your relics"><img alt=""><b></b></button>
+    <button class="btn primary call" id="call" data-a="warroom"></button></div>
+  </footer>
   <aside id="dock"></aside>
 </section>
 <div id="overlay"></div>
@@ -1160,7 +1209,7 @@ globalThis.OMW_PAINT = {"a_archer":"data:image/webp;base64,UklGRpDTAABXRUJQVlA4W
 /* ONE MORE WAVE — core: namespace, seeded RNG, math, battlefield map. */
 var OMW = (typeof globalThis !== 'undefined' ? globalThis : this).OMW = {};
 
-OMW.VERSION = 2;
+OMW.VERSION = 3;
 OMW.MAX_NUM = 1e15;
 OMW.clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 /* Every damage / gold number passes through here: no NaN, no Infinity. */
@@ -1196,17 +1245,17 @@ OMW.fmt = function (n) {
 };
 
 /* ---------- Battlefields ----------
-   16x9 tiles. The road is a smooth curve through the `way` points, from the left edge to the right edge.
-   `river` (optional) is water the road bridges; `hp` scales enemy health so short roads stay winnable. */
+   22x8 tiles, wide like a phone held sideways. The road is a smooth curve through the `way` points, from the left edge to the right edge.
+   `river` (optional) is water the road bridges; `grove` lists tiles taken by woods or crags; `hp` scales enemy health so short roads stay winnable. */
 OMW.PACE = 1.1; /* the maps are larger than the tiles suggest, so everyone marches faster */
 OMW.MAPS = [
-  { id: 'citadel', name: 'Citadel Walk', note: 'Three long lanes. The place to learn.', hp: 1.47, way: [[-0.7, 1.2], [3, 1], [7.5, 1.4], [11.6, 0.9], [13.6, 2.3], [11.6, 4], [7.5, 3.8], [3.8, 4.1], [2, 5.7], [4, 7.1], [8, 6.7], [12, 7.1], [15.7, 6.7]] },
-  { id: 'serpent', name: 'The Serpent', note: 'Tall coils. Towers between two bends see twice.', hp: 1.37, river: [[9.4, -1], [8.9, 2], [9.5, 4.5], [8.8, 7], [9.2, 10]], way: [[-0.7, 1.2], [1.4, 1.3], [2.5, 3.8], [2.8, 6.4], [4.7, 7.3], [6.2, 5.6], [6.3, 3], [7.6, 1.1], [10.3, 1.3], [11.4, 3.4], [11.4, 5.7], [13, 7], [15.7, 6.8]] },
-  { id: 'march', name: 'The Long March', note: 'A very long road with many places to build.', hp: 1.29, way: [[-0.7, 0.8], [4, 0.7], [9, 1], [13, 0.7], [14.2, 1.9], [12.8, 3], [8.5, 2.9], [4, 3.2], [1.9, 3.1], [1, 4.4], [2.4, 5.6], [6, 5.3], [9, 5.6], [12, 5.2], [13.7, 6.2], [14.2, 7.4], [15.7, 7.6]] },
-  { id: 'crossroads', name: 'Crossroads', note: 'The road loops back across itself.', hp: 1.49, way: [[-0.7, 1.6], [4, 1.2], [8.5, 1.1], [11.4, 2], [11.8, 4.6], [10.4, 6.9], [7.4, 7.3], [4.7, 6.7], [4.2, 4.9], [6, 4], [9, 4.2], [12.6, 4], [15.7, 4.4]] },
-  { id: 'gorge', name: 'The Gorge', note: 'One deep bend. Build inside it.', hp: 0.77, river: [[-1, 4.4], [2, 4.7], [5, 4.1], [8, 4.5], [11, 4], [14, 4.4], [17, 4]], way: [[-0.7, 1.5], [1.8, 1.4], [3.3, 3], [3.3, 5.4], [5, 7], [8, 7.2], [11, 6.9], [12.6, 5.3], [12.5, 3], [13.6, 1.5], [15.7, 1.4]] },
-  { id: 'teeth', name: 'Broken Teeth', note: 'Jagged turns reward short range.', hp: 1.13, river: [[7.2, 10], [7, 7], [7.3, 4.5], [6.8, 2], [7.1, -1]], way: [[-0.7, 6.9], [1.4, 6.7], [2.5, 4.6], [2.8, 2.2], [4.2, 1.1], [5.4, 2.8], [5.5, 5.4], [7, 6.9], [8.7, 5.5], [8.9, 3], [10.3, 1.3], [12, 2.2], [12.5, 4.1], [15.7, 4.3]] },
-  { id: 'breach', name: 'The Breach', note: 'A short road. Every shot counts.', hp: 0.77, way: [[-0.7, 5], [2.4, 5], [4.2, 3.6], [5.4, 1.9], [8, 1.6], [10.2, 2.6], [10.9, 4.8], [12.3, 6.5], [15.7, 6.7]] }
+  { id: 'citadel', name: 'Citadel Walk', note: 'Three long lanes. The place to learn.', hp: 1.02, river: [[13.4, -1], [13.9, 1], [13.2, 3.4], [13.8, 5.6], [13.3, 9]], grove: [[16, 2], [17, 2], [5, 3], [6, 5], [7, 5], [0, 3], [0, 4]], way: [[-0.7, 1.2], [2.4, 0.7], [5.4, 1.8], [8.6, 1.6], [11.4, 0.7], [15, 0.6], [18.4, 0.9], [20, 2.3], [18.4, 3.6], [15.4, 3.1], [12.2, 3.7], [9, 3.5], [5.6, 4.2], [2.9, 3.9], [1.8, 5.2], [3.6, 6.4], [7.4, 6.5], [10.6, 5.7], [13.6, 5.9], [16.4, 6.7], [21.7, 6.2]] },
+  { id: 'serpent', name: 'The Serpent', note: 'Tall coils. Towers between two bends see twice.', hp: 1.12, river: [[9, -1], [8.6, 2], [9.1, 4.5], [8.5, 7], [8.8, 9]], grove: [[4, 3], [4, 4], [13, 2], [13, 3], [17, 4], [17, 3]], way: [[-0.7, 1.22], [1.5, 1.4], [2.6, 3.32], [2.7, 5.25], [4.4, 6.39], [6.2, 5.34], [6.3, 3.15], [7.5, 1.14], [9.7, 0.88], [11.4, 2.27], [11.2, 4.38], [12.6, 6.3], [14.9, 6.12], [16, 4.29], [15.9, 2.27], [17.5, 0.96], [19.3, 2.1], [19.4, 4.2], [21.7, 5.42]] },
+  { id: 'march', name: 'The Long March', note: 'A very long road with many places to build.', hp: 1.26, grove: [[7, 2], [8, 2], [14, 2], [4, 5], [5, 5], [8, 7], [9, 7], [17, 7], [18, 7]], way: [[-0.7, 0.6], [6, 0.5], [12, 0.9], [18, 0.5], [20.2, 1.7], [18.5, 3.1], [13, 2.9], [8, 3.4], [3.5, 3], [1.4, 4.4], [2.6, 6.3], [5, 6.6], [7.2, 5.3], [9.6, 5.1], [11.6, 6.4], [14.2, 6.6], [16.4, 5.2], [18.6, 5.2], [21.7, 6.6]] },
+  { id: 'crossroads', name: 'Crossroads', note: 'The road loops back across itself.', hp: 1.25, grove: [[8, 2], [9, 2], [11, 5], [12, 5], [19, 1], [20, 1], [19, 6]], way: [[-0.7, 1.49], [4, 0.88], [9, 1.22], [13.5, 0.88], [16.4, 1.93], [16.6, 4.2], [14.8, 6.12], [11, 6.39], [7.4, 6.04], [5.6, 4.9], [6.8, 3.68], [10.5, 3.85], [14, 3.41], [18.5, 3.76], [21.7, 3.15]] },
+  { id: 'gorge', name: 'The Gorge', note: 'One deep bend. Build inside it.', hp: .7, river: [[-1, 3.8], [2, 4.1], [4.6, 3.7], [8, 4.2], [11.5, 3.6], [15, 4.1], [18, 3.7], [23, 4]], grove: [[9, 5]], way: [[-0.7, 1.31], [2.2, 1.14], [4.4, 2.27], [4.8, 4.38], [6.6, 6.04], [10, 6.39], [13.5, 5.95], [16.6, 6.12], [18.2, 4.55], [17.8, 2.45], [19.2, 1.14], [21.7, 1.31]] },
+  { id: 'teeth', name: 'Broken Teeth', note: 'Jagged turns reward short range.', hp: 1.13, river: [[8, 9], [7.7, 6.2], [8, 4], [7.5, 1.8], [7.9, -1]], grove: [[4, 4], [4, 5], [11, 4], [11, 5], [15, 2], [15, 3]], way: [[-0.7, 6.12], [1.5, 5.95], [2.7, 4.02], [3, 1.93], [4.6, 0.88], [6, 2.36], [6.1, 4.64], [7.8, 6.21], [9.6, 4.9], [9.8, 2.62], [11.4, 0.96], [13.2, 2.27], [13.4, 4.38], [15.1, 6.04], [16.9, 4.73], [17.3, 2.62], [19.1, 1.49], [21.7, 2.1]] },
+  { id: 'breach', name: 'The Breach', note: 'A short road. Every shot counts.', hp: .7, grove: [[10, 3], [11, 3]], way: [[-0.7, 4.55], [2.8, 4.64], [5.2, 3.32], [7, 1.66], [10.4, 1.31], [13.4, 2.19], [14.6, 4.11], [16.6, 5.69], [21.7, 5.77]] }
 ];
 
 /* centripetal-style smoothing: a dense line through the points */
@@ -1228,7 +1277,7 @@ OMW.curve = function (pts, step) {
 
 /* the one live battlefield; OMW.useMap rebuilds it in place */
 OMW.MAP = {
-  cols: 16, rows: 9, step: 0.05, id: '', def: null, way: null, line: null, river: null, length: 0, _kind: null,
+  cols: 22, rows: 8, step: 0.05, id: '', def: null, way: null, line: null, river: null, length: 0, _kind: null,
   isPath(x, y) { return this._kind[y * this.cols + x] === 1; },
   /* woods and water, too far from the road to be worth a tower */
   isWild(x, y) { return this._kind[y * this.cols + x] === 2; },
@@ -1241,6 +1290,64 @@ OMW.MAP = {
   },
   /* distance from a point to the middle of the road, or of the river */
   away(x, y, line = this.line) { let m = 1e9; for (let i = 0; i < line.length; i += 2) { const d = (line[i][0] - x) ** 2 + (line[i][1] - y) ** 2; if (d < m) m = d; } return Math.sqrt(m); },
+  /* ---------- walking across country ---------- the commander and soldiers go straight over open ground, cross water
+     only where the road bridges it, step around towers and rather avoid the thick of the woods. Half-tile grid, shortest way. */
+  wade(x, y) { return !!this.river && this.away(x, y, this.river) < 0.62 && this.away(x, y) > 0.5; },
+  _ground() {
+    if (this._land && this._land.id === this.id) return this._land;
+    const w = this.cols * 2 - 1, h = this.rows * 2 - 1, cost = [];
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const x = i / 2, y = j / 2, d = this.away(x, y); cost.push(this.wade(x, y) ? 0 : d > 0.8 && this.isWild(Math.min(this.cols - 1, Math.round(x)), Math.min(this.rows - 1, Math.round(y))) ? 2.4 : 1); }
+    return (this._land = { id: this.id, w, h, cost });
+  },
+  /* may one walk the straight line between two points? */
+  clear(ax, ay, bx, by, towers) {
+    const n = Math.ceil(Math.hypot(bx - ax, by - ay) / 0.2);
+    for (const t of towers) { const l = (bx - ax) ** 2 + (by - ay) ** 2 || 1, q = Math.max(0, Math.min(1, ((t.x - ax) * (bx - ax) + (t.y - ay) * (by - ay)) / l)), d = Math.hypot(ax + (bx - ax) * q - t.x, ay + (by - ay) * q - t.y); if (d < 0.42 && q > 0.05 && q < 0.95) return false; }
+    for (let i = 1; i < n; i++) if (this.wade(ax + (bx - ax) * i / n, ay + (by - ay) * i / n)) return false;
+    return true;
+  },
+  /* the nearest dry spot free of towers; close to the road it settles on the road itself */
+  stand(x, y, towers) {
+    x = Math.max(0, Math.min(this.cols - 1, x)); y = Math.max(-0.2, Math.min(this.rows - 0.8, y));
+    let best = null, bd = 0.5; const ok = (x, y) => !this.wade(x, y) && towers.every(t => Math.hypot(t.x - x, t.y - y) >= 0.55);
+    for (const [a, b] of this.line) { const d = Math.hypot(a - x, b - y); if (d < bd && a >= 0.3 && a <= this.cols - 1.2) { bd = d; best = [a, b]; } }
+    if (best) return { x: best[0], y: best[1] };
+    if (ok(x, y)) return { x, y };
+    for (let r = 0.2; r < 6; r += 0.2) for (let i = 0; i < 16; i++) { const a = x + Math.cos(i * Math.PI / 8) * r, b = y + Math.sin(i * Math.PI / 8) * r; if (this.inBounds(a, b) && b <= this.rows - 0.8 && a <= this.cols - 1 && ok(a, b)) return { x: a, y: b }; }
+    return { x, y };
+  },
+  /* the points to walk through, the goal last */
+  route(ax, ay, bx, by, towers) {
+    const goal = { x: bx, y: by }; if (this.clear(ax, ay, bx, by, towers)) return [goal];
+    const { w, h, cost } = this._ground(), at = (x, y) => { let b = -1, m = 1e9; for (let j = Math.floor(y * 2) - 2; j <= y * 2 + 3; j++) for (let i = Math.floor(x * 2) - 2; i <= x * 2 + 3; i++) if (i >= 0 && j >= 0 && i < w && j < h && cost[j * w + i]) { const d = Math.hypot(i / 2 - x, j / 2 - y); if (d < m) { m = d; b = j * w + i; } } return b; };
+    const from = at(ax, ay), to = at(bx, by); if (from < 0 || to < 0) return [goal];
+    const c = cost.slice(); for (const t of towers) for (let j = t.y * 2 - 1; j <= t.y * 2 + 1; j++) for (let i = t.x * 2 - 1; i <= t.x * 2 + 1; i++) if (i >= 0 && j >= 0 && i < w && j < h && c[j * w + i]) c[j * w + i] += i === t.x * 2 && j === t.y * 2 ? 12 : 1.5;
+    const far = new Array(w * h).fill(1e9), back = new Array(w * h).fill(-1), done = new Uint8Array(w * h), open = [from], tx = to % w, ty = Math.floor(to / w); far[from] = 0;
+    while (open.length) {
+      let q = 0, m = 1e9; for (let i = 0; i < open.length; i++) { const n = open[i], v = far[n] + Math.hypot(n % w - tx, Math.floor(n / w) - ty); if (v < m) { m = v; q = i; } }
+      const n = open[q]; open[q] = open[open.length - 1]; open.pop(); if (n === to) break; if (done[n]) continue; done[n] = 1;
+      const x = n % w, y = Math.floor(n / w);
+      for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const u = x + i, v = y + j, o = v * w + u; if ((!i && !j) || u < 0 || v < 0 || u >= w || v >= h || !c[o] || done[o]) continue; const d = far[n] + Math.hypot(i, j) * (c[n] + c[o]) / 2; if (d < far[o]) { far[o] = d; back[o] = n; open.push(o); } }
+    }
+    if (back[to] < 0) return [goal];
+    const way = [goal]; for (let n = to; n >= 0 && n !== from; n = back[n]) way.unshift({ x: n % w / 2, y: Math.floor(n / w) / 2 });
+    /* pull the string tight */
+    const out = []; let x = ax, y = ay;
+    for (let i = 0; i < way.length;) { let j = way.length - 1; while (j > i && !this.clear(x, y, way[j].x, way[j].y, towers)) j--; out.push(way[j]); x = way[j].x; y = way[j].y; i = j + 1; }
+    return out;
+  },
+  /* one step of a walker towards a goal; m keeps its own route. Returns true on arrival */
+  stride(m, goal, step, towers) {
+    if (!m._way || Math.hypot(m._gx - goal.x, m._gy - goal.y) > 0.25) { m._way = this.route(m.x, m.y, goal.x, goal.y, towers); m._gx = goal.x; m._gy = goal.y; }
+    let there = false; m.moving = false;
+    while (step > 1e-9) {
+      const last = m._way.length < 2, to = last ? goal : m._way[0], dx = to.x - m.x, dy = to.y - m.y, d = Math.hypot(dx, dy);
+      if (d > 0.03) { m.moving = true; if (Math.abs(dx) > Math.max(0.02, d * 0.12)) m.face = dx < 0 ? -1 : 1; }
+      if (d > step) { m.x += dx / d * step; m.y += dy / d * step; break; }
+      m.x = to.x; m.y = to.y; step -= d; if (last) { there = true; break; } m._way.shift();
+    }
+    return there;
+  },
   /* length of path (tiles) inside a circle — used for placement hints and bots */
   coverage(x, y, r, minR = 0) {
     let c = 0; const p = {};
@@ -1262,7 +1369,7 @@ OMW.useMap = function (id) {
     const d = M.away(x, y);
     /* the rift and the gate stand over the end tiles */
     const door = (x === 0 && Math.abs(y - line[14][1] + 0.4) < 1.2) || (x === M.cols - 1 && Math.abs(y - M.way[1][1] + 0.4) < 1.2);
-    kind.push(d < 0.72 ? 1 : door || d > 2.25 || (river && M.away(x, y, river) < 0.8) ? 2 : 0);
+    kind.push(d < 0.72 ? 1 : door || d > 2.25 || (river && M.away(x, y, river) < 0.8) || (def.grove && def.grove.some(g => g[0] === x && g[1] === y)) ? 2 : 0);
   }
   M._kind = kind;
   return M;
@@ -2023,14 +2130,6 @@ OMW.useMap('citadel');
       this.fx('heroflag', { ...MAP.pos(best, {}), c: OMW.TOWERS[t.type].color });
       return true;
     }
-    /* the next step of a marching soldier: along the road, unless straight across is far shorter */
-    wayTo(m, d, goal) {
-      const gap = Math.hypot(goal.x - m.x, goal.y - m.y);
-      if (gap < 0.9) return goal;
-      const n = OMW.Hero.nearest(m.x, m.y), along = Math.abs(d - n.d);
-      if (along > gap * 2 + 1) return goal;
-      return MAP.pos(n.gap > 0.5 ? n.d : n.d + Math.sign(d - n.d) * Math.min(0.6, along), {});
-    }
     /* each soldier's own spot: staggered along the road, alternating sides */
     post(d, i, out) {
       const at = Math.max(0.8, Math.min(MAP.length - 0.3, d + [0, -0.4, 0.4, -0.8, 0.8, -1.2, 1.2][i % 7]));
@@ -2059,7 +2158,7 @@ OMW.useMap('citadel');
           if (m.swing > 0) m.swing -= dt;
           if (m.dead) {
             if ((m.respawn -= dt) > 0) continue;
-            m.dead = false; m.hp = 1; m.x = t.x; m.y = t.y + 0.25;
+            m._way = null; m.dead = false; m.hp = 1; m.x = t.x; m.y = t.y + 0.25;
           }
           if (m.wait > 0) { m.wait -= dt; continue; }
           if (m.target && (m.target.dead || !list.includes(m.target))) m.target = null;
@@ -2072,13 +2171,8 @@ OMW.useMap('citadel');
           }
           const e = m.target;
           if (e) { MAP.pos(Math.min(MAP.length, e.d + 0.26), goal); goal.y += (i % 3 - 1) * 0.12; }
-          else { this.post(r.rally, i, goal); const w = this.wayTo(m, r.rally, goal); goal.x = w.x; goal.y = w.y; }
-          const dx = goal.x - m.x, dy = goal.y - m.y, d = Math.hypot(dx, dy), step = 2.6 * dt;
-          if (d > 0.04) {
-            m.moving = true;
-            if (Math.abs(dx) > 0.02) m.face = dx < 0 ? -1 : 1;
-            if (d <= step) { m.x = goal.x; m.y = goal.y; } else { m.x += dx / d * step; m.y += dy / d * step; }
-          }
+          else this.post(r.rally, i, goal);
+          MAP.stride(m, goal, 2.6 * dt, this.run.towers); /* straight across country */
           if (e && (e.x - m.x) ** 2 + (e.y - m.y) ** 2 <= 0.25) {
             m.engaged = true; e.engaged++;
             if (Math.abs(e.x - m.x) > 0.02) m.face = e.x < m.x ? -1 : 1;
@@ -2661,7 +2755,8 @@ OMW.useMap('citadel');
 (function(){
 'use strict';
 /* === the commander on the field === DOM-free and deterministic like the rest of the simulation.
-   The hero keeps to a spot on the road, blocks and strikes whoever comes near, and has two powers.
+   The hero stands wherever the player sends them, walks there across country (MAP.route), blocks and strikes
+   whoever comes near, and has two powers. run.hero is the spot: { x, y }.
    Damage is measured in `u`, which grows with the health of the wave, so the hero never falls behind. */
 (function () {
   const { safe } = OMW, MAP = OMW.MAP;
@@ -2702,7 +2797,7 @@ OMW.useMap('citadel');
     marshal: { name: 'Cleave', desc: 'Every 4th blow is a wide sweep that hits everyone in front.', hit(sim, h, e, u) { for (const o of near(sim, e, 1.1)) sim.damage(o, u * 1.1, { type: 'physical', hero: true, pierce: 5 + sim.wave }); } },
     sunpriest: { name: 'Searing Light', desc: 'Every 4th blow sets the target and its neighbours alight.', hit(sim, h, e, u) { for (const o of [e, ...near(sim, e, 0.9)]) sim.applyBurn(o, 3, u * 0.08, null, true); } },
     tempest: { name: 'Gust', desc: 'Every 4th strike throws the target back.', hit(sim, h, e) { push(sim, e, 0.7); } },
-    necromancer: { name: 'Spirit Servant', desc: 'Every 4th strike calls up a spirit.', hit(sim, h, e, u) { raise(sim, h.d, u * 0.8); } }
+    necromancer: { name: 'Spirit Servant', desc: 'Every 4th strike calls up a spirit.', hit(sim, h, e, u) { raise(sim, OMW.Hero.nearest(h.x, h.y).d, u * 0.8); } }
   };
   for (const id in SPECIAL) OMW.HEROES[id].special = SPECIAL[id];
 
@@ -2742,15 +2837,15 @@ OMW.useMap('citadel');
     learn(run, sim) { run.heroXp = Math.min(4 * MAXR, OMW.safe(run.heroXp + sim.hero.xp + 0.35)); },
 
     make(run) {
-      if (!(run.hero >= 1 && run.hero <= MAP.length - 1)) { const t = run.towers[0]; run.hero = t ? Hero.nearest(t.x, t.y).d : MAP.length / 2; }
+      const at = run.hero; if (!at || !(at.x >= -1 && at.x <= MAP.cols && at.y >= -1 && at.y <= MAP.rows)) { const t = run.towers[0]; run.hero = MAP.pos(at >= 1 && at <= MAP.length - 1 ? at : t ? Hero.nearest(t.x, t.y).d : MAP.length / 2, {}); }
       if (!(run.heroXp >= 0)) run.heroXp = 0;
       if (!Array.isArray(run.heroSk) || run.heroSk.length !== 4 || !run.heroSk.every(v => v >= 0 && v <= MAXR)) run.heroSk = [0, 0, 0, 0];
-      const h = { hero: true, id: run.commander, d: run.hero, x: 0, y: 0, hp: 1, dead: false, respawn: 0, target: null, engaged: false, moving: false, swing: 0, beat: 0, face: 1, ready: [0, 0], casts: [], blow: null, blows: 0, xp: 0, pose: '', poseN: 0 };
-      MAP.pos(h.d, h); return h;
+      const h = { hero: true, id: run.commander, x: run.hero.x, y: run.hero.y, hp: 1, dead: false, respawn: 0, target: null, engaged: false, moving: false, swing: 0, beat: 0, face: 1, ready: [0, 0], casts: [], blow: null, blows: 0, xp: 0, pose: '', poseN: 0 };
+      return h;
     },
     /* a new wave: rested, both powers ready */
     muster(sim) { Object.assign(sim.hero, { hp: 1, dead: false, respawn: 0, target: null, engaged: false, beat: 0.3, swing: 0, ready: [0, 0], casts: [], blow: null, blows: 0, xp: 0 }); },
-    order(sim, x, y) { sim.run.hero = Hero.nearest(x, y).d; sim.hero.target = null; sim.hero.march = true; sim.hero.blow = null; sim.fx('heroflag', { ...MAP.pos(sim.run.hero, {}), c: OMW.COMMANDERS[sim.run.commander].color }); },
+    order(sim, x, y) { sim.run.hero = MAP.stand(x, y, sim.run.towers); sim.hero.target = null; sim.hero.march = true; sim.hero.blow = null; sim.fx('heroflag', { ...sim.run.hero, c: OMW.COMMANDERS[sim.run.commander].color }); },
     act(h, pose) { h.pose = pose; h.poseN++; }, /* tells the painter to start an animation */
     /* the power is thrown now and lands FLY seconds later, when its picture arrives */
     power(sim, i, x, y) {
@@ -2763,39 +2858,32 @@ OMW.useMap('citadel');
       h.casts.push({ t: FLY, i, x, y });
       return true;
     },
-    /* the hero keeps to the road: every step is a step along it */
-    walk(h, d, dt, haste) {
-      const gap = d - h.d, step = SPEED * (haste || 1) * dt, x = h.x;
-      h.moving = Math.abs(gap) > 0.03; if (!h.moving) return true;
-      h.d = Math.abs(gap) <= step ? d : h.d + Math.sign(gap) * step; MAP.pos(h.d, h);
-      if (Math.abs(h.x - x) > step * 0.2) h.face = h.x < x ? -1 : 1;
-      return h.d === d;
-    },
+    walk: (sim, h, goal, dt, haste) => MAP.stride(h, goal, SPEED * (haste || 1) * dt, sim.run.towers),
     /* between waves the hero only walks */
-    idle(sim, dt) { const h = sim.hero; h.target = null; h.engaged = h.dead = false; if (Hero.walk(h, sim.run.hero, dt, 1.7)) h.march = false; },
+    idle(sim, dt) { const h = sim.hero; h.target = null; h.engaged = h.dead = false; if (sim.run.towers.some(t => Math.hypot(t.x - sim.run.hero.x, t.y - sim.run.hero.y) < 0.5)) sim.run.hero = MAP.stand(sim.run.hero.x, sim.run.hero.y, sim.run.towers); /* a tower was built here */ if (Hero.walk(sim, h, sim.run.hero, dt, 1.7)) h.march = false; },
     step(sim, dt) {
       const h = sim.hero, def = OMW.HEROES[h.id];
       for (let i = 0; i < 2; i++) if (h.ready[i] > 0) h.ready[i] = Math.max(0, h.ready[i] - dt);
       for (let i = h.casts.length - 1; i >= 0; i--) { const q = h.casts[i]; if ((q.t -= dt) > 0) continue; h.casts.splice(i, 1); const k = rank(sim, q.i); def.powers[q.i].cast(sim, h, q.x, q.y, Hero.unit(sim) * (1 + 0.3 * k), k); }
       if (h.swing > 0) h.swing -= dt;
       h.engaged = h.moving = false;
-      const home = sim.run.hero, HP = MAP.pos(home, {});
-      if (h.dead) { if ((h.respawn -= dt) > 0) return; Object.assign(h, { dead: false, hp: 1, d: home, beat: 0.4 }); MAP.pos(home, h); Hero.act(h, 'rise'); sim.fx('herorise', { x: h.x, y: h.y, c: sim.commander.color }); }
+      const home = sim.run.hero;
+      if (h.dead) { if ((h.respawn -= dt) > 0) return; Object.assign(h, { dead: false, hp: 1, x: home.x, y: home.y, _way: null, beat: 0.4 }); Hero.act(h, 'rise'); sim.fx('herorise', { x: h.x, y: h.y, c: sim.commander.color }); }
       /* an order to move is carried out before anything else */
-      if (h.march) { if (!Hero.walk(h, home, dt, 1.35)) return; h.march = false; }
-      const close = e => !e.dead && e.d >= 0.8 && (e.x - HP.x) ** 2 + (e.y - HP.y) ** 2 <= REACH * REACH && Math.abs(e.d - home) < 2;
+      if (h.march) { if (!Hero.walk(sim, h, home, dt, 1.35)) return; h.march = false; }
+      const close = e => !e.dead && e.d >= 0.8 && (e.x - home.x) ** 2 + (e.y - home.y) ** 2 <= REACH * REACH;
       if (h.target && !close(h.target)) h.target = null;
       if (!h.target) for (const e of sim.enemies) if (close(e) && (!h.target || e.d > h.target.d)) h.target = e;
       let e = h.target;
       if (e) {
-        Hero.walk(h, Math.min(MAP.length - 0.5, e.d + 0.42), dt, 1.35);
+        Hero.walk(sim, h, MAP.pos(Math.min(MAP.length - 0.5, e.d + 0.42), {}), dt, 1.35);
         if ((e.x - h.x) ** 2 + (e.y - h.y) ** 2 <= 0.36) {
           h.engaged = true; if (Math.abs(e.x - h.x) > 0.02) h.face = e.x < h.x ? -1 : 1;
           if (!e.boss) e.holdT = Math.max(e.holdT, 0.1);
           if (!(e.frozen > 0)) h.hp -= (e.boss ? 0.6 : 0.3 + 0.15 * e.def.leak) * dt / (TOUGH * (1 + 0.35 * rank(sim, 3)));
           if (h.hp <= 0) { Object.assign(h, { dead: true, respawn: RESPAWN - 2 * rank(sim, 3), target: null, engaged: false, blow: null, casts: [] }); sim.fx('herofall', { x: h.x, y: h.y, id: h.id, face: h.face, c: sim.commander.color }); sim.fx('label', { x: h.x, y: h.y, text: 'Commander down' }); return; }
         }
-      } else { Hero.walk(h, home, dt); h.hp = Math.min(1, h.hp + 0.12 * dt); }
+      } else { Hero.walk(sim, h, home, dt); h.hp = Math.min(1, h.hp + 0.12 * dt); }
       /* the weapon lands a moment after the swing begins */
       if (h.blow && (h.blow.t -= dt) <= 0) {
         const b = h.blow, o = b.e; h.blow = null;
@@ -2869,7 +2957,7 @@ OMW.useMap('citadel');
       for (let y = 0; y < MAP.rows; y++) for (let x = 0; x < MAP.cols; x++) {
         if (!Run.canPlace(run, x, y)) continue;
         const near = run.towers.filter(t => Math.max(Math.abs(t.x - x), Math.abs(t.y - y)) <= 1).length;
-        const v = MAP.coverage(x, y, d.range, d.minRange || 0) + near * 0.6 - Math.abs(x - 7) * 0.01;
+        const v = MAP.coverage(x, y, d.range, d.minRange || 0) + near * 0.6 - Math.abs(x - (MAP.cols - 1) / 2) * 0.01;
         if (v > bv) { bv = v; best = { x, y }; }
       }
       return best;
@@ -3111,21 +3199,22 @@ OMW.useMap('citadel');
     deserialize(text) {
       try {
         const run = JSON.parse(text);
-        if (!run || (run.v !== OMW.VERSION && run.v !== 1) || !COMMANDERS[run.commander] || !Array.isArray(run.towers)) return null;
+        if (!run || !(run.v >= 1 && run.v <= OMW.VERSION) || !COMMANDERS[run.commander] || !Array.isArray(run.towers)) return null;
         run.map = OMW.useMap(run.map).id;
         if (!run.towers.every(t => TOWERS[t.type])) return null;
-        /* version 1 played on smaller boards: shift the whole fortress over, each tower to the nearest free plot */
-        if (run.v === 1) {
+        /* older versions played on other boards: each tower moves to the nearest free plot */
+        if (run.v < OMW.VERSION) {
+          const wide = run.v === 1 ? 12 : 16, tall = run.v === 1 ? 7 : 9;
           const taken = new Set();
           for (const t of run.towers) {
             let best = null, bd = 1e9;
             for (let y = 0; y < MAP.rows; y++) for (let x = 0; x < MAP.cols; x++) {
-              const d = Math.hypot(x - t.x - 2, y - t.y - 1);
+              const d = Math.hypot(x - t.x * (MAP.cols - 1) / (wide - 1), y - t.y * (MAP.rows - 1) / (tall - 1));
               if (d < bd && MAP.isOpen(x, y) && !taken.has(x + ',' + y)) { bd = d; best = [x, y]; }
             }
-            [t.x, t.y] = best; taken.add(best.join());
+            [t.x, t.y] = best; delete t.post; taken.add(best.join());
           }
-          run.v = OMW.VERSION;
+          delete run.hero; run.v = OMW.VERSION;
         }
         if (!run.towers.every(t => MAP.inBounds(t.x, t.y))) return null;
         if (!(run.wave >= 1) || !(run.hp >= 0) || !(run.gold >= 0)) return null;
@@ -3311,15 +3400,13 @@ OMW.useMap('citadel');
       this.cv.style.width = W + 'px'; this.cv.style.height = H + 'px';
       this.W = W; this.H = H;
       this.portrait = window.innerHeight > window.innerWidth;
-      const feed = document.querySelector('.fighting #feed');
-      this.rail = !feed ? 0 : this.portrait ? feed.offsetHeight : feed.offsetWidth;
-      /* the landscape fills the screen; the board keeps clear of the notices, with half a tile of headroom for tall towers */
-      const bar = this.portrait && document.querySelector('.fighting #herobar'), foot = bar ? bar.offsetHeight : 0;
-      const cols = this.portrait ? MAP.rows : MAP.cols, rows = this.portrait ? MAP.cols : MAP.rows, side = this.portrait ? 0 : this.rail || 0, head = document.getElementById('hud'), roof = head ? Math.max(0, head.getBoundingClientRect().bottom - box.top) : 0, top = roof + (this.portrait ? this.rail || 0 : 0);
-      this.scale = Math.min((W - side) / cols, (H - top - foot) / (rows + 0.5));
-      const bw = cols * this.scale, bh = rows * this.scale;
-      this.ox = Math.max((W - bw) / 2, Math.min(side, W - bw));
-      this.oy = foot ? Math.max(top, H - foot - bh) : Math.max((H - bh) / 2, Math.min(H - bh, top + this.scale / 2));
+      /* the landscape fills the screen; the board lies between the header and the footer plates, with a little headroom for
+         tall towers. It never changes size during play, whatever panel is open. */
+      const cols = this.portrait ? MAP.rows : MAP.cols, rows = this.portrait ? MAP.cols : MAP.rows, el = id => document.getElementById(id), head = el('hud'), foot = el('foot'), feed = el('feed');
+      const top = (head ? Math.max(0, head.getBoundingClientRect().bottom - box.top) : 0) + (this.portrait && feed ? feed.offsetHeight : 0), low = foot && foot.offsetHeight ? Math.max(0, box.bottom - foot.getBoundingClientRect().top) : 0;
+      this.scale = Math.min(W / cols, (H - top - low) / (rows + 0.35));
+      this.ox = (W - cols * this.scale) / 2;
+      this.oy = top + this.scale * 0.35 + Math.max(0, H - top - low - (rows + 0.35) * this.scale) / 2;
       this.sprites.clear();
       this.paintBackground();
     }
@@ -3553,6 +3640,8 @@ OMW.useMap('citadel');
       /* camera punch for big moments */
       if (this.punch > 0.02) { const z = 1 + this.punch * 0.045; c.translate(this.W / 2, this.H / 2); c.scale(z, z); c.translate(-this.W / 2, -this.H / 2); this.punch *= Math.pow(0.008, dt); }
       c.drawImage(this.bg, 0, 0, this.W, this.H);
+      /* the map slid aside for a panel: mirror the landscape past its edge */
+      for (const [on, x, y] of [[this.pan.x < -0.5, 1, 0], [this.pan.x > 0.5, -1, 0], [this.pan.y < -0.5, 0, 1], [this.pan.y > 0.5, 0, -1]]) if (on) { c.save(); c.translate(x > 0 ? 2 * this.W : 0, y > 0 ? 2 * this.H : 0); c.scale(x ? -1 : 1, y ? -1 : 1); c.drawImage(this.bg, 0, 0, this.W, this.H); c.restore(); }
       if (this.shake > 0.2) { c.translate((Math.random() - 0.5) * this.shake, (Math.random() - 0.5) * this.shake); this.shake *= Math.pow(0.02, dt); }
       const X = (x, y) => this.sx(x, y), Y = (x, y) => this.sy(x, y);
       const T = this.time;
@@ -4517,9 +4606,7 @@ R.squads = function (sim, run) {
     for (let i = 0; i < n; i++) {
       const key = run.seed + ':' + t.id + ':' + i, goal = sim.post(d, i, {});
       let m = walk.get(key); if (!m) walk.set(key, m = { x: goal.x, y: goal.y, face: 1 });
-      const to = sim.wayTo(m, d, goal), dx = to.x - m.x, dy = to.y - m.y, len = Math.hypot(dx, dy), step = 2.6 * dt;
-      m.moving = len > .04;
-      if (len <= step) { m.x = to.x; m.y = to.y; } else if (step) { m.x += dx / len * step; m.y += dy / len * step; if (Math.abs(dx) > .02) m.face = dx < 0 ? -1 : 1; }
+      MAP.stride(m, goal, 2.6 * dt, run.towers);
       out.push({ x: m.x, y: m.y, face: m.face, moving: m.moving, gold, hp: 1, id: i, t, src: m });
     }
   }
@@ -5635,6 +5722,8 @@ Art.endScene = function (win) {
     const P = (x, y) => [this.sx(x, y), this.sy(x, y)], back = (px, py) => { const u = (px - ox) / s - .5, v = (py - oy) / s - .5; return this.portrait ? [v, u] : [u, v]; };
     const layer = () => { const v = document.createElement('canvas'); v.width = bg.width; v.height = bg.height; const g = v.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.imageSmoothingQuality = 'high'; return g; };
     const lay = (g, a) => { c.globalAlpha = a === undefined ? 1 : a; c.drawImage(g.canvas, 0, 0, W, H); c.globalAlpha = 1; };
+    /* blurred once as a whole: blurring every dab takes seconds. Painted small and stretched, which softens it for free */
+    const haze = (g, r, a) => { const v = document.createElement('canvas'), z = Math.max(1, r * dpr * .9), q = v.getContext('2d'); v.width = Math.ceil(bg.width / z); v.height = Math.ceil(bg.height / z); q.imageSmoothingQuality = 'high'; q.drawImage(g.canvas, 0, 0, v.width, v.height); c.save(); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.globalAlpha = a; c.drawImage(v, 0, 0, W, H); c.restore(); };
     /* textures are shrunk once, so stones and leaves stay crisp at board size */
     const tile = (g, tex, size) => {
       const n = Math.max(8, Math.round(size * dpr)), key = tex.key + n; let t = shrunk.get(key);
@@ -5715,14 +5804,28 @@ Art.endScene = function (win) {
     }
 
     /* ---- the road: a dark bank, a worn stone rim, bright cobbles ---- */
-    const road = layer(); line(road, pts, s * .88, '#000');
+    /* worn earth spills out beside the paving, more in some places than others */
+    { const soil = layer(), drift = new OMW.Rng(OMW.hash('soil' + MAP.id)); soil.fillStyle = { citadel: '#6e4c26', frost: '#7a8ca8', mire: '#3a2c1c', ember: '#2a1712' }[kind];
+      edge.forEach(([x, y, nx, ny], i) => { const m = .5 + .5 * Math.sin(i * .21 + (i % 2) * 2.4) * Math.sin(i * .083 + 1), o = s * (.4 + m * .16), r = s * (.1 + m * .16 + drift.next() * .06); soil.beginPath(); soil.ellipse(x + nx * o, y + ny * o, r * 1.3, r, Math.atan2(nx, -ny), 0, TAU); soil.fill(); }); haze(soil, 3 * k, .62); }
+    const road = layer(); line(road, pts, s * .8, '#000');
+    /* no road is laid with a ruler: it swells and narrows */
+    road.fillStyle = '#000'; pts.forEach(([x, y], i) => { road.beginPath(); road.arc(x, y, s * (.42 + .055 * Math.sin(i * .19) * Math.sin(i * .047 + 2)), 0, TAU); road.fill(); });
     for (const [x, y, nx, ny] of edge) { const o = s * (.38 + rng.next() * .05), r = (3 + rng.next() * 4.5) * k; road.beginPath(); road.ellipse(x + nx * o, y + ny * o, r, r * (.6 + rng.next() * .4), rng.next() * 3, 0, TAU); road.fillStyle = '#000'; road.fill(); }
     c.save(); c.shadowColor = kind === 'frost' ? '#20304c' : '#1a0d04'; c.shadowBlur = 8 * k * dpr; c.shadowOffsetY = 2 * k * dpr; for (let i = 0; i < 2; i++) lay(road, .8); c.restore();
-    const rim = layer(); rim.drawImage(road.canvas, 0, 0, W, H); rim.globalCompositeOperation = 'source-in'; rim.fillStyle = OMW.shade(tint.road[0], -.58); rim.fillRect(0, 0, W, H); lay(rim);
+    const rim = layer(); rim.drawImage(road.canvas, 0, 0, W, H); rim.globalCompositeOperation = 'source-in'; rim.fillStyle = OMW.shade(tint.road[0], -.59); rim.fillRect(0, 0, W, H); c.save(); c.translate(k, 3.5 * k); lay(rim); c.restore();
+    const mask = layer(); mask.drawImage(road.canvas, 0, 0, W, H);
     road.globalCompositeOperation = 'source-in'; road.fillStyle = tile(road, stone, (land ? 128 : 112) * k); road.fillRect(0, 0, W, H);
     road.globalCompositeOperation = 'source-atop';
     for (const [x, y, nx, ny] of edge) { road.fillStyle = '#2a140638'; road.beginPath(); road.arc(x + nx * s * .47, y + ny * s * .47, 7 * k, 0, TAU); road.fill(); }
     for (const w of [.6, .44, .28]) line(road, pts, s * w, '#fff0cc20');
+    /* a bevel along the road's own ragged edge: lit from above left, shaded below right */
+    const bevel = layer();
+    for (const [offset, color] of [[1.4, '#fff4cf80'], [-2.6, '#24151070']]) {
+      bevel.globalCompositeOperation = 'source-over'; bevel.clearRect(0, 0, W, H); bevel.drawImage(mask.canvas, 0, 0, W, H);
+      bevel.globalCompositeOperation = 'source-in'; bevel.fillStyle = color; bevel.fillRect(0, 0, W, H);
+      bevel.globalCompositeOperation = 'destination-out'; bevel.drawImage(mask.canvas, offset * k * .55, offset * k, W, H);
+      road.drawImage(bevel.canvas, 0, 0, W, H);
+    }
     c.save(); c.translate(0, -1.6 * k); lay(road); c.restore();
     /* loose stones along the way */
     for (const [x, y, nx, ny] of edge) if (rng.chance(.24)) { const o = s * (.46 + rng.next() * .07), qx = x + nx * o, qy = y + ny * o, r = (1.8 + rng.next() * 2.4) * k; c.fillStyle = '#0007'; c.beginPath(); c.ellipse(qx + k * .8, qy + k, r * 1.1, r * .8, 0, 0, TAU); c.fill(); c.fillStyle = OMW.shade(tint.road[0], -.3 + rng.next() * .16); c.beginPath(); c.ellipse(qx, qy, r, r * .74, rng.next(), 0, TAU); c.fill(); c.fillStyle = '#ffffff40'; c.beginPath(); c.ellipse(qx - r * .2, qy - r * .28, r * .5, r * .24, 0, 0, TAU); c.fill(); }
@@ -5739,8 +5842,7 @@ Art.endScene = function (win) {
       else if (kind === 'ember') { c.strokeStyle = '#1e0a06a0'; c.lineWidth = 1.4 * k; c.beginPath(); c.moveTo(x - 7 * k, y); c.lineTo(x - 2 * k, y - 3 * k); c.lineTo(x + 2 * k, y + k); c.lineTo(x + 8 * k, y - 2 * k); c.stroke(); }
     }
 
-    /* ---- plots: a soft trodden oval, only where a tower can stand ---- */
-    for (let y = 0; y < MAP.rows; y++) for (let x = 0; x < MAP.cols; x++) if (MAP.isOpen(x, y) && MAP.away(x, y) < 1.6) { const [px, py] = P(x, y); blob(c, px, py + 4 * k, s * .36, s * .25, .22); c.fillStyle = OMW.shade(tint.road[0], -.42); c.globalAlpha = kind === 'frost' ? .22 : .3; c.fill(); c.lineWidth = 1.2 * k; c.strokeStyle = tint.patch[0]; c.globalAlpha = .16; c.stroke(); c.globalAlpha = 1; }
+    /* plots are not marked here: open ground looks natural, and rings appear on every free plot while placing */
 
     /* ---- bridges, wherever the road meets the river ---- */
     if (river) for (let i = 1, on = false; i < MAP.line.length; i++) {
@@ -5784,6 +5886,15 @@ Art.endScene = function (win) {
       }
       for (let i = 0; i < 120 && fires.length < 4; i++) { const x = rng.next() * W, y = (30 + rng.next() * (H / k - 50)) * k; if (room(x, y) && room(x + 14 * k, y) && room(x - 14 * k, y) && !wetAt(x, y + 12 * k) && !wetAt(x - 20 * k, y + 6 * k) && !wetAt(x + 20 * k, y + 6 * k) && !byDoor(x, y, 1.6) && !fires.some(q => Math.hypot(q[0] - x, q[1] - y) < 130 * k)) fires.push([x, y, .9]); }
     }
+    /* a footpath winds from each camp to the road */
+    { const trail = layer(), col = { citadel: '#8a6534', frost: '#8fa2bf', mire: '#5a4830', ember: '#4a2a20' }[kind]; trail.fillStyle = col;
+      for (const [x, y] of camps) {
+        let to = null, bd = 1e9; for (const q of pts) { const d = Math.hypot(q[0] - x, q[1] - y); if (d < bd) { bd = d; to = q; } } if (!to || bd > s * 6) continue;
+        const nx = -(to[1] - y) / bd, ny = (to[0] - x) / bd, bow = (rng.next() - .5) * bd * .5, n = Math.ceil(bd / (4 * k)); let wetness = false; const dots = [];
+        for (let i = 0; i <= n; i++) { const q = i / n, off = Math.sin(q * Math.PI) * bow + Math.sin(q * 11) * 3 * k, px = x + (to[0] - x) * q + nx * off, py = y + 10 * k * (1 - q) + (to[1] - y) * q + ny * off; if (wetAt(px, py)) wetness = true; dots.push([px, py]); }
+        if (!wetness) for (const [px, py] of dots) { if (far(px, py) < .42) continue; trail.beginPath(); trail.ellipse(px, py, (5.5 + rng.next() * 2.5) * k, (4 + rng.next() * 1.5) * k, 0, 0, TAU); trail.fill(); }
+      }
+      haze(trail, 1.6 * k, .6); }
     for (let row = 0, y = step * .4; y < H + step * 1.4; row++, y += step * .62) for (let x = (row % 2) * step / 2; x < W + step; x += step) {
       const qx = x + (rng.next() - .5) * step * .7, qy = y + (rng.next() - .5) * step * .5, sc = .95 + rng.next() * .5, skip = rng.chance(.2);
       if (skip || !room(qx, qy) || !room(qx + 9 * k, qy) || !room(qx - 9 * k, qy) || wetAt(qx, qy) || byDoor(qx, qy, 1.1)) continue;
@@ -6366,10 +6477,18 @@ Art.endScene = function (win) {
       c.strokeStyle = '#ffd86b'; c.globalAlpha = .26 + .12 * Math.sin(this.time * 6); c.lineWidth = this.scale * .95; c.stroke(); c.globalAlpha = .9; c.strokeStyle = '#fff4c8'; c.lineWidth = 2; c.setLineDash([9, 8]); c.lineDashOffset = -this.time * 22; c.stroke();
       c.globalAlpha = .5; c.setLineDash([]); c.beginPath(); c.arc(X, Y, q.r * this.scale, 0, Math.PI * 2); c.stroke(); c.restore();
     }
+    /* the way the commander is taking, and a turning ring while waiting for an order */
+    const c = this.c, h = this.hero, s = this.scale; if (!h || h.dead) return;
+    if (h.march && h._way && h._way.length) {
+      const end = h._way[h._way.length - 1], col = OMW.COMMANDERS[h.id].color; c.save(); c.lineCap = c.lineJoin = 'round';
+      c.beginPath(); c.moveTo(X(h.x, h.y), Y(h.x, h.y)); for (const p of h._way) c.lineTo(X(p.x, p.y), Y(p.x, p.y));
+      c.setLineDash([2, s * .28]); c.lineDashOffset = -this.time * 26; c.strokeStyle = '#1a0f08a0'; c.lineWidth = s * .17; c.stroke(); c.strokeStyle = '#fff0b8'; c.lineWidth = s * .1; c.stroke(); c.setLineDash([]);
+      const q = .5 + .5 * Math.sin(this.time * 7); c.strokeStyle = col; c.lineWidth = 2.5; c.beginPath(); c.ellipse(X(end.x, end.y), Y(end.x, end.y) + s * .1, s * (.3 + q * .08), s * (.17 + q * .05), 0, 0, Math.PI * 2); c.stroke(); c.restore();
+    }
     if (!this.heroLit) return;
-    const c = this.c, l = OMW.MAP.line, pulse = .5 + .5 * Math.sin(this.time * 6);
-    c.save(); c.lineCap = c.lineJoin = 'round'; c.beginPath(); for (let i = 20; i < l.length - 20; i += 4) c[i > 20 ? 'lineTo' : 'moveTo'](X(l[i][0], l[i][1]), Y(l[i][0], l[i][1]));
-    c.strokeStyle = this.heroLit; c.globalAlpha = .16 + pulse * .12; c.lineWidth = this.scale * .95; c.stroke(); c.globalAlpha = .75; c.strokeStyle = '#fff4c8'; c.lineWidth = 2; c.setLineDash([9, 8]); c.lineDashOffset = -this.time * 22; c.stroke(); c.restore();
+    c.save(); c.translate(X(h.x, h.y), Y(h.x, h.y) + s * .12); c.strokeStyle = '#fff4c8'; c.lineWidth = 2.5; c.globalAlpha = .9;
+    for (const [r, v] of [[.75, 1], [1.05, -.7]]) { c.setLineDash([s * .22, s * .2]); c.lineDashOffset = this.time * 30 * v; c.beginPath(); c.ellipse(0, 0, r * s, r * s * .62, 0, 0, Math.PI * 2); c.stroke(); c.strokeStyle = this.heroLit; }
+    c.restore();
   };
   const clear = R.clearFx; R.clearFx = function () { this.feats = []; this.heroAim = null; return clear.apply(this, arguments); };
 })();
@@ -6995,7 +7114,7 @@ Art.endScene = function (win) {
 /* === art-hud.js === */
 (function(){
 'use strict';
-/* === header plates === two carved boards that hang from the top corners and sweep up into the scenery.
+/* === header plates === carved boards that hang from the top corners and rise from the bottom ones, sweeping into the scenery.
    Painted to the exact width of what they hold, and dressed for the land: ivy, snow and icicles, moss, or embers. */
 (function () {
   const OMW = globalThis.OMW, Art = OMW.Art, TAU = Math.PI * 2, { MAP } = OMW;
@@ -7007,11 +7126,11 @@ Art.endScene = function (win) {
     add([flat + tip * .72, h * .66], [flat + tip * .84, h * .26], [w - tip * .3, h * .5], [w, -5]);
     return pts;
   }
-  function paint(cv, w, h, tip, flip, kind) {
+  function paint(cv, w, h, tip, flip, kind, up) {
     const z = Math.min(3, (window.devicePixelRatio || 1) * 1.25), H = h + 24, wood = Art.img('wood');
     cv.width = Math.ceil(w * z); cv.height = Math.ceil(H * z); cv.style.width = w + 'px'; cv.style.height = H + 'px';
     const c = cv.getContext('2d'), rng = new OMW.Rng(OMW.hash('plate' + kind + flip)), pts = edge(w - 5, h, tip);
-    c.scale(z, z); if (flip) { c.translate(w, 0); c.scale(-1, 1); } c.lineJoin = c.lineCap = 'round';
+    c.scale(z, z); if (up) { c.translate(0, H); c.scale(1, -1); } if (flip) { c.translate(w, 0); c.scale(-1, 1); } c.lineJoin = c.lineCap = 'round';
     const run = off => { c.beginPath(); pts.forEach(([x, y], i) => c[i ? 'lineTo' : 'moveTo'](x, y - off)); }, shape = () => { run(0); c.lineTo(w, -12); c.lineTo(-12, -12); c.closePath(); };
     /* boards */
     c.save(); c.shadowColor = '#000c'; c.shadowBlur = 8 * z; c.shadowOffsetY = 3 * z; shape(); c.fillStyle = '#2a170c'; c.fill(); c.restore();
@@ -7027,14 +7146,14 @@ Art.endScene = function (win) {
     for (const [col, wide, off] of [['#120803', 7.6, 1], ['#8a5618', 5.4, 1], [g, 4, 1.4], ['#fff2c0', 1, 2.7]]) { c.strokeStyle = col; c.lineWidth = wide; run(off); c.stroke(); }
     run(7.5); c.strokeStyle = '#0a0402b0'; c.lineWidth = 1.6; c.stroke(); run(8.6); c.strokeStyle = '#ffcf7a38'; c.lineWidth = 1; c.stroke();
     for (let i = 3; i < 21; i += 4) { const [x, y] = pts[i]; c.fillStyle = '#1a0c04'; c.beginPath(); c.arc(x, y - 1, 3.5, 0, TAU); c.fill(); g = c.createRadialGradient(x - 1, y - 2.4, 0, x, y - 1, 3); g.addColorStop(0, '#fff6cc'); g.addColorStop(.5, '#e8b04a'); g.addColorStop(1, '#7a4a14'); c.fillStyle = g; c.beginPath(); c.arc(x, y - 1.2, 2.6, 0, TAU); c.fill(); }
-    dress(c, pts, h, kind, rng);
+    dress(c, pts, h, kind, rng, up);
     /* a jewel at the turn */
     const [jx, jy] = pts[31], [a1, a2, a3] = { citadel: ['#ff9a8a', '#d8202a', '#5a0610'], frost: ['#e8fbff', '#3aa8f0', '#0a3a78'], mire: ['#e0ffc0', '#3ac05a', '#0a4a28'], ember: ['#fff0a0', '#ff7a1a', '#7a1a04'] }[kind];
     const gem = (r, col) => { c.beginPath(); c.moveTo(jx, jy - r * 1.25); c.lineTo(jx + r, jy); c.lineTo(jx, jy + r * 1.25); c.lineTo(jx - r, jy); c.closePath(); c.fillStyle = col; c.fill(); };
     gem(9.6, '#120803'); g = c.createLinearGradient(jx - 8, jy - 8, jx + 8, jy + 8); g.addColorStop(0, '#fff0b0'); g.addColorStop(.5, '#d8962e'); g.addColorStop(1, '#6a3c0c'); gem(8.2, g); gem(5.8, '#1a0803'); gem(5, a2);
     c.fillStyle = a3; c.beginPath(); c.moveTo(jx, jy + 6.2); c.lineTo(jx + 5, jy); c.lineTo(jx, jy); c.closePath(); c.fill(); c.fillStyle = a1; c.beginPath(); c.moveTo(jx, jy - 6.2); c.lineTo(jx - 5, jy); c.lineTo(jx, jy); c.closePath(); c.fill(); c.fillStyle = '#fffc'; c.beginPath(); c.arc(jx - 1.6, jy - 2.4, 1.1, 0, TAU); c.fill();
   }
-  function dress(c, pts, h, kind, rng) {
+  function dress(c, pts, h, kind, rng, up) {
     const leaf = (x, y, r, a, col) => { c.save(); c.translate(x, y); c.rotate(a); const p = () => { c.beginPath(); c.moveTo(0, -r * .5); c.bezierCurveTo(r * 1.1, -r * .7, r * .8, r * .7, 0, r * 1.25); c.bezierCurveTo(-r * .8, r * .7, -r * 1.1, -r * .7, 0, -r * .5); }; p(); c.fillStyle = col; c.fill(); c.strokeStyle = '#10240a'; c.lineWidth = .8; c.stroke(); c.strokeStyle = '#ffffff40'; c.lineWidth = .7; c.beginPath(); c.moveTo(0, -r * .2); c.lineTo(0, r * .8); c.stroke(); c.restore(); };
     const spots = pts.filter((q, i) => i > 0 && i < 50 && q[1] > 6), n = spots.length;
     if (kind === 'citadel' || kind === 'mire') {
@@ -7045,7 +7164,7 @@ Art.endScene = function (win) {
         if (rng.chance(.16)) { const fx = x + 2, fy = y + 1; if (kind === 'mire') { const q = c.createRadialGradient(fx, fy, 0, fx, fy, 7); q.addColorStop(0, '#b8ffd0'); q.addColorStop(.3, '#4affa890'); q.addColorStop(1, '#4affa800'); c.fillStyle = q; c.fillRect(fx - 7, fy - 7, 14, 14); } else { c.fillStyle = rng.chance(.5) ? '#fff' : '#ffb0cc'; for (let a = 0; a < 5; a++) { c.beginPath(); c.arc(fx + Math.cos(a * TAU / 5) * 2, fy + Math.sin(a * TAU / 5) * 2, 1.5, 0, TAU); c.fill(); } c.fillStyle = '#ffd23a'; c.beginPath(); c.arc(fx, fy, 1.3, 0, TAU); c.fill(); } }
       }
     } else if (kind === 'frost') {
-      for (let i = 0; i < n; i++) if (rng.chance(.6)) { const [x, y] = spots[i], len = 5 + rng.next() * 12, r = 1.4 + rng.next() * 1.3, g = c.createLinearGradient(0, y, 0, y + len); g.addColorStop(0, '#f4fcff'); g.addColorStop(.5, '#a8dcf8'); g.addColorStop(1, '#5aa8dcc0'); c.fillStyle = g; c.strokeStyle = '#2a5a8a90'; c.lineWidth = .7; c.beginPath(); c.moveTo(x - r, y); c.lineTo(x, y + len); c.lineTo(x + r, y); c.closePath(); c.fill(); c.stroke(); }
+      if (!up) for (let i = 0; i < n; i++) if (rng.chance(.6)) { const [x, y] = spots[i], len = 5 + rng.next() * 12, r = 1.4 + rng.next() * 1.3, g = c.createLinearGradient(0, y, 0, y + len); g.addColorStop(0, '#f4fcff'); g.addColorStop(.5, '#a8dcf8'); g.addColorStop(1, '#5aa8dcc0'); c.fillStyle = g; c.strokeStyle = '#2a5a8a90'; c.lineWidth = .7; c.beginPath(); c.moveTo(x - r, y); c.lineTo(x, y + len); c.lineTo(x + r, y); c.closePath(); c.fill(); c.stroke(); }
       for (const [dy, r, col] of [[1.2, 4.6, '#7fa8d0'], [0, 4.4, '#dcecfa'], [-1.2, 3.4, '#ffffff']]) { c.fillStyle = col; c.beginPath(); spots.forEach(([x, y], i) => { const m = r * (.75 + Math.sin(i * 1.7) * .3); c.moveTo(x + m, y + dy - 1); c.ellipse(x, y + dy - 1, m * 1.5, m * .75, 0, 0, TAU); }); c.fill(); }
     } else for (let i = 0; i < n; i++) if (rng.chance(.55)) { /* cracks glow through the boards, embers cling to the rim */
       const [x, y] = spots[i], g = c.createRadialGradient(x, y, 0, x, y, 9); g.addColorStop(0, '#ffd24ad0'); g.addColorStop(.35, '#ff6a1a80'); g.addColorStop(1, '#ff3a0000'); c.fillStyle = g; c.fillRect(x - 9, y - 9, 18, 18);
@@ -7056,10 +7175,10 @@ Art.endScene = function (win) {
   Art.hud = function () {
     if (!Art.img('wood')) return;
     const th = OMW.themeOf(MAP.id), kind = Object.keys(OMW.THEMES).find(n => OMW.THEMES[n] === th), narrow = window.innerWidth <= 460, tip = narrow ? 24 : window.innerWidth <= 700 ? 36 : 46;
-    for (const id of ['plateL', 'plateR']) {
+    for (const id of ['plateL', 'plateR', 'plateA', 'plateB']) {
       const el = document.getElementById(id), w = Math.ceil(el.offsetWidth / 2) * 2, h = el.offsetHeight, key = [w, h, kind, tip, window.devicePixelRatio].join();
       if (!w || seen[id] === key) continue; seen[id] = key;
-      const cv = el.firstElementChild; paint(cv, w, h, tip, id === 'plateR', kind); cv.style.left = id === 'plateR' ? el.offsetWidth - w + 'px' : 0;
+      const cv = el.firstElementChild, right = id === 'plateR' || id === 'plateB'; paint(cv, w, h, tip, right, kind, id === 'plateA' || id === 'plateB'); cv.style.left = right ? el.offsetWidth - w + 'px' : 0;
     }
   };
 })();
@@ -7201,6 +7320,12 @@ Art.endScene = function (win) {
       el.innerHTML = `<b>${esc(title)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}`;
       el.className = ''; void el.offsetWidth; el.className = 'go ' + kind;
     },
+    clearedBanner(rep) {
+      const perfect = !rep.leaks;
+      this.card('cleared', `Wave ${rep.wave} cleared`, `${rep.kills} defeated · +${fmt(rep.gold)} gold${perfect ? ' · none got through' : ` · ${rep.leaks} got through`}`);
+      Audio.play('fell'); if (this.settings.shake) this.r.punch = 0.5;
+      const M = OMW.MAP; if (this.settings.fx) for (let i = 0; i < 9; i++) this.r.burst(M.cols * (i + 0.5) / 9, M.rows * (0.35 + 0.3 * (i % 2)), ['#ffd86b', '#ff8a7a', '#8fe08a', '#8fd0ff'][i % 4], 12, 3, 0.09);
+    },
     /* how much of the battlefield the floating tower panel hides */
     cover() {
       if (!this.sel) return null;
@@ -7321,8 +7446,7 @@ Art.endScene = function (win) {
         $('#pause').innerHTML = this.paused ? UIG.play : UIG.pause; $('#pause').classList.toggle('go', this.paused);
         $('#pause').disabled = !sim.active;
         $('#pause').classList.toggle('lit', this.paused);
-        $('#buildToggle').hidden = !sim.active;
-        $('#buildToggle').classList.toggle('lit', this.dockOpen);
+        this.footer();
         /* refresh affordability without rebuilding the panel */
         for (const b of document.querySelectorAll('#dock [data-cost]')) b.classList.toggle('poor', +b.dataset.cost > run.gold);
       }
@@ -7336,18 +7460,28 @@ Art.endScene = function (win) {
         if (this.sel && sim.active && !this.modalName) this.liveInspect();
       }
     },
-    /* ---------- the commander ---------- portrait to march him, two powers; only during a wave */
+    /* the right end of the footer: the tower shop, the relics, and the next wave */
+    footer() {
+      const run = this.run, on = this.sim.active, paint = globalThis.OMW_PAINT || {}, n = Object.keys(run.muts).length, build = $('#buildToggle'), call = $('#call');
+      if (!build.dataset.ready) { build.dataset.ready = 1; build.firstChild.src = sprite('tballista', 160, (g, n) => Art.towerIcon(g, 'ballista', n)); $('#relics').firstChild.src = paint.r_philosopher || Object.entries(paint).find(([k]) => k.startsWith('r_'))[1]; }
+      build.classList.toggle('lit', this.dockOpen || !!this.placing);
+      build.classList.toggle('able', !on && !this.dockOpen && !this.placing && OMW.BASE_TOWERS.some(t => Run.price(run, t) <= run.gold));
+      $('#relics').lastChild.textContent = n || '';
+      call.hidden = on;
+      const key = [run.seed, run.wave].join(); if (!on && call.dataset.key !== key) { call.dataset.key = key; call.innerHTML = `<span>Call Wave ${run.wave}</span><em>${OMW.wavePlan(run.seed, run.wave, 'normal').slice(0, 3).map(g => enemyImg(g.type)).join('')}</em>`; }
+    },
+    /* ---------- the commander ---------- portrait to march them or, between waves, to train them; two powers during a wave */
     heroBar() {
       const sim = this.sim, h = sim.hero, bar = $('#herobar'), id = this.run.commander, ps = OMW.HEROES[id].powers, art = n => (globalThis.OMW_PAINT || {})[n] || '';
       if (this.heroFor !== id || !bar.firstChild) {
         this.heroFor = id; bar.style.setProperty('--c', COMMANDERS[id].color);
-        bar.innerHTML = `<button class="hero" data-a="hero" aria-label="Move your commander"><img alt="" src="${Art.portrait(id)}"><u></u><b></b></button>` + ps.map((p, i) => `<button class="power" data-a="power" data-v="${i}" aria-label="${p.name}"><img alt="" src="${art(p.art)}"><i></i><b></b></button>`).join('');
+        bar.innerHTML = `<button class="hero" data-a="hero" aria-label="Your commander"><img alt="" src="${Art.portrait(id)}"><u></u><b></b><em></em></button>` + ps.map((p, i) => `<button class="power" data-a="power" data-v="${i}" aria-label="${p.name}"><img alt="" src="${art(p.art)}"><i></i><b></b></button>`).join('');
       }
-      if (!sim.active) return;
-      const sig = [h.dead ? Math.ceil(h.respawn) : 'up' + Math.round(h.hp * 20), ...h.ready.map(v => Math.ceil(v * 4)), this.cmd ? this.cmd.kind + this.cmd.i : ''].join();
+      const pts = sim.active ? 0 : OMW.Hero.points(this.run);
+      const sig = [pts, sim.active, this.heroPanel, h.dead ? Math.ceil(h.respawn) : 'up' + Math.round(h.hp * 20), ...h.ready.map(v => Math.ceil(v * 4)), this.cmd ? this.cmd.kind + this.cmd.i : ''].join();
       if (sig === this.heroSig) return; this.heroSig = sig;
       const [face, ...pw] = bar.children;
-      face.classList.toggle('down', h.dead); face.classList.toggle('lit', !!this.cmd && this.cmd.kind === 'move'); face.children[1].style.width = Math.max(0, h.hp) * 100 + '%'; face.children[2].textContent = h.dead ? Math.ceil(h.respawn) : '';
+      face.classList.toggle('down', h.dead); face.classList.toggle('lit', !!this.cmd && this.cmd.kind === 'move'); face.children[1].style.width = Math.max(0, h.hp) * 100 + '%'; face.children[2].textContent = h.dead ? Math.ceil(h.respawn) : ''; face.children[3].textContent = pts || ''; if (this.heroPanel) face.classList.add('lit');
       pw.forEach((b, i) => { const wait = h.ready[i]; b.classList.toggle('wait', wait > 0 || h.dead); b.classList.toggle('lit', !!this.cmd && this.cmd.kind === 'power' && this.cmd.i === i); b.children[1].style.height = wait / OMW.Hero.cooldown(this.run, i) * 100 + '%'; b.children[2].textContent = wait > 0 ? Math.ceil(wait) : ''; });
     },
     aimAt(e) {
@@ -7361,17 +7495,17 @@ Art.endScene = function (win) {
       const rows = H.skills(run).map((s, i) => { const inner = `<img alt="" src="${(globalThis.OMW_PAINT || {})[s.art] || ''}"><i>${s.name}</i><span><small>${s.max ? s.desc : s.next}</small></span><b class="pips">${[0, 1, 2].map(n => `<u class="${n < s.rank ? 'on' : ''}"></u>`).join('')}</b>`; return s.max || !pts ? `<div class="up done">${inner}</div>` : `<button class="up" data-a="train" data-v="${i}" aria-label="Improve ${s.name}">${inner}</button>`; }).join('');
       return `<div class="phead" style="--c:${C.color}"><img class="ticon" alt="" src="${Art.portrait(run.commander)}"><div><h3>${C.name.replace('The ', '')}</h3><small class="points ${pts ? 'have' : ''}">Level ${lv} · ${pts ? `${pts} point${pts > 1 ? 's' : ''}` : top ? 'fully trained' : 'no points'}</small><div class="xp"><u style="width:${top ? 100 : Math.round(run.heroXp % 1 * 100)}%"></u></div></div><button class="x" data-a="cancel" aria-label="Close">${UIG.close}</button></div>
         <div class="panel-body hero"><div class="ups">${rows}</div></div>
-        <div class="dockfoot actions"><button class="btn small ${this.cmd ? 'lit' : ''}" data-a="hero">${this.cmd ? 'Tap the road…' : 'Move'}</button></div>`;
+        <div class="dockfoot actions"><button class="btn small primary" data-a="march">Move</button><p class="hint">or tap them on the map</p></div>`;
     },
     heroOrder() {
       if (this.sim.hero.dead) return;
       if (this.cmd && this.cmd.kind === 'move') { this.cmd = null; return; }
-      this.sel = this.placing = this.ghost = this.moving = null; this.cmd = { kind: 'move', i: 0 }; this.heroPanel = !this.sim.active; this.renderDock();
-      if (this.sim.active) this.note('Tap the road to send your commander'); else this.banner('Tap the road to send your commander');
+      this.sel = this.placing = this.ghost = this.moving = null; this.cmd = { kind: 'move', i: 0 }; this.heroPanel = this.dockOpen = false; this.dockHtml = null; this.renderDock();
+      this.banner('Tap anywhere to send your commander');
     },
     /* choose where a barracks posts its soldiers; the panel steps aside so the whole road can be tapped */
     troopOrder(t) {
-      this.sel = this.placing = this.ghost = this.moving = null; this.heroPanel = this.confirmSell = false; this.cmd = { kind: 'rally', t, i: t.id }; this.dockHtml = null; this.renderDock();
+      this.sel = this.placing = this.ghost = this.moving = null; this.heroPanel = this.dockOpen = this.confirmSell = false; this.cmd = { kind: 'rally', t, i: t.id }; this.dockHtml = null; this.renderDock();
       if (this.sim.active) this.note('Tap the glowing road to post your troops'); else this.banner('Tap the glowing road to post your troops');
     },
     usePower(i) {
@@ -7410,17 +7544,17 @@ Art.endScene = function (win) {
       b.textContent = text; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go');
     },
     clearBanner() { $('#banner').classList.remove('go'); },
-    dockVisible() { return !this.sim.active || this.dockOpen || !!this.sel || !!this.placing; },
-    /* whether the dock takes up layout space; the tower panel alone only floats over the board */
-    dockReserved() { return !this.sim.active || this.dockOpen || !!this.placing; },
+    /* every panel floats over the map; nothing is open until it is asked for */
+    dockVisible() { return this.dockOpen || !!this.sel || !!this.placing || (this.heroPanel && !this.sim.active); },
     renderDock() {
       const d = $('#dock'), game = $('#game');
       const vis = this.dockVisible();
-      game.classList.toggle('collapsed', !this.dockReserved());
+      game.classList.toggle('collapsed', !vis);
+      d.className = this.sel ? 'tower' : this.placing ? 'placing' : this.heroPanel && !this.sim.active ? 'chief' : 'shopping';
       game.classList.toggle('fighting', this.sim.active);
       game.classList.toggle('inspecting', !!this.sel);
       this.lastHud = '';
-      if (!vis) { d.innerHTML = ''; return; }
+      if (!vis) { d.innerHTML = ''; this.dockHtml = null; return; }
       const keep = d.querySelector('.panel-body'); const scroll = keep ? keep.scrollTop : 0;
       let html;
       if (this.sel) html = this.inspectHtml(this.sel);
@@ -7434,29 +7568,18 @@ Art.endScene = function (win) {
     },
     shopHtml() {
       const run = this.run;
-      const cards = OMW.BASE_TOWERS.map(t => {
+      return `<div class="shopgrid">${OMW.BASE_TOWERS.map(t => {
         const cost = Run.price(run, t);
         return `<button class="shop ${cost > run.gold ? 'poor' : ''}" data-a="pick" data-v="${t}" data-cost="${cost}" style="--c:${TOWERS[t].color}">${towerImg(t)}<span>${TOWERS[t].name}</span><b>${cost ? cost : 'Free'}</b></button>`;
-      }).join('');
-      let foot = '';
-      if (!this.sim.active) {
-        const plan = OMW.wavePlan(run.seed, run.wave, 'normal');
-        foot = `<button class="btn primary call" data-a="warroom"><span>Call Wave ${run.wave}</span><em>${plan.slice(0, 4).map(g => enemyImg(g.type)).join('')}</em></button>`;
-      }
-      const relics = Object.keys(run.muts);
-      return `<div class="shopgrid">${cards}</div><div class="dockfoot">${this.sim.active ? '' : `<button class="btn small face" data-a="hero" aria-label="Your commander" style="--c:${COMMANDERS[run.commander].color}"><img alt="" src="${Art.portrait(run.commander)}">${OMW.Hero.points(run) ? `<b>${OMW.Hero.points(run)}</b>` : ''}</button>`}<button class="btn small" data-a="build-info">Build · ${relics.length}</button>${foot}</div>`;
+      }).join('')}</div>`;
     },
+    /* a slim strip in place of the footer, so the whole map stays free to tap */
     placingHtml() {
-      const type = this.placing, d = TOWERS[type], run = this.run, g = this.ghost;
-      const cost = Run.price(run, type);
-      const notes = Run.comboNotes(run, type);
-      const links = g ? g.links : [];
-      return `<div class="phead" style="--c:${d.color}">${towerImg(type)}<div><h3>${d.name}</h3><small>${d.tags.join(' · ')}</small></div><button class="x" data-a="cancel" aria-label="Close">${UIG.close}</button></div>
-        <div class="panel-body"><p>${d.desc}</p>
-        <p class="pro">Strong: ${d.good}</p><p class="con">Weak: ${d.bad}</p>
-        ${links.length ? `<h4>At this spot</h4><ul>${links.map(l => `<li class="${l.kind}">${esc(l.text)}</li>`).join('')}</ul>` : ''}
-        ${notes.length ? `<h4>Synergies</h4><ul>${notes.slice(0, 6).map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}</div>
-        <div class="dockfoot">${g && g.ok ? `<button class="btn primary ${cost > run.gold ? 'poor' : ''}" data-a="place" data-cost="${cost}">Place · ${cost || 'Free'}</button>` : `<p class="hint">Tap a glowing plot to preview. Tap it again to build.</p>`}</div>`;
+      const type = this.placing, d = TOWERS[type], run = this.run, g = this.ghost, cost = Run.price(run, type), links = g ? g.links : [], notes = Run.comboNotes(run, type);
+      const text = links.length ? links.slice(0, 3).map(l => `<span class="${l.kind}">${esc(l.text)}</span>`).join(' ') : g ? `<span class="pro">Strong: ${d.good}</span> <span class="con">Weak: ${d.bad}</span>` : 'Tap a glowing plot to preview, tap it again to build.';
+      return `<div class="phead" style="--c:${d.color}">${towerImg(type)}<div><h3>${d.name}</h3><small>${d.tags.join(' · ')}</small></div></div>
+        <p class="tell">${text}<i>${notes.length ? esc(notes[0]) : d.desc}</i></p>
+        ${g && g.ok ? `<button class="btn primary ${cost > run.gold ? 'poor' : ''}" data-a="place" data-cost="${cost}">Place · ${cost || 'Free'}</button>` : ''}<button class="x" data-a="cancel" aria-label="Close">${UIG.close}</button>`;
     },
     inspectHtml(t) {
       const run = this.run, sim = this.sim, d = TOWERS[t.type], s = sim.stats4(t);
@@ -7502,7 +7625,7 @@ Art.endScene = function (win) {
       t.innerHTML = this.inspectHtml(this.sel);
       for (const q of ['.phead small', '.stats']) { const a = $('#dock ' + q), b = t.querySelector(q); if (a && b && a.innerHTML !== b.innerHTML) a.innerHTML = b.innerHTML; }
     },
-    select(t) { this.sel = t; this.cmd = null; this.heroPanel = false; this.placing = this.ghost = this.moving = null; this.confirmSell = false; this.dockHtml = null; this.renderDock(); },
+    select(t) { this.sel = t; this.cmd = null; this.heroPanel = this.dockOpen = false; this.placing = this.ghost = this.moving = null; this.confirmSell = false; this.dockHtml = null; this.renderDock(); },
     changed() { this.sim.refresh(); this.dockHtml = null; this.renderDock(); this.save(); },
 
     /* ---------- board input ---------- */
@@ -7516,7 +7639,7 @@ Art.endScene = function (win) {
         const at = this.r.worldAt(px, py), squad = this.cmd.kind === 'rally' && this.cmd.t; this.cmd = null;
         if (squad) { if (tile && this.sim.postSquad(squad, at.x, at.y)) { Audio.play('tap'); if (!this.sim.active) this.save(); } this.clearBanner(); this.dockHtml = null; this.renderDock(); return; }
         if (tile) { OMW.Hero.order(this.sim, at.x, at.y); Audio.play('tap'); this.clearBanner(); if (!this.sim.active) this.save(); }
-        this.dockHtml = null; if (!this.sim.active) this.renderDock();
+        this.dockHtml = null; this.renderDock();
         return;
       }
       if (!this.moving && !this.placing && this.r.onHero(px, py) && !(tile && Run.towerAt(run, tile.x, tile.y))) { Audio.play('tap'); this.heroOrder(); return; }
@@ -7582,9 +7705,14 @@ Art.endScene = function (win) {
       this.dockHtml = null; this.renderDock();
       const lost = run.phase === 'over';
       if (lost) store.del(KEY.run); else this.save();
-      const show = () => { if (this.run !== run || this.sim !== sim) return; if (lost) this.openEnd(false); else { Audio.play('reward'); this.openReport(); } };
+      let shown = false; const show = () => { if (shown || this.run !== run || this.sim !== sim) return; shown = true; if (lost) this.openEnd(false); else { Audio.play('reward'); this.openReport(); } };
       /* let a falling boss finish its moment before the report slides in */
-      if (this.slow > 0 && !lost) { this.modal('wait', ''); $('#overlay').className = 'on clear'; $('#overlay').innerHTML = ''; this.slow = 0; setTimeout(show, 3200); } else show();
+      if (lost) { show(); return; }
+      const boss = this.slow > 0, calm = () => this.run === run && this.sim === sim && !shown; this.slow = 0;
+      /* the field is won: a banner first, then the report. A tap skips ahead */
+      this.modal('wait', ''); $('#overlay').className = 'on clear'; $('#overlay').innerHTML = ''; $('#overlay').onpointerdown = () => { if (this.modalName === 'wait') { $('#card').className = ''; show(); } };
+      setTimeout(() => { if (calm()) this.clearedBanner(rep); }, boss ? 3300 : 350);
+      setTimeout(show, boss ? 6000 : 3000);
     },
 
     /* ---------- modals ---------- */
@@ -7674,7 +7802,7 @@ Art.endScene = function (win) {
       this.modal('help', `<header><h2>How to Play</h2><button class="x" data-a="close" aria-label="Close">${UIG.close}</button></header><div class="scroll prose">
         <p><b>Build.</b> Tap a tower in the shop, tap a stone tile to preview it, tap again to place. Tap any tower to upgrade, move, fuse or sell it. Moving is free between waves.</p>
         <p><b>Battlefields.</b> Seven roads, each with its own shape. The Daily Challenge gives everyone the same map, commander and seed for the day.</p>
-        <p><b>Your commander.</b> Fights beside your towers and blocks the road. Tap the commander, then tap the road to send them there. During a wave the buttons in the corner use two powers: tap one, then tap or drag to aim if it asks for a target. Enemies that fall nearby raise the commander's level; each level gives a skill point to spend between waves. A fallen commander returns after a short rest.</p>
+        <p><b>Your commander.</b> Fights beside your towers and blocks the road. Tap the commander, then tap anywhere to send them there: they walk straight across country and use the bridges. During a wave the buttons at the bottom left use two powers: tap one, then tap or drag to aim if it asks for a target. Enemies that fall nearby raise the commander's level; each level gives a skill point to spend between waves. A fallen commander returns after a short rest.</p>
         <p><b>Call the wave.</b> See who is coming and pick a risk level. Risk grows with the run. Above Normal, burn and poison bite harder, and chilled, frozen or infected enemies take extra damage. Harder waves pay more gold and better rewards.</p>
         <p><b>Choose rewards.</b> Mutations change how towers interact. Poison that spreads, crits that power reactors, frozen enemies that explode. Stack pieces that feed each other.</p>
         <p><b>Adjacency.</b> Towers touching (including diagonally) are linked. Chronos hastes them, Reactors feed on their attacks, and matching pairs can fuse.</p>
@@ -7743,10 +7871,11 @@ Art.endScene = function (win) {
           }
           break;
         }
-        case 'hero': this.heroOrder(); this.dockHtml = null; this.renderDock(); break;
+        case 'hero': if (this.sim.active) this.heroOrder(); else { const open = !this.heroPanel; this.select(null); this.clearBanner(); this.heroPanel = open; this.renderDock(); } break;
+        case 'march': this.heroOrder(); break;
         case 'train': if (OMW.Hero.train(run, +v)) { Audio.play('buy'); this.r.burst(this.sim.hero.x, this.sim.hero.y, '#ffd86b', 20, 2.4, 0.08); this.save(); this.dockHtml = null; this.renderDock(); } break;
         case 'power': this.usePower(+v); break;
-        case 'pick': this.cmd = null; this.heroPanel = false; this.placing = v; this.ghost = this.sel = this.moving = null; this.dockHtml = null; this.renderDock(); break;
+        case 'pick': this.cmd = null; this.heroPanel = this.dockOpen = false; this.placing = v; this.ghost = this.sel = this.moving = null; this.dockHtml = null; this.renderDock(); break;
         case 'cancel': this.select(null); break;
         case 'place': this.place(); break;
         case 'up': if (Run.upgrade(run, this.sel, v === 'emp' ? 'emp' : +v)) { Audio.play('buy'); this.r.burst(this.sel.x, this.sel.y, '#ffd86b', 16, 2, 0.07); this.changed(); } else this.banner('Not enough gold'); break;
@@ -7790,7 +7919,7 @@ Art.endScene = function (win) {
         case 'pause': if (this.sim.active) { this.paused = !this.paused; this.feedAt = 0; } break;
         case 'speed': this.speed = this.speed === 1 ? 2 : this.speed === 2 ? 4 : 1; this.settings.speed = this.speed; store.set(KEY.settings, JSON.stringify(this.settings)); break;
         case 'gamemenu': this.openPause(); break;
-        case 'dock': this.dockOpen = !this.dockOpen; if (!this.dockOpen) this.sel = this.placing = this.ghost = null; this.dockHtml = null; this.renderDock(); break;
+        case 'dock': { const open = !this.dockOpen; this.select(null); this.clearBanner(); this.dockOpen = open; this.dockHtml = null; this.renderDock(); break; }
       }
     },
     afterReward() {

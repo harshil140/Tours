@@ -132,6 +132,12 @@
       el.innerHTML = `<b>${esc(title)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}`;
       el.className = ''; void el.offsetWidth; el.className = 'go ' + kind;
     },
+    clearedBanner(rep) {
+      const perfect = !rep.leaks;
+      this.card('cleared', `Wave ${rep.wave} cleared`, `${rep.kills} defeated · +${fmt(rep.gold)} gold${perfect ? ' · none got through' : ` · ${rep.leaks} got through`}`);
+      Audio.play('fell'); if (this.settings.shake) this.r.punch = 0.5;
+      const M = OMW.MAP; if (this.settings.fx) for (let i = 0; i < 9; i++) this.r.burst(M.cols * (i + 0.5) / 9, M.rows * (0.35 + 0.3 * (i % 2)), ['#ffd86b', '#ff8a7a', '#8fe08a', '#8fd0ff'][i % 4], 12, 3, 0.09);
+    },
     /* how much of the battlefield the floating tower panel hides */
     cover() {
       if (!this.sel) return null;
@@ -252,8 +258,7 @@
         $('#pause').innerHTML = this.paused ? UIG.play : UIG.pause; $('#pause').classList.toggle('go', this.paused);
         $('#pause').disabled = !sim.active;
         $('#pause').classList.toggle('lit', this.paused);
-        $('#buildToggle').hidden = !sim.active;
-        $('#buildToggle').classList.toggle('lit', this.dockOpen);
+        this.footer();
         /* refresh affordability without rebuilding the panel */
         for (const b of document.querySelectorAll('#dock [data-cost]')) b.classList.toggle('poor', +b.dataset.cost > run.gold);
       }
@@ -267,18 +272,28 @@
         if (this.sel && sim.active && !this.modalName) this.liveInspect();
       }
     },
-    /* ---------- the commander ---------- portrait to march him, two powers; only during a wave */
+    /* the right end of the footer: the tower shop, the relics, and the next wave */
+    footer() {
+      const run = this.run, on = this.sim.active, paint = globalThis.OMW_PAINT || {}, n = Object.keys(run.muts).length, build = $('#buildToggle'), call = $('#call');
+      if (!build.dataset.ready) { build.dataset.ready = 1; build.firstChild.src = sprite('tballista', 160, (g, n) => Art.towerIcon(g, 'ballista', n)); $('#relics').firstChild.src = paint.r_philosopher || Object.entries(paint).find(([k]) => k.startsWith('r_'))[1]; }
+      build.classList.toggle('lit', this.dockOpen || !!this.placing);
+      build.classList.toggle('able', !on && !this.dockOpen && !this.placing && OMW.BASE_TOWERS.some(t => Run.price(run, t) <= run.gold));
+      $('#relics').lastChild.textContent = n || '';
+      call.hidden = on;
+      const key = [run.seed, run.wave].join(); if (!on && call.dataset.key !== key) { call.dataset.key = key; call.innerHTML = `<span>Call Wave ${run.wave}</span><em>${OMW.wavePlan(run.seed, run.wave, 'normal').slice(0, 3).map(g => enemyImg(g.type)).join('')}</em>`; }
+    },
+    /* ---------- the commander ---------- portrait to march them or, between waves, to train them; two powers during a wave */
     heroBar() {
       const sim = this.sim, h = sim.hero, bar = $('#herobar'), id = this.run.commander, ps = OMW.HEROES[id].powers, art = n => (globalThis.OMW_PAINT || {})[n] || '';
       if (this.heroFor !== id || !bar.firstChild) {
         this.heroFor = id; bar.style.setProperty('--c', COMMANDERS[id].color);
-        bar.innerHTML = `<button class="hero" data-a="hero" aria-label="Move your commander"><img alt="" src="${Art.portrait(id)}"><u></u><b></b></button>` + ps.map((p, i) => `<button class="power" data-a="power" data-v="${i}" aria-label="${p.name}"><img alt="" src="${art(p.art)}"><i></i><b></b></button>`).join('');
+        bar.innerHTML = `<button class="hero" data-a="hero" aria-label="Your commander"><img alt="" src="${Art.portrait(id)}"><u></u><b></b><em></em></button>` + ps.map((p, i) => `<button class="power" data-a="power" data-v="${i}" aria-label="${p.name}"><img alt="" src="${art(p.art)}"><i></i><b></b></button>`).join('');
       }
-      if (!sim.active) return;
-      const sig = [h.dead ? Math.ceil(h.respawn) : 'up' + Math.round(h.hp * 20), ...h.ready.map(v => Math.ceil(v * 4)), this.cmd ? this.cmd.kind + this.cmd.i : ''].join();
+      const pts = sim.active ? 0 : OMW.Hero.points(this.run);
+      const sig = [pts, sim.active, this.heroPanel, h.dead ? Math.ceil(h.respawn) : 'up' + Math.round(h.hp * 20), ...h.ready.map(v => Math.ceil(v * 4)), this.cmd ? this.cmd.kind + this.cmd.i : ''].join();
       if (sig === this.heroSig) return; this.heroSig = sig;
       const [face, ...pw] = bar.children;
-      face.classList.toggle('down', h.dead); face.classList.toggle('lit', !!this.cmd && this.cmd.kind === 'move'); face.children[1].style.width = Math.max(0, h.hp) * 100 + '%'; face.children[2].textContent = h.dead ? Math.ceil(h.respawn) : '';
+      face.classList.toggle('down', h.dead); face.classList.toggle('lit', !!this.cmd && this.cmd.kind === 'move'); face.children[1].style.width = Math.max(0, h.hp) * 100 + '%'; face.children[2].textContent = h.dead ? Math.ceil(h.respawn) : ''; face.children[3].textContent = pts || ''; if (this.heroPanel) face.classList.add('lit');
       pw.forEach((b, i) => { const wait = h.ready[i]; b.classList.toggle('wait', wait > 0 || h.dead); b.classList.toggle('lit', !!this.cmd && this.cmd.kind === 'power' && this.cmd.i === i); b.children[1].style.height = wait / OMW.Hero.cooldown(this.run, i) * 100 + '%'; b.children[2].textContent = wait > 0 ? Math.ceil(wait) : ''; });
     },
     aimAt(e) {
@@ -292,17 +307,17 @@
       const rows = H.skills(run).map((s, i) => { const inner = `<img alt="" src="${(globalThis.OMW_PAINT || {})[s.art] || ''}"><i>${s.name}</i><span><small>${s.max ? s.desc : s.next}</small></span><b class="pips">${[0, 1, 2].map(n => `<u class="${n < s.rank ? 'on' : ''}"></u>`).join('')}</b>`; return s.max || !pts ? `<div class="up done">${inner}</div>` : `<button class="up" data-a="train" data-v="${i}" aria-label="Improve ${s.name}">${inner}</button>`; }).join('');
       return `<div class="phead" style="--c:${C.color}"><img class="ticon" alt="" src="${Art.portrait(run.commander)}"><div><h3>${C.name.replace('The ', '')}</h3><small class="points ${pts ? 'have' : ''}">Level ${lv} · ${pts ? `${pts} point${pts > 1 ? 's' : ''}` : top ? 'fully trained' : 'no points'}</small><div class="xp"><u style="width:${top ? 100 : Math.round(run.heroXp % 1 * 100)}%"></u></div></div><button class="x" data-a="cancel" aria-label="Close">${UIG.close}</button></div>
         <div class="panel-body hero"><div class="ups">${rows}</div></div>
-        <div class="dockfoot actions"><button class="btn small ${this.cmd ? 'lit' : ''}" data-a="hero">${this.cmd ? 'Tap the road…' : 'Move'}</button></div>`;
+        <div class="dockfoot actions"><button class="btn small primary" data-a="march">Move</button><p class="hint">or tap them on the map</p></div>`;
     },
     heroOrder() {
       if (this.sim.hero.dead) return;
       if (this.cmd && this.cmd.kind === 'move') { this.cmd = null; return; }
-      this.sel = this.placing = this.ghost = this.moving = null; this.cmd = { kind: 'move', i: 0 }; this.heroPanel = !this.sim.active; this.renderDock();
-      if (this.sim.active) this.note('Tap the road to send your commander'); else this.banner('Tap the road to send your commander');
+      this.sel = this.placing = this.ghost = this.moving = null; this.cmd = { kind: 'move', i: 0 }; this.heroPanel = this.dockOpen = false; this.dockHtml = null; this.renderDock();
+      this.banner('Tap anywhere to send your commander');
     },
     /* choose where a barracks posts its soldiers; the panel steps aside so the whole road can be tapped */
     troopOrder(t) {
-      this.sel = this.placing = this.ghost = this.moving = null; this.heroPanel = this.confirmSell = false; this.cmd = { kind: 'rally', t, i: t.id }; this.dockHtml = null; this.renderDock();
+      this.sel = this.placing = this.ghost = this.moving = null; this.heroPanel = this.dockOpen = this.confirmSell = false; this.cmd = { kind: 'rally', t, i: t.id }; this.dockHtml = null; this.renderDock();
       if (this.sim.active) this.note('Tap the glowing road to post your troops'); else this.banner('Tap the glowing road to post your troops');
     },
     usePower(i) {
@@ -341,17 +356,17 @@
       b.textContent = text; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go');
     },
     clearBanner() { $('#banner').classList.remove('go'); },
-    dockVisible() { return !this.sim.active || this.dockOpen || !!this.sel || !!this.placing; },
-    /* whether the dock takes up layout space; the tower panel alone only floats over the board */
-    dockReserved() { return !this.sim.active || this.dockOpen || !!this.placing; },
+    /* every panel floats over the map; nothing is open until it is asked for */
+    dockVisible() { return this.dockOpen || !!this.sel || !!this.placing || (this.heroPanel && !this.sim.active); },
     renderDock() {
       const d = $('#dock'), game = $('#game');
       const vis = this.dockVisible();
-      game.classList.toggle('collapsed', !this.dockReserved());
+      game.classList.toggle('collapsed', !vis);
+      d.className = this.sel ? 'tower' : this.placing ? 'placing' : this.heroPanel && !this.sim.active ? 'chief' : 'shopping';
       game.classList.toggle('fighting', this.sim.active);
       game.classList.toggle('inspecting', !!this.sel);
       this.lastHud = '';
-      if (!vis) { d.innerHTML = ''; return; }
+      if (!vis) { d.innerHTML = ''; this.dockHtml = null; return; }
       const keep = d.querySelector('.panel-body'); const scroll = keep ? keep.scrollTop : 0;
       let html;
       if (this.sel) html = this.inspectHtml(this.sel);
@@ -365,29 +380,18 @@
     },
     shopHtml() {
       const run = this.run;
-      const cards = OMW.BASE_TOWERS.map(t => {
+      return `<div class="shopgrid">${OMW.BASE_TOWERS.map(t => {
         const cost = Run.price(run, t);
         return `<button class="shop ${cost > run.gold ? 'poor' : ''}" data-a="pick" data-v="${t}" data-cost="${cost}" style="--c:${TOWERS[t].color}">${towerImg(t)}<span>${TOWERS[t].name}</span><b>${cost ? cost : 'Free'}</b></button>`;
-      }).join('');
-      let foot = '';
-      if (!this.sim.active) {
-        const plan = OMW.wavePlan(run.seed, run.wave, 'normal');
-        foot = `<button class="btn primary call" data-a="warroom"><span>Call Wave ${run.wave}</span><em>${plan.slice(0, 4).map(g => enemyImg(g.type)).join('')}</em></button>`;
-      }
-      const relics = Object.keys(run.muts);
-      return `<div class="shopgrid">${cards}</div><div class="dockfoot">${this.sim.active ? '' : `<button class="btn small face" data-a="hero" aria-label="Your commander" style="--c:${COMMANDERS[run.commander].color}"><img alt="" src="${Art.portrait(run.commander)}">${OMW.Hero.points(run) ? `<b>${OMW.Hero.points(run)}</b>` : ''}</button>`}<button class="btn small" data-a="build-info">Build · ${relics.length}</button>${foot}</div>`;
+      }).join('')}</div>`;
     },
+    /* a slim strip in place of the footer, so the whole map stays free to tap */
     placingHtml() {
-      const type = this.placing, d = TOWERS[type], run = this.run, g = this.ghost;
-      const cost = Run.price(run, type);
-      const notes = Run.comboNotes(run, type);
-      const links = g ? g.links : [];
-      return `<div class="phead" style="--c:${d.color}">${towerImg(type)}<div><h3>${d.name}</h3><small>${d.tags.join(' · ')}</small></div><button class="x" data-a="cancel" aria-label="Close">${UIG.close}</button></div>
-        <div class="panel-body"><p>${d.desc}</p>
-        <p class="pro">Strong: ${d.good}</p><p class="con">Weak: ${d.bad}</p>
-        ${links.length ? `<h4>At this spot</h4><ul>${links.map(l => `<li class="${l.kind}">${esc(l.text)}</li>`).join('')}</ul>` : ''}
-        ${notes.length ? `<h4>Synergies</h4><ul>${notes.slice(0, 6).map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}</div>
-        <div class="dockfoot">${g && g.ok ? `<button class="btn primary ${cost > run.gold ? 'poor' : ''}" data-a="place" data-cost="${cost}">Place · ${cost || 'Free'}</button>` : `<p class="hint">Tap a glowing plot to preview. Tap it again to build.</p>`}</div>`;
+      const type = this.placing, d = TOWERS[type], run = this.run, g = this.ghost, cost = Run.price(run, type), links = g ? g.links : [], notes = Run.comboNotes(run, type);
+      const text = links.length ? links.slice(0, 3).map(l => `<span class="${l.kind}">${esc(l.text)}</span>`).join(' ') : g ? `<span class="pro">Strong: ${d.good}</span> <span class="con">Weak: ${d.bad}</span>` : 'Tap a glowing plot to preview, tap it again to build.';
+      return `<div class="phead" style="--c:${d.color}">${towerImg(type)}<div><h3>${d.name}</h3><small>${d.tags.join(' · ')}</small></div></div>
+        <p class="tell">${text}<i>${notes.length ? esc(notes[0]) : d.desc}</i></p>
+        ${g && g.ok ? `<button class="btn primary ${cost > run.gold ? 'poor' : ''}" data-a="place" data-cost="${cost}">Place · ${cost || 'Free'}</button>` : ''}<button class="x" data-a="cancel" aria-label="Close">${UIG.close}</button>`;
     },
     inspectHtml(t) {
       const run = this.run, sim = this.sim, d = TOWERS[t.type], s = sim.stats4(t);
@@ -433,7 +437,7 @@
       t.innerHTML = this.inspectHtml(this.sel);
       for (const q of ['.phead small', '.stats']) { const a = $('#dock ' + q), b = t.querySelector(q); if (a && b && a.innerHTML !== b.innerHTML) a.innerHTML = b.innerHTML; }
     },
-    select(t) { this.sel = t; this.cmd = null; this.heroPanel = false; this.placing = this.ghost = this.moving = null; this.confirmSell = false; this.dockHtml = null; this.renderDock(); },
+    select(t) { this.sel = t; this.cmd = null; this.heroPanel = this.dockOpen = false; this.placing = this.ghost = this.moving = null; this.confirmSell = false; this.dockHtml = null; this.renderDock(); },
     changed() { this.sim.refresh(); this.dockHtml = null; this.renderDock(); this.save(); },
 
     /* ---------- board input ---------- */
@@ -447,7 +451,7 @@
         const at = this.r.worldAt(px, py), squad = this.cmd.kind === 'rally' && this.cmd.t; this.cmd = null;
         if (squad) { if (tile && this.sim.postSquad(squad, at.x, at.y)) { Audio.play('tap'); if (!this.sim.active) this.save(); } this.clearBanner(); this.dockHtml = null; this.renderDock(); return; }
         if (tile) { OMW.Hero.order(this.sim, at.x, at.y); Audio.play('tap'); this.clearBanner(); if (!this.sim.active) this.save(); }
-        this.dockHtml = null; if (!this.sim.active) this.renderDock();
+        this.dockHtml = null; this.renderDock();
         return;
       }
       if (!this.moving && !this.placing && this.r.onHero(px, py) && !(tile && Run.towerAt(run, tile.x, tile.y))) { Audio.play('tap'); this.heroOrder(); return; }
@@ -513,9 +517,14 @@
       this.dockHtml = null; this.renderDock();
       const lost = run.phase === 'over';
       if (lost) store.del(KEY.run); else this.save();
-      const show = () => { if (this.run !== run || this.sim !== sim) return; if (lost) this.openEnd(false); else { Audio.play('reward'); this.openReport(); } };
+      let shown = false; const show = () => { if (shown || this.run !== run || this.sim !== sim) return; shown = true; if (lost) this.openEnd(false); else { Audio.play('reward'); this.openReport(); } };
       /* let a falling boss finish its moment before the report slides in */
-      if (this.slow > 0 && !lost) { this.modal('wait', ''); $('#overlay').className = 'on clear'; $('#overlay').innerHTML = ''; this.slow = 0; setTimeout(show, 3200); } else show();
+      if (lost) { show(); return; }
+      const boss = this.slow > 0, calm = () => this.run === run && this.sim === sim && !shown; this.slow = 0;
+      /* the field is won: a banner first, then the report. A tap skips ahead */
+      this.modal('wait', ''); $('#overlay').className = 'on clear'; $('#overlay').innerHTML = ''; $('#overlay').onpointerdown = () => { if (this.modalName === 'wait') { $('#card').className = ''; show(); } };
+      setTimeout(() => { if (calm()) this.clearedBanner(rep); }, boss ? 3300 : 350);
+      setTimeout(show, boss ? 6000 : 3000);
     },
 
     /* ---------- modals ---------- */
@@ -605,7 +614,7 @@
       this.modal('help', `<header><h2>How to Play</h2><button class="x" data-a="close" aria-label="Close">${UIG.close}</button></header><div class="scroll prose">
         <p><b>Build.</b> Tap a tower in the shop, tap a stone tile to preview it, tap again to place. Tap any tower to upgrade, move, fuse or sell it. Moving is free between waves.</p>
         <p><b>Battlefields.</b> Seven roads, each with its own shape. The Daily Challenge gives everyone the same map, commander and seed for the day.</p>
-        <p><b>Your commander.</b> Fights beside your towers and blocks the road. Tap the commander, then tap the road to send them there. During a wave the buttons in the corner use two powers: tap one, then tap or drag to aim if it asks for a target. Enemies that fall nearby raise the commander's level; each level gives a skill point to spend between waves. A fallen commander returns after a short rest.</p>
+        <p><b>Your commander.</b> Fights beside your towers and blocks the road. Tap the commander, then tap anywhere to send them there: they walk straight across country and use the bridges. During a wave the buttons at the bottom left use two powers: tap one, then tap or drag to aim if it asks for a target. Enemies that fall nearby raise the commander's level; each level gives a skill point to spend between waves. A fallen commander returns after a short rest.</p>
         <p><b>Call the wave.</b> See who is coming and pick a risk level. Risk grows with the run. Above Normal, burn and poison bite harder, and chilled, frozen or infected enemies take extra damage. Harder waves pay more gold and better rewards.</p>
         <p><b>Choose rewards.</b> Mutations change how towers interact. Poison that spreads, crits that power reactors, frozen enemies that explode. Stack pieces that feed each other.</p>
         <p><b>Adjacency.</b> Towers touching (including diagonally) are linked. Chronos hastes them, Reactors feed on their attacks, and matching pairs can fuse.</p>
@@ -674,10 +683,11 @@
           }
           break;
         }
-        case 'hero': this.heroOrder(); this.dockHtml = null; this.renderDock(); break;
+        case 'hero': if (this.sim.active) this.heroOrder(); else { const open = !this.heroPanel; this.select(null); this.clearBanner(); this.heroPanel = open; this.renderDock(); } break;
+        case 'march': this.heroOrder(); break;
         case 'train': if (OMW.Hero.train(run, +v)) { Audio.play('buy'); this.r.burst(this.sim.hero.x, this.sim.hero.y, '#ffd86b', 20, 2.4, 0.08); this.save(); this.dockHtml = null; this.renderDock(); } break;
         case 'power': this.usePower(+v); break;
-        case 'pick': this.cmd = null; this.heroPanel = false; this.placing = v; this.ghost = this.sel = this.moving = null; this.dockHtml = null; this.renderDock(); break;
+        case 'pick': this.cmd = null; this.heroPanel = this.dockOpen = false; this.placing = v; this.ghost = this.sel = this.moving = null; this.dockHtml = null; this.renderDock(); break;
         case 'cancel': this.select(null); break;
         case 'place': this.place(); break;
         case 'up': if (Run.upgrade(run, this.sel, v === 'emp' ? 'emp' : +v)) { Audio.play('buy'); this.r.burst(this.sel.x, this.sel.y, '#ffd86b', 16, 2, 0.07); this.changed(); } else this.banner('Not enough gold'); break;
@@ -721,7 +731,7 @@
         case 'pause': if (this.sim.active) { this.paused = !this.paused; this.feedAt = 0; } break;
         case 'speed': this.speed = this.speed === 1 ? 2 : this.speed === 2 ? 4 : 1; this.settings.speed = this.speed; store.set(KEY.settings, JSON.stringify(this.settings)); break;
         case 'gamemenu': this.openPause(); break;
-        case 'dock': this.dockOpen = !this.dockOpen; if (!this.dockOpen) this.sel = this.placing = this.ghost = null; this.dockHtml = null; this.renderDock(); break;
+        case 'dock': { const open = !this.dockOpen; this.select(null); this.clearBanner(); this.dockOpen = open; this.dockHtml = null; this.renderDock(); break; }
       }
     },
     afterReward() {

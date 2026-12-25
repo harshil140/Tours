@@ -42,7 +42,7 @@
   const eat = R.consume, wipe = R.clearFx, bodies = R.drawFallen, top = R.drawImpacts;
   R.consume = function (sim) {
     for (const f of sim.fxq) if (f.k === 'frostbomb') {
-      const r = rng(sim.enemies.length + 5), at = []; for (let d = 1; d < MAP.length; d += 1.7) { const p = MAP.pos(d, {}); at.push([p.x + (r() - .5) * .5, p.y + (r() - .5) * .5, .55 + r() * .6, Math.floor(r() * 3)]); }
+      const r = rng(sim.enemies.length + 5), at = sim.enemies.filter(e => !e.dead && e.frozen > 0).slice(0, 50).map(e => [e.x, e.y + .12, .75 + e.def.size * 1.3 + r() * .2, Math.floor(r() * 3)]); /* ice under those it caught, nowhere else */
       this.bomb = { t0: clock(this), life: f.left, at };
     }
     return eat.apply(this, arguments);

@@ -301,6 +301,7 @@
       try {
         const run = JSON.parse(text);
         if (!run || !(run.v >= 1 && run.v <= OMW.VERSION) || !COMMANDERS[run.commander] || !Array.isArray(run.towers)) return null;
+        if (run.map && !OMW.MAPS.some(m => m.id === run.map)) return null; /* its battlefield is gone */
         run.map = OMW.useMap(run.map).id;
         if (!run.towers.every(t => TOWERS[t.type])) return null;
         /* older versions played on other boards: each tower moves to the nearest free ground */

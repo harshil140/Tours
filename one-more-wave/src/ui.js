@@ -116,12 +116,14 @@
     tick(dt) {
       if (this.screen !== 'game' || !this.sim) { Audio.music(1); this.menuTick(dt); return; }
       const sim = this.sim;
+      /* the hours pass whenever the map is up, building or fighting; only a pause or the menu holds them */
+      if (!this.paused && this.modalName !== 'pause') { const was = Math.floor((this.run.clock || 0) * 2); this.run.clock = (this.run.clock || 0) + Math.min(.1, dt); if (Math.floor(this.run.clock * 2) !== was || !this._dial) { this._dial = true; const k = $('#clock'); OMW.Sky.dial(k.firstChild, this.run.clock); const n = OMW.Sky.name(OMW.Sky.hour(this.run.clock)); if (k.lastChild.textContent !== n) k.lastChild.textContent = n; } }
       const fighting = sim.active && !this.paused && !this.modalName;
       Audio.music(!fighting ? 1 : sim.enemies.some(e => e.boss) ? 4 : sim.wave >= 8 ? 3 : 2);
       let simDt = 0;
       if (sim.active && !this.paused && !this.modalName) {
         if (this.slow > 0) this.slow -= dt;
-        this.acc += dt * this.speed * (this.slow > 0 ? 0.22 : 1) * (this.cmd ? 0.3 : 1); /* time crawls while you aim */
+        this.acc += dt * this.speed; /* never slowed: aiming a power or a boss's fall must not hold up towers and cooldowns */
         const max = 4 * this.speed + 2;
         let n = 0; const t0 = performance.now();
         while (this.acc >= OMW.DT && n < max && sim.active) {
@@ -541,8 +543,6 @@
         this.aimGhost(px, py); Audio.play('tap'); return;
       }
       this.select(null);
-      const sign = this.r.signs(run).find(([x, y]) => Math.abs(this.r.sx(x, y) - px) < Math.max(20, this.r.scale * .5) && Math.abs(this.r.sy(x, y) - this.r.scale * .3 - py) < Math.max(22, this.r.scale * .6));
-      if (sign) { Audio.play('tap'); this.wish = { x: sign[0], y: sign[1] }; this.dockOpen = true; this.dockHtml = null; this.renderDock(); } /* a tap on a sign: choose a tower for that clearing */
     },
     /* ---------- the tower in hand ---------- */
     grabs(px, py) { const g = this.ghost, r = this.r; if (!g || !(this.placing || this.moving) || this.cmd) return false; const dx = px - r.pan.x - r.sx(g.x, g.y), dy = py - r.pan.y - r.sy(g.x, g.y), q = Math.max(26, r.scale * .7); return Math.abs(dx) < q && dy < q && dy > -Math.max(q, r.scale * 1.05); },
@@ -716,9 +716,9 @@
     },
     openHelp() {
       this.modal('help', `<header><h2>How to Play</h2><button class="x" data-a="close" aria-label="Close">${UIG.close}</button></header><div class="scroll prose">
-        <p><b>Build.</b> Tap a tower in the shop, then drag it over the grid and press Place. The circle under a tower is the ground it needs: circles may touch but never overlap, so pack towers carefully. Neighbours close enough to help each other are joined by a line. You can also tap a sign first and then choose the tower. Tap any tower to upgrade, move, fuse or sell it. Moving is free between waves.</p>
-        <p><b>Battle items.</b> The coins beside the map are used once each: call reinforcements, freeze every enemy for 5 seconds, lay a landmine, drop a meteor or heal the citadel. Every boss you beat brings one more of each.</p>
-        <p><b>Use the land.</b> On the Citadel Walk and in The Gorge, towers on high ground (blue flags) reach 18% further. In The Gorge your hero and soldiers can also cross the river on the two sheets of ice. On the Citadel Walk a second rift opens at wave 6. Enemies hurry where nothing guards the road. Enemies fresh out of a rift are wrapped in purple haze and take half damage, so fight them further along. If one damage type does more than half the work, the rift learns it and resists it next wave. After waves 6, 9, 12, 15 and 18 the crown pays for a tower.</p>
+        <p><b>Build.</b> Tap a tower in the shop, then drag it over the grid and press Place. The circle under a tower is the ground it needs: circles may touch but never overlap, so pack towers carefully. Neighbours close enough to help each other are joined by a line. Tap any tower to upgrade, move, fuse or sell it. Moving is free between waves.</p>
+        <p><b>Battle items.</b> The coins beside the map help in a fight: freeze every enemy for 5 seconds (you start with five), call reinforcements, lay a landmine, drop a meteor or heal the citadel. Every boss you beat brings one more of each.</p>
+        <p><b>Use the land.</b> On the Citadel Walk and in The Gorge, towers on high ground reach 18% further. In The Gorge your hero and soldiers can also cross the river on the two sheets of ice. Enemies hurry where nothing guards the road. Enemies fresh out of a rift are wrapped in purple haze and take half damage, so fight them further along. If one damage type does more than half the work, the rift learns it and resists it next wave. After waves 6, 9, 12, 15 and 18 the crown pays for a tower.</p>
         <p><b>Battlefields.</b> Seven roads, each with its own shape. The Daily Challenge gives everyone the same map, commander and seed for the day.</p>
         <p><b>Your commander.</b> Fights beside your towers and blocks the road. Tap the commander, then tap anywhere to send them there: they walk straight across country and use the bridges. During a wave the buttons at the bottom left use two powers: tap one, then tap or drag to aim if it asks for a target. Enemies that fall nearby raise the commander's level; each level gives a skill point to spend between waves. A fallen commander returns after a short rest.</p>
         <p><b>Call the wave.</b> See who is coming and pick a risk level. Risk grows with the run. Above Normal, burn and poison bite harder, and chilled, frozen or infected enemies take extra damage. Harder waves pay more gold and better rewards.</p>
@@ -797,7 +797,7 @@
         case 'power': this.usePower(+v); break;
         case 'item': this.useItem(v); break;
         case 'more': this.more = !this.more; this.dockHtml = null; this.renderDock(); break;
-        case 'pick': this.cmd = null; this.heroPanel = this.dockOpen = false; this.placing = v; this.ghost = this.sel = this.moving = null; { const mid = this.r.worldAt(this.r.W / 2, this.r.H * .5), w = this.wish || mid, free = Run.nearest(run, w.x, w.y); if (free) { this.setGhost(free.x, free.y); if (OMW.MAP.big && OMW.apart(free, mid) > (this.r.H / this.r.scale) * .3) this.r.look(free.x, free.y); } } this.wish = null; this.dockHtml = null; this.renderDock(); break;
+        case 'pick': this.cmd = null; this.heroPanel = this.dockOpen = false; this.placing = v; this.ghost = this.sel = this.moving = null; { const mid = this.r.worldAt(this.r.W / 2, this.r.H * .5), free = Run.nearest(run, mid.x, mid.y); if (free) { this.setGhost(free.x, free.y); if (OMW.MAP.big && OMW.apart(free, mid) > (this.r.H / this.r.scale) * .3) this.r.look(free.x, free.y); } } this.dockHtml = null; this.renderDock(); break;
         case 'cancel': this.select(null); break;
         case 'place': this.place(); break;
         case 'up': if (Run.upgrade(run, this.sel, v === 'emp' ? 'emp' : +v)) { Audio.play('buy'); this.r.burst(this.sel.x, this.sel.y, '#ffd86b', 16, 2, 0.07); this.changed(); } else this.banner('Not enough gold'); break;
@@ -841,7 +841,7 @@
         case 'pause': if (this.sim.active) { this.paused = !this.paused; this.feedAt = 0; } break;
         case 'speed': this.speed = this.speed === 1 ? 2 : this.speed === 2 ? 4 : 1; this.settings.speed = this.speed; store.set(KEY.settings, JSON.stringify(this.settings)); break;
         case 'gamemenu': this.openPause(); break;
-        case 'dock': { this.wish = null; const open = !this.dockOpen; this.select(null); this.clearBanner(); this.dockOpen = open; this.dockHtml = null; this.renderDock(); break; }
+        case 'dock': { const open = !this.dockOpen; this.select(null); this.clearBanner(); this.dockOpen = open; this.dockHtml = null; this.renderDock(); break; }
       }
     },
     afterReward() {

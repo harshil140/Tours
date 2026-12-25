@@ -307,8 +307,6 @@
 
       /* mines lie on the road until someone treads on them */
       if (sim.active) for (const m of sim.mines) { const im = Art.img('item_mine'), z = s * 0.62, px = X(m.x, m.y), py = Y(m.x, m.y) + s * 0.1; if (im) c.drawImage(im, px - z / 2, py - z * 0.6, z, z * im.naturalHeight / im.naturalWidth); if (Math.sin(T * 9) > 0) { c.save(); c.globalCompositeOperation = 'lighter'; this.blob('#ff4a2a', px, py - z * 0.22, s * 0.22, 0.9); c.restore(); } }
-      /* towers, and one sign in every clearing still empty */
-      if (!view.showGrid) for (const [x, y] of this.signs(run)) { const im = Art.img(MAP.high(x, y) ? 'sign_high' : 'sign_plain'); if (im) c.drawImage(im, X(x, y) - s * 0.46, Y(x, y) - s * 0.86, s * 1.02, s * 1.02); }
       const sorted = run.towers.slice().sort((a, b) => Y(a.x, a.y) - Y(b.x, b.y));
       for (const t of sorted) {
         const r = sim.rt(t), px = X(t.x, t.y), py = Y(t.x, t.y);

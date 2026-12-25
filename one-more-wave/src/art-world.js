@@ -11,7 +11,7 @@ const THEMES = {
   mire: { wall: '#26322c', ground: '#34443a', gap: '#101a14', road: '#9a8a62', stone: '#aa9a70', curb: '#4e5a34', fire: '#8ee04a', accent: '#a8c860', fog: '#6ac83a' },
   ember: { wall: '#382626', ground: '#44343a', gap: '#1a0e0e', road: '#a88270', stone: '#bc9480', curb: '#5a2c22', fire: '#ff5a1f', accent: '#ff8a4a', fog: '#ff4a1a' }
 };
-const BY_MAP = { citadel: 'citadel', march: 'citadel', gorge: 'frost', crossroads: 'frost', serpent: 'mire', teeth: 'ember', breach: 'ember' };
+const BY_MAP = { citadel: 'citadel', gorge: 'frost' };
 OMW.THEMES = THEMES;
 OMW.themeOf = id => THEMES[BY_MAP[id] || 'citadel'];
 

@@ -97,14 +97,14 @@
     const cast = (key, w, h, ax, ay, x, y, a, paint) => {
       if (x < -s * 3 || y < -s * 2 || x > this.W + s || y > this.H + s) return;
       const im = this.budget(key, key, w, h, ax, ay, g => { paint(g); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#1a1830'; g.fillRect(0, 0, 4000, 4000); });
-      c.save(); c.globalAlpha = a; c.translate(x, y); c.transform(k, 0, -SUN[0] * k, -SUN[1] * k, 0, 0); c.drawImage(im, -ax, -ay, w, h); c.restore();
+      c.save(); c.globalAlpha = a * (this.sky ? this.sky.shade : 1); c.translate(x, y); c.transform(k, 0, -SUN[0] * k, -SUN[1] * k, 0, 0); c.drawImage(im, -ax, -ay, w, h); c.restore();
     };
     const { run, sim } = this.view, last = MAP.way[MAP.way.length - 1][1], pic_ = (key, name, w, x, y) => { const im = Art.img(name); if (!im) return; const h = w * im.naturalHeight / im.naturalWidth; cast(key, w + 4, h + 4, w / 2 + 2, h, x, y, .42, g => g.drawImage(im, -w / 2, -h + 2, w, h)); };
     pic_('sh:rift', 'rift', 66, this.sx(0, MAP.way[0][1]), this.sy(0, MAP.way[0][1]) + 13 * k); if (MAP.side) pic_('sh:rift', 'rift', 66, this.sx(0, MAP.side.at[1]), this.sy(0, MAP.side.at[1]) + 13 * k);
     pic_('sh:gate', 'gate', 108, this.sx(MAP.cols - .5, last), this.sy(MAP.cols - .5, last) + 14 * k);
     for (const t of run.towers) { const st = Art.stage.of(t.type, t.a, t.b, t.emp); cast('sh:' + t.type + st.a + st.b + st.stage, 84, 100, 42, 86, this.sx(t.x, t.y), this.sy(t.x, t.y) + 11 * k, .42, g => { g.translate(0, -11); Art.drawTower(g, t.type, -.4, .1, 0, false, st); }); }
     if (sim.active) for (const e of sim.enemies) if (!e.dead && e.out > .75) { const h = Art.unitHeight(e.type), w = h * 1.7; cast('sh:' + e.type, w, h + 16, w / 2, h + 8, this.sx(e.x, e.y), this.sy(e.x, e.y) + 9 * k, .34, g => { g.translate(0, -8); Art.drawEnemy(g, e.type, 0, {}); }); }
-    const man = (x, y, h) => { c.save(); c.globalAlpha = .32; c.fillStyle = '#1a1830'; c.translate(this.sx(x, y), this.sy(x, y) + 8 * k); c.rotate(Math.atan2(SUN[1], SUN[0])); c.beginPath(); c.ellipse(h * .62 * k, 0, h * .66 * k, h * .15 * k, 0, 0, TAU); c.fill(); c.restore(); };
+    const man = (x, y, h) => { c.save(); c.globalAlpha = .32 * (this.sky ? this.sky.shade : 1); c.fillStyle = '#1a1830'; c.translate(this.sx(x, y), this.sy(x, y) + 8 * k); c.rotate(Math.atan2(SUN[1], SUN[0])); c.beginPath(); c.ellipse(h * .62 * k, 0, h * .66 * k, h * .15 * k, 0, 0, TAU); c.fill(); c.restore(); };
     if (sim.hero && !sim.hero.dead) man(sim.hero.x, sim.hero.y, 34);
     for (const t of run.towers) if (OMW.TOWERS[t.type].kind === 'guard') for (const m of sim.rt(t).squad) if (!m.dead) man(m.x, m.y, 24);
   };

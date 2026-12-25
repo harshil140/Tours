@@ -49,13 +49,6 @@
     c.strokeStyle = g.ok ? '#ffffff' : '#ffd0d0'; c.lineWidth = 2.4; c.lineCap = c.lineJoin = 'round'; for (let i = 0; i < 4; i++) { c.save(); c.translate(px, py); c.rotate(i * TAU / 4); const d = (own() + .16 + beat * .05) * s; c.beginPath(); c.moveTo(d, -s * .08); c.lineTo(d + s * .08, 0); c.lineTo(d, s * .08); c.stroke(); c.restore(); }
   };
 
-  /* one sign in the middle of every clearing without a tower */
-  R.signs = function (run) {
-    const Z = MAP.def.zones; if (!Z) return [];
-    if (this._signsOf !== MAP.id) { this._signsOf = MAP.id; this._signs = Z.map(z => { let b = null, m = 1e9; for (const q of MAP.sites) { const d = Math.hypot(q[0] - z[0], q[1] - z[1]); if (d < m) { m = d; b = q; } } return b; }); }
-    const used = new Set(run.towers.map(t => MAP.zone(t.x, t.y))); return this._signs.filter((q, i) => q && !used.has(i));
-  };
-
   /* the tower under a finger: its building as well as its foot */
   R.towerAtPx = function (run, px, py) {
     let best = null, bd = 1e9; const s = this.scale, u = px - this.pan.x, v = py - this.pan.y;

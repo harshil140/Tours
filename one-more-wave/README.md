@@ -3,7 +3,7 @@
 A mobile-first strategy roguelike: place towers, link them, mutate them, and build a combat engine that survives twenty waves (then keep going).
 
 ## Play
-Open `index.html` in any modern browser (Android Chrome or desktop). It is one self-contained file: no server, no downloads, no accounts. Progress is saved in the browser. Pick one of seven commanders and seven battlefields, or take the Daily Challenge (same map, commander and seed for everyone that day).
+Open `index.html` in any modern browser (Android Chrome or desktop). It is one self-contained file: no server, no downloads, no accounts. Progress is saved in the browser. Pick one of seven commanders and two battlefields, or take the Daily Challenge (same map, commander and seed for everyone that day).
 
 Phone tip: landscape gives the biggest board; portrait works too (the battlefield rotates). "Add to Home screen" gives a near-fullscreen app.
 

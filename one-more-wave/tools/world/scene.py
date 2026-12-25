@@ -439,6 +439,13 @@ if os.environ.get('OMW_SIGN'):                         # only the builder's sign
     for u in (-.2, .2): S_.bar((u, -.075, .55), (u, -.075, .97), .05, .03, wood)
     S_.bar((-.05, -.1, .6), (.05, -.1, .84), .05, .055, wood); S_.bar((-.06, -.115, .9), (.15, -.115, .815), .075, .11, iron)      # a hammer
     if os.environ['OMW_SIGN'] == 'high': fl = Sh('flag'); S_.bar((.27, 0, .0), (.27, 0, 1.35), .035, .035, wood); vv = [(.28, 0, 1.33), (.28, 0, 1.06), (.66, .03, 1.2)]; put(mesh('flag', [tuple(S_.p(*q)) for q in vv], [[0, 1, 2]], fl.surf(C('#2f86c8'), .8), False))
+    if os.environ['OMW_SIGN'] == 'lamp':                   # a street lantern: stone foot, iron post, a glass lamp on a bracket (crop -0.5 -1.3 0.7 0.3)
+        for o in list(COL.objects): bpy.data.objects.remove(o)
+        gl = glow('glass', '#ffd9a0', .85); top = lambda x, z, r0, r1, h, m, n=8: put(mesh('t', *tube((x, 0, z), (x, 0, z + h), r0, r1, n), m, True))
+        top(0, 0, .13, .11, .07, slab); top(0, .07, .09, .07, .06, slab); top(0, .12, .034, .024, .98, iron); top(0, .2, .05, .04, .05, iron); top(0, 1.08, .045, .012, .08, iron)
+        S_.bar((0, 0, 1.03), (.25, 0, 1.03), .03, .03, iron); S_.bar((.02, 0, .86), (.16, 0, 1.02), .022, .022, iron); S_.bar((.23, 0, .96), (.23, 0, 1.03), .016, .016, iron)
+        top(.23, .74, .05, .078, .17, gl, 6); top(.23, .71, .04, .055, .035, iron, 6); top(.23, .905, .1, .02, .065, iron, 6)
+        for a in np.arange(0, 6.2, 1.0472): S_.bar((.23 + math.cos(a) * .05, math.sin(a) * .05, .74), (.23 + math.cos(a) * .079, math.sin(a) * .079, .91), .012, .012, iron)
     if os.environ['OMW_SIGN'] == 'mine':
         for o in list(COL.objects): bpy.data.objects.remove(o)
         red = Sh('lamp'); red_ = red.surf(C('#ff3a20'), .3, spec=.6); vv, ff = icos(4); put(mesh('body', vv * [.36, .36, .15] + [0, 0, .1], ff, iron)); put(mesh('lamp', vv * .075 + [0, 0, .27], ff, red_)); tv, tf = tube((0, 0, .02), (0, 0, .12), .41, .37, 28); put(mesh('rim', tv, tf, wood, True))

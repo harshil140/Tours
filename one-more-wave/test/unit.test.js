@@ -220,7 +220,7 @@ test('Tesla beams drain health steadily and deliver the whole hit', () => {
 
 const MAP_LINE = id => OMW.useMap(id).line;
 test('every map is playable: road crosses the board, room to build, saves round-trip', () => {
-  assert.ok(OMW.MAPS.length >= 6);
+  assert.ok(OMW.MAPS.length >= 2);
   assert.strictEqual(new Set(OMW.MAPS.map(m => m.id)).size, OMW.MAPS.length);
   for (const m of OMW.MAPS) {
     for (let i = 2; i < MAP_LINE(m.id).length; i++) { const [a, b, c] = MAP.line.slice(i - 2, i + 1), turn = Math.abs(Math.atan2((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]), (b[0] - a[0]) * (c[0] - b[0]) + (b[1] - a[1]) * (c[1] - b[1]))); assert.ok(turn < 0.35, m.id + ' bends smoothly'); }
@@ -236,6 +236,7 @@ test('every map is playable: road crosses the board, room to build, saves round-
     assert.strictEqual(Run.deserialize(Run.serialize(run)).map, m.id);
     assert.strictEqual(MAP.id, m.id, 'loading a save switches the battlefield');
   }
+  assert.strictEqual(Run.deserialize(Run.serialize({ ...Run.create('engineer', 3), map: 'serpent' })), null, 'a run on a removed map is let go');
   const old = JSON.parse(Run.serialize(Run.create('engineer', 3)));
   delete old.map; delete old.daily;
   assert.strictEqual(Run.deserialize(JSON.stringify(old)).map, 'citadel', 'saves from before maps still load');
@@ -249,7 +250,7 @@ test('risk levels climb with the wave and the daily challenge is fixed per date'
   assert.strictEqual(a.daily, '2026-03-01');
   const seen = new Set();
   for (let i = 1; i <= 28; i++) seen.add(Run.daily('2026-02-' + i).map);
-  assert.ok(seen.size >= 4, 'maps rotate');
+  assert.strictEqual(seen.size, OMW.MAPS.filter(m => m.big).length + (seen.has('drill') ? 1 : 0), 'maps rotate');
 });
 
 test('higher risk rewards ailments; Normal is untouched', () => {
@@ -327,7 +328,7 @@ test('the commander holds the road, falls, returns, obeys orders and uses both p
     run.towers[0].x = 0; run.towers[0].y = 7; const p = MAP.pos(20, {}); Hero.order(sim, p.x, p.y); go(6); assert.ok(Math.hypot(sim.hero.x - p.x, sim.hero.y - p.y) < 1.3, id + ' marches');
     const back = Run.deserialize(Run.serialize(run)); assert.strictEqual(JSON.stringify(back.hero), JSON.stringify(run.hero));
   }
-  const old = Run.create('engineer', 5, 'serpent'); delete old.hero; assert.ok(new Sim(Run.deserialize(Run.serialize(old))).hero.x > 0, 'older saves get a commander');
+  const old = Run.create('engineer', 5, 'gorge'); delete old.hero; assert.ok(new Sim(Run.deserialize(Run.serialize(old))).hero.x > 0, 'older saves get a commander');
 });
 
 test('walkers cross open country, use the bridges and step around towers', () => {
@@ -352,7 +353,7 @@ test('the commander learns from nearby kills and spends points between waves', (
   assert.ok(Hero.train(run, 0) && Hero.train(run, 0) && !Hero.train(run, 0)); assert.strictEqual(Hero.cooldown(run, 0), cd - 6);
   run.heroXp = 12; assert.ok(Hero.train(run, 0) && !Hero.train(run, 0), 'three ranks at most');
   assert.strictEqual(Run.deserialize(Run.serialize(run)).heroSk.join(), '3,0,0,0');
-  const old = Run.create('engineer', 5, 'serpent'); old.heroXp = 'x'; old.heroSk = [9]; new Sim(old); assert.strictEqual(old.heroXp, 0); assert.strictEqual(old.heroSk.join(), '0,0,0,0');
+  const old = Run.create('engineer', 5, 'gorge'); old.heroXp = 'x'; old.heroSk = [9]; new Sim(old); assert.strictEqual(old.heroXp, 0); assert.strictEqual(old.heroSk.join(), '0,0,0,0');
 });
 
 test('hero powers survive every mutation at once', () => {
@@ -390,8 +391,10 @@ test('rendered map: level plots, an even road, and walkers keep off the cliffs',
   const back = OMW.Run.deserialize(JSON.stringify(run)); assert.ok(back.towers.every(t => M.isOpen(t.x, t.y)) && back.towers[0].x + ',' + back.towers[0].y !== back.towers[1].x + ',' + back.towers[1].y);
 });
 
-test('Citadel Walk: second rift, high ground, bridges, hurrying', () => {
-  const { MAP, Run, Sim } = OMW, run = Run.create('engineer', 11, 'citadel'); OMW.useMap('citadel');
+test('a map with a second rift: two roads, high ground, bridges, hurrying', () => {
+  /* neither land has a side road any more, the rules for one stay for lands to come */
+  const { MAP, Run, Sim } = OMW; OMW.MAPS.push({ ...OMW.mapDef('citadel'), id: 'fork', land: 'citadel', side: { from: 6, name: 'South rift', way: [[-0.7, 14.6], [1.8, 14.9], [4.4, 14.3], [6.2, 13.3], [7.6, 12.9]] } });
+  assert.ok(!OMW.useMap('citadel').side && !OMW.useMap('gorge').side); const run = Run.create('engineer', 11, 'fork'); OMW.useMap('fork');
   const S = MAP.side, p = MAP.pos(S.join - 0.01, {}, 1), q = MAP.pos(S.join, {}); assert.ok(Math.hypot(p.x - q.x, p.y - q.y) < 0.1, 'the roads meet');
   assert.equal(MAP.bridges.length, 3);
   /* the second road is shut before wave 6, and every enemy is accounted for after */
@@ -405,6 +408,7 @@ test('Citadel Walk: second rift, high ground, bridges, hurrying', () => {
   /* a named spot on the side road works for soldiers */
   const c = cell((x, y) => MAP.spots.some(s => s[0] < -3 && s[0] > -7 && Math.hypot(s[1] - x, s[2] - y) < 1.7)), camp = Run.newTower(run, 'barracks', c.x, c.y); run.towers = [camp];
   const s = MAP.spots.find(s => s[0] < -4); assert.ok(sim.postSquad(camp, s[1], s[2])); assert.ok(camp.post < 0 && sim.rally(camp) === camp.post);
+  OMW.MAPS.pop(); OMW.useMap('citadel');
 });
 
 test('battle items: used once, refilled by a boss, and each does its job', () => {
@@ -419,7 +423,7 @@ test('battle items: used once, refilled by a boss, and each does its job', () =>
     assert.ok(Items.use(sim, 'mine', p.x, p.y + 0.2)); assert.equal(sim.mines.length, 1); for (let i = 0; i < 12 / OMW.DT && sim.mines.length; i++) sim.step(OMW.DT); sim.step(OMW.DT); sim.step(OMW.DT); assert.ok(!sim.mines.length && dmg() > d0, 'the mine goes off');
     e = lead(); if (!e) continue; const q = MAP.pos(e.d + 1, {}, e.lane), d1 = dmg(); assert.ok(Items.use(sim, 'reinforce', q.x, q.y)); assert.equal(sim.camps.length, 1);
     for (let i = 0; i < 6 / OMW.DT; i++) sim.step(OMW.DT); assert.ok(dmg() > d1, 'the soldiers fight'); for (let i = 0; i < 16 / OMW.DT && sim.active; i++) sim.step(OMW.DT); assert.equal(sim.camps.length, 0, 'and leave');
-    assert.deepEqual([run.items.reinforce, run.items.freeze, run.items.mine, run.items.meteor], [0, 0, 0, 1]); Items.refill(run); assert.equal(run.items.meteor, 2);
+    assert.deepEqual([run.items.reinforce, run.items.freeze, run.items.mine, run.items.meteor], [0, 4, 0, 1]); Items.refill(run); assert.equal(run.items.meteor, 2);
     const back = Run.deserialize(JSON.stringify(run)); assert.deepEqual(back.items, run.items);
   }
 });
@@ -462,4 +466,8 @@ test('the building grid: every tower keeps its own ground, and links with all th
   q.x = x + far - .05; q.y = y; assert.ok(Run.fusionOptions(run, p).find(o => o.recipe === f).adjacent); q.x = x + far + .1; assert.ok(!Run.fusionOptions(run, p).find(o => o.recipe === f).adjacent);
   /* no spot has room for more neighbours than before */
   for (const m of ['citadel', 'gorge']) { const r = Run.create('marshal', 1, m), n = Run.nearest(r, r.towers[0].x, r.towers[0].y); assert.ok(n && Math.hypot(n.x - r.towers[0].x, n.y - r.towers[0].y) >= 1); }
+});
+
+test('the hours only colour the picture: a day comes round, and no rule reads the clock', () => {
+  const a = Run.create('engineer', 5), b = Run.create('engineer', 5); b.clock = 270; const s = [a, b].map(r => { const q = new Sim(r); q.startWave('normal'); q.resolve(); return [q.stats.kills, r.hp, r.gold].join(); }); assert.strictEqual(s[0], s[1]);
 });

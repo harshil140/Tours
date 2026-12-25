@@ -142,6 +142,7 @@
     menuTick(dt) {
       const cv = $('#menuBg');
       if (!cv || this.screen === 'game') return;
+      if ((globalThis.OMW_PAINT || {}).end_win) { this.mt = (this.mt || 0) + dt; return Art.dawn(cv, this.mt, this.screen === 'menu'); }
       const W = window.innerWidth, H = window.innerHeight, k = Math.max(0.7, Math.min(W / 700, H / 480, 1.6));
       if (cv.width !== W || cv.height !== H) {
         cv.width = W; cv.height = H;
@@ -181,11 +182,11 @@
       const s = this.savedRun();
       const st = this.stats, label = (icon, text) => `<span class="lbl">${Art.ui(icon)}${text}</span>`;
       const record = st.runs ? `<div class="record"><span><b>${st.bestWave}</b>Best wave</span><span><b>${st.wins}</b>Victories</span><span><b>${fmt(st.kills)}</b>Defeated</span></div>` : '';
-      $('#menu').innerHTML = `<div class="title"><div class="sigil">${Art.icon('energy', '#8fc8ff')}</div>${(globalThis.OMW_PAINT || {}).logo ? `<h1><img class="logo" alt="One More Wave" src="${globalThis.OMW_PAINT.logo}"></h1>` : '<h1><span>ONE MORE</span><b>WAVE</b></h1>'}<p>Forge a combat engine. Survive twenty waves.</p>${record}</div>
-        <nav>${s ? `<button class="btn primary resume" data-a="continue">${emblem(s.commander)}<div><b>Continue</b><small>${esc(COMMANDERS[s.commander].name)} · Wave ${s.wave}${s.endless ? ' · Endless' : ''}</small><s><u style="width:${Math.min(100, s.wave / OMW.WIN_WAVE * 100)}%"></u></s></div>${Art.ui('play')}</button>` : ''}
-        <div class="row"><button class="btn ${s ? '' : 'primary'}" data-a="new">${label('swords', 'New Run')}</button><button class="btn" data-a="daily">${label('sun', 'Daily')}<small>${this.dailyNote()}</small></button></div>
-        <div class="row"><button class="btn" data-a="codex">${label('book', 'Codex')}</button><button class="btn" data-a="stats">${label('cup', 'Records')}</button></div>
-        <div class="row"><button class="btn" data-a="help">${label('help', 'Guide')}</button><button class="btn" data-a="settings">${label('gear', 'Settings')}</button></div></nav>`;
+      const round = (a, icon, text) => `<button class="orb" data-a="${a}"><i>${Art.ui(icon)}</i><span>${text}</span></button>`;
+      $('#menu').innerHTML = `<div class="title">${(globalThis.OMW_PAINT || {}).logo ? `<h1><img class="logo" alt="One More Wave" src="${globalThis.OMW_PAINT.logo}"></h1>` : '<h1><span>ONE MORE</span><b>WAVE</b></h1>'}</div>
+        <nav>${s ? `<button class="btn primary resume play" data-a="continue">${emblem(s.commander)}<div><b>Continue</b><small>${esc(COMMANDERS[s.commander].name)} · Wave ${s.wave}${s.endless ? ' · Endless' : ''}</small><s><u style="width:${Math.min(100, s.wave / OMW.WIN_WAVE * 100)}%"></u></s></div>${Art.ui('play')}</button>` : `<button class="btn primary play" data-a="new">${label('play', 'Play')}</button>`}
+        <div class="row">${s ? `<button class="btn small" data-a="new">${label('swords', 'New Run')}</button>` : ''}<button class="btn small" data-a="daily">${label('sun', 'Daily Battle')}<small>${this.dailyNote()}</small></button></div>
+        <div class="orbs">${round('codex', 'book', 'Codex')}${round('stats', 'cup', 'Records')}${round('help', 'help', 'Guide')}${round('settings', 'gear', 'Settings')}</div></nav>${record}`;
       this.show('menu');
     },
     today() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); },
@@ -564,7 +565,7 @@
       if (r.kind === 'mut') { const m = MUT[r.id]; rarity = m.rarity; title = m.name; desc = m.desc; art = Art.card(m.id, m.tags); sub = (m.tower ? TOWERS[m.tower].name + ' mutation' : 'Relic') + (this.run.muts[m.id] ? ' · stack ' + (this.run.muts[m.id] + 1) : ''); }
       else if (r.kind === 'gold') { title = 'Treasure Cache'; desc = `Gain ${r.amount} gold now.`; art = Art.card('gold', ['gold']); sub = 'Supplies'; }
       else if (r.kind === 'heal') { title = 'Mend the Gate'; desc = `Restore ${r.amount} health.`; art = Art.card('heal', ['health']); sub = 'Supplies'; }
-      else if (r.kind === 'token') { title = 'Blueprint: ' + TOWERS[r.type].name; desc = `Your next ${TOWERS[r.type].name} is free.`; art = Art.card('bp' + r.type, ['adjacency']).replace('</svg>', '') + '</svg>' + towerImg(r.type); sub = 'Supplies'; }
+      else if (r.kind === 'token') { title = 'Blueprint: ' + TOWERS[r.type].name; desc = `Your next ${TOWERS[r.type].name} is free.`; art = Art.card('blueprint', ['adjacency']) + towerImg(r.type); sub = 'Supplies'; }
       else { title = 'Tempering'; desc = 'Your most expensive tower permanently gains +35% damage.'; art = Art.card('temper', ['single']); sub = 'Supplies'; }
       const R = RARITY[rarity];
       return `<button class="card ${rarity}" data-a="choose" data-v="${i}" style="--c:${R.color};animation-delay:${i * 90}ms"><div class="art">${art}</div><em>${R.name} · ${sub}</em><h3>${title}</h3><p>${desc}</p></button>`;
@@ -579,7 +580,7 @@
     },
     openBuild() {
       const run = this.run;
-      const list = Object.entries(run.muts).map(([id, n]) => { const m = MUT[id]; return `<div class="mrow" style="--c:${RARITY[m.rarity].color}">${Art.icon(m.tags[0])}<div><b>${m.name}${n > 1 ? ' ×' + n : ''}</b><small>${m.desc}</small></div></div>`; }).join('');
+      const list = Object.entries(run.muts).map(([id, n]) => { const m = MUT[id]; return `<div class="mrow" style="--c:${RARITY[m.rarity].color}">${Art.relic(m.id) || Art.icon(m.tags[0])}<div><b>${m.name}${n > 1 ? ' ×' + n : ''}</b><small>${m.desc}</small></div></div>`; }).join('');
       const c = COMMANDERS[run.commander];
       this.modal('build', `<header><h2>Your Build</h2><button class="x" data-a="close" aria-label="Close">${UIG.close}</button></header><div class="scroll">
         <div class="mrow" style="--c:${c.color}">${Art.icon(c.tags[0])}<div><b>${c.name}</b><small>${c.passive}</small></div></div>${list || '<p class="dim">No mutations yet. Clear a wave to earn one.</p>'}</div>`);

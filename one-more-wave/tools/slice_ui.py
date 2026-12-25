@@ -29,4 +29,4 @@ for i, n in enumerate(['common', 'rare', 'epic', 'legendary']):
     frame = Image.new('RGBA', (W, Hh - bar.height)); frame.paste(c.crop((0, 0, W, int(Hh * mid[0]))), (0, 0)); frame.paste(c.crop((0, int(Hh * mid[1]), W, Hh)), (0, int(Hh * mid[0])))
     e = int(W * .13); frame.paste((0, 0, 0, 0), (e, int(e * 1.1), W - e, frame.height - e)); save(frame, 'card-' + n, w=300); save(bar.crop((0, int(bar.height * .12), W, int(bar.height * [.92, .94, .94, .88][i]))), 'bar-' + n, w=300)
     if i == 0: save(c.crop((int(W * .16), int(Hh * .64), int(W * .84), int(Hh * .88))).convert('RGB'), 'parchment', w=300, q=80)
-save(trim(op('logo').convert('RGBA')), 'logo', w=1000, d=P); save(op('victory').convert('RGB'), 'end_win', w=1400, d=P, q=80); save(op('defeat').convert('RGB'), 'end_loss', w=1400, d=P, q=80)
+save(trim(op('logo').convert('RGBA')), 'logo', w=1000, d=P); save(op('victory').convert('RGB'), 'end_win', w=2048, d=P, q=82); save(op('defeat').convert('RGB'), 'end_loss', w=1400, d=P, q=80)

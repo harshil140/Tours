@@ -41,3 +41,6 @@ Balance knobs in `src/content.js`: `RISK_*` (how each damage type keeps pace on 
 
 ## Lands and header
 `tools/slice_maps.py` cuts a maps pack into `m_<land>_ground|road|water|1..16` and `m_bridge_0..7`. `Art.land(kind)` switches a land to its own kit once those files exist (meadow, snow so far; swamp and volcano still use the dyed shared art and need `OWN` and `LANDMARKS` entries in `art-props.js`). The board runs behind the header: `Renderer.resize` keeps tiles below `#hud`. `art-hud.js` paints the two header plates to fit their contents, dressed per land.
+
+## Start page and relics
+`Art.dawn` (art-menu.js) paints the start page: the `end_win` castle, sunbeams, and a hill strip with live towers and `Art.siege`. `tools/slice_relics.py` cuts one icon per mutation (`r_<id>`); a new mutation without an icon falls back to the drawn emblem.

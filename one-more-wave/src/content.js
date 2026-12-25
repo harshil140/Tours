@@ -105,6 +105,7 @@
   const POOL = ['grunt', 'runner', 'tank', 'swarm', 'regen', 'shield', 'splitter', 'support'];
 
   OMW.WIN_WAVE = 20;
+  OMW.LEARNT = 0.2;
   OMW.hpScale = function (w) {
     /* gentle while engines are being assembled, steep once they should be running */
     let m = Math.pow(1.1, w - 1) * (1 + 0.16 * (w - 1)) * Math.pow(1.11, Math.max(0, w - 10));

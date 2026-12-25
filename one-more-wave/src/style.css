@@ -607,3 +607,28 @@ header.win h2,header.loss h2{color:#fff0c8;text-shadow:0 1px 2px #4a0a08}
 #items b{position:absolute;right:-2px;bottom:-1px;min-width:17px;height:17px;border-radius:9px;background:#ffd24a;color:#2a1608;font:900 12px/17px var(--head);box-shadow:0 0 0 2px #120a06}
 #items .out{filter:grayscale(1) brightness(.6)}#items .lit{box-shadow:0 0 0 3px #ffe9a0,0 0 16px 4px #ffb02e}
 @media (orientation:landscape) and (max-height:370px){#items{top:100px;gap:0}#items button{width:39px;height:39px}#zoom{top:54px}}
+
+/* === boss === dark bars, the monster and its name; then a health bar for as long as it lives */
+#entry{position:absolute;inset:0;z-index:7;pointer-events:none;opacity:0;overflow:hidden}
+#entry::before,#entry::after{content:"";position:absolute;left:0;right:0;height:17%;background:#080406}#entry::before{top:0}#entry::after{bottom:0}
+#entry.go{animation:entry 2.9s ease-out forwards}#entry.go::before{animation:barT .35s ease-out}#entry.go::after{animation:barB .35s ease-out}
+@keyframes entry{0%{opacity:0}8%,86%{opacity:1}100%{opacity:0}}@keyframes barT{from{transform:translateY(-100%)}}@keyframes barB{from{transform:translateY(100%)}}
+#entry div{position:absolute;left:0;right:0;bottom:17%;display:flex;align-items:flex-end;justify-content:flex-end;gap:14px;padding:0 5% 8px;background:linear-gradient(#0000,#1a0408d9)}
+#entry.go div{animation:entrySlide .55s .1s cubic-bezier(.2,.9,.3,1) backwards}@keyframes entrySlide{from{transform:translateX(60%);opacity:0}}
+#entry img{height:min(46vh,46vw,300px);object-fit:contain;filter:drop-shadow(0 0 18px #ff3a2a90)}
+#entry p{margin:0 0 6px;max-width:46%}#entry i{display:block;font-style:normal;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#ffb0a0}
+#entry b{display:block;font-family:var(--head);font-weight:900;font-size:clamp(24px,8vmin,52px);line-height:1.02;color:#ffe0d0;text-shadow:0 0 22px #ff2a2a,0 3px 0 #2a0408}#entry span{font-size:clamp(12px,3.2vmin,16px);color:#f4d8c4}
+#bossbar{position:absolute;z-index:5;left:50%;top:calc(var(--hudh) + 4px);transform:translateX(-50%);width:min(46vw,420px);text-align:center;pointer-events:none;display:none}#bossbar.on{display:block}
+#bossbar b{display:block;font-family:var(--head);font-size:13px;color:#ffd8cc;text-shadow:0 1px 0 #000,0 0 6px #000}
+#bossbar i{display:block;height:11px;margin-top:1px;padding:2px;border-radius:7px;background:#160808;box-shadow:0 0 0 2px #b98236,0 2px 6px #000a}#bossbar u{display:block;height:100%;border-radius:5px;background:linear-gradient(#ff9a80,#e02a20 45%,#8a0c14);transition:width .2s}
+@media (orientation:portrait){#bossbar{top:calc(var(--hudh) + 30px);width:58vw}#entry div{flex-direction:column;align-items:center;gap:0;text-align:center}#entry p{max-width:92%}}
+
+/* === a small tower card === upgrades only; the i opens numbers, fusions and links */
+.info{flex:none;width:40px;height:40px;padding:0;border:0;border-radius:50%;background:var(--ui-round-blank) 50%/100% no-repeat;color:#ffe2a0;font:900 18px/40px Georgia,serif}.info.lit{box-shadow:0 0 0 2px #ffd86b}
+.fuse-now{width:100%;margin-top:5px;min-height:40px}.tower .panel-body .stats{margin-top:7px}
+.tower:not(.more) .phead{padding:2px 4px 2px 8px}.tower:not(.more) .phead .ticon{width:38px;height:38px}
+@media (orientation:landscape){#game.inspecting #dock.tower:not(.more){top:auto;width:clamp(236px,31vw,330px);max-height:calc(100% - var(--hudh) - 6px)}}
+@media (orientation:portrait){#game.inspecting #dock.tower:not(.more){height:auto;max-height:46vh}.tower:not(.more) .ups{display:grid;grid-template-columns:1fr 1fr}.tower:not(.more) .up:not(.done){grid-template-columns:32px minmax(0,1fr) auto;padding:3px 7px}.tower:not(.more) .up img{width:32px;height:32px}.tower:not(.more) .up i{font-size:9px;letter-spacing:.02em;white-space:nowrap}.tower:not(.more) .up span{font-size:13px;line-height:1.1}.tower:not(.more) .up small{font-size:11px}}
+#bossbar.on{animation:bossbar .4s 2.7s backwards}@keyframes bossbar{from{opacity:0}}
+@media (orientation:portrait){#entry::before,#entry::after{height:9%}#entry div{bottom:9%}}
+.dockfoot.actions .btn{white-space:nowrap;padding-inline:4px!important;font-size:12.5px}

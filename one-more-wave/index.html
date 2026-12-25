@@ -817,6 +817,31 @@ header.win h2,header.loss h2{color:#fff0c8;text-shadow:0 1px 2px #4a0a08}
 #items .out{filter:grayscale(1) brightness(.6)}#items .lit{box-shadow:0 0 0 3px #ffe9a0,0 0 16px 4px #ffb02e}
 @media (orientation:landscape) and (max-height:370px){#items{top:100px;gap:0}#items button{width:39px;height:39px}#zoom{top:54px}}
 
+/* === boss === dark bars, the monster and its name; then a health bar for as long as it lives */
+#entry{position:absolute;inset:0;z-index:7;pointer-events:none;opacity:0;overflow:hidden}
+#entry::before,#entry::after{content:"";position:absolute;left:0;right:0;height:17%;background:#080406}#entry::before{top:0}#entry::after{bottom:0}
+#entry.go{animation:entry 2.9s ease-out forwards}#entry.go::before{animation:barT .35s ease-out}#entry.go::after{animation:barB .35s ease-out}
+@keyframes entry{0%{opacity:0}8%,86%{opacity:1}100%{opacity:0}}@keyframes barT{from{transform:translateY(-100%)}}@keyframes barB{from{transform:translateY(100%)}}
+#entry div{position:absolute;left:0;right:0;bottom:17%;display:flex;align-items:flex-end;justify-content:flex-end;gap:14px;padding:0 5% 8px;background:linear-gradient(#0000,#1a0408d9)}
+#entry.go div{animation:entrySlide .55s .1s cubic-bezier(.2,.9,.3,1) backwards}@keyframes entrySlide{from{transform:translateX(60%);opacity:0}}
+#entry img{height:min(46vh,46vw,300px);object-fit:contain;filter:drop-shadow(0 0 18px #ff3a2a90)}
+#entry p{margin:0 0 6px;max-width:46%}#entry i{display:block;font-style:normal;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#ffb0a0}
+#entry b{display:block;font-family:var(--head);font-weight:900;font-size:clamp(24px,8vmin,52px);line-height:1.02;color:#ffe0d0;text-shadow:0 0 22px #ff2a2a,0 3px 0 #2a0408}#entry span{font-size:clamp(12px,3.2vmin,16px);color:#f4d8c4}
+#bossbar{position:absolute;z-index:5;left:50%;top:calc(var(--hudh) + 4px);transform:translateX(-50%);width:min(46vw,420px);text-align:center;pointer-events:none;display:none}#bossbar.on{display:block}
+#bossbar b{display:block;font-family:var(--head);font-size:13px;color:#ffd8cc;text-shadow:0 1px 0 #000,0 0 6px #000}
+#bossbar i{display:block;height:11px;margin-top:1px;padding:2px;border-radius:7px;background:#160808;box-shadow:0 0 0 2px #b98236,0 2px 6px #000a}#bossbar u{display:block;height:100%;border-radius:5px;background:linear-gradient(#ff9a80,#e02a20 45%,#8a0c14);transition:width .2s}
+@media (orientation:portrait){#bossbar{top:calc(var(--hudh) + 30px);width:58vw}#entry div{flex-direction:column;align-items:center;gap:0;text-align:center}#entry p{max-width:92%}}
+
+/* === a small tower card === upgrades only; the i opens numbers, fusions and links */
+.info{flex:none;width:40px;height:40px;padding:0;border:0;border-radius:50%;background:var(--ui-round-blank) 50%/100% no-repeat;color:#ffe2a0;font:900 18px/40px Georgia,serif}.info.lit{box-shadow:0 0 0 2px #ffd86b}
+.fuse-now{width:100%;margin-top:5px;min-height:40px}.tower .panel-body .stats{margin-top:7px}
+.tower:not(.more) .phead{padding:2px 4px 2px 8px}.tower:not(.more) .phead .ticon{width:38px;height:38px}
+@media (orientation:landscape){#game.inspecting #dock.tower:not(.more){top:auto;width:clamp(236px,31vw,330px);max-height:calc(100% - var(--hudh) - 6px)}}
+@media (orientation:portrait){#game.inspecting #dock.tower:not(.more){height:auto;max-height:46vh}.tower:not(.more) .ups{display:grid;grid-template-columns:1fr 1fr}.tower:not(.more) .up:not(.done){grid-template-columns:32px minmax(0,1fr) auto;padding:3px 7px}.tower:not(.more) .up img{width:32px;height:32px}.tower:not(.more) .up i{font-size:9px;letter-spacing:.02em;white-space:nowrap}.tower:not(.more) .up span{font-size:13px;line-height:1.1}.tower:not(.more) .up small{font-size:11px}}
+#bossbar.on{animation:bossbar .4s 2.7s backwards}@keyframes bossbar{from{opacity:0}}
+@media (orientation:portrait){#entry::before,#entry::after{height:9%}#entry div{bottom:9%}}
+.dockfoot.actions .btn{white-space:nowrap;padding-inline:4px!important;font-size:12.5px}
+
 </style>
 </head>
 <body>
@@ -832,7 +857,7 @@ header.win h2,header.loss h2{color:#fff0c8;text-shadow:0 1px 2px #4a0a08}
     <button class="hbtn" id="pause" data-a="pause" aria-label="Pause"></button>
     <button class="hbtn cog" data-a="gamemenu" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>
   </header>
-  <main id="stage"><div id="field"><canvas id="board"></canvas></div><button id="zoom" data-a="zoom" aria-label="Whole map"></button><div id="items"></div><div id="banner"></div><div id="card" aria-live="polite"></div></main>
+  <main id="stage"><div id="field"><canvas id="board"></canvas></div><button id="zoom" data-a="zoom" aria-label="Whole map"></button><div id="items"></div><div id="bossbar"></div><div id="entry"></div><div id="banner"></div><div id="card" aria-live="polite"></div></main>
   <footer id="foot">
     <div class="plate" id="plateA"><canvas aria-hidden="true"></canvas><div id="herobar"></div></div>
     <div id="feed"></div>
@@ -1280,7 +1305,7 @@ OMW.fmt = function (n) {
 OMW.PACE = 1.1; /* the maps are larger than the tiles suggest, so everyone marches faster */
 OMW.MAPS = [
   /* a rendered map: the land is sculpted from tools/world/citadel.json, where the same road and river are written down */
-  { id: 'citadel', name: 'Citadel Walk', note: 'A long road over terraces, a river and up the castle hill.', big: true, cols: 32, rows: 16, hp: 0.66, late: 0.5, plots: [[6,2],[5,4],[6,4],[20,2],[21,2],[24,3],[25,3],[29,3],[25,6],[26,6],[20,6],[21,6],[19,8],[20,8],[5,6],[6,6],[5,8],[6,8],[5,11],[6,12],[10,11],[11,11],[3,13],[4,13],[16,12],[17,12],[20,12],[21,12],[24,13],[23,11]], side: { from: 6, name: 'South rift', way: [[-0.7, 14.6], [1.8, 14.9], [4.4, 14.3], [6.2, 13.3], [7.6, 12.9]] }, grove: [[19, 10], [20, 10], [21, 10], [19, 11], [20, 11], [21, 11], [23, 4], [24, 4], [23, 5], [24, 5], [6, 5], [5, 5], [7, 5]],
+  { id: 'citadel', name: 'Citadel Walk', note: 'A long road over terraces, a river and up the castle hill.', big: true, cols: 32, rows: 16, hp: 0.95, late: 0.5, boss: 0.5, haze: 9, learns: true, grants: [6, 9, 12, 15, 18], plots: [[6,2],[5,4],[6,4],[20,2],[21,2],[24,3],[25,3],[29,3],[25,6],[26,6],[20,6],[21,6],[19,8],[20,8],[5,6],[6,6],[5,8],[6,8],[5,11],[6,12],[10,11],[11,11],[3,13],[4,13],[16,12],[17,12],[20,12],[21,12],[24,13],[23,11]], side: { from: 6, name: 'South rift', way: [[-0.7, 14.6], [1.8, 14.9], [4.4, 14.3], [6.2, 13.3], [7.6, 12.9]] }, grove: [[19, 10], [20, 10], [21, 10], [19, 11], [20, 11], [21, 11], [23, 4], [24, 4], [23, 5], [24, 5], [6, 5], [5, 5], [7, 5]],
     river: [[14.6, -6], [14.4, -1], [14.5, 1], [13.8, 3.1], [14.7, 5.2], [13.7, 7.2], [14.2, 9.4], [13.3, 11.9], [12.2, 14.2], [13, 16.6], [13.6, 21]],
     way: [[-0.7, 3.0], [3.2, 2.3], [6.6, 3.3], [10, 3.4], [14, 3.0], [18.2, 3.7], [22, 2.4], [26, 2.5], [28.6, 4.3], [26.8, 6.6], [22.6, 6.6], [18.4, 7.4], [13.6, 7.2], [9.4, 7.9], [5.4, 7.0], [2.4, 8.8], [3.2, 11.8], [7, 12.9], [10.4, 12.0], [13.4, 11.9], [17.2, 13.2], [21.4, 12.9], [24.6, 11.6], [28, 10.4], [31.7, 10.2]] },
   { id: 'serpent', name: 'The Serpent', note: 'Tall coils. Towers between two bends see twice.', hp: 1.12, river: [[9, -1], [8.6, 2], [9.1, 4.5], [8.5, 7], [8.8, 9]], grove: [[4, 3], [4, 4], [13, 2], [13, 3], [17, 4], [17, 3]], way: [[-0.7, 1.22], [1.5, 1.4], [2.6, 3.32], [2.7, 5.25], [4.4, 6.39], [6.2, 5.34], [6.3, 3.15], [7.5, 1.14], [9.7, 0.88], [11.4, 2.27], [11.2, 4.38], [12.6, 6.3], [14.9, 6.12], [16, 4.29], [15.9, 2.27], [17.5, 0.96], [19.3, 2.1], [19.4, 4.2], [21.7, 5.42]] },
@@ -1334,17 +1359,19 @@ OMW.MAP = {
   crag(x, y) { if (!this.relief) return false; const r = this.relief, [i, j, a, b] = this._cell(x, y); return !!r.steep[(j + (b > .5 ? 1 : 0)) * r.w + i + (a > .5 ? 1 : 0)]; },
   /* how much a new tower here would add, given the towers already standing: the worse guarded road counts for more */
   worth(x, y, def, towers, wave) {
-    const reach = (x, y, d) => d.range * (this.high(x, y) ? 1 + this.HIGH : 1), all = this.coverage(x, y, reach(x, y, def), def.minRange || 0);
+    const reach = (x, y, d) => d.range * (this.high(x, y) ? 1 + this.HIGH : 1), all = this.coverage(x, y, reach(x, y, def), def.minRange || 0) - this.mist(x, y, reach(x, y, def)) / 2;
     if (!this.side || wave < this.side.from - 2) return all;
     const both = (x, y, d) => { const r = reach(x, y, d), n = d.minRange || 0, p = {}; let m = 0, s = 0; for (let q = 0.5; q < this.length; q += 0.25) { this.pos(q, p); const v = Math.hypot(p.x - x, p.y - y); if (v <= r && v >= n) { m += 0.25; if (q >= this.side.join) s += 0.25; } } for (let q = 0.5; q < this.side.len; q += 0.25) { this.pos(-q, p); const v = Math.hypot(p.x - x, p.y - y); if (v <= r && v >= n) s += 0.25; } return [m, s]; };
     let m = 2, s = 2; for (const t of towers) { const d = OMW.TOWERS[t.type]; if (d.dmg) { const c = both(t.x, t.y, d); m += c[0]; s += c[1]; } }
     const c = both(x, y, def), k = Math.max(0.2, OMW.rift(wave)); return (c[0] / m * (1 - k) + c[1] / s * k) * (m + s) / 2;
   },
   /* how tough this map's enemies are; `late` adds more over the last eight waves */
-  tough(wave) { return this.def.hp * (1 + (this.def.late || 0) * Math.max(0, Math.min(1, (wave - 12) / 8))); },
+  tough(wave, boss) { return this.def.hp * (boss && this.def.boss || 1) * (1 + (this.def.late || 0) * Math.max(0, Math.min(1, (wave - 12) / 8))); },
   /* where a lane begins, and a named spot (see pos) as progress on its lane */
   start(lane) { return lane && this.side ? this.side.start : 0; },
   progress(at) { return at < 0 && this.side ? { d: this.side.start - at, lane: 1 } : { d: at, lane: 0 }; },
+  /* the haze round a rift: enemies fresh out of it take half damage for the first `haze` tiles. mist: how much of that road a tower would cover */
+  mist(x, y, r) { const h = this.def.haze || 0, p = {}; let n = 0; for (let q = 0.5; q < h; q += 0.25) { this.pos(q, p); if (Math.hypot(p.x - x, p.y - y) <= r) n += 0.25; } return n; },
   /* high ground lengthens a tower's reach */
   HIGH: 0.18,
   high(x, y) { return !!this.relief && this.lift(x, y) > 1.6; },
@@ -1894,6 +1921,7 @@ OMW.useMap('citadel');
   const POOL = ['grunt', 'runner', 'tank', 'swarm', 'regen', 'shield', 'splitter', 'support'];
 
   OMW.WIN_WAVE = 20;
+  OMW.LEARNT = 0.2;
   OMW.hpScale = function (w) {
     /* gentle while engines are being assembled, steep once they should be running */
     let m = Math.pow(1.1, w - 1) * (1 + 0.16 * (w - 1)) * Math.pow(1.11, Math.max(0, w - 10));
@@ -2099,7 +2127,7 @@ OMW.useMap('citadel');
       this.rts = new Map(); this.time = 0; this.active = true; this.lost = false; this.nextEnemy = 1; this.goldFrac = 0; this.lastLabel = {};
       const queue = [];
       let at = 0.6, at2 = 1.6;
-      this.camps = []; this.mines = []; this.drops = []; this.cuts = MAP.bridges.length ? 1 : 0; this.gaps = [];
+      this.haze = MAP.def.haze || 0; this.learn = MAP.def.learns && this.run.learn || null; this.camps = []; this.mines = []; this.drops = []; this.cuts = MAP.bridges.length ? 1 : 0; this.gaps = [];
       for (const g of OMW.lanes(OMW.wavePlan(run.seed, run.wave, this.diffId), run.wave)) {
         const gap = g.type === 'swarm' ? 0.17 : g.type === 'runner' ? 0.38 : g.type === 'tank' ? 1.0 : 0.65;
         if (g.boss) at += 1.5;
@@ -2125,7 +2153,7 @@ OMW.useMap('citadel');
     spawn(type, dist, lane) {
       if (this.enemies.length >= LIMIT.enemies) return null;
       const d = OMW.ENEMIES[type], diff = this.diff;
-      const hp = safe(d.hp * OMW.hpScale(this.wave) * diff.hp * MAP.tough(this.wave));
+      const hp = safe(d.hp * OMW.hpScale(this.wave) * diff.hp * MAP.tough(this.wave, d.boss));
       const e = {
         id: this.nextEnemy++, type, def: d, boss: d.boss || null, lane: lane ? 1 : 0, d: Math.max(dist || 0, MAP.start(lane)), out: 0, rush: 1, rushT: 0, x: 0, y: 0,
         hp, maxHp: hp, baseHp: hp / diff.hp, shield: hp * ((d.shield || 0) + diff.shield), armor: d.armor * (1 + 0.14 * (this.wave - 1)),
@@ -2393,6 +2421,8 @@ OMW.useMap('citadel');
       if (this.commander.taken) amt *= this.commander.taken(this, e, info);
       if (e.guard) amt *= 0.75;
       if (e.adapt === type) amt *= 0.6;
+      if (e.out < this.haze) amt *= 0.5;
+      if (this.learn === type) amt *= 1 - OMW.LEARNT;
       if (!info.dot) {
         /* a beam delivers one hit in slices, so each slice meets the same share of the armour */
         let armor = (e.armor - (info.pierce || 0)) * (info.share === undefined ? 1 : info.share);
@@ -2799,7 +2829,7 @@ OMW.useMap('citadel');
         if (e.frozen > 0) e.frozen -= dt;
         else {
           if (e.holdT > 0) continue;
-          if (MAP.big) { if ((e.rushT -= dt) <= 0) { e.rushT = 0.25; e.run = this.hurried(e); } e.rush += ((e.run && !(e.poisonN > 0 || e.burnN > 0) ? 1.8 : 1) - e.rush) * Math.min(1, dt * 4); }
+          if (MAP.big) { if ((e.rushT -= dt) <= 0) { e.rushT = 0.25; e.run = this.hurried(e); } e.rush += ((e.run && !(e.poisonN > 0 || e.burnN > 0) ? 2.4 : 1) - e.rush) * Math.min(1, dt * 4); }
           const was = e.d;
           e.d += e.speed * e.rush * (1 - (e.chillT > 0 ? e.slow : 0)) * (e.hurry ? 1.15 : 1) * (e.haste > 0 ? 1.8 : 1) * dt;
           for (const g of this.gaps) if (was <= g.d - 0.9 && e.d > g.d - 0.9 && (!e.lane || e.d >= MAP.side.join)) e.d = Math.max(was, g.d - 0.9 - (e.id % 5) * 0.13);
@@ -3133,7 +3163,7 @@ OMW.useMap('citadel');
 
     /* ---------- economy ---------- */
     price(run, type) {
-      if (run.tokens.includes(type)) return 0;
+      if (run.tokens.includes(type) || run.grants > 0) return 0;
       const owned = run.towers.filter(t => t.type === type).length;
       return Math.round(TOWERS[type].cost * (1 + 0.22 * owned) / 5) * 5;
     },
@@ -3143,7 +3173,7 @@ OMW.useMap('citadel');
       if (run.gold < cost) return null;
       run.gold -= cost;
       const i = run.tokens.indexOf(type);
-      if (i >= 0) run.tokens.splice(i, 1);
+      if (i >= 0) run.tokens.splice(i, 1); else if (run.grants > 0) run.grants--;
       const t = Run.newTower(run, type, x, y, cost || TOWERS[type].cost);
       run.towers.push(t);
       return t;
@@ -3273,6 +3303,10 @@ OMW.useMap('citadel');
       run.report = { wave: sim.wave, diff: sim.diffId, towers, types: s.dmgByType, total: dmg, crits: s.crits, gold: s.gold, syn: s.syn, synTotal: syn, maxChain: s.maxChain, kills: s.kills, leaks: s.leaks, hpLost: s.hpLost, hero: { dmg: s.heroDmg, kills: s.heroKills }, bonus: sim.bonus || 0, duration: s.duration, lost: sim.lost };
       if (!sim.lost) { OMW.Hero.learn(run, sim); if (sim.wave % 5 === 0) OMW.Items.refill(run); }
       for (const t of run.towers) delete t._pmax, delete t._bmax;
+      /* some lands learn: whatever did more than half the damage works less well next wave. The crown also pays for a new tower now and then */
+      const land = OMW.mapDef(run.map), worst = Object.entries(s.dmgByType).sort((a, b) => b[1] - a[1])[0];
+      run.learn = land.learns && sim.wave > 2 && worst && worst[1] > dmg / 2 ? worst[0] : null;
+      if (land.grants && land.grants.includes(sim.wave)) run.grants = (run.grants || 0) + 1;
       if (sim.lost) { run.phase = 'over'; return; }
       if (sim.wave === OMW.WIN_WAVE && !run.endless) { run.phase = 'won'; return; }
       Run.offerRewards(run, sim.diffId);
@@ -3921,7 +3955,6 @@ OMW.useMap('citadel');
         if (e.hp < e.maxHp || e.boss) {
           const w = e.boss ? s * 1.3 : r * 2.2, by = py - (Art.unitHeight(e.type) - 8) * k - 4;
           this.bar(px, by, w, (e.boss ? 5 : 2.8) * Math.max(1, k * .9), e.hp / e.maxHp, e.boss ? 'boss' : '', e);
-          if (e.boss) this.text(e.def.name + (e.adapt ? ' · resists ' + e.adapt : ''), px, by - 8, Math.max(10, s * 0.22), '#ffd0d8');
         }
       }
 
@@ -7502,6 +7535,94 @@ Art.endScene = function (win) {
 })();
 
 })();
+/* === art-alive.js === */
+(function(){
+'use strict';
+/* === a living land === for the rendered maps: trees sway, the mill turns, pennants fly, battle leaves its marks, the rift breathes haze,
+   and cartoon units are softened to sit in a modelled world. Everything here is only drawn, never part of the simulation. */
+(function () {
+  const OMW = globalThis.OMW, Art = OMW.Art, R = OMW.Renderer.prototype, TAU = Math.PI * 2, { MAP } = OMW;
+  const V = { x0: -3.7, y0: -3.1, x1: 34.7, y1: 17.9 }, VW = V.x1 - V.x0;
+  const LAND = { citadel: { woods: /*WOODS*/[]/*END*/, mill: { x: 0, y: 0, r: 1.45, q: .6157, box: [0, 0, 0, 0] } } };
+  const pic = () => MAP.big && Art.img('world_' + MAP.id), hash = n => { const v = Math.sin(n * 91.7) * 43758.5; return v - Math.floor(v); };
+
+  /* ---------- units ---------- black outlines melt into brown, and enemies carry a thin light edge */
+  const soften = (g, pale) => {
+    const v = g.canvas, w = v.width, h = v.height, d = g.getImageData(0, 0, w, h), p = d.data, r = Math.max(1, Math.round(w / 110)), a = new Uint8Array(w * h); for (let i = 0; i < a.length; i++) a[i] = p[i * 4 + 3];
+    for (let y = r; y < h - r; y++) for (let x = r; x < w - r; x++) {
+      const i = y * w + x, q = i * 4; if (a[i] < 30) continue; const lum = p[q] * .3 + p[q + 1] * .6 + p[q + 2] * .1; if (lum > 60) continue;
+      const out = a[i - r] < 60 || a[i + r] < 60 || a[i - r * w] < 60 || a[i + r * w] < 60; if (!out) continue;
+      const lit = a[i - r] < 60 || a[i - r * w] < 60, k = 1 - lum / 60; p[q] += ((lit ? 150 : 74) - p[q]) * k * .8; p[q + 1] += ((lit ? 126 : 60) - p[q + 1]) * k * .8; p[q + 2] += ((lit ? 96 : 50) - p[q + 2]) * k * .8; p[q + 3] *= 1 - k * .45;
+    }
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.putImageData(d, 0, 0);
+    if (pale) { g.globalCompositeOperation = 'destination-over'; g.shadowColor = 'rgba(255,240,205,.95)'; g.shadowBlur = Math.max(2, w / 45); g.drawImage(v, 0, 0); g.drawImage(v, 0, 0); }
+    g.restore();
+  };
+  const budget = R.budget;
+  R.budget = function (base, key, w, h, ax, ay, paint) {
+    const unit = key.startsWith('pu:'); if (!MAP.big || !(unit || key.startsWith('pt:'))) return budget.apply(this, arguments);
+    return budget.call(this, base, key, w, h, ax, ay, g => { paint(g); soften(g, unit); });
+  };
+  const GROW = 1.24, drawUnit = R.drawUnit, tall = Art.unitHeight; let big = false;
+  Art.unitHeight = t => tall(t) * (big && !(OMW.ENEMIES[t] || {}).boss ? GROW : 1);
+  R.drawUnit = function (e, px, py, T) {
+    if (!MAP.big || e.boss) return drawUnit.call(this, e, px, py, T);
+    const c = this.c, f = py + 9 * this.scale / Art.TILE; c.save(); c.translate(px, f); c.scale(GROW, GROW); c.translate(-px, -f); drawUnit.call(this, e, px, py, T); c.restore();
+  };
+  const draw = R.draw; R.draw = function () { big = !!MAP.big; try { return draw.apply(this, arguments); } finally { big = false; } };
+
+  /* ---------- trees ---------- each crown is lifted from the picture through a soft mask and leans a little with the gusts */
+  const crowns = new Map(); let from = null;
+  const crown = (p, i, t) => {
+    let v = crowns.get(i); if (v) { crowns.delete(i); crowns.set(i, v); return v; }
+    const z = p.naturalWidth / VW, r = t[3] * z, n = Math.ceil(r * 2), k = Math.min(1, 150 / n); v = document.createElement('canvas'); v.width = v.height = Math.ceil(n * k); const g = v.getContext('2d'), m = v.width / 2;
+    g.drawImage(p, (t[0] - V.x0) * z - r, (t[1] - V.y0) * z - r, n, n, 0, 0, v.width, v.height); g.globalCompositeOperation = 'destination-in'; const q = g.createRadialGradient(m, m, m * .5, m, m, m); q.addColorStop(0, '#000'); q.addColorStop(1, '#0000'); g.fillStyle = q; g.fillRect(0, 0, v.width, v.height);
+    crowns.set(i, v); if (crowns.size > 110) crowns.delete(crowns.keys().next().value); return v;
+  };
+  const ground = R.drawGround;
+  R.drawGround = function () {
+    ground.call(this); const p = pic(), L = LAND[MAP.id]; if (!p || !L || !this.cam) return;
+    if (from !== p) { from = p; crowns.clear(); }
+    const c = this.c, s = this.scale, T = this.time, X = x => this.ox + (x + .5) * s, Y = y => this.oy + (y + .5) * s; let made = 0;
+    if (s > 30) L.woods.forEach((t, i) => {
+      const r = t[3] * s, x = X(t[0]), y = Y(t[1]); if (x < -r || y < -r || x > this.W + r || y > this.H + r) return; if (!crowns.has(i) && ++made > 3) return;
+      const im = crown(p, i, t), gust = .55 + .45 * Math.sin(T * .37 - t[0] * .22), a = (Math.sin(T * 1.5 - t[0] * .5 + i) * .7 + Math.sin(T * 2.9 + i * 2.1) * .3 + .35) * gust * .042;
+      c.save(); c.translate(x, y + r); c.transform(1, 0, -a, 1 + a * .25, 0, 0); c.drawImage(im, -r, -r * 2, r * 2, r * 2); c.restore();
+    });
+    /* the mill: a render without sails, and the sails turning on the slanted plane the camera sees */
+    const bare = Art.img('mill_bare'), sails = Art.img('mill_sails'), m = L.mill;
+    if (bare && sails && X(m.box[2]) > 0 && X(m.box[0]) < this.W && Y(m.box[3]) > 0 && Y(m.box[1]) < this.H) {
+      c.drawImage(bare, X(m.box[0]), Y(m.box[1]), (m.box[2] - m.box[0]) * s, (m.box[3] - m.box[1]) * s); const z = m.r * s;
+      for (const shade of [1, 0]) { c.save(); c.translate(X(m.x) + shade * s * .16, Y(m.y) + shade * s * .1); c.scale(1, m.q); c.rotate(-T * .42); c.scale(1, 1 / m.q); if (shade) { c.globalAlpha = .28; c.filter = 'brightness(0)'; } c.drawImage(sails, -z, -z, z * 2, z * 2); c.restore(); }
+    }
+    /* what the battle leaves: scorched earth and stains that take half a minute to fade */
+    for (const d of this.marks || []) { const k = (T - d.t) / 34; if (k > 1) continue; const x = this.sx(d.x, d.y), y = this.sy(d.x, d.y); if (x > -s && y > -s && x < this.W + s && y < this.H + s) Art.stain(c, x, y + s * .12, d.r * s, d.c, Math.min(1, (1 - k) * 2) * d.a); }
+  };
+  const mark = (r, x, y, c, size, a) => { const m = r.marks || (r.marks = []); if (m.some(d => Math.hypot(d.x - x, d.y - y) < size * .6 && r.time - d.t < 6)) return; if (m.length > 70) m.shift(); m.push({ x, y, c, r: size, a, t: r.time }); };
+  const decal = R.addDecal;
+  R.addDecal = function (d) { if (MAP.big) { if (d.kind === 'crater') mark(this, d.x, d.y, '#1a0e08', d.r * .8, .75); else if (d.kind === 'scorch') mark(this, d.x, d.y, '#1a0e08', .26, .5); else if (d.kind === 'splat') mark(this, d.x, d.y, '#2c4a10', .22, .5); } return decal.call(this, d); };
+  const consume = R.consume;
+  R.consume = function (sim) { if (MAP.big) for (const f of sim.fxq) if (f.k === 'die') mark(this, f.x, f.y, '#3a1d16', f.boss ? 1.1 : .24, .55); return consume.call(this, sim); };
+
+  /* ---------- the rift's haze ---------- enemies inside it take half damage, so its edge must be seen; pennants on the citadel */
+  const portal = R.drawPortal;
+  R.drawPortal = function (T) {
+    portal.call(this, T); const h = MAP.big && MAP.def.haze; if (!h) return;
+    const c = this.c, s = this.scale, p = {}; c.save(); c.globalCompositeOperation = 'lighter';
+    for (const lane of MAP.side && this.wave >= MAP.side.from ? [0, 1] : [0]) for (let i = 0; i < 13; i++) {
+      const q = ((i + T * .16) % 13) / 13 * h; MAP.pos(MAP.start(lane) + q, p, lane); const x = this.sx(p.x, p.y), y = this.sy(p.x, p.y) + Math.sin(T * .8 + i * 2) * s * .12; if (x < -s * 2 || y < -s * 2 || x > this.W + s * 2 || y > this.H + s * 2) continue;
+      this.blob('#8a4ae0', x, y, s * (1.05 + .2 * Math.sin(T * .6 + i)), .34 * Math.min(1, (h - q) / 1.5) * Math.min(1, .4 + q));
+    }
+    c.restore();
+    const gx = this.sx(MAP.cols - .5, MAP.way[MAP.way.length - 1][1]), gy = this.sy(MAP.cols - .5, MAP.way[MAP.way.length - 1][1]), k = s / Art.TILE; if (gx > this.W + 80 || gy > this.H + 160) return;
+    for (const [ox, oy, col] of [[-30, -92, '#3f7fd8'], [30, -92, '#3f7fd8'], [0, -122, '#d8433a']]) {
+      const x = gx + ox * k, y = gy + oy * k, n = 7, w = 21 * k, z = 9 * k; c.strokeStyle = '#4a2f18'; c.lineWidth = 1.6 * k; c.beginPath(); c.moveTo(x, y + 13 * k); c.lineTo(x, y - 4 * k); c.stroke();
+      const wave_ = q => Math.sin(T * 5 - q * 5 + ox) * 2.4 * k * q; c.beginPath(); c.moveTo(x, y - 4 * k); for (let i = 1; i <= n; i++) c.lineTo(x + w * i / n, y - 4 * k + z * .5 * i / n + wave_(i / n)); for (let i = n - 1; i >= 0; i--) c.lineTo(x + w * i / n, y - 4 * k + z - z * .5 * i / n + wave_(i / n)); c.closePath(); c.fillStyle = col; c.fill(); c.strokeStyle = '#0006'; c.lineWidth = .8 * k; c.stroke();
+    }
+  };
+})();
+
+})();
 /* === art-hud.js === */
 (function(){
 'use strict';
@@ -7708,13 +7829,13 @@ Art.endScene = function (win) {
       this.r.squadLit = this.cmd && this.cmd.kind === 'rally' ? { t: this.cmd.t, r: sim.reach(this.cmd.t), c: TOWERS[this.cmd.t.type].color } : null;
       this.r.heroAim = this.cmd && this.cmd.at || null; this.r.simActive = sim.active;
       this.r.draw({ run: this.run, sim, cover: this.cover(), selected: this.sel, ghost: this.ghost, showGrid: !!(this.placing || this.moving) }, dt, simDt);
-      this.hud();
+      this.hud(); this.bossBar();
     },
     /* boss entrances, boss kills and huge chain reactions */
     bigMoments() {
       for (const ev of this.r.events.splice(0)) {
         const def = ENEMIES[ev.type];
-        if (ev.k === 'boss') { this.card('boss', def.name, def.note); Audio.play('horn'); }
+        if (ev.k === 'boss') this.bossEnters(ev.type);
         else { setTimeout(() => { if (this.screen === 'game' && (!this.modalName || this.modalName === 'wait')) this.card('slain', def.name, 'has fallen'); }, 1500); /* let the death be seen first */ Audio.play('fell'); this.slow = 1.5; this.r.punch = 1; }
       }
       const chain = this.sim.stats.maxChain, marks = [8, 20, 40, 80];
@@ -7724,6 +7845,21 @@ Art.endScene = function (win) {
         this.card('chain', 'Chain ×' + chain, '');
         Audio.play('chain');
       }
+    },
+    /* the camera leaves the fight for a moment: the boss steps out of the rift in slow motion, between dark bars */
+    bossEnters(type) {
+      const def = ENEMIES[type], r = this.r, e = this.sim.enemies.find(q => q.type === type && !q.dead); Audio.play('horn'); setTimeout(() => Audio.play('fell'), 650);
+      const el = $('#entry'); el.innerHTML = `<div><img alt="" src="${(globalThis.OMW_PAINT || {})[type] || ''}"><p><i>A boss approaches</i><b>${esc(def.name)}</b><span>${esc(def.note)}</span></p></div>`; el.className = ''; void el.offsetWidth; el.className = 'go';
+      if (this.settings.shake) r.shake = 9;
+      if (!OMW.MAP.big || !e || this.sel || this.placing || this.cmd) return;
+      const sim = this.sim, back = { ...r.cam, scale: r.scale }; this.slow = 0.55; r.look(e.x + 1.4, e.y + .4, Math.min(r.zoomRange().max, r.zoomRange().mid * 1.3)); const g = r.glide;
+      setTimeout(() => { if (this.sim === sim && sim.active && r.cam && (r.glide === g || !r.glide) && g && Math.hypot(r.cam.x - g.x, r.cam.y - g.y) < 1.5) r.glide = back; }, 2700);
+    },
+    /* its health stays at the top of the screen for as long as it lives */
+    bossBar() {
+      const el = $('#bossbar'), b = this.sim.active && this.sim.enemies.find(e => e.boss && !e.dead), sig = b ? b.id + ':' + Math.ceil(b.hp / b.maxHp * 200) + (b.adapt || '') : ''; if (sig === this.bossSig) return;
+      if (!b) el.className = ''; else { if (!this.bossSig || this.bossSig.split(':')[0] !== String(b.id)) el.innerHTML = '<b></b><i><u></u></i>'; el.className = 'on'; el.firstChild.textContent = b.def.name + (b.adapt ? ' · resists ' + b.adapt : ''); el.querySelector('u').style.width = Math.max(0, b.hp / b.maxHp * 100) + '%'; }
+      this.bossSig = sig;
     },
     card(kind, title, sub) {
       const el = $('#card');
@@ -7977,7 +8113,7 @@ Art.endScene = function (win) {
       const d = $('#dock'), game = $('#game');
       const vis = this.dockVisible();
       game.classList.toggle('collapsed', !vis);
-      d.className = this.sel ? 'tower' : this.placing ? 'placing' : this.heroPanel && !this.sim.active ? 'chief' : 'shopping';
+      d.className = this.sel ? 'tower' + (this.more ? ' more' : '') : this.placing ? 'placing' : this.heroPanel && !this.sim.active ? 'chief' : 'shopping';
       game.classList.toggle('fighting', this.sim.active); this.itemBar();
       game.classList.toggle('inspecting', !!this.sel);
       this.lastHud = '';
@@ -8003,8 +8139,8 @@ Art.endScene = function (win) {
     /* a slim strip in place of the footer, so the whole map stays free to tap */
     placingHtml() {
       const type = this.placing, d = TOWERS[type], run = this.run, g = this.ghost, cost = Run.price(run, type), links = g ? g.links : [], notes = Run.comboNotes(run, type);
-      const high = g && OMW.MAP.high(g.x, g.y) ? '<span class="pro">High ground: +18% range</span> ' : '';
-      const text = high + (links.length ? links.slice(0, 3).map(l => `<span class="${l.kind}">${esc(l.text)}</span>`).join(' ') : g ? `<span class="pro">Strong: ${d.good}</span> <span class="con">Weak: ${d.bad}</span>` : OMW.MAP.relief ? 'Tap a glowing mound to preview, tap it again to build. Blue flags are high ground: longer range.' : 'Tap a glowing plot to preview, tap it again to build.');
+      const high = g && OMW.MAP.high(g.x, g.y) ? '<span class="pro">High ground: +18% range</span> ' : '', fog = g && OMW.MAP.mist(g.x, g.y, d.range || 1) > 2.5 ? '<span class="con">Rift haze: enemies here take half damage</span> ' : '';
+      const text = high + fog + (links.length ? links.slice(0, 3).map(l => `<span class="${l.kind}">${esc(l.text)}</span>`).join(' ') : g ? `<span class="pro">Strong: ${d.good}</span> <span class="con">Weak: ${d.bad}</span>` : OMW.MAP.relief ? 'Tap a glowing mound to preview, tap it again to build. Blue flags are high ground: longer range.' : 'Tap a glowing plot to preview, tap it again to build.');
       return `<div class="phead" style="--c:${d.color}">${towerImg(type)}<div><h3>${d.name}</h3><small>${d.tags.join(' · ')}</small></div></div>
         <p class="tell">${text}<i>${notes.length ? esc(notes[0]) : d.desc}</i></p>
         ${g && g.ok ? `<button class="btn primary ${cost > run.gold ? 'poor' : ''}" data-a="place" data-cost="${cost}">Place · ${cost || 'Free'}</button>` : ''}<button class="x" data-a="cancel" aria-label="Close">${UIG.close}</button>`;
@@ -8033,14 +8169,14 @@ Art.endScene = function (win) {
           <ul>${check(f.adjacent, TOWERS[f.need].name + ' adjacent')}${check(f.selfOk, 'This tower has ' + OMW.FUSION_TIERS + '+ upgrades')}${check(f.partnerOk, 'Partner has ' + OMW.FUSION_TIERS + '+ upgrades')}${check(f.gold, OMW.FUSION_COST + ' gold')}</ul>
           ${f.ready ? `<button class="btn primary" data-a="fuse" data-v="${f.recipe.result}">Fuse</button>` : ''}</div>`;
       }).join('');
-      const links = Run.previewLinks(run, t.type, t.x, t.y, t.id);
+      const links = Run.previewLinks(run, t.type, t.x, t.y, t.id), ready = Run.fusionOptions(run, t).find(f => f.ready);
       const modes = { first: 'First', strong: 'Strongest', last: 'Last', close: 'Closest', healthy: 'Unpoisoned', unmarked: 'Unmarked', uninfected: 'Uninfected' };
-      return `<div class="phead" style="--c:${d.color}"><img class="ticon" alt="" src="${stageImg(t)}"><div><h3>${d.name}</h3><small>${fmt(t.dealt)} dmg · ${t.kills} kills${t.perm ? ' · grown +' + Math.round(t.perm * 100) + '%' : ''}</small></div><button class="x" data-a="cancel" aria-label="Close">${UIG.close}</button></div>
-        <div class="panel-body"><div class="stats">${stats}</div>
-        <div class="ups">${up(0)}${up(1)}${up('emp')}</div>
-        ${fusions}
-        ${links.length ? `<h4>Links</h4><ul>${links.map(l => `<li class="${l.kind}">${esc(l.text)}</li>`).join('')}</ul>` : ''}
-        <p class="dim">${d.desc}</p></div>
+      return `<div class="phead" style="--c:${d.color}"><img class="ticon" alt="" src="${stageImg(t)}"><div><h3>${d.name}</h3><small>${fmt(t.dealt)} dmg · ${t.kills} kills${t.perm ? ' · grown +' + Math.round(t.perm * 100) + '%' : ''}</small></div><button class="info ${this.more ? 'lit' : ''}" data-a="more" aria-label="Details">i</button><button class="x" data-a="cancel" aria-label="Close">${UIG.close}</button></div>
+        <div class="panel-body"><div class="ups">${up(0)}${up(1)}${up('emp')}</div>
+        ${ready ? `<button class="btn primary fuse-now" data-a="fuse" data-v="${ready.recipe.result}">Fuse into ${TOWERS[ready.recipe.result].name}</button>` : ''}
+        ${this.more ? `<div class="stats">${stats}</div>${fusions}` : ''}
+        ${this.more && links.length ? `<h4>Links</h4><ul>${links.map(l => `<li class="${l.kind}">${esc(l.text)}</li>`).join('')}</ul>` : ''}
+        ${this.more ? `<p class="dim">${d.desc}</p>` : ''}</div>
         <div class="dockfoot actions">
           <button class="btn small danger" data-a="sell">${this.confirmSell ? 'Confirm?' : 'Sell ' + Run.sellValue(run, t)}</button>
           ${d.kind === 'guard' ? '<button class="btn small primary" data-a="troops">Move troops</button>' : d.dmg && d.kind !== 'reactor' ? `<button class="btn small" data-a="target">Aim: ${modes[t.target] || t.target}</button>` : ''}
@@ -8172,9 +8308,10 @@ Art.endScene = function (win) {
       const bonus = d => Math.round((26 + 5 * run.wave) * d.gold * (COMMANDERS[run.commander].bonus || 1));
       const diffs = Object.entries(DIFFICULTIES).map(([id, d]) => `<button class="diff ${id === diff ? 'sel' : ''}" data-a="diff" data-v="${id}" style="--c:${d.color}"><b>${d.name}</b><small>${OMW.diffText(id, run.wave)}</small><i>Clear bonus ${bonus(d)} gold</i></button>`).join('');
       const side = OMW.MAP.side, south = OMW.lanes(plan, run.wave).reduce((n, g) => n + (g.lane ? g.count : 0), 0), all = plan.reduce((n, g) => n + g.count, 0);
+      const learnt = (OMW.mapDef(run.map).learns && run.learn ? `<p class="roads">The rift has learned: <b>${run.learn}</b> damage is ${Math.round(OMW.LEARNT * 100)}% weaker this wave. Mix your towers.</p>` : '') + (run.grants > 0 ? '<p class="roads">The crown sends builders: <b>your next tower is free</b>.</p>' : '');
       const roads = !side || run.wave < side.from - 2 ? '' : run.wave < side.from ? `<p class="roads">The ${side.name.toLowerCase()} opens at wave ${side.from}. Guard the lower road in time.</p>` : `<p class="roads"><b>${all - south}</b> by the north road <i></i> <b>${south}</b> by the south road</p>`;
       this.modal('war', `<header><h2>Wave ${run.wave} · ${OMW.mapDef(run.map).name}</h2><button class="x" data-a="close" aria-label="Close">${UIG.close}</button></header>
-        <div class="scroll war"><div class="foes">${roads}${foes}</div><div class="diffs">${diffs}</div></div>
+        <div class="scroll war"><div class="foes">${roads}${learnt}${foes}</div><div class="diffs">${diffs}</div></div>
         <footer><button class="btn primary wide" data-a="go" data-v="${diff}">Start Wave · ${DIFFICULTIES[diff].name}</button></footer>`);
     },
     reportHtml() {
@@ -8245,7 +8382,7 @@ Art.endScene = function (win) {
       this.modal('help', `<header><h2>How to Play</h2><button class="x" data-a="close" aria-label="Close">${UIG.close}</button></header><div class="scroll prose">
         <p><b>Build.</b> Tap a tower in the shop, tap a mound with a sign to preview it, tap again to place. You can also tap a sign first and then choose the tower. Tap any tower to upgrade, move, fuse or sell it. Moving is free between waves.</p>
         <p><b>Battle items.</b> The coins beside the map are used once each: call reinforcements, freeze a group, lay a landmine, drop a meteor or heal the citadel. Every boss you beat brings one more of each.</p>
-        <p><b>Use the land.</b> On the Citadel Walk, towers on high ground (blue flags) reach 18% further. Once a wave you can tap an axe to cut a bridge: whoever stands on it is thrown back, and the road is closed for six seconds. From wave 6 a second rift opens in the south. Enemies hurry where nothing guards the road.</p>
+        <p><b>Use the land.</b> On the Citadel Walk, towers on high ground (blue flags) reach 18% further. Once a wave you can tap an axe to cut a bridge: whoever stands on it is thrown back, and the road is closed for six seconds. From wave 6 a second rift opens in the south. Enemies hurry where nothing guards the road. Enemies fresh out of a rift are wrapped in purple haze and take half damage, so fight them further along. If one damage type does more than half the work, the rift learns it and resists it next wave. After waves 6, 9, 12, 15 and 18 the crown pays for a tower.</p>
         <p><b>Battlefields.</b> Seven roads, each with its own shape. The Daily Challenge gives everyone the same map, commander and seed for the day.</p>
         <p><b>Your commander.</b> Fights beside your towers and blocks the road. Tap the commander, then tap anywhere to send them there: they walk straight across country and use the bridges. During a wave the buttons at the bottom left use two powers: tap one, then tap or drag to aim if it asks for a target. Enemies that fall nearby raise the commander's level; each level gives a skill point to spend between waves. A fallen commander returns after a short rest.</p>
         <p><b>Call the wave.</b> See who is coming and pick a risk level. Risk grows with the run. Above Normal, burn and poison bite harder, and chilled, frozen or infected enemies take extra damage. Harder waves pay more gold and better rewards.</p>
@@ -8322,6 +8459,7 @@ Art.endScene = function (win) {
         case 'train': if (OMW.Hero.train(run, +v)) { Audio.play('buy'); this.r.burst(this.sim.hero.x, this.sim.hero.y, '#ffd86b', 20, 2.4, 0.08); this.save(); this.dockHtml = null; this.renderDock(); } break;
         case 'power': this.usePower(+v); break;
         case 'item': this.useItem(v); break;
+        case 'more': this.more = !this.more; this.dockHtml = null; this.renderDock(); break;
         case 'pick': this.cmd = null; this.heroPanel = this.dockOpen = false; this.placing = v; this.ghost = this.sel = this.moving = null; if (this.wish && Run.canPlace(run, this.wish.x, this.wish.y)) this.ghost = { type: v, ...this.wish, ok: true, links: Run.previewLinks(run, v, this.wish.x, this.wish.y) }; this.wish = null; this.dockHtml = null; this.renderDock(); break;
         case 'cancel': this.select(null); break;
         case 'place': this.place(); break;

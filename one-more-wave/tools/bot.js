@@ -51,8 +51,8 @@ function shop(run, strat) {
       if (!run.towers.includes(t)) continue;
       for (const f of Run.fusionOptions(run, t)) if (f.ready && strat.fuse.includes(f.recipe.result)) { Run.fuse(run, t, f.recipe.result); break; }
     }
-    const next = strat.build[run.towers.length];
-    const wantTower = next && run.towers.length < 2 + run.wave * 0.7;
+    const next = strat.build[run.towers.length % strat.build.length];
+    const wantTower = next && (run.grants > 0 || run.towers.length < 2 + run.wave * 0.7);
     if (wantTower) {
       if (run.gold - reserve >= Run.price(run, next)) { const s = spot(run, next, strat); if (s && Run.buy(run, next, s.x, s.y)) continue; }
       else if (run.towers.length < 4) return;

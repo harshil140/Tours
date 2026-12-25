@@ -45,7 +45,7 @@
 
     /* ---------- economy ---------- */
     price(run, type) {
-      if (run.tokens.includes(type)) return 0;
+      if (run.tokens.includes(type) || run.grants > 0) return 0;
       const owned = run.towers.filter(t => t.type === type).length;
       return Math.round(TOWERS[type].cost * (1 + 0.22 * owned) / 5) * 5;
     },
@@ -55,7 +55,7 @@
       if (run.gold < cost) return null;
       run.gold -= cost;
       const i = run.tokens.indexOf(type);
-      if (i >= 0) run.tokens.splice(i, 1);
+      if (i >= 0) run.tokens.splice(i, 1); else if (run.grants > 0) run.grants--;
       const t = Run.newTower(run, type, x, y, cost || TOWERS[type].cost);
       run.towers.push(t);
       return t;
@@ -185,6 +185,10 @@
       run.report = { wave: sim.wave, diff: sim.diffId, towers, types: s.dmgByType, total: dmg, crits: s.crits, gold: s.gold, syn: s.syn, synTotal: syn, maxChain: s.maxChain, kills: s.kills, leaks: s.leaks, hpLost: s.hpLost, hero: { dmg: s.heroDmg, kills: s.heroKills }, bonus: sim.bonus || 0, duration: s.duration, lost: sim.lost };
       if (!sim.lost) { OMW.Hero.learn(run, sim); if (sim.wave % 5 === 0) OMW.Items.refill(run); }
       for (const t of run.towers) delete t._pmax, delete t._bmax;
+      /* some lands learn: whatever did more than half the damage works less well next wave. The crown also pays for a new tower now and then */
+      const land = OMW.mapDef(run.map), worst = Object.entries(s.dmgByType).sort((a, b) => b[1] - a[1])[0];
+      run.learn = land.learns && sim.wave > 2 && worst && worst[1] > dmg / 2 ? worst[0] : null;
+      if (land.grants && land.grants.includes(sim.wave)) run.grants = (run.grants || 0) + 1;
       if (sim.lost) { run.phase = 'over'; return; }
       if (sim.wave === OMW.WIN_WAVE && !run.endless) { run.phase = 'won'; return; }
       Run.offerRewards(run, sim.diffId);

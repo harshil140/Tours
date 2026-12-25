@@ -430,3 +430,15 @@ test('battle items: used once, refilled by a boss, and each does its job', () =>
     const back = Run.deserialize(JSON.stringify(run)); assert.deepEqual(back.items, run.items);
   }
 });
+
+test('Citadel Walk: rift haze halves damage, the rift learns, the crown pays for towers', () => {
+  const { Run, Sim, MAP } = OMW, run = Run.create('engineer', 3, 'citadel'); run.towers = []; run.wave = 4; const sim = new Sim(run); sim.startWave('normal');
+  const hurt = out => { const e = sim.spawn('grunt', out); e.hp = e.maxHp = 1e6; e.armor = 0; const h = e.hp; sim.damage(e, 1000, { type: 'explosion' }); return h - e.hp; };
+  assert.ok(Math.abs(hurt(MAP.def.haze + 3) / hurt(2) - 2) < 0.01, 'half inside the haze');
+  const full = hurt(20); sim.learn = 'explosion'; assert.ok(Math.abs(hurt(20) / full - (1 - OMW.LEARNT)) < 0.01, 'learned type is weaker');
+  const end = (wave, types) => { run.wave = wave; const s = new Sim(run); s.wave = wave; s.diffId = 'normal'; s.stats.dmgByType = types; Run.finishWave(run, s); };
+  end(6, { poison: 90, fire: 10 }); assert.equal(run.learn, 'poison'); assert.equal(run.grants, 1);
+  end(7, { poison: 45, fire: 40, light: 15 }); assert.equal(run.learn, null, 'a mixed defence teaches it nothing');
+  assert.equal(Run.price(run, 'mortar'), 0); run.gold = 0; const p = Run.bestSpot(run, 'mortar'); assert.ok(Run.buy(run, 'mortar', p.x, p.y)); assert.equal(run.grants, 0); assert.ok(Run.price(run, 'mortar') > 0);
+  assert.equal(Run.create('engineer', 3, 'gorge').learn, undefined);
+});

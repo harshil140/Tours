@@ -277,6 +277,7 @@ def hall(x, y, turn=.1):                                 # an old hall: paving, 
     S_ = Site(x, y, turn); floor(S_, 2.5, 1.7, .16)
     for u, v, q in ((-1.0, -.6, .35), (-1.0, .6, 1.15), (-.35, .6, 1.15), (.35, .6, .6), (1.0, .6, .3), (.35, -.6, .22), (1.0, -.6, .8)): pillar(S_, u, v, q)
     S_.bar((-1.2, .6, 1.24), (-.15, .6, 1.24), .3, .14, slab); wall(S_, (.1, .85), (1.25, .85), .7, .8); vv, ff = tube((0, 0, 0), (1., .12, 0), .12, .115, 14); put(mesh('fallen', vv, ff, slab, True), Matrix.Translation(S_.p(-.55, -.15, .15)))
+SAILS = []
 def mill(x, y):
     S_ = Site(x, y, 0); q = 12; base = .62; top_ = .4; h_ = 1.55; z = 0; c = 0
     while z < h_:
@@ -286,12 +287,14 @@ def mill(x, y):
     for lay in range(4):                                 # shingled cap
         for i in range(18): a = (i + .5 * (lay % 2)) / 18 * 6.283; r0, r1 = .56 * (1 - lay / 4.2), .56 * (1 - (lay + 1.35) / 4.2); S_.bar((math.cos(a) * r0, math.sin(a) * r0, h_ + lay * .13), (math.cos(a) * max(0, r1), math.sin(a) * max(0, r1), h_ + (lay + 1.3) * .13), .19 * (1 - lay / 5), .03, wood)
     hub = np.array([0, -.62, h_ + .06]); S_.bar((0, -.2, hub[2]), tuple(hub), .1, .1, wood)
+    was = set(COL.objects); at_ = S_.p(*hub)
     for i in range(4):
         a = .5 + i * math.pi / 2; e = np.array([math.cos(a), 0, math.sin(a)]); t = np.array([-math.sin(a), 0, math.cos(a)]); S_.bar(tuple(hub), tuple(hub + e * 1.28), .055, .05, wood)
         for q_ in np.linspace(.3, 1.25, 9): S_.bar(tuple(hub + e * q_ + [0, -.02, 0]), tuple(hub + e * q_ + t * .32 + [0, -.02, 0]), .025, .02, wood)
         for q_ in (.16, .31): S_.bar(tuple(hub + e * .28 + t * q_), tuple(hub + e * 1.26 + t * q_), .025, .025, wood)
         for q_ in np.linspace(.36, 1.2, 8):
             S_.bar(tuple(hub + e * q_ + t * .03 + [0, .015, 0]), tuple(hub + e * q_ + t * (.3 if rng.random() > .2 else .16) + [0, .015, 0]), .115, .008, sail)
+    SAILS.extend(o for o in COL.objects if o not in was); print('hub', at_.x, -at_.y * SE - at_.z * CE, flush=True)
     S_.bar((-.13, -.62, .02), (-.13, -.6, .52), .05, .05, wood); S_.bar((.13, -.62, .02), (.13, -.6, .52), .05, .05, wood); S_.bar((0, -.6, 0), (0, -.58, .5), .22, .03, greywood)
 def well(x, y):
     S_ = Site(x, y, 0)
@@ -341,6 +344,7 @@ for _ in range(9000):
     if not near and (out or (DRAFT and rng.random() < .07)) and free(x, y, r * .45) and not hides(x, y, tall, R_ * 2): tree(kind_, x, y, s_); spots.append((x, y, r)); continue
     kind_ = BUSH[rng.integers(6)]; s_ = rng.uniform(.4, .95); r = .5 * s_
     if rng.random() < .035 and free(x, y, r * .8) and not hides(x, y, .55 * s_, s_) and not any((a - x) ** 2 + (b - y) ** 2 < (r + c * .8) ** 2 for a, b, c in spots): tree(kind_, x, y, s_); spots.append((x, y, r))
+json.dump([[round(float(x), 2), round(float(y - at(H, x, y)[0]), 2), round(float(s_), 2), k_] for x, y, s_, k_ in woods], open(os.path.join(WORK, 'woods.json'), 'w'))      # every tree and bush as the picture shows it, for the swaying in art-alive.js
 if DRAFT: json.dump([[k_, round(float(x), 2), round(float(y), 2), round(float(s_), 2)] for x, y, s_, k_ in woods if s_ > .6 and not k_.startswith('bush') and -.6 < x < 32 and .2 < y < 14.6], open(os.path.join(WORK, 'trees.json'), 'w'))
 # ---------- fallen leaves, thickest under the trees that dropped them ----------
 P, V_ = [], []; tone = {'amber': ('#d9701a', '#e89a2c'), 'gold': ('#e8a81c', '#c98a1c'), 'scarlet': ('#c23a18', '#e0602a'), 'bushwine': ('#98183c', '#c03050'), 'bushred': ('#c23a18', '#e0602a')}
@@ -362,6 +366,10 @@ for _ in range(1500):                                  # stones strewn on the ba
     s_ = rng.choice([.03, .05, .09], p=[.55, .35, .1]); block(x, y, at(H, x, y)[0], s_ * 1.3, s_, s_ * .8, rng.uniform(0, 6), STONES)
 print('blocks', nb, 'trees', nt, 'objects', len(bpy.data.objects), flush=True)
 
+MILL = os.environ.get('OMW_MILL')                      # the mill without its sails (bare), or the sails alone on nothing (sails): the game turns them
+if MILL:
+    for o in (list(SAILS) if MILL == 'bare' else [o for o in COL.objects if o not in set(SAILS)]): bpy.data.objects.remove(o)
+    if MILL == 'sails': sc.render.film_transparent = True
 if os.environ.get('OMW_SIGN'):                         # only the builder's sign, on nothing: OMW_SIGN=plain|high, crop -0.5 -0.9 0.5 0.3
     for o in list(COL.objects): bpy.data.objects.remove(o)
     H = H * 0; S_ = Site(0, 0, 0); S_.bar((0, 0, -.05), (0, .0, .72), .07, .07, wood)
@@ -381,4 +389,4 @@ cam = bpy.data.cameras.new('cam'); cam.type = 'ORTHO'; co = bpy.data.objects.new
 co.rotation_euler = (math.pi / 2 - EL, 0, 0); co.location = Vector(W3((x0 + x1) / 2, (y0 + y1) / 2, 0)) + Vector((0, -CE, SE)) * 90; r = sc.render
 r.resolution_x, r.resolution_y = round((x1 - x0) * PPT), round((y1 - y0) * PPT); cam.ortho_scale = max(x1 - x0, y1 - y0)
 r.engine = 'CYCLES'; cy = sc.cycles; cy.samples = SPP; cy.use_denoising = True; cy.denoiser = 'OPENIMAGEDENOISE'; cy.max_bounces = 5; cy.transparent_max_bounces = 24; cy.use_adaptive_sampling = True; cy.adaptive_threshold = .03; r.threads_mode = 'FIXED'; r.threads = 4
-sc.view_settings.view_transform = 'Standard'; sc.view_settings.look = 'None'; r.image_settings.file_format = 'PNG'; r.image_settings.color_mode = 'RGBA' if os.environ.get('OMW_SIGN') else 'RGB'; r.filepath = os.path.join(WORK, 'crop.png' if CROP else 'render.png'); bpy.ops.render.render(write_still=True)
+sc.view_settings.view_transform = 'Standard'; sc.view_settings.look = 'None'; r.image_settings.file_format = 'PNG'; r.image_settings.color_mode = 'RGBA' if os.environ.get('OMW_SIGN') or MILL == 'sails' else 'RGB'; r.filepath = os.path.join(WORK, 'crop.png' if CROP else 'render.png'); bpy.ops.render.render(write_still=True)

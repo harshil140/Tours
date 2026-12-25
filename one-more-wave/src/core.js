@@ -43,7 +43,7 @@ OMW.fmt = function (n) {
 OMW.PACE = 1.1; /* the maps are larger than the tiles suggest, so everyone marches faster */
 OMW.MAPS = [
   /* a rendered map: the land is sculpted from tools/world/citadel.json, where the same road and river are written down */
-  { id: 'citadel', name: 'Citadel Walk', note: 'A long road over terraces, a river and up the castle hill.', big: true, cols: 32, rows: 16, hp: 0.66, late: 0.5, plots: [[6,2],[5,4],[6,4],[20,2],[21,2],[24,3],[25,3],[29,3],[25,6],[26,6],[20,6],[21,6],[19,8],[20,8],[5,6],[6,6],[5,8],[6,8],[5,11],[6,12],[10,11],[11,11],[3,13],[4,13],[16,12],[17,12],[20,12],[21,12],[24,13],[23,11]], side: { from: 6, name: 'South rift', way: [[-0.7, 14.6], [1.8, 14.9], [4.4, 14.3], [6.2, 13.3], [7.6, 12.9]] }, grove: [[19, 10], [20, 10], [21, 10], [19, 11], [20, 11], [21, 11], [23, 4], [24, 4], [23, 5], [24, 5], [6, 5], [5, 5], [7, 5]],
+  { id: 'citadel', name: 'Citadel Walk', note: 'A long road over terraces, a river and up the castle hill.', big: true, cols: 32, rows: 16, hp: 0.95, late: 0.5, boss: 0.5, haze: 9, learns: true, grants: [6, 9, 12, 15, 18], plots: [[6,2],[5,4],[6,4],[20,2],[21,2],[24,3],[25,3],[29,3],[25,6],[26,6],[20,6],[21,6],[19,8],[20,8],[5,6],[6,6],[5,8],[6,8],[5,11],[6,12],[10,11],[11,11],[3,13],[4,13],[16,12],[17,12],[20,12],[21,12],[24,13],[23,11]], side: { from: 6, name: 'South rift', way: [[-0.7, 14.6], [1.8, 14.9], [4.4, 14.3], [6.2, 13.3], [7.6, 12.9]] }, grove: [[19, 10], [20, 10], [21, 10], [19, 11], [20, 11], [21, 11], [23, 4], [24, 4], [23, 5], [24, 5], [6, 5], [5, 5], [7, 5]],
     river: [[14.6, -6], [14.4, -1], [14.5, 1], [13.8, 3.1], [14.7, 5.2], [13.7, 7.2], [14.2, 9.4], [13.3, 11.9], [12.2, 14.2], [13, 16.6], [13.6, 21]],
     way: [[-0.7, 3.0], [3.2, 2.3], [6.6, 3.3], [10, 3.4], [14, 3.0], [18.2, 3.7], [22, 2.4], [26, 2.5], [28.6, 4.3], [26.8, 6.6], [22.6, 6.6], [18.4, 7.4], [13.6, 7.2], [9.4, 7.9], [5.4, 7.0], [2.4, 8.8], [3.2, 11.8], [7, 12.9], [10.4, 12.0], [13.4, 11.9], [17.2, 13.2], [21.4, 12.9], [24.6, 11.6], [28, 10.4], [31.7, 10.2]] },
   { id: 'serpent', name: 'The Serpent', note: 'Tall coils. Towers between two bends see twice.', hp: 1.12, river: [[9, -1], [8.6, 2], [9.1, 4.5], [8.5, 7], [8.8, 9]], grove: [[4, 3], [4, 4], [13, 2], [13, 3], [17, 4], [17, 3]], way: [[-0.7, 1.22], [1.5, 1.4], [2.6, 3.32], [2.7, 5.25], [4.4, 6.39], [6.2, 5.34], [6.3, 3.15], [7.5, 1.14], [9.7, 0.88], [11.4, 2.27], [11.2, 4.38], [12.6, 6.3], [14.9, 6.12], [16, 4.29], [15.9, 2.27], [17.5, 0.96], [19.3, 2.1], [19.4, 4.2], [21.7, 5.42]] },
@@ -97,17 +97,19 @@ OMW.MAP = {
   crag(x, y) { if (!this.relief) return false; const r = this.relief, [i, j, a, b] = this._cell(x, y); return !!r.steep[(j + (b > .5 ? 1 : 0)) * r.w + i + (a > .5 ? 1 : 0)]; },
   /* how much a new tower here would add, given the towers already standing: the worse guarded road counts for more */
   worth(x, y, def, towers, wave) {
-    const reach = (x, y, d) => d.range * (this.high(x, y) ? 1 + this.HIGH : 1), all = this.coverage(x, y, reach(x, y, def), def.minRange || 0);
+    const reach = (x, y, d) => d.range * (this.high(x, y) ? 1 + this.HIGH : 1), all = this.coverage(x, y, reach(x, y, def), def.minRange || 0) - this.mist(x, y, reach(x, y, def)) / 2;
     if (!this.side || wave < this.side.from - 2) return all;
     const both = (x, y, d) => { const r = reach(x, y, d), n = d.minRange || 0, p = {}; let m = 0, s = 0; for (let q = 0.5; q < this.length; q += 0.25) { this.pos(q, p); const v = Math.hypot(p.x - x, p.y - y); if (v <= r && v >= n) { m += 0.25; if (q >= this.side.join) s += 0.25; } } for (let q = 0.5; q < this.side.len; q += 0.25) { this.pos(-q, p); const v = Math.hypot(p.x - x, p.y - y); if (v <= r && v >= n) s += 0.25; } return [m, s]; };
     let m = 2, s = 2; for (const t of towers) { const d = OMW.TOWERS[t.type]; if (d.dmg) { const c = both(t.x, t.y, d); m += c[0]; s += c[1]; } }
     const c = both(x, y, def), k = Math.max(0.2, OMW.rift(wave)); return (c[0] / m * (1 - k) + c[1] / s * k) * (m + s) / 2;
   },
   /* how tough this map's enemies are; `late` adds more over the last eight waves */
-  tough(wave) { return this.def.hp * (1 + (this.def.late || 0) * Math.max(0, Math.min(1, (wave - 12) / 8))); },
+  tough(wave, boss) { return this.def.hp * (boss && this.def.boss || 1) * (1 + (this.def.late || 0) * Math.max(0, Math.min(1, (wave - 12) / 8))); },
   /* where a lane begins, and a named spot (see pos) as progress on its lane */
   start(lane) { return lane && this.side ? this.side.start : 0; },
   progress(at) { return at < 0 && this.side ? { d: this.side.start - at, lane: 1 } : { d: at, lane: 0 }; },
+  /* the haze round a rift: enemies fresh out of it take half damage for the first `haze` tiles. mist: how much of that road a tower would cover */
+  mist(x, y, r) { const h = this.def.haze || 0, p = {}; let n = 0; for (let q = 0.5; q < h; q += 0.25) { this.pos(q, p); if (Math.hypot(p.x - x, p.y - y) <= r) n += 0.25; } return n; },
   /* high ground lengthens a tower's reach */
   HIGH: 0.18,
   high(x, y) { return !!this.relief && this.lift(x, y) > 1.6; },

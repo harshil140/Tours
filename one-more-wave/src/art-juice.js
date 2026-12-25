@@ -94,6 +94,7 @@
     let m = j.towers.get(t.id);
     if (!m) { m = { anim: 0, lv: -1, type, x: t.x, y: t.y }; j.towers.set(t.id, m); if (j.primed) m.lv = -2; else m.lv = lv; }
     if (m.lv !== lv || m.type !== type) {
+      if (this.playSheet) this.playSheet('built', t.x, t.y, 2.3, .85, { dy: .34 });
       ring(this, t.x, t.y, 1.1, col, .55, .12); light(this, t.x, t.y, 1.8, col, .9, .6);
       emit(this, { x: t.x, y: t.y, z: 0, kind: 'pillar', c: col, s: .42, life: .7 });
       spray(this, 22, t.x, t.y, .1, 'spark', ['#ffffff', col, '#ffd86b'], 1.6, 5, .055, .7, 6, 1);

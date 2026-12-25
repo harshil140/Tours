@@ -206,12 +206,13 @@
     const c = this.c, k = this.scale / Art.TILE, MAP = OMW.MAP, a = MAP.way[0][1], z = MAP.way[MAP.way.length - 1][1], fit = (v, lo, hi) => Math.max(lo * k, Math.min(hi, v));
     const f = Math.floor(time / 3 % 1 * 24), hp = this.hpFrac === undefined ? 1 : this.hpFrac, st = hp > .66 ? 0 : hp > .33 ? 1 : 2, gf = Math.floor(time % 1 * 8);
     const W = 66, H = W * IMG.plot.naturalHeight / IMG.plot.naturalWidth;
-    const rift = this.budget('prift', 'prift' + f, 88, 94, 44, 80, g => {
+    const swirl = Art.img('z_portal'), pf = swirl ? Math.floor(time * 9) % 7 : f;
+    const rift = this.budget('prift', 'prift' + pf, 88, 94, 44, 80, g => {
       const im = Art.img('rift');
       if (im) { /* a standing stone gate; the storm inside it turns */
         const w = 66, h = w * im.naturalHeight / im.naturalWidth, x = -w / 2, y = 12 - h, cx = x + w * .566, cy = y + h * .596, rx = w * .185, ry = h * .225;
         smooth(g); Pen(g).ell(1, 7, w * .5, 9, '#0008'); g.drawImage(im, x, y, w, h);
-        g.save(); g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, TAU); g.clip(); g.globalAlpha = .8; vortex(g, cx, cy, rx, ry, f / 24, 5); g.restore(); return;
+        g.save(); g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, TAU); g.clip(); if (swirl) { const iw = swirl.naturalWidth / 7; g.drawImage(swirl, iw * pf, 0, iw, swirl.naturalHeight, cx - rx * 1.12, cy - ry * 1.1, rx * 2.24, ry * 2.2); } else { g.globalAlpha = .8; vortex(g, cx, cy, rx, ry, f / 24, 5); } g.restore(); return;
       }
       smooth(g); const x = -W / 2, y = 10 - H, t = f / 24;
       vortex(g, x + W * .635, y + H * .245, W * .13, H * .17, t, 3); g.drawImage(IMG.plot, x, y, W, H); vortex(g, x + W * .52, y + H * .565, W * .225, H * .125, t, 4);

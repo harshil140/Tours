@@ -8,17 +8,17 @@ R.drawUnit = function (e, px, py, T) {
   unit.call(this, e, px, py, T);
   const c = this.c, k = this.scale / Art.TILE, p = Pen(c), h = Art.unitHeight(e.type) / Art.unitScale(e.type), w = e.boss ? 2 : 1;
   c.save(); c.translate(px, py); c.scale(k * Art.unitScale(e.type) * 1.15, k * Art.unitScale(e.type) * 1.15);
-  if (e.burnN > 0) for (let i = 0; i < 3; i++) flame(p, (i - 1) * 8 * w, 10 - (i === 1 ? h * .5 : 4), 3.4 * w, 9 * w, ['#e8381a', '#ff9a1f', '#ffe9a0'], (T * 2 + i * .33 + e.id * .1) % 1);
-  if (e.poisonN > 0) for (let i = 0; i < 3; i++) { const q = (T * 1.2 + i / 3 + e.id * .2) % 1; p.circ(Math.sin(i * 5 + e.id) * 10 * w, 6 - q * h, 2.6 * (1 - q * .6) * w, '#b8f86a', '#1e4a08', .8); }
+  if (e.burnN > 0 && !Art.img('z_burn')) for (let i = 0; i < 3; i++) flame(p, (i - 1) * 8 * w, 10 - (i === 1 ? h * .5 : 4), 3.4 * w, 9 * w, ['#e8381a', '#ff9a1f', '#ffe9a0'], (T * 2 + i * .33 + e.id * .1) % 1);
+  if (e.poisonN > 0 && !Art.img('z_poison')) for (let i = 0; i < 3; i++) { const q = (T * 1.2 + i / 3 + e.id * .2) % 1; p.circ(Math.sin(i * 5 + e.id) * 10 * w, 6 - q * h, 2.6 * (1 - q * .6) * w, '#b8f86a', '#1e4a08', .8); }
   if (e.chillT > 0 && !(e.holdT > 0 || e.frozen > 0) && !(Art.img && Art.img(e.type))) for (const s of [-1, 1]) { const x = s * 9 * w; p.poly([[x, 6], [x + 2.6, 11], [x, 16], [x - 2.6, 11]], '#d8f6ff', '#2a6a9a', .8); }
   c.restore();
 };
 const consume = R.consume;
 R.consume = function (sim) {
   for (const f of sim.fxq) {
-    if (f.k === 'die' && !f.boss) this.addDecal({ kind: 'puff', x: f.x, y: f.y, life: .55, c: f.c });
-    if (f.k === 'die' && f.boss) for (let i = 0; i < 5; i++) this.addDecal({ kind: 'fireball', x: f.x + (i % 3 - 1) * .35, y: f.y + (i % 2 - .5) * .4, r: .8, life: .5 + i * .1 });
-    if (f.k === 'boom') this.addDecal({ kind: 'fireball', x: f.x, y: f.y, r: Math.min(1.3, f.r * .7), life: .42 });
+    if (f.k === 'die' && !f.boss && !Art.img('z_puff')) this.addDecal({ kind: 'puff', x: f.x, y: f.y, life: .55, c: f.c });
+    if (f.k === 'die' && f.boss && !Art.img('z_explosion')) for (let i = 0; i < 5; i++) this.addDecal({ kind: 'fireball', x: f.x + (i % 3 - 1) * .35, y: f.y + (i % 2 - .5) * .4, r: .8, life: .5 + i * .1 });
+    if (f.k === 'boom' && !Art.img('z_explosion')) this.addDecal({ kind: 'fireball', x: f.x, y: f.y, r: Math.min(1.3, f.r * .7), life: .42 });
   }
   consume.call(this, sim);
 };

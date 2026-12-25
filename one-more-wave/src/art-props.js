@@ -17,11 +17,15 @@
   /* lands with their own painted props: [chance, number on the sheet, height]; `low` is for places in front of towers */
   const OWN = {
     m_meadow_: { tall: [[.2, 1, 58], [.2, 2, 50], [.13, 3, 58], [.17, 4, 60], [.1, 5, 52], [.06, 6, 26], [.05, 7, 26], [.05, 9, 28], [.04, 10, 22]], low: [[.22, 6, 23], [.24, 7, 23], [.2, 8, 20], [.12, 9, 24], [.12, 10, 19], [.05, 11, 22], [.05, 12, 18]] },
-    m_snow_: { tall: [[.26, 1, 60], [.26, 2, 60], [.14, 3, 42], [.09, 4, 50], [.07, 5, 26], [.05, 7, 28], [.05, 8, 24], [.08, 9, 40]], low: [[.24, 5, 23], [.2, 6, 15], [.2, 7, 24], [.18, 8, 20], [.12, 10, 21], [.06, 16, 19]] }
+    m_snow_: { tall: [[.26, 1, 60], [.26, 2, 60], [.14, 3, 42], [.09, 4, 50], [.07, 5, 26], [.05, 7, 28], [.05, 8, 24], [.08, 9, 40]], low: [[.24, 5, 23], [.2, 6, 15], [.2, 7, 24], [.18, 8, 20], [.12, 10, 21], [.06, 16, 19]] },
+    m_swamp_: { tall: [[.27, 1, 62], [.12, 2, 50], [.23, 3, 54], [.08, 4, 32], [.1, 5, 42], [.09, 7, 25], [.06, 9, 28], [.05, 8, 26]], low: [[.24, 4, 25], [.2, 6, 23], [.22, 7, 21], [.12, 8, 21], [.16, 10, 18], [.06, 14, 17]] },
+    m_volcano_: { tall: [[.24, 1, 58], [.24, 2, 46], [.16, 3, 50], [.07, 5, 40], [.09, 8, 36], [.1, 7, 26], [.1, 6, 27]], low: [[.14, 4, 23], [.18, 6, 22], [.24, 7, 20], [.18, 9, 22], [.14, 10, 14], [.12, 8, 23]] }
   };
   Art.LANDMARKS = {
     m_meadow_: [[['m_meadow_15', 62, 0, 4], ['m_meadow_16', 24, 36, 12], ['m_meadow_7', 18, -30, 10]], [['m_meadow_14', 48, 0, 6], ['m_meadow_8', 18, 30, 10], ['m_meadow_6', 20, -30, 10]], [['m_meadow_13', 56, 0, 2], ['m_meadow_10', 17, 34, 8]], [['m_meadow_12', 25, 8, 8], ['m_meadow_11', 27, -26, 6]], [['s_tent', 50, 0, 4], ['s_crates', 21, 34, 12], ['s_banner', 42, -36, 10]]],
-    m_snow_: [[['m_snow_12', 56, 0, 4], ['m_snow_16', 21, 40, 12], ['m_snow_5', 18, -36, 10]], [['m_snow_15', 44, 0, 8], ['m_snow_6', 13, 34, 12]], [['m_snow_11', 56, 0, 2], ['m_snow_8', 18, 30, 8]], [['m_snow_13', 32, 0, 6], ['m_snow_14', 34, -34, 4]], [['m_snow_9', 46, 0, 2], ['m_snow_10', 24, 28, 8]]]
+    m_snow_: [[['m_snow_12', 56, 0, 4], ['m_snow_16', 21, 40, 12], ['m_snow_5', 18, -36, 10]], [['m_snow_15', 44, 0, 8], ['m_snow_6', 13, 34, 12]], [['m_snow_11', 56, 0, 2], ['m_snow_8', 18, 30, 8]], [['m_snow_13', 32, 0, 6], ['m_snow_14', 34, -34, 4]], [['m_snow_9', 46, 0, 2], ['m_snow_10', 24, 28, 8]]],
+    m_swamp_: [[['m_swamp_13', 58, 0, 4], ['m_swamp_16', 36, 40, 8], ['m_swamp_6', 20, -36, 10]], [['m_swamp_11', 56, 0, 2], ['m_swamp_10', 17, 30, 8], ['m_swamp_7', 19, -26, 8]], [['m_swamp_12', 28, 0, 8], ['m_swamp_4', 28, -34, 4]], [['m_swamp_15', 44, 0, 4], ['m_swamp_6', 21, 28, 8]], [['m_swamp_5', 52, 0, 2], ['m_swamp_14', 19, 32, 10]]],
+    m_volcano_: [[['m_volcano_15', 52, 0, 4], ['m_volcano_13', 27, 38, 12], ['m_volcano_7', 18, -34, 10]], [['m_volcano_12', 56, 0, 2], ['m_volcano_9', 20, 38, 8]], [['m_volcano_11', 52, 0, 2], ['m_volcano_16', 40, -32, 6]], [['m_volcano_14', 36, 0, 6], ['m_volcano_8', 26, 32, 6]], [['m_volcano_5', 48, 0, 4], ['m_volcano_10', 14, 36, 10]]]
   };
   const cut = {};
   function dyed(name, kind) {
@@ -149,7 +153,8 @@
   };
 
   /* ---------- bursts ---------- a painted flash that swells, turns a little and fades */
-  const burst = (r, name, x, y, size, life, o) => { const l = r.bursts || (r.bursts = []); if (img(name) && l.length < 26) l.push(Object.assign({ name, x, y, size, life, t: 0, rot: 0, turn: 0, up: 0, grow: .7 }, o)); };
+  const NEWER = { f_boom: 'z_explosion', v_boom: 'z_explosion', v_goo: 'z_acid', v_storm: 'z_lightning' };
+  const burst = (r, name, x, y, size, life, o) => { if (NEWER[name] && img(NEWER[name])) return; const l = r.bursts || (r.bursts = []); if (img(name) && l.length < 26) l.push(Object.assign({ name, x, y, size, life, t: 0, rot: 0, turn: 0, up: 0, grow: .7 }, o)); };
   const consume = R.consume;
   R.consume = function (sim) {
     for (const f of sim.fxq) {

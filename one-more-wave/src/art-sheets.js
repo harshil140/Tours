@@ -1,0 +1,63 @@
+'use strict';
+/* === animated effects === hand-painted frame-by-frame sheets, cut by tools/slice_fx.py: bursts that play once
+   and loops worn by monsters. Visual only. Each older, simpler effect steps aside when its sheet is there. */
+(function () {
+  const OMW = globalThis.OMW, Art = OMW.Art, R = OMW.Renderer.prototype;
+  /* name: [frame width, height, ground point x, y], all in pixels of the 512 painting */
+  const META = { explosion: [374, 400, 190, 336], lightning: [415, 469, 212, 394], ice: [374, 383, 188, 339], fire: [371, 326, 185, 300], acid: [385, 372, 192, 324], sword: [379, 400, 189.5, 200], magic: [373, 359, 186.5, 179.5], puff: [378, 361, 190, 332], gold: [361, 375, 180, 324], built: [411, 386, 205, 324], burn: [367, 411, 185, 353], poison: [382, 381, 193, 336], mist: [376, 229, 188, 114.5], shield: [373, 364, 186.5, 182], stun: [378, 251, 189, 125.5], portal: [302, 378, 151, 189] };
+  const N = 7, img = n => Art.img('z_' + n), rand = (a, b) => a + Math.random() * (b - a);
+  Art.sheet = (c, name, f, x, y, z, a) => { const im = img(name), m = META[name]; if (!im) return false; const iw = im.naturalWidth / N, old = c.globalAlpha; if (a !== undefined) c.globalAlpha = old * a; c.drawImage(im, iw * f, 0, iw, im.naturalHeight, x - m[2] * z, y - m[3] * z, m[0] * z, m[1] * z); c.globalAlpha = old; return true; };
+
+  /* ---------- bursts ---------- size is the width of the full painting in tiles; a wait lets a body lie before it goes */
+  R.playSheet = function (name, x, y, size, life, o) { const l = this.plays || (this.plays = []); if (img(name) && l.length < 34) l.push(Object.assign({ name, x, y, size, life, t: 0, dy: 0, flip: Math.random() < .5 }, o)); };
+  const consume = R.consume;
+  R.consume = function (sim) {
+    const busy = (this.plays || []).length / 34, some = p => Math.random() < p * (1 - busy * .7);
+    for (const f of sim.fxq) {
+      if (f.k === 'impact') {
+        const j = { dy: .06 };
+        if (f.kind === 'mortar') { const r = f.r || 1; this.playSheet('explosion', f.x, f.y, Math.min(3.4, 1.1 + r * 1.35), .72, { dy: .2 }); if (f.gold) this.playSheet('gold', f.x, f.y, 2, .8, { dy: .1 }); }
+        else if (f.kind === 'venom' || f.kind === 'plaguefire') { if (some(.9)) this.playSheet('acid', f.x, f.y, 1.35, .62, { dy: .3 }); }
+        else if (f.kind === 'flame') { if (some(.6)) this.playSheet('fire', f.x, f.y, 1.35, .45, { dy: .3 }); }
+        else if (f.kind === 'frost') { if (some(.8)) this.playSheet('ice', f.x, f.y, 1.25, .55, { dy: .32 }); }
+        else if (f.kind === 'bone') { if (some(.9)) this.playSheet('magic', f.x, f.y, 1.2, .5, { dy: .2 }); }
+        else if (f.kind === 'midas') { if (some(.5)) this.playSheet('gold', f.x, f.y, 1.05, .6, j); }
+      }
+      else if (f.k === 'boom') this.playSheet('explosion', f.x, f.y, Math.min(2.8, .9 + f.r * 1.2), .62, { dy: .2 });
+      else if (f.k === 'storm') this.playSheet('lightning', f.x, f.y, 2, .5, { dy: .2 });
+      else if (f.k === 'freeze') this.playSheet('ice', f.x, f.y, 1.7, .75, { dy: .32 });
+      else if (f.k === 'hex') this.playSheet('magic', f.x, f.y, Math.min(3, f.r * 1.7), .6, { dy: .3 });
+      else if (f.k === 'clash') { if (some(.9)) this.playSheet('sword', f.x, f.y, 1.15, .36, { dy: .15 }); }
+      else if (f.k === 'coin') { if (some(.8)) this.playSheet('gold', f.x, f.y, 1.4, .8, { dy: .15 }); }
+      else if (f.k === 'die') { if (f.boss) { for (let i = 0; i < 4; i++) this.playSheet('explosion', f.x + rand(-.7, .7), f.y + rand(-.4, .4), rand(1.8, 2.8), .7, { t: -i * .16 }); this.playSheet('gold', f.x, f.y, 3, 1, { t: -.3 }); } else if (some(1)) this.playSheet('puff', f.x, f.y, 1.45, .95, { t: Art.actCell('d_', f.type, 1) ? -1 : 0, dy: .3 }); }
+    }
+    return consume.apply(this, arguments);
+  };
+  const shots = R.drawShots;
+  R.drawShots = function (sim, X, Y, T) {
+    shots.apply(this, arguments);
+    const now = T, dt = Math.max(0, Math.min(.05, now - (this._playAt === undefined ? now : this._playAt))), c = this.c, s = this.scale; this._playAt = now;
+    if (!this.plays || !this.plays.length) return;
+    this.plays.sort((a, b) => a.y - b.y);
+    for (const b of this.plays) {
+      b.t += dt; if (b.t < 0 || b.t >= b.life) continue;
+      const f = Math.min(N - 1, Math.floor(b.t / b.life * N)), z = b.size * s / 512, x = X(b.x, b.y), y = Y(b.x, b.y) + b.dy * s;
+      if (b.flip) { c.save(); c.translate(x, y); c.scale(-1, 1); Art.sheet(c, b.name, f, 0, 0, z); c.restore(); } else Art.sheet(c, b.name, f, x, y, z);
+    }
+    this.plays = this.plays.filter(b => b.t < b.life);
+  };
+  const clear = R.clearFx; R.clearFx = function () { this.plays = []; return clear.apply(this, arguments); };
+
+  /* ---------- loops ---------- what a monster is suffering, fitted to its height */
+  const unit = R.drawUnit;
+  R.drawUnit = function (e, px, py, T) {
+    const c = this.c, k = this.scale / Art.TILE, h = Art.unitHeight(e.type), foot = py + 11 * k, f = r => Math.floor((T * r + e.id * 2.3) % N), wrap = (h * 1.16 + 8) * k / 400;
+    if (e.chillT > 0 || e.frozen > 0) Art.sheet(c, 'mist', f(8), px, foot + 2 * k, (h * .75 + 18) * k / 440, .95);
+    unit.call(this, e, px, py, T);
+    if (e.poisonN > 0) Art.sheet(c, 'poison', f(8), px, foot + 3 * k, wrap, .85);
+    if (e.burnN > 0) Art.sheet(c, 'burn', f(12), px, foot + 3 * k, wrap, .8);
+    if (e.holdT > 0 && !(e.frozen > 0)) Art.sheet(c, 'stun', f(10), px, foot - h * k * .98, (h * .3 + 20) * k / 440);
+  };
+  const ward = Art.ward;
+  Art.ward = function (c, x, y, r, frac, t) { ward.call(Art, c, x, y, r, frac * .55, t); Art.sheet(c, 'shield', Math.floor(t * 9 % N), x, y, r * 2.05 / 330, .35 + frac * .65); };
+})();

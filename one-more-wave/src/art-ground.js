@@ -10,6 +10,8 @@
     mire: { soil: ['#2fa78a', .8, 1.05, '#0c2824'], road: ['#c6cba0', .5, .75, '#141a10'], patch: ['#6fe0b0', '#062a2c'], tuft: ['#5fd09a', '#1f6a5a'], water: ['#12594e', '#3fd8a0', '#5a6a3a', '#d0ffd8'] },
     ember: { soil: ['#b0603a', .55, .9, '#22100a'], road: ['#e0b080', .45, .62, '#1c0e08'], patch: ['#e8965a', '#2c0e0a'], tuft: ['#d88a4a', '#5a2a1c'], water: ['#e0480e', '#ffb02a', '#2c1410', '#fff2a8'] }
   };
+  /* loose stones match the painted roads */
+  const STONE = { mire: '#9a9478', ember: '#6a6468' };
   const cache = {}, shrunk = new Map();
   /* lands with their own painted kit (tools/slice_maps.py): used as painted, without dyes */
   const LAND = { citadel: 'meadow', frost: 'snow', mire: 'swamp', ember: 'volcano' };
@@ -39,7 +41,7 @@
   const paint = function () {
     const bg = this.bg || (this.bg = document.createElement('canvas')); bg.width = this.cv.width; bg.height = this.cv.height;
     const c = bg.getContext('2d'), s = this.scale, k = s / Art.TILE, W = this.W, H = this.H, ox = this.ox, oy = this.oy, dpr = this.dpr;
-    const kind = kindOf(MAP.id), th = THEMES[kind], tint = TINT[kind], rng = new OMW.Rng(OMW.hash('paint' + MAP.id));
+    const kind = kindOf(MAP.id), th = THEMES[kind], tint = Art.land(kind) && STONE[kind] ? Object.assign({}, TINT[kind], { road: [STONE[kind]] }) : TINT[kind], rng = new OMW.Rng(OMW.hash('paint' + MAP.id));
     const land = Art.land(kind), soil = land ? own(land + 'ground') : texture('ground', kind, tint.soil), stone = land && own(land + 'road') || texture('road', kind, tint.road), sea = land && own(land + 'water');
     c.setTransform(dpr, 0, 0, dpr, 0, 0); c.imageSmoothingQuality = 'high';
     const P = (x, y) => [this.sx(x, y), this.sy(x, y)], back = (px, py) => { const u = (px - ox) / s - .5, v = (py - oy) / s - .5; return this.portrait ? [v, u] : [u, v]; };
@@ -98,10 +100,10 @@
         const hot = kind === 'ember', at = (i, o) => { i = Math.max(0, Math.min(river.length - 1, i)); const a = river[Math.max(0, i - 1)], b = river[Math.min(river.length - 1, i + 1)], len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, q = river[Math.max(0, Math.min(river.length - 1, i))]; return [q[0] - (b[1] - a[1]) / len * o * s, q[1] + (b[0] - a[0]) / len * o * s]; };
         const stroke = (i, n, o, wide, col, a) => { w.globalAlpha = a; w.strokeStyle = col; w.lineWidth = wide; w.beginPath(); for (let j = 0; j <= n; j++) { const [x, y] = at(i + j, o + Math.sin((i + j) * .55) * .025); w[j ? 'lineTo' : 'moveTo'](x, y); } w.stroke(); };
         if (!sea) for (let i = 0; i < river.length * 5; i++) { const o = (rng.next() - .5) * .76, edge = Math.abs(o) / .38, dark = rng.chance(.5); stroke(Math.floor(rng.next() * river.length), 3 + Math.floor(rng.next() * 9), o, (1.2 + rng.next() * 3.4) * k, dark ? OMW.shade(deep, hot ? -.25 : -.3) : edge > .55 ? glint : shallow, dark ? .2 : .1 + edge * .16); }
-        if (hot) for (let i = 0; i < river.length * .8; i++) { /* cooled crust, glowing at its edges */
+        if (hot && sea) { /* the painted crust is enough */ } else if (hot) for (let i = 0; i < river.length * .8; i++) { /* cooled crust, glowing at its edges */
           const [x, y] = at(Math.floor(rng.next() * river.length), (rng.next() < .5 ? -1 : 1) * (.08 + rng.next() * .3)), r = (4 + rng.next() * 8) * k, n = 6, sh = Array.from({ length: n }, (_, j) => [Math.cos(j * TAU / n) * r * (.7 + rng.next() * .5), Math.sin(j * TAU / n) * r * (.45 + rng.next() * .35)]);
           for (const [z, col, a] of [[1.25, '#ffd24a', .8], [1, '#4a1408', .92], [.7, '#7a2a12', .7]]) { w.globalAlpha = a; w.fillStyle = col; w.beginPath(); sh.forEach(([a, b], j) => w[j ? 'lineTo' : 'moveTo'](x + a * z, y + b * z - (z < 1 ? k : 0))); w.closePath(); w.fill(); }
-        } else for (let i = 0; i < river.length * 1.6; i++) { const side = rng.next() < .5 ? -1 : 1; stroke(Math.floor(rng.next() * river.length), 2 + Math.floor(rng.next() * 5), side * (.36 + rng.next() * .05), (1 + rng.next() * 1.6) * k, '#f4fdff', .22 + rng.next() * .3); }
+        } else for (let i = 0; i < river.length * 1.6; i++) { const side = rng.next() < .5 ? -1 : 1; stroke(Math.floor(rng.next() * river.length), 2 + Math.floor(rng.next() * 5), side * (.36 + rng.next() * .05), (1 + rng.next() * 1.6) * k, kind === 'mire' ? '#c8e090' : '#f4fdff', (.22 + rng.next() * .3) * (kind === 'mire' ? .4 : 1)); }
         w.globalAlpha = 1; lay(w, 1);
         /* painted rocks here and there, in twos and threes */
         for (let i = 6; i < river.length - 6; i += 7) for (const side of [-1, 1]) if (rng.chance(.34)) for (let n = 1 + Math.floor(rng.next() * 3); n > 0; n--) { const [x, y] = at(i + n * 2, side * (.47 + rng.next() * .14)); if (far(x, y) > .8) Art.prop(c, rng.chance(.6) ? 's_rocks' : 's_boulder', kind, (7 + rng.next() * 7) * k, x, y + 4 * k); }

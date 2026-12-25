@@ -40,7 +40,10 @@ Balance knobs in `src/content.js`: `RISK_*` (how each damage type keeps pace on 
 `src/ui-art/*.webp` is cut from the user's interface sheets by `tools/slice_ui.py`; `build.js` exposes each as the css variable `--ui-<name>`. The kit rules are at the end of `src/style.css` (buttons, frames and ribbons are `border-image`, so they stretch only along their plain parts). `logo`, `end_win`, `end_loss` live in `src/painted`.
 
 ## Lands and header
-`tools/slice_maps.py` cuts a maps pack into `m_<land>_ground|road|water|1..16` and `m_bridge_0..7`. `Art.land(kind)` switches a land to its own kit once those files exist (meadow, snow so far; swamp and volcano still use the dyed shared art and need `OWN` and `LANDMARKS` entries in `art-props.js`). The board runs behind the header: `Renderer.resize` keeps tiles below `#hud`. `art-hud.js` paints the two header plates to fit their contents, dressed per land.
+`tools/slice_maps.py` cuts a maps pack into `m_<land>_ground|road|water|1..16` and `m_bridge_0..7`. `Art.land(kind)` switches a land to its own kit once those files exist (all four lands have one; props are chosen in `OWN` and `LANDMARKS` in `art-props.js`). The board runs behind the header: `Renderer.resize` keeps tiles below `#hud`. `art-hud.js` paints the two header plates to fit their contents, dressed per land.
 
 ## Start page and relics
 `Art.dawn` (art-menu.js) paints the start page: the `end_win` castle, sunbeams, and a hill strip with live towers and `Art.siege`. `tools/slice_relics.py` cuts one icon per mutation (`r_<id>`); a new mutation without an icon falls back to the drawn emblem.
+
+## Animated effects
+`tools/slice_fx.py` cuts the 8-cell effect sheets into `z_<name>` strips and writes their frame sizes into `src/art-sheets.js`, which plays them (`playSheet` for bursts, `drawUnit` for status loops). Older effects check for the matching `z_` image and step aside.

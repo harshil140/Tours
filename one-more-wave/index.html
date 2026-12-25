@@ -612,6 +612,13 @@ header.win h2{color:var(--gold);text-shadow:0 0 18px #ffb02e}header.loss h2{colo
 .hero .up{grid-template-columns:38px 1fr auto;align-items:center}.hero .up img{grid-row:1/3;object-fit:contain}.hero .up i{grid-column:2;grid-row:1;align-self:end}.hero .up span{grid-column:2;grid-row:2;align-self:start}.hero .up .pips{grid-column:3;grid-row:1/3;align-self:center}
 .hero .up.done{opacity:1;filter:none}.pips{display:flex;gap:3px}.pips::before{display:none!important}.pips u{width:9px;height:9px;transform:rotate(45deg);border:1.5px solid #8a6a34;background:#120d18}.pips u.on{background:#ffd24a;border-color:#fff0b0;box-shadow:0 0 6px #ffb02a}
 
+/* faction emblems on the start screens */
+.emblem{position:relative;flex:none;aspect-ratio:1;display:grid;place-items:center;border-radius:50%;border:2px solid var(--gold);background:radial-gradient(circle at 50% 35%,color-mix(in srgb,var(--c) 42%,#1a1624),#120f19 78%);box-shadow:0 0 0 2px #0c0a12,inset 0 0 12px #000a,0 0 14px color-mix(in srgb,var(--c) 35%,transparent)}
+.emblem img,.emblem svg{position:absolute;inset:18%;width:64%!important;height:64%!important;border:0!important;border-radius:0!important;margin:0!important;object-fit:contain;filter:drop-shadow(0 2px 3px #000a);color:var(--c)}
+.cmd .emblem{grid-row:1/3;align-self:center;justify-self:center;width:clamp(50px,6.6vw,84px)}
+.resume>.emblem{flex:none;width:46px;min-width:46px}
+@media (orientation:portrait){.cmd .emblem{grid-row:1/6;width:78px;align-self:start}}
+
 </style>
 </head>
 <body>
@@ -986,9 +993,9 @@ OMW.useMap('citadel');
     },
     tesla: {
       name: 'Tesla', cost: 90, color: '#b58cff', kind: 'chain', tags: ['lightning', 'crit'],
-      dmg: 12, cd: 1.0, range: 2.6, crit: 0.15, ex: { chains: 3, falloff: 0.8, critChains: 2 },
-      desc: 'A continuous beam of lightning that links foes and drains them. Criticals link further.',
-      good: 'Shields, groups', bad: 'Lone armoured targets', target: 'first',
+      dmg: 19, cd: 1.0, range: 2.6, crit: 0.15, ex: { chains: 3, falloff: 0.8, critChains: 2 },
+      desc: 'A continuous beam of lightning that links foes and drains them. Criticals link further. With nobody left to link, the spare arcs surge into the toughest foe.',
+      good: 'Shields, groups', bad: 'Heavy armour', target: 'first',
       paths: [
         { name: 'Arc', tiers: [T('Copper Coil', '+1 chain', 60, { ex: { chains: 1 } }), T('Forked Arc', '+2 chains, less falloff', 120, { ex: { chains: 2, falloff: 0.1 } }), T('Storm Lattice', '+80% damage, +2 chains', 220, { dmg: 0.8, ex: { chains: 2 } })] },
         { name: 'Surge', tiers: [T('Capacitor', '+10% critical chance', 60, { crit: 0.1 }), T('Overvolt', '+35% attack speed', 110, { rate: 0.35 }), T('Ion Cannon', '+20% crit, criticals hit harder', 210, { crit: 0.2, critMul: 1 })] }
@@ -996,7 +1003,7 @@ OMW.useMap('citadel');
     },
     mortar: {
       name: 'Mortar', cost: 100, color: '#e8605a', kind: 'mortar', tags: ['explosive', 'physical'],
-      dmg: 40, cd: 2.8, range: 4.6, minRange: 1.0, crit: 0.05, ex: { radius: 1.1 },
+      dmg: 50, cd: 2.8, range: 4.6, minRange: 1.0, crit: 0.05, ex: { radius: 1.1 },
       desc: 'Slow shells that blast an area. Cannot hit point-blank.',
       good: 'Clumps of enemies, long range', bad: 'Runners, adjacent path', target: 'first',
       paths: [
@@ -1095,7 +1102,7 @@ OMW.useMap('citadel');
     thunderstorm: {
       name: 'Thunderstorm', cost: 0, color: '#9fb4ff', kind: 'storm', fused: true, tags: ['lightning', 'frost', 'crit', 'status'],
       dmg: 32, cd: 0.9, range: 3.4, crit: 0.2, ex: { strikes: 4, slow: 0.35, freezeNeed: 3, freezeDur: 1.2 },
-      desc: 'A storm strikes many foes at once, chilling them. Frozen targets are struck critically and burst into forked lightning.', good: 'Shields, swarms, runners', bad: 'Single armoured bosses', target: 'first', paths: []
+      desc: 'A storm strikes many foes at once, chilling them. Frozen targets are struck critically and burst into forked lightning. Spare bolts strike again.', good: 'Shields, swarms, runners', bad: 'Single armoured bosses', target: 'first', paths: []
     },
     goldcannon: {
       name: 'Golden Cannon', cost: 0, color: '#ffc02e', kind: 'mortar', fused: true, tags: ['explosive', 'gold', 'economy', 'physical'],
@@ -1104,7 +1111,7 @@ OMW.useMap('citadel');
     },
     overload: {
       name: 'Overload Engine', cost: 0, color: '#d06bff', kind: 'overload', fused: true, tags: ['lightning', 'energy', 'crit', 'support'],
-      dmg: 22, cd: 0.6, range: 2.8, crit: 0.2, ex: { chains: 5, falloff: 0.9, critChains: 2, capacity: 20, boostRate: 0.6, boostDmg: 0.3, boostDur: 3, growth: 0.04 },
+      dmg: 42, cd: 0.6, range: 2.8, crit: 0.2, ex: { chains: 5, falloff: 0.9, critChains: 2, capacity: 20, boostRate: 0.6, boostDmg: 0.3, boostDur: 3, growth: 0.04 },
       desc: 'Charges from its own hits and neighbours. At full charge it lashes every enemy on the field and permanently grows.', good: 'Dense tower grids', bad: 'Isolated placement', target: 'first', paths: []
     },
     frozeninfection: {
@@ -1119,7 +1126,7 @@ OMW.useMap('citadel');
     },
     prism: {
       name: 'Prism', cost: 0, color: '#bff4ff', kind: 'ray', fused: true, tags: ['light', 'frost', 'status'],
-      dmg: 18, cd: 0.45, range: 3.3, crit: 0.1, ex: { focus: 0.12, focusMax: 20, rays: 4, slow: 0.3, freezeNeed: 6, freezeDur: 1 },
+      dmg: 15, cd: 0.45, range: 3.3, crit: 0.1, ex: { focus: 0.1, focusMax: 16, rays: 4, slow: 0.3, freezeNeed: 6, freezeDur: 1 },
       desc: 'Splits sunlight into four freezing beams, each burning hotter the longer it holds.', good: 'Tough packs', bad: 'Heavy armour', target: 'strong', paths: []
     },
     cyclone: {
@@ -1219,7 +1226,7 @@ OMW.useMap('citadel');
     for (const o of near) sim.applyBurn(o, e.burnN, e.burnDps, e.burnSrc, true);
   } } });
   add('glacial_clock', 'rare', 'Glacial Clock', ['frost', 'time'], 'Each freeze shaves 0.4s off the freezer\'s neighbours\' cooldowns.', { max: 2, on: { onFreeze(sim, ev, n) { if (!ev.tower) return; const l = sim.neighbors(ev.tower).concat(ev.tower); let any = 0; for (const t of l) any += sim.reduceCooldown(t, 0.4 * n); if (any) sim.synergy('Glacial Clock', ev.tower.x, ev.tower.y); } } });
-  add('resonance', 'rare', 'Siege Choir', ['explosive', 'adjacency', 'support'], 'Every adjacent tower activation charges a Mortar or Cannon: +12% damage and wider blast per charge, spent on firing.', { tower: 'mortar', max: 2, on: { onTowerActivation(sim, ev, n) {
+  add('resonance', 'rare', 'Siege Choir', ['explosive', 'adjacency', 'support'], 'Every adjacent tower activation charges a Mortar or Cannon: +8% damage and wider blast per charge, spent on firing.', { tower: 'mortar', max: 2, on: { onTowerActivation(sim, ev, n) {
     for (const t of sim.run.towers) if ((t.type === 'mortar' || t.type === 'goldcannon') && t !== ev.tower && sim.isAdjacent(t, ev.tower)) { const rt = sim.rt(t); rt.charge = Math.min(60, rt.charge + n); }
   } } });
   add('war_chest', 'rare', 'War Chest', ['gold', 'economy'], '+1% damage (multiplicative) per 10 unspent gold, up to 2.5x.', { max: 2, mod(s, c) { s.mul *= 1 + Math.min(1.5 * c.n, c.sim.run.gold / 1000 * c.n); } });
@@ -1254,7 +1261,7 @@ OMW.useMap('citadel');
     onPoison(sim, ev) { if (!ev.spread && sim.rng.chance(0.25)) { sim.synergy('Philosopher\'s Stone', ev.enemy.x, ev.enemy.y); sim.applyBurn(ev.enemy, 3, 3 + sim.wave * 0.4, ev.tower, true); sim.applyChill(ev.enemy, 0.3, ev.tower, 5, 1); } } } });
   add('ley_lines', 'legendary', 'Ley Lines', ['adjacency', 'support'], 'For auras, energy and charges, every tower counts as adjacent to every other.', {});
   add('critical_mass', 'legendary', 'Critical Mass', ['crit'], '+20% critical chance, criticals deal +150%.', { mod(s) { s.crit += 0.2; s.critMul += 1.5; } });
-  add('doomsday', 'legendary', 'Doomsday Clock', ['explosive'], 'Every explosion in a wave makes later ones 6% stronger (up to 5x).', {});
+  add('doomsday', 'legendary', 'Doomsday Clock', ['explosive'], 'Every explosion in a wave makes later ones 5% stronger (up to 2.5x).', {});
   add('hydra', 'legendary', 'Hydra Protocol', ['duplicate'], 'Every 3rd attack of each tower happens twice.', {});
   add('apex', 'legendary', 'Crown of the Apex', ['single'], 'Your most expensive tower deals 3x damage and attacks 30% faster.', { mod(s, c) { if (c.sim.apex() === c.tower) { s.mul *= 3; s.rate += 0.3; } } });
   add('midas_touch', 'legendary', 'Touch of Midas', ['gold', 'explosive'], '6% of kills turn into a gold bomb: an explosion and 8 gold.', { on: { onKill(sim, ev) { if (!sim.rng.chance(0.06)) return; const e = ev.enemy; sim.synergy('Touch of Midas', e.x, e.y); sim.gold(8, ev.tower); sim.explode({ x: e.x, y: e.y, radius: 1.3, dmg: e.baseHp * 0.6, tower: ev.tower, chain: ev.chain, color: '#ffd24a' }); } } });
@@ -1309,10 +1316,10 @@ OMW.useMap('citadel');
     },
     tempest: {
       name: 'The Tempest', title: 'Voice of the High Winds', color: '#8fe8d8', starter: 'gale',
-      passive: 'Slipstream: gusts push 30% farther. Enemies blown back take +30% damage for 2 seconds.',
+      passive: 'Slipstream: gusts push 30% farther. Enemies blown back take +40% damage for 2 seconds.',
       style: 'Never let them arrive.', tags: ['wind', 'control'],
       mod(s) { if (s.ex.push) s.ex.push *= 1.3; },
-      taken(sim, e) { return e.reelT > 0 ? 1.3 : 1; }
+      taken(sim, e) { return e.reelT > 0 ? 1.4 : 1; }
     },
     necromancer: {
       name: 'The Necromancer', title: 'Warden of the Ossuary', color: '#b8a8ff', starter: 'bone',
@@ -1342,17 +1349,19 @@ OMW.useMap('citadel');
   OMW.DIFFICULTIES = {
     normal: { name: 'Normal', color: '#b9c2d0', hp: 1, speed: 1, count: 1, gold: 1, shield: 0, rarity: 0, text: 'Standard enemies. Standard rewards.' },
     reinforced: { name: 'Reinforced', color: '#4aa8ff', late: 1.0, hp: 1.35, speed: 1.05, count: 1, gold: 1.35, shield: 0, rarity: 1, text: '+35% gold, better rarity odds. Toughens every wave.' },
-    elite: { name: 'Elite', color: '#c46bff', late: 1.13, hp: 1.8, speed: 1.1, count: 1.2, gold: 1.45, shield: 0, rarity: 2, text: '+45% gold, one reward Epic or better. Toughens every wave.' },
+    elite: { name: 'Elite', color: '#c46bff', late: 1.13, hp: 2.2, speed: 1.1, count: 1.2, gold: 1.45, shield: 0, rarity: 2, text: '+45% gold, one reward Epic or better. Toughens every wave.' },
     nightmare: { name: 'Nightmare', color: '#ff4a5a', late: 1.22, hp: 2.6, speed: 1.18, count: 1.3, gold: 1.8, shield: 0.25, rarity: 3, text: '+80% gold, all rewards Epic or better, two picks after bosses. Toughens every wave.' }
   };
 
   /* Risk levels climb with the run: gentle while the first towers go up, savage once engines are running. */
   OMW.riskRamp = w => (w < 10 ? 0.15 + 0.85 * (w - 1) / 9 : 1 + Math.min(w - 10, 12) / 10 * 0.4);
-  OMW.RISK_AILING = 0.2;
+  OMW.RISK_DOT = 0.9; OMW.RISK_COLD = 0.5; OMW.RISK_LIGHT = 0.2; OMW.RISK_BLOOD = 0; OMW.RISK_HELD = 0.6;
+  OMW.DOOM = 2.5; OMW.SURGE = 0.6; OMW.RESTRIKE = 0.55; OMW.GOLD_START = 0.2; /* share of the risk gold paid on wave 1; the rest arrives as the danger does */
   OMW.diffAt = function (id, wave) {
     const d = OMW.DIFFICULTIES[id || 'normal'], r = OMW.riskRamp(wave);
     return Object.assign({}, d, {
       hp: (1 + (d.hp - 1) * r) * Math.pow(d.late || 1, Math.max(0, wave - 9)), speed: 1 + (d.speed - 1) * Math.min(1, r),
+      gold: 1 + (d.gold - 1) * Math.min(1, OMW.GOLD_START + (1 - OMW.GOLD_START) * r),
       count: 1 + (d.count - 1) * Math.min(1, r), shield: d.shield * Math.min(1.4, r)
     });
   };
@@ -1362,7 +1371,7 @@ OMW.useMap('citadel');
     const parts = ['+' + pct(d.hp) + '% health', '+' + pct(d.speed) + '% speed'];
     if (d.count > 1.005) parts.push('+' + pct(d.count) + '% numbers');
     if (d.shield > 0) parts.push(Math.round(d.shield * 100) + '% shields');
-    return 'Now ' + parts.join(', ') + '. ' + OMW.DIFFICULTIES[id].text;
+    return 'Now ' + parts.join(', ') + '. ' + OMW.DIFFICULTIES[id].text.replace(/\+\d+% gold/, '+' + pct(d.gold) + '% gold');
   };
 
   const WAVES = [
@@ -1832,7 +1841,7 @@ OMW.useMap('citadel');
       o.chain.n++;
       this.stats.maxChain = Math.max(this.stats.maxChain, o.chain.n);
       this.stats.explosions++;
-      const doom = this.mut('doomsday') ? Math.min(5, 1 + 0.06 * this.counters.explosions) : 1;
+      const doom = this.mut('doomsday') ? Math.min(OMW.DOOM, 1 + 0.05 * this.counters.explosions) : 1;
       this.counters.explosions++;
       const dmg = safe(o.dmg * doom), radius = Math.min(3.5, o.radius);
       const hit = this.enemiesNear(o.x, o.y, radius + 0.15);
@@ -1853,11 +1862,11 @@ OMW.useMap('citadel');
       const type = info.type;
       /* poison and fire bite harder into toughened foes, so ailment builds keep pace on higher risk levels */
       if (this.diff.hp > 1) {
-        if (info.dot) amt *= Math.pow(this.diff.hp, 0.85);
+        if (info.dot) amt *= Math.pow(this.diff.hp, OMW.RISK_DOT);
         /* soldiers who pin a foe find the gaps in its armour */
-        else if (e.holdT > 0 || (this.run.commander === 'marshal' && info.type === 'physical')) amt *= Math.pow(this.diff.hp, 0.4);
-        /* cold makes toughened foes brittle and parasites feast on them */
-        else if (e.chillT > 0 || e.frozen > 0 || e.infectT > 0) amt *= Math.pow(this.diff.hp, OMW.RISK_AILING);
+        else if (e.holdT > 0 || (this.run.commander === 'marshal' && info.type === 'physical')) amt *= Math.pow(this.diff.hp, OMW.RISK_HELD);
+        /* cold makes toughened foes brittle; sunbeams focus well enough on their own */
+        else if (e.chillT > 0 || e.frozen > 0 || e.infectT > 0) amt *= Math.pow(this.diff.hp, type === 'light' ? OMW.RISK_LIGHT : type === 'blood' ? OMW.RISK_BLOOD : e.chillT > 0 || e.frozen > 0 ? OMW.RISK_COLD : 0);
       }
       for (const [m, n] of this.muts) if (m.taken) amt *= m.taken(this, e, info, n);
       if (this.commander.taken) amt *= this.commander.taken(this, e, info);
@@ -1994,7 +2003,7 @@ OMW.useMap('citadel');
       const shot = { dmg: s.damage, golden: false };
       t._pmax = ex.poisonMax; t._bmax = ex.burnMax;
       if (kind === 'mortar') {
-        if (r.charge > 0) { shot.dmg *= 1 + 0.12 * r.charge; ex.radius *= 1 + Math.min(1, 0.025 * r.charge); this.synergy('Siege Choir Volley', t.x, t.y); if (!echo) r.charge = 0; }
+        if (r.charge > 0) { shot.dmg *= 1 + 0.08 * r.charge; ex.radius *= 1 + Math.min(1, 0.025 * r.charge); this.synergy('Siege Choir Volley', t.x, t.y); if (!echo) r.charge = 0; }
         if (ex.ammo) {
           if (this.run.gold >= ex.ammo) { this.spend(ex.ammo); shot.dmg *= 1 + Math.min(4, this.run.gold * ex.wealth); shot.golden = true; }
           else shot.dmg *= 0.4;
@@ -2032,16 +2041,20 @@ OMW.useMap('citadel');
           for (const e of this.enemies) if (!e.dead && !seen.has(e.id)) { const q = (e.x - px) ** 2 + (e.y - py) ** 2; if (q < nd) { nd = q; next = e; } }
           cur = next;
         }
+        /* arcs with nowhere left to jump surge back into the toughest foe on the line */
+        const spare = Math.min(8, 1 + ex.chains - hits);
+        if (spare > 0) { const top = links.reduce((a, b) => (b.e.maxHp > a.e.maxHp ? b : a)); top.total = safe(top.total * (1 + OMW.SURGE * spare)); }
         if (this.beams.length < LIMIT.chain) this.beams.push({ tower: t, s, t: 0, dur: s.cooldown, numT: 0, nodes: links, c: color });
         this.fx('zap', {});
         if (kind === 'overload') this.addEnergy(t, Math.min(4, hits));
       } else if (kind === 'storm') {
-        const pool = list.slice();
-        for (let i = 0; i < ex.strikes && pool.length; i++) {
+        let pool = list.slice(), again = 1;
+        for (let i = 0; i < ex.strikes; i++) {
+          if (!pool.length) { pool = list.filter(e => !e.dead); again = OMW.RESTRIKE; if (!pool.length) break; } /* spare bolts strike the same foes again, weaker */
           const e = pool.splice(this.rng.int(pool.length), 1)[0];
           const wasFrozen = e.frozen > 0;
           this.fx('storm', { x: e.x, y: e.y });
-          this.hit(t, e, shot.dmg, s, { type: 'lightning', forceCrit: wasFrozen });
+          this.hit(t, e, shot.dmg * again, s, { type: 'lightning', forceCrit: wasFrozen });
           if (wasFrozen) {
             this.synergy('Forked Ice', e.x, e.y);
             for (const o of this.enemiesNear(e.x, e.y, 1.3, e).slice(0, 3)) { this.fx('bolt', { x: e.x, y: e.y, x2: o.x, y2: o.y, c: '#9fe6ff' }); this.hit(t, o, shot.dmg * 0.6, s, { type: 'lightning' }); this.applyChill(o, ex.slow, t, ex.freezeNeed, ex.freezeDur); }
@@ -2350,7 +2363,7 @@ OMW.useMap('citadel');
       { name: 'Twister', art: 'f_wind', cd: 20, aim: true, r: 1.5, desc: 'A whirlwind that throws a group back down the road.', cast(sim, h, x, y, u) { for (const e of sim.enemiesNear(x, y, this.r)) { push(sim, e, 2); sim.damage(e, u * 2.4, { type: 'wind', hero: true }); } } },
       { name: 'Cold Front', art: 'f_ice', cd: 34, r: 99, desc: 'Every enemy on the road is chilled and slowed.', cast(sim, h, x, y, u, k) { for (const e of sim.enemies.slice()) if (!e.dead) sim.applyChill(e, 0.5, null, 3 + k, 1); } }] },
     necromancer: { might: 1.2, range: 2.4, powers: [
-      { name: 'Grave Burst', art: 'o_soul', cd: 20, aim: true, r: 1.4, desc: 'The ground erupts with bone.', cast(sim, h, x, y, u) { sim.explode({ x, y, radius: this.r, dmg: u * 3, delay: 0, hero: true, color: '#b8a8ff' }); } },
+      { name: 'Grave Burst', art: 'o_soul', cd: 20, aim: true, r: 1.4, desc: 'Violet spikes burst out of the ground.', cast(sim, h, x, y, u) { sim.explode({ x, y, radius: this.r, dmg: u * 3, delay: 0, hero: true, color: '#b8a8ff' }); } },
       { name: 'Raise the Fallen', art: 'o_candle', cd: 34, r: 1, desc: 'Six spirits rise beside you and march on the portal.', cast(sim, h, x, y, u, k) { const d = OMW.Hero.nearest(h.x, h.y).d; for (let i = 0; i < 6 + k; i++) raise(sim, d - i * 0.3, u * 1.1); } }] }
   };
   /* every fourth blow is the hero's own: special(sim, hero, enemy, u) on top of the normal hit */
@@ -6345,6 +6358,9 @@ Art.endScene = function (win) {
     }
     return iconCache[key];
   }
+  /* a faction is chosen by its symbol, not by a face */
+  const EMBLEM = { alchemist: 'o_vat', engineer: 'o_gear', merchant: 'u_coins', marshal: 'u_swords', sunpriest: 'f_sun', tempest: 'f_wind', necromancer: 'o_soul' };
+  const emblem = id => `<div class="emblem" style="--c:${COMMANDERS[id].color}"><img alt="" src="${(globalThis.OMW_PAINT || {})[EMBLEM[id]] || ''}"></div>`;
   const towerImg = type => `<img class="ticon" alt="" style="--c:${TOWERS[type].color}" src="${sprite('t' + type, 160, (g, n) => Art.towerIcon(g, type, n))}">`;
   /* the tower as it stands, or as it would look one upgrade from now */
   const stageImg = (t, p) => { const n = { a: t.a + (p === 0), b: t.b + (p === 1), emp: t.emp + (p === 'emp') }; return sprite(['t', t.type, n.a, n.b, n.emp], 160, (g, z) => Art.towerIcon(g, t.type, z, n)); };
@@ -6488,7 +6504,7 @@ Art.endScene = function (win) {
       const st = this.stats, label = (icon, text) => `<span class="lbl">${Art.ui(icon)}${text}</span>`;
       const record = st.runs ? `<div class="record"><span><b>${st.bestWave}</b>Best wave</span><span><b>${st.wins}</b>Victories</span><span><b>${fmt(st.kills)}</b>Defeated</span></div>` : '';
       $('#menu').innerHTML = `<div class="title"><div class="sigil">${Art.icon('energy', '#8fc8ff')}</div><h1><span>ONE MORE</span><b>WAVE</b></h1><p>Forge a combat engine. Survive twenty waves.</p>${record}</div>
-        <nav>${s ? `<button class="btn primary resume" data-a="continue"><img alt="" src="${Art.portrait(s.commander)}"><div><b>Continue</b><small>${esc(COMMANDERS[s.commander].name)} · Wave ${s.wave}${s.endless ? ' · Endless' : ''}</small><s><u style="width:${Math.min(100, s.wave / OMW.WIN_WAVE * 100)}%"></u></s></div>${Art.ui('play')}</button>` : ''}
+        <nav>${s ? `<button class="btn primary resume" data-a="continue">${emblem(s.commander)}<div><b>Continue</b><small>${esc(COMMANDERS[s.commander].name)} · Wave ${s.wave}${s.endless ? ' · Endless' : ''}</small><s><u style="width:${Math.min(100, s.wave / OMW.WIN_WAVE * 100)}%"></u></s></div>${Art.ui('play')}</button>` : ''}
         <div class="row"><button class="btn ${s ? '' : 'primary'}" data-a="new">${label('swords', 'New Run')}</button><button class="btn" data-a="daily">${label('sun', 'Daily')}<small>${this.dailyNote()}</small></button></div>
         <div class="row"><button class="btn" data-a="codex">${label('book', 'Codex')}</button><button class="btn" data-a="stats">${label('cup', 'Records')}</button></div>
         <div class="row"><button class="btn" data-a="help">${label('help', 'Guide')}</button><button class="btn" data-a="settings">${label('gear', 'Settings')}</button></div></nav>`;
@@ -6511,12 +6527,11 @@ Art.endScene = function (win) {
     },
     showCommanders() {
       this.closeModal();
-      const art = { alchemist: ['poison', 'fire'], engineer: ['energy', 'lightning'], merchant: ['gold', 'economy'], marshal: ['control', 'physical'], sunpriest: ['light', 'fire'], tempest: ['wind', 'control'], necromancer: ['death', 'explosive'] };
       $('#commanders').innerHTML = `<header><button class="btn small" data-a="menu">Back</button><h2>Choose your Commander</h2></header><div class="cmds">` +
         Object.entries(COMMANDERS).map(([id, c]) => `<button class="cmd" data-a="start" data-v="${id}" style="--c:${c.color}">
-          <div class="art"><img class="portrait" alt="" src="${Art.portrait(id)}">${towerImg(c.starter)}</div>
+          ${emblem(id)}
           <h3>${c.name}</h3><em>${c.title}</em><p>${c.passive}</p><p class="powers">${OMW.HEROES[id].powers.map(p => `<b>${p.name}.</b> ${p.desc}`).join('<br>')}</p><p class="dim">${c.style}</p><span class="tag">Starts with ${TOWERS[c.starter].name}</span></button>`).join('') +
-        `<button class="cmd${Art.img('p_fate') ? '' : ' fate'}" data-a="start" data-v="random" style="--c:#d9b06a">${Art.img('p_fate') ? `<div class="art"><img class="portrait" alt="" src="${Art.img('p_fate').src}"></div>` : Art.ui('dice')}<h3>Random</h3><em>Let fate choose</em><p>A stranger takes command.</p></button></div>`;
+        `<button class="cmd" data-a="start" data-v="random" style="--c:#d9b06a"><div class="emblem">${Art.ui('dice')}</div><h3>Random</h3><em>Let fate choose</em><p>A stranger takes command.</p></button></div>`;
       this.show('commanders');
     },
     startRun(commander, map, daily) {

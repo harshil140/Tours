@@ -7,7 +7,7 @@ const { Run, Sim, TOWERS, MAP, MUT } = OMW;
 const STRATEGIES = {
   infection: { commander: 'alchemist', build: ['venom', 'frost', 'venom', 'inferno', 'venom', 'chronos', 'venom', 'frost', 'venom', 'venom'], fuse: ['plaguefire'],
     likes: ['contagion', 'necrotic_bloom', 'cold_rot', 'pathogen', 'septic', 'toxic_flame', 'philosopher'] },
-  machinegun: { commander: 'engineer', build: ['tesla', 'tesla', 'reactor', 'chronos', 'tesla', 'reactor', 'ballista', 'tesla', 'tesla'], fuse: ['overload'],
+  machinegun: { commander: 'engineer', build: ['tesla', 'tesla', 'ballista', 'reactor', 'tesla', 'chronos', 'tesla', 'ballista', 'tesla'], fuse: ['overload'],
     likes: ['static_harvest', 'crit_evolution', 'critical_mass', 'lens', 'conductor', 'overcharge_reset', 'echo', 'hydra'] },
   economy: { commander: 'merchant', build: ['midas', 'ballista', 'midas', 'mortar', 'tesla', 'ballista', 'mortar', 'inferno', 'ballista'], fuse: ['goldcannon'],
     likes: ['interest', 'war_chest', 'portfolio', 'gilded_mark', 'golden_ammo', 'apex', 'midas_touch'], hoard: 60 },

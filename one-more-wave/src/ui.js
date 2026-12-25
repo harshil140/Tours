@@ -36,6 +36,9 @@
     }
     return iconCache[key];
   }
+  /* a faction is chosen by its symbol, not by a face */
+  const EMBLEM = { alchemist: 'o_vat', engineer: 'o_gear', merchant: 'u_coins', marshal: 'u_swords', sunpriest: 'f_sun', tempest: 'f_wind', necromancer: 'o_soul' };
+  const emblem = id => `<div class="emblem" style="--c:${COMMANDERS[id].color}"><img alt="" src="${(globalThis.OMW_PAINT || {})[EMBLEM[id]] || ''}"></div>`;
   const towerImg = type => `<img class="ticon" alt="" style="--c:${TOWERS[type].color}" src="${sprite('t' + type, 160, (g, n) => Art.towerIcon(g, type, n))}">`;
   /* the tower as it stands, or as it would look one upgrade from now */
   const stageImg = (t, p) => { const n = { a: t.a + (p === 0), b: t.b + (p === 1), emp: t.emp + (p === 'emp') }; return sprite(['t', t.type, n.a, n.b, n.emp], 160, (g, z) => Art.towerIcon(g, t.type, z, n)); };
@@ -179,7 +182,7 @@
       const st = this.stats, label = (icon, text) => `<span class="lbl">${Art.ui(icon)}${text}</span>`;
       const record = st.runs ? `<div class="record"><span><b>${st.bestWave}</b>Best wave</span><span><b>${st.wins}</b>Victories</span><span><b>${fmt(st.kills)}</b>Defeated</span></div>` : '';
       $('#menu').innerHTML = `<div class="title"><div class="sigil">${Art.icon('energy', '#8fc8ff')}</div><h1><span>ONE MORE</span><b>WAVE</b></h1><p>Forge a combat engine. Survive twenty waves.</p>${record}</div>
-        <nav>${s ? `<button class="btn primary resume" data-a="continue"><img alt="" src="${Art.portrait(s.commander)}"><div><b>Continue</b><small>${esc(COMMANDERS[s.commander].name)} · Wave ${s.wave}${s.endless ? ' · Endless' : ''}</small><s><u style="width:${Math.min(100, s.wave / OMW.WIN_WAVE * 100)}%"></u></s></div>${Art.ui('play')}</button>` : ''}
+        <nav>${s ? `<button class="btn primary resume" data-a="continue">${emblem(s.commander)}<div><b>Continue</b><small>${esc(COMMANDERS[s.commander].name)} · Wave ${s.wave}${s.endless ? ' · Endless' : ''}</small><s><u style="width:${Math.min(100, s.wave / OMW.WIN_WAVE * 100)}%"></u></s></div>${Art.ui('play')}</button>` : ''}
         <div class="row"><button class="btn ${s ? '' : 'primary'}" data-a="new">${label('swords', 'New Run')}</button><button class="btn" data-a="daily">${label('sun', 'Daily')}<small>${this.dailyNote()}</small></button></div>
         <div class="row"><button class="btn" data-a="codex">${label('book', 'Codex')}</button><button class="btn" data-a="stats">${label('cup', 'Records')}</button></div>
         <div class="row"><button class="btn" data-a="help">${label('help', 'Guide')}</button><button class="btn" data-a="settings">${label('gear', 'Settings')}</button></div></nav>`;
@@ -202,12 +205,11 @@
     },
     showCommanders() {
       this.closeModal();
-      const art = { alchemist: ['poison', 'fire'], engineer: ['energy', 'lightning'], merchant: ['gold', 'economy'], marshal: ['control', 'physical'], sunpriest: ['light', 'fire'], tempest: ['wind', 'control'], necromancer: ['death', 'explosive'] };
       $('#commanders').innerHTML = `<header><button class="btn small" data-a="menu">Back</button><h2>Choose your Commander</h2></header><div class="cmds">` +
         Object.entries(COMMANDERS).map(([id, c]) => `<button class="cmd" data-a="start" data-v="${id}" style="--c:${c.color}">
-          <div class="art"><img class="portrait" alt="" src="${Art.portrait(id)}">${towerImg(c.starter)}</div>
+          ${emblem(id)}
           <h3>${c.name}</h3><em>${c.title}</em><p>${c.passive}</p><p class="powers">${OMW.HEROES[id].powers.map(p => `<b>${p.name}.</b> ${p.desc}`).join('<br>')}</p><p class="dim">${c.style}</p><span class="tag">Starts with ${TOWERS[c.starter].name}</span></button>`).join('') +
-        `<button class="cmd${Art.img('p_fate') ? '' : ' fate'}" data-a="start" data-v="random" style="--c:#d9b06a">${Art.img('p_fate') ? `<div class="art"><img class="portrait" alt="" src="${Art.img('p_fate').src}"></div>` : Art.ui('dice')}<h3>Random</h3><em>Let fate choose</em><p>A stranger takes command.</p></button></div>`;
+        `<button class="cmd" data-a="start" data-v="random" style="--c:#d9b06a"><div class="emblem">${Art.ui('dice')}</div><h3>Random</h3><em>Let fate choose</em><p>A stranger takes command.</p></button></div>`;
       this.show('commanders');
     },
     startRun(commander, map, daily) {

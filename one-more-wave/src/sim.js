@@ -422,7 +422,7 @@
       o.chain.n++;
       this.stats.maxChain = Math.max(this.stats.maxChain, o.chain.n);
       this.stats.explosions++;
-      const doom = this.mut('doomsday') ? Math.min(5, 1 + 0.06 * this.counters.explosions) : 1;
+      const doom = this.mut('doomsday') ? Math.min(OMW.DOOM, 1 + 0.05 * this.counters.explosions) : 1;
       this.counters.explosions++;
       const dmg = safe(o.dmg * doom), radius = Math.min(3.5, o.radius);
       const hit = this.enemiesNear(o.x, o.y, radius + 0.15);
@@ -443,11 +443,11 @@
       const type = info.type;
       /* poison and fire bite harder into toughened foes, so ailment builds keep pace on higher risk levels */
       if (this.diff.hp > 1) {
-        if (info.dot) amt *= Math.pow(this.diff.hp, 0.85);
+        if (info.dot) amt *= Math.pow(this.diff.hp, OMW.RISK_DOT);
         /* soldiers who pin a foe find the gaps in its armour */
-        else if (e.holdT > 0 || (this.run.commander === 'marshal' && info.type === 'physical')) amt *= Math.pow(this.diff.hp, 0.4);
-        /* cold makes toughened foes brittle and parasites feast on them */
-        else if (e.chillT > 0 || e.frozen > 0 || e.infectT > 0) amt *= Math.pow(this.diff.hp, OMW.RISK_AILING);
+        else if (e.holdT > 0 || (this.run.commander === 'marshal' && info.type === 'physical')) amt *= Math.pow(this.diff.hp, OMW.RISK_HELD);
+        /* cold makes toughened foes brittle; sunbeams focus well enough on their own */
+        else if (e.chillT > 0 || e.frozen > 0 || e.infectT > 0) amt *= Math.pow(this.diff.hp, type === 'light' ? OMW.RISK_LIGHT : type === 'blood' ? OMW.RISK_BLOOD : e.chillT > 0 || e.frozen > 0 ? OMW.RISK_COLD : 0);
       }
       for (const [m, n] of this.muts) if (m.taken) amt *= m.taken(this, e, info, n);
       if (this.commander.taken) amt *= this.commander.taken(this, e, info);
@@ -584,7 +584,7 @@
       const shot = { dmg: s.damage, golden: false };
       t._pmax = ex.poisonMax; t._bmax = ex.burnMax;
       if (kind === 'mortar') {
-        if (r.charge > 0) { shot.dmg *= 1 + 0.12 * r.charge; ex.radius *= 1 + Math.min(1, 0.025 * r.charge); this.synergy('Siege Choir Volley', t.x, t.y); if (!echo) r.charge = 0; }
+        if (r.charge > 0) { shot.dmg *= 1 + 0.08 * r.charge; ex.radius *= 1 + Math.min(1, 0.025 * r.charge); this.synergy('Siege Choir Volley', t.x, t.y); if (!echo) r.charge = 0; }
         if (ex.ammo) {
           if (this.run.gold >= ex.ammo) { this.spend(ex.ammo); shot.dmg *= 1 + Math.min(4, this.run.gold * ex.wealth); shot.golden = true; }
           else shot.dmg *= 0.4;
@@ -622,16 +622,20 @@
           for (const e of this.enemies) if (!e.dead && !seen.has(e.id)) { const q = (e.x - px) ** 2 + (e.y - py) ** 2; if (q < nd) { nd = q; next = e; } }
           cur = next;
         }
+        /* arcs with nowhere left to jump surge back into the toughest foe on the line */
+        const spare = Math.min(8, 1 + ex.chains - hits);
+        if (spare > 0) { const top = links.reduce((a, b) => (b.e.maxHp > a.e.maxHp ? b : a)); top.total = safe(top.total * (1 + OMW.SURGE * spare)); }
         if (this.beams.length < LIMIT.chain) this.beams.push({ tower: t, s, t: 0, dur: s.cooldown, numT: 0, nodes: links, c: color });
         this.fx('zap', {});
         if (kind === 'overload') this.addEnergy(t, Math.min(4, hits));
       } else if (kind === 'storm') {
-        const pool = list.slice();
-        for (let i = 0; i < ex.strikes && pool.length; i++) {
+        let pool = list.slice(), again = 1;
+        for (let i = 0; i < ex.strikes; i++) {
+          if (!pool.length) { pool = list.filter(e => !e.dead); again = OMW.RESTRIKE; if (!pool.length) break; } /* spare bolts strike the same foes again, weaker */
           const e = pool.splice(this.rng.int(pool.length), 1)[0];
           const wasFrozen = e.frozen > 0;
           this.fx('storm', { x: e.x, y: e.y });
-          this.hit(t, e, shot.dmg, s, { type: 'lightning', forceCrit: wasFrozen });
+          this.hit(t, e, shot.dmg * again, s, { type: 'lightning', forceCrit: wasFrozen });
           if (wasFrozen) {
             this.synergy('Forked Ice', e.x, e.y);
             for (const o of this.enemiesNear(e.x, e.y, 1.3, e).slice(0, 3)) { this.fx('bolt', { x: e.x, y: e.y, x2: o.x, y2: o.y, c: '#9fe6ff' }); this.hit(t, o, shot.dmg * 0.6, s, { type: 'lightning' }); this.applyChill(o, ex.slow, t, ex.freezeNeed, ex.freezeDur); }

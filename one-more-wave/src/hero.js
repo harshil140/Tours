@@ -29,7 +29,7 @@
       { name: 'Twister', art: 'f_wind', cd: 20, aim: true, r: 1.5, desc: 'A whirlwind that throws a group back down the road.', cast(sim, h, x, y, u) { for (const e of sim.enemiesNear(x, y, this.r)) { push(sim, e, 2); sim.damage(e, u * 2.4, { type: 'wind', hero: true }); } } },
       { name: 'Cold Front', art: 'f_ice', cd: 34, r: 99, desc: 'Every enemy on the road is chilled and slowed.', cast(sim, h, x, y, u, k) { for (const e of sim.enemies.slice()) if (!e.dead) sim.applyChill(e, 0.5, null, 3 + k, 1); } }] },
     necromancer: { might: 1.2, range: 2.4, powers: [
-      { name: 'Grave Burst', art: 'o_soul', cd: 20, aim: true, r: 1.4, desc: 'The ground erupts with bone.', cast(sim, h, x, y, u) { sim.explode({ x, y, radius: this.r, dmg: u * 3, delay: 0, hero: true, color: '#b8a8ff' }); } },
+      { name: 'Grave Burst', art: 'o_soul', cd: 20, aim: true, r: 1.4, desc: 'Violet spikes burst out of the ground.', cast(sim, h, x, y, u) { sim.explode({ x, y, radius: this.r, dmg: u * 3, delay: 0, hero: true, color: '#b8a8ff' }); } },
       { name: 'Raise the Fallen', art: 'o_candle', cd: 34, r: 1, desc: 'Six spirits rise beside you and march on the portal.', cast(sim, h, x, y, u, k) { const d = OMW.Hero.nearest(h.x, h.y).d; for (let i = 0; i < 6 + k; i++) raise(sim, d - i * 0.3, u * 1.1); } }] }
   };
   /* every fourth blow is the hero's own: special(sim, hero, enemy, u) on top of the normal hit */

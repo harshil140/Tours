@@ -46,9 +46,9 @@
     },
     tesla: {
       name: 'Tesla', cost: 90, color: '#b58cff', kind: 'chain', tags: ['lightning', 'crit'],
-      dmg: 12, cd: 1.0, range: 2.6, crit: 0.15, ex: { chains: 3, falloff: 0.8, critChains: 2 },
-      desc: 'A continuous beam of lightning that links foes and drains them. Criticals link further.',
-      good: 'Shields, groups', bad: 'Lone armoured targets', target: 'first',
+      dmg: 19, cd: 1.0, range: 2.6, crit: 0.15, ex: { chains: 3, falloff: 0.8, critChains: 2 },
+      desc: 'A continuous beam of lightning that links foes and drains them. Criticals link further. With nobody left to link, the spare arcs surge into the toughest foe.',
+      good: 'Shields, groups', bad: 'Heavy armour', target: 'first',
       paths: [
         { name: 'Arc', tiers: [T('Copper Coil', '+1 chain', 60, { ex: { chains: 1 } }), T('Forked Arc', '+2 chains, less falloff', 120, { ex: { chains: 2, falloff: 0.1 } }), T('Storm Lattice', '+80% damage, +2 chains', 220, { dmg: 0.8, ex: { chains: 2 } })] },
         { name: 'Surge', tiers: [T('Capacitor', '+10% critical chance', 60, { crit: 0.1 }), T('Overvolt', '+35% attack speed', 110, { rate: 0.35 }), T('Ion Cannon', '+20% crit, criticals hit harder', 210, { crit: 0.2, critMul: 1 })] }
@@ -56,7 +56,7 @@
     },
     mortar: {
       name: 'Mortar', cost: 100, color: '#e8605a', kind: 'mortar', tags: ['explosive', 'physical'],
-      dmg: 40, cd: 2.8, range: 4.6, minRange: 1.0, crit: 0.05, ex: { radius: 1.1 },
+      dmg: 50, cd: 2.8, range: 4.6, minRange: 1.0, crit: 0.05, ex: { radius: 1.1 },
       desc: 'Slow shells that blast an area. Cannot hit point-blank.',
       good: 'Clumps of enemies, long range', bad: 'Runners, adjacent path', target: 'first',
       paths: [
@@ -155,7 +155,7 @@
     thunderstorm: {
       name: 'Thunderstorm', cost: 0, color: '#9fb4ff', kind: 'storm', fused: true, tags: ['lightning', 'frost', 'crit', 'status'],
       dmg: 32, cd: 0.9, range: 3.4, crit: 0.2, ex: { strikes: 4, slow: 0.35, freezeNeed: 3, freezeDur: 1.2 },
-      desc: 'A storm strikes many foes at once, chilling them. Frozen targets are struck critically and burst into forked lightning.', good: 'Shields, swarms, runners', bad: 'Single armoured bosses', target: 'first', paths: []
+      desc: 'A storm strikes many foes at once, chilling them. Frozen targets are struck critically and burst into forked lightning. Spare bolts strike again.', good: 'Shields, swarms, runners', bad: 'Single armoured bosses', target: 'first', paths: []
     },
     goldcannon: {
       name: 'Golden Cannon', cost: 0, color: '#ffc02e', kind: 'mortar', fused: true, tags: ['explosive', 'gold', 'economy', 'physical'],
@@ -164,7 +164,7 @@
     },
     overload: {
       name: 'Overload Engine', cost: 0, color: '#d06bff', kind: 'overload', fused: true, tags: ['lightning', 'energy', 'crit', 'support'],
-      dmg: 22, cd: 0.6, range: 2.8, crit: 0.2, ex: { chains: 5, falloff: 0.9, critChains: 2, capacity: 20, boostRate: 0.6, boostDmg: 0.3, boostDur: 3, growth: 0.04 },
+      dmg: 42, cd: 0.6, range: 2.8, crit: 0.2, ex: { chains: 5, falloff: 0.9, critChains: 2, capacity: 20, boostRate: 0.6, boostDmg: 0.3, boostDur: 3, growth: 0.04 },
       desc: 'Charges from its own hits and neighbours. At full charge it lashes every enemy on the field and permanently grows.', good: 'Dense tower grids', bad: 'Isolated placement', target: 'first', paths: []
     },
     frozeninfection: {
@@ -179,7 +179,7 @@
     },
     prism: {
       name: 'Prism', cost: 0, color: '#bff4ff', kind: 'ray', fused: true, tags: ['light', 'frost', 'status'],
-      dmg: 18, cd: 0.45, range: 3.3, crit: 0.1, ex: { focus: 0.12, focusMax: 20, rays: 4, slow: 0.3, freezeNeed: 6, freezeDur: 1 },
+      dmg: 15, cd: 0.45, range: 3.3, crit: 0.1, ex: { focus: 0.1, focusMax: 16, rays: 4, slow: 0.3, freezeNeed: 6, freezeDur: 1 },
       desc: 'Splits sunlight into four freezing beams, each burning hotter the longer it holds.', good: 'Tough packs', bad: 'Heavy armour', target: 'strong', paths: []
     },
     cyclone: {

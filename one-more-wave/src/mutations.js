@@ -63,7 +63,7 @@
     for (const o of near) sim.applyBurn(o, e.burnN, e.burnDps, e.burnSrc, true);
   } } });
   add('glacial_clock', 'rare', 'Glacial Clock', ['frost', 'time'], 'Each freeze shaves 0.4s off the freezer\'s neighbours\' cooldowns.', { max: 2, on: { onFreeze(sim, ev, n) { if (!ev.tower) return; const l = sim.neighbors(ev.tower).concat(ev.tower); let any = 0; for (const t of l) any += sim.reduceCooldown(t, 0.4 * n); if (any) sim.synergy('Glacial Clock', ev.tower.x, ev.tower.y); } } });
-  add('resonance', 'rare', 'Siege Choir', ['explosive', 'adjacency', 'support'], 'Every adjacent tower activation charges a Mortar or Cannon: +12% damage and wider blast per charge, spent on firing.', { tower: 'mortar', max: 2, on: { onTowerActivation(sim, ev, n) {
+  add('resonance', 'rare', 'Siege Choir', ['explosive', 'adjacency', 'support'], 'Every adjacent tower activation charges a Mortar or Cannon: +8% damage and wider blast per charge, spent on firing.', { tower: 'mortar', max: 2, on: { onTowerActivation(sim, ev, n) {
     for (const t of sim.run.towers) if ((t.type === 'mortar' || t.type === 'goldcannon') && t !== ev.tower && sim.isAdjacent(t, ev.tower)) { const rt = sim.rt(t); rt.charge = Math.min(60, rt.charge + n); }
   } } });
   add('war_chest', 'rare', 'War Chest', ['gold', 'economy'], '+1% damage (multiplicative) per 10 unspent gold, up to 2.5x.', { max: 2, mod(s, c) { s.mul *= 1 + Math.min(1.5 * c.n, c.sim.run.gold / 1000 * c.n); } });
@@ -98,7 +98,7 @@
     onPoison(sim, ev) { if (!ev.spread && sim.rng.chance(0.25)) { sim.synergy('Philosopher\'s Stone', ev.enemy.x, ev.enemy.y); sim.applyBurn(ev.enemy, 3, 3 + sim.wave * 0.4, ev.tower, true); sim.applyChill(ev.enemy, 0.3, ev.tower, 5, 1); } } } });
   add('ley_lines', 'legendary', 'Ley Lines', ['adjacency', 'support'], 'For auras, energy and charges, every tower counts as adjacent to every other.', {});
   add('critical_mass', 'legendary', 'Critical Mass', ['crit'], '+20% critical chance, criticals deal +150%.', { mod(s) { s.crit += 0.2; s.critMul += 1.5; } });
-  add('doomsday', 'legendary', 'Doomsday Clock', ['explosive'], 'Every explosion in a wave makes later ones 6% stronger (up to 5x).', {});
+  add('doomsday', 'legendary', 'Doomsday Clock', ['explosive'], 'Every explosion in a wave makes later ones 5% stronger (up to 2.5x).', {});
   add('hydra', 'legendary', 'Hydra Protocol', ['duplicate'], 'Every 3rd attack of each tower happens twice.', {});
   add('apex', 'legendary', 'Crown of the Apex', ['single'], 'Your most expensive tower deals 3x damage and attacks 30% faster.', { mod(s, c) { if (c.sim.apex() === c.tower) { s.mul *= 3; s.rate += 0.3; } } });
   add('midas_touch', 'legendary', 'Touch of Midas', ['gold', 'explosive'], '6% of kills turn into a gold bomb: an explosion and 8 gold.', { on: { onKill(sim, ev) { if (!sim.rng.chance(0.06)) return; const e = ev.enemy; sim.synergy('Touch of Midas', e.x, e.y); sim.gold(8, ev.tower); sim.explode({ x: e.x, y: e.y, radius: 1.3, dmg: e.baseHp * 0.6, tower: ev.tower, chain: ev.chain, color: '#ffd24a' }); } } });

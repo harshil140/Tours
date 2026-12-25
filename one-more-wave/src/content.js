@@ -37,10 +37,10 @@
     },
     tempest: {
       name: 'The Tempest', title: 'Voice of the High Winds', color: '#8fe8d8', starter: 'gale',
-      passive: 'Slipstream: gusts push 30% farther. Enemies blown back take +30% damage for 2 seconds.',
+      passive: 'Slipstream: gusts push 30% farther. Enemies blown back take +40% damage for 2 seconds.',
       style: 'Never let them arrive.', tags: ['wind', 'control'],
       mod(s) { if (s.ex.push) s.ex.push *= 1.3; },
-      taken(sim, e) { return e.reelT > 0 ? 1.3 : 1; }
+      taken(sim, e) { return e.reelT > 0 ? 1.4 : 1; }
     },
     necromancer: {
       name: 'The Necromancer', title: 'Warden of the Ossuary', color: '#b8a8ff', starter: 'bone',
@@ -70,17 +70,19 @@
   OMW.DIFFICULTIES = {
     normal: { name: 'Normal', color: '#b9c2d0', hp: 1, speed: 1, count: 1, gold: 1, shield: 0, rarity: 0, text: 'Standard enemies. Standard rewards.' },
     reinforced: { name: 'Reinforced', color: '#4aa8ff', late: 1.0, hp: 1.35, speed: 1.05, count: 1, gold: 1.35, shield: 0, rarity: 1, text: '+35% gold, better rarity odds. Toughens every wave.' },
-    elite: { name: 'Elite', color: '#c46bff', late: 1.13, hp: 1.8, speed: 1.1, count: 1.2, gold: 1.45, shield: 0, rarity: 2, text: '+45% gold, one reward Epic or better. Toughens every wave.' },
+    elite: { name: 'Elite', color: '#c46bff', late: 1.13, hp: 2.2, speed: 1.1, count: 1.2, gold: 1.45, shield: 0, rarity: 2, text: '+45% gold, one reward Epic or better. Toughens every wave.' },
     nightmare: { name: 'Nightmare', color: '#ff4a5a', late: 1.22, hp: 2.6, speed: 1.18, count: 1.3, gold: 1.8, shield: 0.25, rarity: 3, text: '+80% gold, all rewards Epic or better, two picks after bosses. Toughens every wave.' }
   };
 
   /* Risk levels climb with the run: gentle while the first towers go up, savage once engines are running. */
   OMW.riskRamp = w => (w < 10 ? 0.15 + 0.85 * (w - 1) / 9 : 1 + Math.min(w - 10, 12) / 10 * 0.4);
-  OMW.RISK_AILING = 0.2;
+  OMW.RISK_DOT = 0.9; OMW.RISK_COLD = 0.5; OMW.RISK_LIGHT = 0.2; OMW.RISK_BLOOD = 0; OMW.RISK_HELD = 0.6;
+  OMW.DOOM = 2.5; OMW.SURGE = 0.6; OMW.RESTRIKE = 0.55; OMW.GOLD_START = 0.2; /* share of the risk gold paid on wave 1; the rest arrives as the danger does */
   OMW.diffAt = function (id, wave) {
     const d = OMW.DIFFICULTIES[id || 'normal'], r = OMW.riskRamp(wave);
     return Object.assign({}, d, {
       hp: (1 + (d.hp - 1) * r) * Math.pow(d.late || 1, Math.max(0, wave - 9)), speed: 1 + (d.speed - 1) * Math.min(1, r),
+      gold: 1 + (d.gold - 1) * Math.min(1, OMW.GOLD_START + (1 - OMW.GOLD_START) * r),
       count: 1 + (d.count - 1) * Math.min(1, r), shield: d.shield * Math.min(1.4, r)
     });
   };
@@ -90,7 +92,7 @@
     const parts = ['+' + pct(d.hp) + '% health', '+' + pct(d.speed) + '% speed'];
     if (d.count > 1.005) parts.push('+' + pct(d.count) + '% numbers');
     if (d.shield > 0) parts.push(Math.round(d.shield * 100) + '% shields');
-    return 'Now ' + parts.join(', ') + '. ' + OMW.DIFFICULTIES[id].text;
+    return 'Now ' + parts.join(', ') + '. ' + OMW.DIFFICULTIES[id].text.replace(/\+\d+% gold/, '+' + pct(d.gold) + '% gold');
   };
 
   const WAVES = [

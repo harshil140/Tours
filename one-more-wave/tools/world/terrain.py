@@ -1,5 +1,5 @@
 """Step 1 of a rendered map: sculpt the land. Writes src/relief.js (heights the game walks on) and work/<id>.npz (for the renderer).
-   usage: python tools/world/terrain.py <work dir>     (needs numpy + scipy)
+   usage: OMW_MAP=<id> python tools/world/terrain.py <work dir>     (needs numpy + scipy)
    Units are tiles. `lift` is how far a spot is raised ON SCREEN; screen y = y - lift."""
 import sys, json, os
 import numpy as np
@@ -7,7 +7,7 @@ from scipy import ndimage as nd
 from scipy.spatial import cKDTree
 
 WORK = sys.argv[1]; HERE = os.path.dirname(os.path.abspath(__file__)); SRC = os.path.join(HERE, '..', '..', 'src')
-D = json.load(open(os.path.join(HERE, 'citadel.json')))
+MAP = os.environ.get('OMW_MAP', 'citadel'); D = json.load(open(os.path.join(HERE, MAP + '.json')))
 RES = 16                                   # samples per tile
 X0, Y0, X1, Y1 = -5.0, -6.0, 36.0, 21.0    # a little more than the picture shows
 nx, ny = int((X1 - X0) * RES) + 1, int((Y1 - Y0) * RES) + 1
@@ -82,8 +82,10 @@ def crowns():                                            # where a tree covers w
         cy, r = y - (.9 if k == 'pine' else 1.) * q, (.5 if k == 'pine' else .75) * q; r = min([r] + [np.hypot(x - a, cy - b) - .5 for a, b in D['plots']])
         if r > .28: out.append([round(x, 2), round(cy, 2), round(float(r), 2)])
     return out
-open(os.path.join(SRC, 'relief.js'), 'w').write("'use strict';\n/* Written by tools/world/terrain.py: heights and cliffs of the rendered maps, every quarter tile. Do not edit. */\nglobalThis.OMW_RELIEF = {\n  citadel: { x: %d, y: %d, w: %d, h: %d, g: %d, lift: %s, crag: '%s',\n    trees: %s }\n};\n" % (gx0, gy0, gw, gh, G, json.dumps(text), bits, json.dumps(crowns(), separators=(',', ':'))))
-np.savez(os.path.join(WORK, 'citadel.npz'), H=H, steep=steep, dRoad=dRoad, iRoad=iRoad, dRiver=dRiver, road=road, river=river, rh=rh, main=main, x0=X0, y0=Y0, res=RES, keep=keep)
+RELIEF = os.path.join(SRC, 'relief.js'); lines = [l for l in open(RELIEF) if l.startswith('OMW_RELIEF.') and not l.startswith('OMW_RELIEF.%s ' % MAP)]
+lines.append("OMW_RELIEF.%s = { x: %d, y: %d, w: %d, h: %d, g: %d, lift: %s, crag: '%s', trees: %s };\n" % (MAP, gx0, gy0, gw, gh, G, json.dumps(text), bits, json.dumps(crowns(), separators=(',', ':'))))
+open(RELIEF, 'w').write("'use strict';\n/* Written by tools/world/terrain.py, one line per rendered map: heights and cliffs, every quarter tile. Do not edit. */\nglobalThis.OMW_RELIEF = {};\n" + ''.join(sorted(lines)))
+np.savez(os.path.join(WORK, MAP + '.npz'), H=H, steep=steep, dRoad=dRoad, iRoad=iRoad, dRiver=dRiver, road=road, river=river, rh=rh, main=main, x0=X0, y0=Y0, res=RES, keep=keep)
 from PIL import Image
 light = np.clip(.62 + (-np.gradient(H)[1] * .7 - np.gradient(H)[0] * .7) * 5, 0, 1); im = np.dstack([light * 130, light * 170, light * 80]); im[dRoad < .33] = [215, 180, 120]; im[(dRiver < .75)] = [60, 140, 190]; im[steep > 1.15] = im[steep > 1.15] * .5 + 50
 Image.fromarray(im.astype('uint8')).resize((nx * 2, ny * 2)).save(os.path.join(WORK, 'plan.png'))

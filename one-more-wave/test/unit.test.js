@@ -338,7 +338,7 @@ test('walkers cross open country, use the bridges and step around towers', () =>
     for (let n = 0; n < 40; n++) {
       const a = MAP.stand(rng.next() * 21, rng.next() * 7, towers), b = MAP.stand(rng.next() * 21, rng.next() * 7, towers), w = { ...a }; let left = 60 * 30, len = 0;
       for (const t of towers) assert.ok(Math.hypot(b.x - t.x, b.y - t.y) > 0.3, 'nobody is posted on a tower');
-      while (left-- && !MAP.stride(w, b, 0.12, towers)) { len += 0.12; assert.ok(!MAP.river || MAP.away(w.x, w.y, MAP.river) > 0.45 || MAP.away(w.x, w.y) < 0.75, m.id + ' stays out of the water at ' + w.x + ',' + w.y); }
+      while (left-- && !MAP.stride(w, b, 0.12, towers)) { len += 0.12; assert.ok(!MAP.river || MAP.away(w.x, w.y, MAP.river) > 0.45 || MAP.away(w.x, w.y) < 0.75 || MAP.ice(w.x, w.y), m.id + ' stays out of the water at ' + w.x + ',' + w.y); }
       assert.ok(left > 0, m.id + ' arrives'); assert.ok(len < Math.hypot(a.x - b.x, a.y - b.y) * 1.5 + (m.river ? 16 : 3), m.id + ' takes a sensible way');
     }
   }

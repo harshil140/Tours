@@ -5,7 +5,7 @@
   const OMW = globalThis.OMW, Art = OMW.Art, R = OMW.Renderer.prototype, TAU = Math.PI * 2, { MAP } = OMW;
   /* the picture's edges in tile-centre coordinates: VIEW in tools/world/scene.py */
   const V = { x0: -3.7, y0: -3.1, x1: 34.7, y1: 17.9 }, VW = V.x1 - V.x0, VH = V.y1 - V.y0;
-  const LIVE = { citadel: { fires: [[10.7, 17.1], [3.6, 1.05], [24.4, 15.2], [30.6, 14]], fall: { x: 14.42, y: -.62, w: .74, h: 3.4 } } };
+  const LIVE = { gorge: { fires: [[12.2, 15.9], [30.7, 9.4], [1.2, 4.9]] }, citadel: { fires: [[10.7, 17.1], [3.6, 1.05], [24.4, 15.2], [30.6, 14]], fall: { x: 14.42, y: -.62, w: .74, h: 3.4 } } };
   const pic = () => MAP.big && Art.img('world_' + MAP.id);
   const clamp = (v, a, b) => (a > b ? (a + b) / 2 : Math.max(a, Math.min(b, v)));
 
@@ -152,7 +152,7 @@
         const [px, py] = flat(x, y); if (!seen(px, py)) continue; const f = Math.sin((T * (.5 + hash(i + 5)) + i) % Math.PI), len = (2.5 + 4 * f) * k;
         c.globalAlpha = .5 * f; c.lineWidth = 1.5 * k; c.beginPath(); c.moveTo(px - len, py); c.quadraticCurveTo(px, py - 2 * k, px + len, py); c.stroke();
       }
-      const F = L.fall, [fx, fy] = flat(F.x, F.y);
+      const F = L.fall, [fx, fy] = F ? flat(F.x, F.y) : [];
       if (F && fy > -20 && fx > -80 && fx < this.W + 80) { /* the waterfall: streaks race down, spray and mist rise */
         for (let i = 0; i < 26; i++) { const q = (T * (.75 + hash(i) * .5) + hash(i + 3)) % 1, x = fx + (hash(i + 7) - .5) * 2 * (F.w - .08) * s * .92, y = fy - F.h * s * (1 - q * q), len = (9 + 26 * q) * k; c.globalAlpha = .6 * Math.sin(q * Math.PI); c.strokeStyle = i % 3 ? '#ffffff' : '#a8ecff'; c.lineWidth = (1 + hash(i + 2) * 2.2) * k; c.beginPath(); c.moveTo(x, y); c.lineTo(x + (hash(i) - .5) * 3 * k, y + Math.min(len, fy - y)); c.stroke(); }
         c.globalAlpha = 1;

@@ -7,8 +7,9 @@
   const IMG = {};
   for (const [name, src] of Object.entries(globalThis.OMW_PAINT || {})) { const i = new Image(); i.src = src; IMG[name] = i; }
   /* the realistic set (tools/slice_real.py): three buildings for every tower type, and walks for the eight common enemies */
-  const REAL = { ballista: [.17, .22, .22], inferno: [.12, .1, .1], frost: [.12, .12, .1], venom: [.08, .08, .07], tesla: [.07, .1, .1], mortar: [.21, .18, .16], barracks: [.3, .3, .3] };
-  const WALK = ['grunt', 'tank', 'regen', 'shield', 'splitter', 'support', 'runner', 'swarm', 'shard'];
+  const REAL = { ballista: [.17, .22, .22], inferno: [.12, .1, .1], frost: [.12, .12, .1], venom: [.08, .08, .07], tesla: [.07, .1, .1], mortar: [.21, .18, .16], barracks: [.3, .3, .3],
+    chronos: [.17, .2, .24], midas: [.2, .2, .22], parasite: [.05, .03, .04], reactor: [.36, .42, .42], mirror: [-.03, -.06, -.05], gale: [.33, .33, .33], bone: [.17, .27, .25] };
+  const WALK = ['grunt', 'tank', 'regen', 'shield', 'splitter', 'support', 'runner', 'swarm', 'shard', 'colossus', 'brood', 'shade', 'devourer'];
   for (const t in REAL) { IMG[t] = IMG['r1_' + t]; if (IMG['rw_' + t]) IMG['w_' + t] = IMG['rw_' + t]; }
   IMG.shard = IMG.splitter; IMG.a_shard = IMG.a_splitter; Art.real = t => !!REAL[t] || WALK.includes(t);
   /* which building stands at an upgrade stage, and its size: feet of equal width, higher with every stage */
@@ -24,8 +25,8 @@
   const T = {
     ballista: { w: 39, m: .2, gun: [31, 'turn'] }, inferno: { w: 37, m: .14, sway: .27, glow: '#ff7a1f' }, frost: { w: 37, m: .15, glow: '#7fd8ff' },
     venom: { w: 38, m: .16, sway: .15, glow: '#8ee04a' }, tesla: { w: 37, m: .12, glow: '#a86aff' }, mortar: { w: 44, m: .22, gun: [27, 'flip'] },
-    chronos: { w: 36, m: .36, glow: '#6ef2d0' }, midas: { w: 41, m: .22, sway: .13, glow: '#ffd24a' }, parasite: { w: 41, m: .17, gun: [28, 'turn'] },
-    reactor: { w: 41, m: .28, glow: '#4ac8ff' }, barracks: { w: 43, m: .3 }, mirror: { w: 40, m: .27, gun: [27, 'turn'] },
+    chronos: { w: 36, m: .36, glow: '#6ef2d0' }, midas: { w: 41, m: .22, sway: .13, glow: '#ffd24a' }, parasite: { w: 41, m: .17, gun: [30, 'flip'] },
+    reactor: { w: 41, m: .28, glow: '#4ac8ff' }, barracks: { w: 43, m: .3 }, mirror: { w: 40, m: .27, gun: [23, 'flip'] },
     gale: { w: 39, m: .2, sway: .36, glow: '#7ff0d8' }, bone: { w: 37, m: .24, glow: '#b8a8ff' },
     plaguefire: { w: 40, m: .24, sway: .34, glow: '#b8f02a' }, thunderstorm: { w: 40, m: .14, sway: .2, glow: '#8fa4ff' }, goldcannon: { w: 48, m: .22, gun: [33, 'turn'] },
     overload: { w: 46, m: .12, glow: '#d06bff' }, frozeninfection: { w: 45, m: .17, gun: [29, 'turn'] }, royalguard: { w: 50, m: .3, sway: .14 },
@@ -77,7 +78,7 @@
   /* the weapon alone, pointing along angle a; mirrored rather than hung upside down */
   function gun(g, type, a, kick, st) {
     /* the first path fits a bigger weapon, the second fits more of them */
-    if (!TOWERS[type].fused && st.b > 1) { for (const o of [-1, 1]) { g.save(); g.translate(o * (st.b > 2 ? 9.5 : 8), o * 1.5); barrel(g, type, a, kick, st, st.b > 2 ? .8 : .7); g.restore(); } return; }
+    if (!TOWERS[type].fused && st.b > 1 && !(REAL[type] && T[type].gun[1] === 'flip' && type !== 'mortar')) { for (const o of [-1, 1]) { g.save(); g.translate(o * (st.b > 2 ? 9.5 : 8), o * 1.5); barrel(g, type, a, kick, st, st.b > 2 ? .8 : .7); g.restore(); } return; }
     barrel(g, type, a, kick, st, 1 + st.a * .07);
   }
   function barrel(g, type, a, kick, st, z) {

@@ -3,7 +3,7 @@
 - Vanilla JS, no runtime dependencies. `index.html` is generated: edit `src/`, then `node build.js` and commit both.
 - Simulation (`core, towers, mutations, content, sim, run`) must stay DOM-free and deterministic: use `sim.rng` or `Run.rnd`, never `Math.random`, there.
 - New synergy = new entry in `mutations.js` using events and `sim` helpers. Do not special-case tower pairs in `sim.js`.
-- A new tower needs a definition in `towers.js`, art in `art.js`, and an existing `kind` or a new branch in `Sim.attack`/`Sim.land`.
+- A new tower needs a definition in `towers.js`, art in `art-towers.js`, and an existing `kind` or a new branch in `Sim.attack`/`Sim.land`.
 - Effects go through `sim.fx` / `sim.synergy` so headless runs stay silent.
 - Respect the limits in `OMW.LIMIT`. Explosions must be queued with `sim.explode`, passing `ev.chain` on.
 - Touch first: no hover-only behaviour, targets about 40px or larger, no horizontal overflow.
@@ -17,6 +17,7 @@
 
 ## Art direction: "The Carved Bastion"
 - Dark masonry, bronze frames with gold corners, parchment text, sandstone road, energy links between neighbouring towers.
-- All art is procedural (`src/art.js`); drawing units are `Art.TILE` (41.5) per board tile. The renderer caches tower and enemy sprites, so anything animated must be part of the sprite key or drawn live (bosses, portal, links).
+- All art is procedural (`src/art-towers.js`, `art-units.js`, `art-world.js`, `art-screens.js`, `art-fx.js`; shared icons and cards in `art.js`); drawing units are `Art.TILE` (41.5) per board tile.
+- A tower is a building (`building()` in `art-towers.js`) with a small head on top (`HEADS`, placed by `SEAT`). Keep it within about one tile wide. Shop icons draw the head alone. The renderer caches tower and enemy sprites, so anything animated must be part of the sprite key or drawn live (bosses, portal, links).
 - Fonts are embedded by `build.js` from `src/fonts/` (Cinzel as "OMW Head", Alegreya Sans as "OMW Body"). Keep `src/fonts/OFL.txt` with them. No network assets.
 - Link colours: gold = fusion pair, teal = Chronos, blue = Reactor, tower colour = same type, bronze = other neighbours.

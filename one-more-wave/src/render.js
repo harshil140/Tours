@@ -271,6 +271,7 @@
       const T = this.time;
 
       this.drawBraziers(T);
+      this.hpFrac = run.hp / run.maxHp;
       this.drawPortal(T);
       this.drawDecals(X, Y, Math.max(simDt, dt * 0.5));
       const k = s / Art.TILE;
@@ -344,19 +345,16 @@
       }
 
       /* enemies */
-      for (const e of sim.enemies) {
-        if (e.dead) continue;
+      for (const e of sim.enemies.slice().sort((a, b) => Y(a.x, a.y) - Y(b.x, b.y))) {
+        /* nothing shows until it steps out of the rift */
+        if (e.dead || e.d < 0.6) continue;
         const px = X(e.x, e.y), py = Y(e.x, e.y), r = e.def.size * s;
         if (e.def.aura) { c.strokeStyle = 'rgba(90,66,10,.6)'; c.lineWidth = 1.5; c.beginPath(); c.arc(px, py, e.def.aura * s, 0, TAU); c.stroke(); }
         if (e.burnN > 0) this.blob('#ff6a1f', px, py, r * 1.9, 0.65 + Math.sin(T * 20 + e.id) * 0.15);
         if (e.poisonN > 0) this.blob('#5cc41e', px, py, r * (1.5 + Math.min(1, e.poisonN / 40)), 0.7);
         if (e.infectT > 0) this.blob('#e0489c', px, py, r * 1.5, 0.55);
         const bob = e.frozen > 0 ? 0 : Math.sin(T * 9 + e.id) * 1.3 * k;
-        if (e.boss) { c.save(); c.translate(px, py + bob); c.scale(k * 1.05, k * 1.05); Art.drawEnemy(c, e.type, T); c.restore(); }
-        else {
-          const img = this.sprite('e:' + e.type, 80, 80, 40, 44, g => { g.scale(1.12, 1.12); Art.drawEnemy(g, e.type, 0); });
-          c.drawImage(img, px - 40 * k, py - 44 * k + bob, 80 * k, 80 * k);
-        }
+        this.drawUnit(e, px, py, T);
         if (e.flash > 0) this.blob('#ffffff', px, py, r * 1.2, 0.6);
         if (e.frozen > 0) { c.fillStyle = 'rgba(170,230,255,.55)'; c.strokeStyle = '#e8fbff'; c.lineWidth = 1.5; c.beginPath(); for (let i = 0; i < 6; i++) { const a = i * TAU / 6 + 0.3; const rr = r * (i % 2 ? 1.15 : 1.45); c[i ? 'lineTo' : 'moveTo'](px + Math.cos(a) * rr, py + Math.sin(a) * rr); } c.closePath(); c.fill(); c.stroke(); }
         else if (e.chillT > 0) this.blob('#7fd8ff', px, py + r * 0.6, r, 0.6);
@@ -373,7 +371,7 @@
         if (e.guard) { c.fillStyle = '#e8d27a'; c.fillRect(px + r, py - r, s * 0.07, s * 0.07); }
         if (e.mark > 0) { c.fillStyle = '#ffd24a'; c.beginPath(); c.moveTo(px, py - r * 1.9); c.lineTo(px + s * 0.07, py - r * 1.9 + s * 0.08); c.lineTo(px, py - r * 1.9 + s * 0.16); c.lineTo(px - s * 0.07, py - r * 1.9 + s * 0.08); c.fill(); }
         if (e.hp < e.maxHp || e.boss) {
-          const w = e.boss ? s * 1.3 : r * 2.2, by = py - r * 1.5 - 4;
+          const w = e.boss ? s * 1.3 : r * 2.2, by = py - (Art.unitHeight(e.type) - 8) * k - 4;
           c.fillStyle = '#000c'; c.fillRect(px - w / 2 - 1, by - 1, w + 2, e.boss ? 7 : 5);
           c.fillStyle = e.boss || e.hp < e.maxHp * 0.5 ? '#ff6a5a' : '#9fe870'; c.fillRect(px - w / 2, by, w * Math.max(0, e.hp / e.maxHp), e.boss ? 5 : 3);
           if (e.boss) this.text(e.def.name + (e.adapt ? ' · resists ' + e.adapt : ''), px, by - 8, Math.max(10, s * 0.22), '#ffd0d8');

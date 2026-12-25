@@ -33,8 +33,8 @@
     }
     return iconCache[key];
   }
-  const towerImg = type => `<img class="ticon" alt="" style="--c:${TOWERS[type].color}" src="${sprite('t' + type, 128, g => { g.scale(2.4, 2.4); g.translate(0, 8); Art.drawTower(g, type, -Math.PI / 2, 0.1, 0); })}">`;
-  const enemyImg = type => `<img class="eicon" alt="" src="${sprite('e' + type, 96, g => { const boss = !!ENEMIES[type].boss, k = boss ? 1.25 : 2.5; g.scale(k, k); g.translate(0, boss ? 3 : 2); Art.drawEnemy(g, type, 0.3); })}">`;
+  const towerImg = type => `<img class="ticon" alt="" style="--c:${TOWERS[type].color}" src="${sprite('t' + type, 160, (g, n) => Art.towerIcon(g, type, n))}">`;
+  const enemyImg = type => `<img class="eicon" alt="" src="${sprite('e' + type, 128, (g, n) => Art.enemyIcon(g, type, n))}">`;
   const dmgName = { physical: 'Physical', fire: 'Fire hits', burn: 'Burn', frost: 'Frost', poison: 'Poison', lightning: 'Lightning', explosion: 'Explosions', blood: 'Drain', gold: 'Coin' };
   const dmgColor = { physical: '#d9b27c', fire: '#ff9a4a', burn: '#ff6a1f', frost: '#7fd8ff', poison: '#8ee04a', lightning: '#b58cff', explosion: '#ffcf4a', blood: '#e0489c', gold: '#ffe08a' };
 
@@ -131,12 +131,12 @@
         this.embers = Array.from({ length: 45 }, () => ({ x: Math.random(), y: Math.random(), s: 1 + Math.random() * 2, v: 0.02 + Math.random() * 0.06 }));
         const wall = this.wall = document.createElement('canvas'); wall.width = W; wall.height = H;
         const c = wall.getContext('2d'), rng = new OMW.Rng(5), top = H - 62 * k;
-        const sky = c.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#0b0a14'); sky.addColorStop(.7, '#211a2c'); sky.addColorStop(1, '#3a2420'); c.fillStyle = sky; c.fillRect(0, 0, W, H);
+        Art.keyart(c, W, H); /*legacy*/ if (0) { const sky = c.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#0b0a14'); sky.addColorStop(.7, '#211a2c'); sky.addColorStop(1, '#3a2420'); c.fillStyle = sky; c.fillRect(0, 0, W, H);
         for (let i = 0; i < 90; i++) { c.fillStyle = `rgba(230,220,255,${rng.next() * .5})`; c.fillRect(rng.next() * W, rng.next() * H * .6, 1.5, 1.5); }
         c.fillStyle = '#12101a';
         for (let x = -20; x < W; x += 56) { const h = 24 + rng.next() * 90; c.fillRect(x, top - h, 34, h); c.beginPath(); c.moveTo(x - 4, top - h); c.lineTo(x + 17, top - h - 26); c.lineTo(x + 38, top - h); c.fill(); if (rng.chance(.5)) { c.fillStyle = '#ffb45a66'; c.fillRect(x + 14, top - h + 10, 4, 8); c.fillStyle = '#12101a'; } }
         for (let row = 0, y = top; y < H; row++, y += 16 * k) for (let x = -(row % 2) * 22 * k; x < W; x += 44 * k) { c.fillStyle = `hsl(245 10% ${14 + rng.next() * 8}%)`; c.fillRect(x + 1, y + 1, 44 * k - 2, 16 * k - 2); c.fillStyle = '#ffffff14'; c.fillRect(x + 1, y + 1, 44 * k - 2, 1.5); }
-        for (let x = 6; x < W; x += 34 * k) { c.fillStyle = '#3a3846'; c.fillRect(x, top - 9 * k, 20 * k, 10 * k); c.fillStyle = '#8d806a66'; c.fillRect(x, top - 9 * k, 20 * k, 2); }
+        for (let x = 6; x < W; x += 34 * k) { c.fillStyle = '#3a3846'; c.fillRect(x, top - 9 * k, 20 * k, 10 * k); c.fillStyle = '#8d806a66'; c.fillRect(x, top - 9 * k, 20 * k, 2); } }
       }
       const c = cv.getContext('2d');
       this.mt = (this.mt || 0) + dt;
@@ -145,6 +145,7 @@
       const step = Math.min(96 * k, W / 5.4);
       row.forEach((t, i) => { c.save(); c.translate(W / 2 + (i - 2) * step, H - 86 * k - (i === 2 ? 8 * k : 0)); c.scale(k * 1.45, k * 1.45); Art.drawTower(c, t, -Math.PI / 2 + Math.sin(this.mt * .6 + i) * .4, this.mt * .5 + i * .2, 2); c.restore(); });
       for (const x of [0.07, 0.93]) { c.save(); c.translate(W * x, H - 68 * k); c.scale(k * 1.4, k * 1.4); Art.brazier(c, 0, 0, Math.sin(this.mt * 9 + x * 10)); c.restore(); }
+      for (let i = 0; i < 3; i++) { const q = (this.mt * .16 + i * .37) % 1, fx = W * (1.05 - q * (.5 + i * .12)), fy = H * (.5 - Math.sin(q * Math.PI) * (.36 - i * .05)); for (let j = 8; j >= 0; j--) { c.fillStyle = `rgba(255,${120 + (8 - j) * 14},40,${(9 - j) / 11 * (1 - q * .5)})`; c.beginPath(); c.arc(fx + j * 7 * k, fy + j * (q < .5 ? 3.4 : -3.4) * k * Math.abs(.5 - q) * 2, (4.5 - j * .4) * k, 0, 7); c.fill(); } }
       for (const e of this.embers) { e.y -= e.v * dt; if (e.y < 0) { e.y = 1; e.x = Math.random(); } c.fillStyle = `rgba(255,${130 + e.s * 40 | 0},60,${0.15 + e.y * 0.5})`; c.beginPath(); c.arc(e.x * W + Math.sin(this.mt + e.y * 20) * 10, e.y * H, e.s, 0, 7); c.fill(); }
     },
 
@@ -174,10 +175,11 @@
       return OMW.mapDef(run.map).name;
     },
     mapSvg(m) {
+      const th = OMW.themeOf(m.id);
       const pts = m.way.map(([x, y]) => `${(x + 0.5) * 10},${(y + 0.5) * 10}`).join(' ');
       let tiles = '';
-      for (let y = 0; y < 7; y++) for (let x = 0; x < 12; x++) tiles += `<rect x="${x * 10 + 0.8}" y="${y * 10 + 0.8}" width="8.4" height="8.4" rx="1.5" fill="#2e2b3a"/>`;
-      return `<svg viewBox="0 0 120 70" aria-hidden="true"><rect width="120" height="70" fill="#100e17"/>${tiles}<polyline points="${pts}" fill="none" stroke="#08070a" stroke-width="10.5" stroke-linecap="square"/><polyline points="${pts}" fill="none" stroke="#a68d6c" stroke-width="7.5" stroke-linecap="square"/><circle cx="4" cy="${(m.way[0][1] + 0.5) * 10}" r="4" fill="#8d4cff" stroke="#d9b8ff"/><rect x="114" y="${(m.way[m.way.length - 1][1] + 0.5) * 10 - 6}" width="5" height="12" fill="#b3202e" stroke="#ffcf7a"/></svg>`;
+      for (let y = 0; y < 7; y++) for (let x = 0; x < 12; x++) tiles += `<rect x="${x * 10 + 0.8}" y="${y * 10 + 0.8}" width="8.4" height="8.4" rx="1.5" fill="${th.ground}"/>`;
+      return `<svg viewBox="0 0 120 70" aria-hidden="true"><rect width="120" height="70" fill="${th.gap}"/>${tiles}<polyline points="${pts}" fill="none" stroke="#08070a" stroke-width="10.5" stroke-linecap="square"/><polyline points="${pts}" fill="none" stroke="${th.road}" stroke-width="7.5" stroke-linecap="square"/><circle cx="4" cy="${(m.way[0][1] + 0.5) * 10}" r="4" fill="#8d4cff" stroke="#d9b8ff"/><rect x="114" y="${(m.way[m.way.length - 1][1] + 0.5) * 10 - 6}" width="5" height="12" fill="#b3202e" stroke="#ffcf7a"/></svg>`;
     },
     showMaps(commander) {
       this.pickedCommander = commander;
@@ -191,7 +193,7 @@
       const art = { alchemist: ['poison', 'fire'], engineer: ['energy', 'lightning'], merchant: ['gold', 'economy'], marshal: ['control', 'physical'], sunpriest: ['light', 'fire'], tempest: ['wind', 'control'], necromancer: ['death', 'explosive'] };
       $('#commanders').innerHTML = `<header><button class="btn small" data-a="menu">Back</button><h2>Choose your Commander</h2></header><div class="cmds">` +
         Object.entries(COMMANDERS).map(([id, c]) => `<button class="cmd" data-a="start" data-v="${id}" style="--c:${c.color}">
-          <div class="art">${Art.card(id, art[id])}${towerImg(c.starter)}</div>
+          <div class="art"><img class="portrait" alt="" src="${Art.portrait(id)}">${towerImg(c.starter)}</div>
           <h3>${c.name}</h3><em>${c.title}</em><p>${c.passive}</p><p class="dim">${c.style}</p><span class="tag">Starts with ${TOWERS[c.starter].name}</span></button>`).join('') + '</div>';
       this.show('commanders');
     },
@@ -552,6 +554,7 @@
       const tile = (k, v) => `<div><b>${v}</b><span>${k}</span></div>`;
       const towers = run.towers.slice().sort((a, b) => b.dealt - a.dealt).slice(0, 8).map(t => `<span>${towerImg(t.type)}<small>${fmt(t.dealt)}</small></span>`).join('');
       this.modal('end', `<header class="${win ? 'win' : 'loss'}"><h2>${win ? 'Victory' : 'The Gate Has Fallen'}</h2><span>Wave ${win ? run.report.wave : run.wave} · ${COMMANDERS[run.commander].name}</span></header><div class="scroll">
+        <img class="endart" alt="" src="${Art.endScene(win)}">
         <div class="tiles">${tile('Total damage', fmt(T.dmg))}${tile('Defeated', T.kills)}${tile('Gold earned', fmt(T.gold))}${tile('Synergy triggers', fmt(T.syn))}${tile('Longest chain', T.maxChain)}${tile('Leaked', T.leaks)}</div>
         <div class="roster">${towers}</div>
         <div class="chips">${Object.keys(run.muts).map(id => `<span style="border-color:${RARITY[MUT[id].rarity].color}">${MUT[id].name}</span>`).join('')}</div>

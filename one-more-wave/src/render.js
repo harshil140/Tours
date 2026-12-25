@@ -19,11 +19,12 @@
       this.cv.width = Math.round(W * this.dpr); this.cv.height = Math.round(H * this.dpr);
       this.cv.style.width = W + 'px'; this.cv.style.height = H + 'px';
       this.W = W; this.H = H;
-      const land = Math.min(W / MAP.cols, H / MAP.rows), port = Math.min(W / MAP.rows, H / MAP.cols);
+      /* half a tile of headroom, so towers in the top row keep their tops */
+      const land = Math.min(W / MAP.cols, H / (MAP.rows + 0.5)), port = Math.min(W / MAP.rows, H / (MAP.cols + 0.5));
       this.portrait = window.innerHeight > window.innerWidth;
       this.scale = this.portrait ? port : land;
       const bw = (this.portrait ? MAP.rows : MAP.cols) * this.scale, bh = (this.portrait ? MAP.cols : MAP.rows) * this.scale;
-      this.ox = (W - bw) / 2; this.oy = (H - bh) / 2;
+      this.ox = (W - bw) / 2; this.oy = Math.max((H - bh) / 2, Math.min(H - bh, this.scale / 2));
       this.sprites.clear();
       this.paintBackground();
     }
@@ -227,8 +228,8 @@
         path(); c.strokeStyle = '#ffffff'; c.lineWidth = 1.6 * k; c.stroke();
         this.blob(b.c, pts[0][0], pts[0][1], 9 * k * pulse);
         for (const [px, py, n] of hit) {
-          this.blob(b.c, px, py, (n.crit ? 19 : 14) * k * pulse, 0.85);
-          this.blob('#ffffff', px, py, 5 * k);
+          this.blob(b.c, px, py, (n.crit ? 17 : 12) * k * pulse, 0.55);
+          this.blob('#ffffff', px, py, 4 * k, 0.8);
           c.strokeStyle = n.crit ? '#ffe36b' : '#f0e4ff'; c.lineWidth = 1.2 * k; c.beginPath();
           for (let i = 0; i < 4; i++) { const a = T * 9 + i * TAU / 4 + n.e.id, r0 = 7 * k, r1 = (11 + Math.sin(T * 40 + i * 3) * 3) * k; c.moveTo(px + Math.cos(a) * r0, py + Math.sin(a) * r0); c.lineTo(px + Math.cos(a) * r1, py + Math.sin(a) * r1); }
           c.stroke();
@@ -360,8 +361,9 @@
         if (e.infectT > 0) this.blob('#e0489c', px, py, r * 1.5, 0.55);
         const bob = e.frozen > 0 ? 0 : Math.sin(T * 9 + e.id) * 1.3 * k;
         this.drawUnit(e, px, py, T);
-        if (e.flash > 0) this.blob('#ffffff', px, py, r * 1.2, 0.6);
-        if (e.frozen > 0) { c.fillStyle = 'rgba(170,230,255,.55)'; c.strokeStyle = '#e8fbff'; c.lineWidth = 1.5; c.beginPath(); for (let i = 0; i < 6; i++) { const a = i * TAU / 6 + 0.3; const rr = r * (i % 2 ? 1.15 : 1.45); c[i ? 'lineTo' : 'moveTo'](px + Math.cos(a) * rr, py + Math.sin(a) * rr); } c.closePath(); c.fill(); c.stroke(); }
+        if (e.flash > 0) this.blob('#ffffff', px, py, r * 1.2, Art.img && Art.img(e.type) ? 0.2 : 0.6);
+        if (e.frozen > 0 && Art.img && Art.img(e.type)) { /* the painted unit wears its own ice */ }
+        else if (e.frozen > 0) { c.fillStyle = 'rgba(170,230,255,.55)'; c.strokeStyle = '#e8fbff'; c.lineWidth = 1.5; c.beginPath(); for (let i = 0; i < 6; i++) { const a = i * TAU / 6 + 0.3; const rr = r * (i % 2 ? 1.15 : 1.45); c[i ? 'lineTo' : 'moveTo'](px + Math.cos(a) * rr, py + Math.sin(a) * rr); } c.closePath(); c.fill(); c.stroke(); }
         else if (e.chillT > 0) this.blob('#7fd8ff', px, py + r * 0.6, r, 0.6);
         if (e.shield > 0) { c.strokeStyle = 'rgba(140,180,255,.85)'; c.lineWidth = 2; c.beginPath(); c.arc(px, py, r * 1.35, 0, TAU * Math.min(1, e.shield / e.maxShield)); c.stroke(); }
         if (e.guard) { c.fillStyle = '#e8d27a'; c.fillRect(px + r, py - r, s * 0.07, s * 0.07); }

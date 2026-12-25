@@ -123,7 +123,7 @@
     c.globalCompositeOperation = 'lighter';
     for (const l of j.lights) {
       l.t += j.jdt; const k = 1 - l.t / l.life; if (k <= 0) continue;
-      c.save(); c.translate(X(l.x, l.y), Y(l.x, l.y)); c.scale(1, .72); this.blob(l.c, 0, 0, l.r * s, l.a * k * .75); c.restore();
+      c.save(); c.translate(X(l.x, l.y), Y(l.x, l.y)); c.scale(1, .72); this.blob(l.c, 0, 0, l.r * s, l.a * k * .75 * (j.calm || 1)); c.restore();
     }
     c.globalCompositeOperation = 'source-over';
   };
@@ -145,7 +145,10 @@
     shots.call(this, sim, X, Y, T);
     if (!on(this)) return;
     const j = state(this), c = this.c, s = this.scale, dt = j.jdt, g = bloomBuffer(this);
-    const halo = (x, y, r, col, a) => { if (!j.bloom) return; g.globalAlpha = a; g.drawImage(this.glow(col), (x - r) / 4, (y - r) / 4, r / 2, r / 2); };
+    /* the busier the fight, the gentler each light, so monsters never vanish in the glare */
+    let busy = j.parts.length / 90 + j.lights.length / 8; for (const b of sim.beams) busy += b.nodes.length / 5;
+    const calm = 1 / (1 + Math.max(0, busy - 1) * .55); j.calm = calm;
+    const halo = (x, y, r, col, a) => { if (!j.bloom) return; g.globalAlpha = a * calm; g.drawImage(this.glow(col), (x - r) / 4, (y - r) / 4, r / 2, r / 2); };
 
     /* trails behind everything in flight */
     for (const p of sim.shots) {
@@ -182,11 +185,11 @@
       if (p.drag) { const d = Math.max(0, 1 - p.drag * dt); p.vx *= d; p.vy *= d; p.vz *= d; }
       if (p.z < 0 && p.g > 0) { p.z = 0; p.vz = -p.vz * .38; p.vx *= .6; p.vy *= .6; }
       const k = p.t / p.life, fade = 1 - k, x = X(p.x, p.y), y = Y(p.x, p.y) - p.z * s, size = p.s * s;
-      if (p.kind === 'glow') { c.globalCompositeOperation = 'lighter'; this.blob(p.c, x, y, size * 2 * (.5 + fade * .5), fade * .9); c.globalCompositeOperation = 'source-over'; halo(x, y, size * 3, p.c, fade * .5); }
+      if (p.kind === 'glow') { c.globalCompositeOperation = 'lighter'; this.blob(p.c, x, y, size * 2 * (.5 + fade * .5), fade * .9 * (.4 + calm * .6)); c.globalCompositeOperation = 'source-over'; halo(x, y, size * 3, p.c, fade * .5); }
       else if (p.kind === 'spark') {
         /* a streak along the direction it is travelling on screen */
         const nx = p.x + p.vx * .045, ny = p.y + p.vy * .045, tx = X(nx, ny), ty = Y(nx, ny) - (p.z + p.vz * .045) * s;
-        c.globalCompositeOperation = 'lighter'; c.globalAlpha = fade; c.strokeStyle = p.c; c.lineWidth = Math.max(1, size * fade); c.lineCap = 'round';
+        c.globalCompositeOperation = 'lighter'; c.globalAlpha = fade * (.45 + calm * .55); c.strokeStyle = p.c; c.lineWidth = Math.max(1, size * fade); c.lineCap = 'round';
         c.beginPath(); c.moveTo(x, y); c.lineTo(x - (tx - x), y - (ty - y)); c.stroke(); c.globalCompositeOperation = 'source-over';
         halo(x, y, size * 3, p.c, fade * .7);
       } else if (p.kind === 'smoke') { c.globalAlpha = fade * .34; c.fillStyle = p.c; c.beginPath(); c.arc(x, y, size * (.5 + k * 1.3), 0, TAU); c.fill(); }
@@ -202,7 +205,7 @@
         const rr = size * (.6 + k * .8);
         c.globalCompositeOperation = 'lighter'; c.globalAlpha = fade; c.fillStyle = '#ffffff'; c.beginPath();
         for (let i = 0; i < 8; i++) { const a = i * TAU / 8 + p.spin, q = i % 2 ? rr * .16 : rr; c[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * q, y + Math.sin(a) * q); }
-        c.fill(); this.blob(p.c, x, y, rr * 1.4, fade); c.globalCompositeOperation = 'source-over'; halo(x, y, rr * 2, p.c, fade);
+        c.fill(); this.blob(p.c, x, y, rr * 1.4, fade * calm); c.globalCompositeOperation = 'source-over'; halo(x, y, rr * 2, p.c, fade);
       } else if (p.kind === 'pillar') {
         const w = size * fade, h = s * 3.2, base = Y(p.x, p.y) + s * .2, gr = c.createLinearGradient(0, base - h, 0, base);
         gr.addColorStop(0, p.c + '00'); gr.addColorStop(1, p.c);

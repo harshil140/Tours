@@ -10,7 +10,7 @@
     grunt: w => ({ lean: .07 + sin(w * TAU) * .09, lift: abs(sin(w * TAU)) * 2.2 }),
     runner: w => ({ lean: sin(w * TAU) * .17, lift: abs(sin(w * TAU)) * 4.5, sx: 1 + sin(w * TAU * 2) * .11, sy: 1 - sin(w * TAU * 2) * .09 }),
     tank: w => { const land = Math.max(0, 1 - abs(sin(w * TAU)) * 3); return { lean: sin(w * TAU) * .06, lift: abs(sin(w * TAU)) * 2.6, sx: 1 + land * .08, sy: 1 - land * .09 }; },
-    swarm: (w, t) => ({ lean: sin(t * 7) * .2, lift: 4 + sin(t * 9) * 3.5 }),
+    swarm: w => ({ lean: sin(w * TAU) * .07, lift: abs(sin(w * TAU * 2)) * 1.6 }),
     regen: w => ({ lean: sin(w * TAU) * .15, lift: abs(sin(w * TAU)) * 1.6, sy: 1 + sin(w * TAU * 2) * .04 }),
     shield: w => ({ lean: .08, lift: abs(sin(w * TAU)) * 1.4 }),
     splitter: w => ({ sx: 1 + sin(w * TAU * 2) * .12, sy: 1 - sin(w * TAU * 2) * .12 }),
@@ -19,7 +19,7 @@
     colossus: w => { const land = Math.max(0, 1 - abs(sin(w * TAU)) * 3); return { lean: sin(w * TAU) * .07, lift: abs(sin(w * TAU)) * 3.5, sx: 1 + land * .06, sy: 1 - land * .07 }; },
     brood: w => ({ lean: sin(w * TAU * 2) * .06, lift: abs(sin(w * TAU * 2)) * 2 }),
     shade: (w, t) => ({ lean: sin(t * 1.7) * .08, lift: 6 + sin(t * 2.2) * 4 }),
-    devourer: (w, t) => { const beat = sin(t * 4); return { lift: 4 + sin(t * 2) * 4, sx: 1 + beat * .04, sy: 1 - beat * .04 }; }
+    devourer: (w, t) => { const beat = sin(t * 4); return { lift: 0, sx: 1 + beat * .05, sy: 1 - beat * .06 }; }
   };
   /* one attack: [seconds, lunge in board units, kind of blow] */
   const ATTACK = {
@@ -68,7 +68,7 @@
   R.drawUnit = function (e, px, py, T) {
     const c = this.c, k = this.scale / Art.TILE, t = this.simT === undefined ? T : this.simT, frozen = e.frozen > 0;
     const foe = !frozen && this.foes && this.foes.get(e);
-    const flying = e.type === 'swarm' || e.type === 'shade' || e.type === 'devourer';
+    const flying = e.type === 'shade';
     let lean = 0, lift = 0, sx = 1, sy = 1, dx = 0, dy = 0, hit = -1, tx = 0, ty = 0;
     if (foe) {
       const [, reach, kind] = ATTACK[e.type], q = this.strikePhase(e);
@@ -110,7 +110,7 @@
     if (hit >= 0 && this.blows) this.blows.push({ x: tx, y: ty - 5 * k, face, size: (e.boss ? 2 : 1.35) * k, kind: ATTACK[e.type][2], q: hit, col: e.def.color });
   };
   /* stride cycles per tile walked, so feet keep pace with the ground (slowed, hurried or pushed) */
-  const STRIDE = { grunt: 2, runner: 1.7, tank: 1.8, regen: 1.9, shield: 1.9, splitter: 1.6, shard: 1.8, colossus: 1.4, brood: 2.2 };
+  const STRIDE = { swarm: 2.4, grunt: 2, runner: 1.7, tank: 1.8, regen: 1.9, shield: 1.9, splitter: 1.6, shard: 1.8, colossus: 1.4, brood: 2.2 };
   R.stride = e => STRIDE[e.type];
 
   /* the gate takes the blow */

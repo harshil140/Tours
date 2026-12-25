@@ -153,10 +153,9 @@ async function run(browser, name, viewport, touch) {
 
 (async () => {
   const browser = await chromium.launch();
-  await run(browser, 'land', { width: 844, height: 390 }, true);
-  await run(browser, 'port', { width: 390, height: 844 }, true);
-  await run(browser, 'small', { width: 640, height: 360 }, true);
-  await run(browser, 'desk', { width: 1366, height: 768 }, false);
+  /* an optional last argument picks one screen: land, port, small or desk */
+  const only = process.argv[3], screens = [['land', 844, 390, true], ['port', 390, 844, true], ['small', 640, 360, true], ['desk', 1366, 768, false]];
+  for (const [name, width, height, touch] of screens) if (!only || only === name) await run(browser, name, { width, height }, touch);
   await browser.close();
   console.log('\n' + (failures ? failures + ' FAILURES' : 'all browser checks passed'));
   process.exit(failures ? 1 : 0);

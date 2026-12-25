@@ -52,6 +52,7 @@
     mire: [[.34, (p, s) => dead(p, s, '#3a3426')], [.36, (p, s, r) => oak(p, s, r.pick(['#38582e', '#4a6428']))], [.16, (p, s) => { for (let i = 0; i < 6; i++) { p.line([[i * 3 * s - 8 * s, 1], [i * 3.4 * s - 9 * s, -(10 + i % 3 * 4) * s]], '#7a8a3a', 1.6); p.ell(i * 3.4 * s - 9 * s, -(10 + i % 3 * 4) * s, 1.5 * s, 3.4 * s, '#6a4424'); } }], [.14, (p, s) => { mushroom(p, '#8a5aa8', s * 2); p.c.translate(9 * s, 2); mushroom(p, '#a86a5a', s * 1.3); }]],
     ember: [[.36, (p, s) => dead(p, s, '#1e1412')], [.38, (p, s, r) => rock(p, s, r.pick(['#4a3430', '#5a3a30', '#362624']))], [.14, (p, s) => { shadow(p, 10 * s); skull(p, 0, -5 * s, 6 * s, '#c8bca8', '#2a1a1a'); p.line([[-13 * s, 1], [-2 * s, -2 * s]], '#c8bca8', 2.4 * s); }], [.12, (p, s) => { rock(p, s, '#2e201e'); p.glow(0, -5 * s, 16 * s, '#ff5a1f', .55); p.line([[-5 * s, -3 * s], [-1 * s, -7 * s], [2 * s, -4 * s], [6 * s, -6 * s]], '#ff9a3a', 1.6); }]]
   };
+  Art.scenery = (p, kind, rng) => { let q = rng.next(); for (const [w, draw] of BIG[kind]) if ((q -= w) <= 0) return draw(p, 1, rng); };
   const SMALL = {
     citadel: (p, r) => r.chance(.7) ? tuft(p, r.pick(['#7a9a4a', '#3c5a2c']), 1) : r.chance(.6) ? flower(p, r.pick(['#f4f0ff', '#ff9ab0', '#c8a8ff']), 1) : rock(p, .38, '#948e84'),
     frost: (p, r) => r.chance(.45) ? p.ell(0, 0, 7, 3, '#eef6ffcc') : r.chance(.6) ? rock(p, .4, '#8494aa', '#fff') : tuft(p, '#6a7a78', .8),

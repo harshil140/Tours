@@ -357,3 +357,8 @@ header.win h2{color:var(--gold);text-shadow:0 0 18px #ffb02e}header.loss h2{colo
 @media (max-width:460px){.tabs{gap:5px;padding-inline:6px;flex-wrap:nowrap}.tabs .btn{flex:1;min-width:0;padding-inline:2px;font-size:10.5px;letter-spacing:0}}
 #menu .row .btn{min-width:0;flex:1 1 0;padding-inline:6px}
 @media (max-width:700px){#menu .row .btn{font-size:13px;letter-spacing:0}#menu .bicon{width:16px;height:16px;margin-right:5px}#menu .lbl{white-space:nowrap}}
+/* painted towers in the shop: fill the slot with the recognisable top half */
+.shop .ticon{object-fit:cover;object-position:50% 4%;width:52px;height:38px;-webkit-mask-image:linear-gradient(#000 72%,transparent);mask-image:linear-gradient(#000 72%,transparent)}
+@media (orientation:landscape) and (max-height:480px){.shop .ticon{width:44px;height:27px}}
+@media (orientation:portrait){.shop .ticon{width:52px;height:35px}}
+.portrait{filter:saturate(1.05)}

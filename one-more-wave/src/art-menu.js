@@ -36,15 +36,14 @@
   const MARCH = ['grunt', 'runner', 'grunt', 'tank', 'swarm', 'shield', 'regen', 'support', 'splitter', 'colossus', 'runner', 'grunt'];
   Art.siege = function (c, W, H, k, t, towers) {
     const road = H - 17 * k, span = W + 160 * k;
-    c.fillStyle = '#120d12d8'; c.fillRect(0, H - 30 * k, W, 30 * k);
-    c.fillStyle = '#6e54386a'; c.fillRect(0, H - 25 * k, W, 19 * k);
+    if (towers) { c.fillStyle = '#120d12d8'; c.fillRect(0, H - 30 * k, W, 30 * k); c.fillStyle = '#6e54386a'; c.fillRect(0, H - 25 * k, W, 19 * k); }
     const at = i => ((t * 26 * k + i * span / MARCH.length) % span) - 80 * k;
     MARCH.forEach((type, i) => {
       const x = at(i), boss = type === 'colossus', sc = k * (boss ? .62 : .95), w = (t * (type === 'runner' ? 2.4 : 1.5) + i * .37) % 1;
       c.save(); c.translate(x, road - (boss ? 7 : 3) * k - Math.abs(Math.sin(w * TAU)) * 2 * k); c.scale(sc, sc); Art.drawEnemy(c, type, w, {}); c.restore();
     });
     /* each tower looses a bolt at whatever is passing below */
-    towers.forEach(([tx, ty, col], i) => {
+    if (towers) towers.forEach(([tx, ty, col], i) => {
       const q = (t * .9 + i * .23) % 1; if (q > .5) return;
       let best = 1e9, x = tx;
       for (let j = 0; j < MARCH.length; j++) { const d = Math.abs(at(j) - tx); if (d < best) { best = d; x = at(j); } }

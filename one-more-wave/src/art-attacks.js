@@ -5,7 +5,7 @@
   /* height of each weapon above the middle of its tile, in board units */
   const MUZZLE = { ballista: 13, inferno: 16, frost: 19, venom: 14, tesla: 23, mortar: 20, chronos: 17, midas: 19, parasite: 16, reactor: 17, mirror: 19, gale: 18, bone: 18,
     plaguefire: 17, thunderstorm: 23, goldcannon: 21, overload: 18, frozeninfection: 17, prism: 20, cyclone: 18, plaguecrypt: 18 };
-  Art.muzzle = type => -(MUZZLE[type] || 14);
+  Art.muzzle = type => -((Art.muzzleOf && Art.muzzleOf(type)) || MUZZLE[type] || 14);
   /* how long one attack reads, in seconds */
   const DUR = 0.36;
 
@@ -82,7 +82,7 @@
     plaguecrypt(R, c, p, a) { FX.bone(R, c, p, a, '#b8f86a'); },
     plaguefire(R, c, p) { FX.venom(R, c, p); c.globalAlpha *= .85; const h = 18 * Math.sin(Math.PI * p); c.fillStyle = '#a8e82a'; c.beginPath(); c.moveTo(-6, 2); c.quadraticCurveTo(-5, -h * .6, 0, -h); c.quadraticCurveTo(5, -h * .6, 6, 2); c.fill(); },
     thunderstorm(R, c, p) {
-      for (const [x, y, r] of [[-7, -6, 5], [0, -9, 6.5], [7, -6, 5]]) dot(c, x, y, r * (1 - p * .5), '#56608a');
+      if (!(Art.img && Art.img('thunderstorm'))) for (const [x, y, r] of [[-7, -6, 5], [0, -9, 6.5], [7, -6, 5]]) dot(c, x, y, r * (1 - p * .5), '#56608a');
       if (p < .55) { c.strokeStyle = '#ffffff'; c.lineWidth = 1.8; c.beginPath(); c.moveTo(-2, -5); c.lineTo(3, 1); c.lineTo(-1, 2); c.lineTo(3, 10); c.stroke(); }
     }
   };
@@ -103,11 +103,15 @@
     const c = this.c, k = this.scale / Art.TILE, px = this.sx(t.x, t.y), py = this.sy(t.x, t.y);
     const kick = live ? Math.sin(Math.PI * Math.min(1, p * 2.2)) * (p < .45 ? 1 : 0) : 0;
     let dx = 0, dy = 0, sx = 1, sy = 1;
-    if (live && RECOIL[type]) { dx = -Math.cos(s.angle) * RECOIL[type] * kick; dy = -Math.sin(s.angle) * RECOIL[type] * kick * .5; sy = 1 - kick * .08; sx = 1 + kick * .06; }
+    /* a painted weapon kicks back on its own; the building stays put */
+    this._kick = kick;
+    if (Art.hasGun && Art.hasGun(type)) { /* still */ }
+    else if (live && RECOIL[type]) { dx = -Math.cos(s.angle) * RECOIL[type] * kick; dy = -Math.sin(s.angle) * RECOIL[type] * kick * .5; sy = 1 - kick * .08; sx = 1 + kick * .06; }
     else if (live && !SPIN[type]) { sy = 1 + kick * .06; sx = 1 - kick * .025; }
     else if (live) sx = 1 + Math.sin(p * 18) * .05 * (1 - p);
     c.save(); c.translate(px + dx * k, py + dy * k + 16 * k); c.scale(sx, sy); c.translate(-px, -py - 16 * k);
     drawTowerAt.call(this, t, type, angle, 0, time, tier);
+    this._kick = 0;
     c.restore();
     const fx = live && FX[type];
     if (!fx) return;

@@ -143,10 +143,11 @@
       c.drawImage(this.wall, 0, 0);
       const row = ['inferno', 'tesla', 'frost', 'reactor', 'venom'];
       const step = Math.min(96 * k, W / 5.4);
-      row.forEach((t, i) => { c.save(); c.translate(W / 2 + (i - 2) * step, H - 86 * k - (i === 2 ? 8 * k : 0)); c.scale(k * 1.45, k * 1.45); Art.drawTower(c, t, -Math.PI / 2 + Math.sin(this.mt * .6 + i) * .4, this.mt * .5 + i * .2, 2); c.restore(); });
-      for (const x of [0.07, 0.93]) { c.save(); c.translate(W * x, H - 68 * k); c.scale(k * 1.4, k * 1.4); Art.brazier(c, 0, 0, Math.sin(this.mt * 9 + x * 10)); c.restore(); }
-      for (let i = 0; i < 3; i++) { const q = (this.mt * .16 + i * .37) % 1, fx = W * (1.05 - q * (.5 + i * .12)), fy = H * (.5 - Math.sin(q * Math.PI) * (.36 - i * .05)); for (let j = 8; j >= 0; j--) { c.fillStyle = `rgba(255,${120 + (8 - j) * 14},40,${(9 - j) / 11 * (1 - q * .5)})`; c.beginPath(); c.arc(fx + j * 7 * k, fy + j * (q < .5 ? 3.4 : -3.4) * k * Math.abs(.5 - q) * 2, (4.5 - j * .4) * k, 0, 7); c.fill(); } }
-      Art.siege(c, W, H, k, this.mt, row.map((t, i) => [W / 2 + (i - 2) * step, H - 100 * k, TOWERS[t].color]));
+      const scene = !!Art.img('menu');
+      if (!scene) row.forEach((t, i) => { c.save(); c.translate(W / 2 + (i - 2) * step, H - 86 * k - (i === 2 ? 8 * k : 0)); c.scale(k * 1.45, k * 1.45); Art.drawTower(c, t, -Math.PI / 2 + Math.sin(this.mt * .6 + i) * .4, this.mt * .5 + i * .2, 2); c.restore(); });
+      if (!scene) for (const x of [0.07, 0.93]) { c.save(); c.translate(W * x, H - 68 * k); c.scale(k * 1.4, k * 1.4); Art.brazier(c, 0, 0, Math.sin(this.mt * 9 + x * 10)); c.restore(); }
+      if (!scene) for (let i = 0; i < 3; i++) { const q = (this.mt * .16 + i * .37) % 1, fx = W * (1.05 - q * (.5 + i * .12)), fy = H * (.5 - Math.sin(q * Math.PI) * (.36 - i * .05)); for (let j = 8; j >= 0; j--) { c.fillStyle = `rgba(255,${120 + (8 - j) * 14},40,${(9 - j) / 11 * (1 - q * .5)})`; c.beginPath(); c.arc(fx + j * 7 * k, fy + j * (q < .5 ? 3.4 : -3.4) * k * Math.abs(.5 - q) * 2, (4.5 - j * .4) * k, 0, 7); c.fill(); } }
+      Art.siege(c, W, H, k, this.mt, scene ? null : row.map((t, i) => [W / 2 + (i - 2) * step, H - 100 * k, TOWERS[t].color]));
       for (const e of this.embers) { e.y -= e.v * dt; if (e.y < 0) { e.y = 1; e.x = Math.random(); } c.fillStyle = `rgba(255,${130 + e.s * 40 | 0},60,${0.15 + e.y * 0.5})`; c.beginPath(); c.arc(e.x * W + Math.sin(this.mt + e.y * 20) * 10, e.y * H, e.s, 0, 7); c.fill(); }
     },
 
@@ -192,7 +193,7 @@
         Object.entries(COMMANDERS).map(([id, c]) => `<button class="cmd" data-a="start" data-v="${id}" style="--c:${c.color}">
           <div class="art"><img class="portrait" alt="" src="${Art.portrait(id)}">${towerImg(c.starter)}</div>
           <h3>${c.name}</h3><em>${c.title}</em><p>${c.passive}</p><p class="dim">${c.style}</p><span class="tag">Starts with ${TOWERS[c.starter].name}</span></button>`).join('') +
-        `<button class="cmd fate" data-a="start" data-v="random" style="--c:#d9b06a">${Art.ui('dice')}<h3>Random</h3><em>Let fate choose your commander</em></button></div>`;
+        `<button class="cmd${Art.img('p_fate') ? '' : ' fate'}" data-a="start" data-v="random" style="--c:#d9b06a">${Art.img('p_fate') ? `<div class="art"><img class="portrait" alt="" src="${Art.img('p_fate').src}"></div>` : Art.ui('dice')}<h3>Random</h3><em>Let fate choose</em><p>A stranger takes command.</p></button></div>`;
       this.show('commanders');
     },
     startRun(commander, map, daily) {
@@ -650,5 +651,5 @@
     }
   };
   OMW.App = App;
-  if (typeof window !== 'undefined') window.addEventListener('DOMContentLoaded', () => App.init());
+  if (typeof window !== 'undefined') window.addEventListener('load', () => App.init()); /* after the embedded pictures are ready */
 })();

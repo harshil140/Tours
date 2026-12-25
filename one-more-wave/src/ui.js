@@ -113,7 +113,7 @@
       for (const ev of this.r.events.splice(0)) {
         const def = ENEMIES[ev.type];
         if (ev.k === 'boss') { this.card('boss', def.name, def.note); Audio.play('horn'); }
-        else { this.card('slain', def.name, 'has fallen'); Audio.play('fell'); this.slow = 1.5; this.r.punch = 1; }
+        else { setTimeout(() => { if (this.screen === 'game' && (!this.modalName || this.modalName === 'wait')) this.card('slain', def.name, 'has fallen'); }, 1500); /* let the death be seen first */ Audio.play('fell'); this.slow = 1.5; this.r.punch = 1; }
       }
       const chain = this.sim.stats.maxChain, marks = [8, 20, 40, 80];
       if (chain >= marks[this.mark || 0]) {
@@ -510,7 +510,7 @@
       if (lost) store.del(KEY.run); else this.save();
       const show = () => { if (this.run !== run || this.sim !== sim) return; if (lost) this.openEnd(false); else { Audio.play('reward'); this.openReport(); } };
       /* let a falling boss finish its moment before the report slides in */
-      if (this.slow > 0 && !lost) { this.modal('wait', ''); $('#overlay').className = 'on clear'; $('#overlay').innerHTML = ''; this.slow = 0; setTimeout(show, 1500); } else show();
+      if (this.slow > 0 && !lost) { this.modal('wait', ''); $('#overlay').className = 'on clear'; $('#overlay').innerHTML = ''; this.slow = 0; setTimeout(show, 3200); } else show();
     },
 
     /* ---------- modals ---------- */

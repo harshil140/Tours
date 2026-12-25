@@ -10,8 +10,8 @@
   const raise = (sim, d, dmg) => { if (sim.minions.length >= 40) return; const m = { d: Math.max(0.5, d), x: 0, y: 0, hero: true, tower: { type: 'bone' }, dmg, ex: { radius: 0.8 } }; MAP.pos(m.d, m); sim.minions.push(m); };
   /* aim: the player taps a spot; otherwise it happens around the hero. art: picture for the button and the flash */
   OMW.HEROES = {
-    alchemist: { might: 0.8, range: 2.4, powers: [
-      { name: 'Volatile Flask', art: 'o_vat', cd: 20, aim: true, r: 1.4, desc: 'Throw a flask of acid that burns through everything it splashes.', cast(sim, h, x, y, u) { sim.fx('boom', { x, y, r: this.r, c: '#8ee04a' }); for (const e of sim.enemiesNear(x, y, this.r)) sim.damage(e, u * 1.7, { type: 'poison', hero: true }); /* no poison stacks: they made the Infection build unbeatable */ } },
+    alchemist: { might: 1.1, range: 2.4, powers: [
+      { name: 'Volatile Flask', art: 'o_vat', cd: 20, aim: true, r: 1.4, desc: 'Throw a flask of acid that burns through everything it splashes.', cast(sim, h, x, y, u) { sim.fx('boom', { x, y, r: this.r, c: '#8ee04a' }); for (const e of sim.enemiesNear(x, y, this.r)) sim.damage(e, u * 2.6, { type: 'poison', hero: true }); /* no poison stacks: they made the Infection build unbeatable */ } },
       { name: 'Catalyst', art: 'f_gas', cd: 34, r: 2.6, desc: 'Burn and poison flare up on every enemy near you.', cast(sim, h, x, y, u) { for (const e of sim.enemiesNear(h.x, h.y, this.r)) { sim.applyPoison(e, Math.max(2, Math.min(5, Math.ceil(e.poisonN / 4))), u * 0.03, null, 6, true); if (e.burnN) sim.applyBurn(e, Math.min(5, Math.ceil(e.burnN / 4)), e.burnDps, null, true); } } }] },
     engineer: { powers: [
       { name: 'Arc Charge', art: 'f_bolt', cd: 20, aim: true, r: 1.4, desc: 'A lightning charge that shocks a group and stops it for 1.5 seconds.', cast(sim, h, x, y, u) { for (const e of sim.enemiesNear(x, y, this.r)) { sim.fx('bolt', { x, y: y - 1.2, x2: e.x, y2: e.y, c: '#7fd8ff' }); if (!e.boss) e.holdT = Math.max(e.holdT, 1.5); sim.damage(e, u * 2.4, { type: 'lightning', hero: true }); } } },

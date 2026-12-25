@@ -272,6 +272,7 @@
       this.hpFrac = run.hp / run.maxHp;
       this.drawPortal(T);
       this.drawDecals(X, Y, Math.max(simDt, dt * 0.5));
+      if (this.drawFallen) this.drawFallen(X, Y, Math.max(simDt, dt));
       const k = s / Art.TILE;
 
       /* energy links: glowing bridges between neighbouring towers, with a travelling pulse */

@@ -81,29 +81,31 @@
   }
 
   /* ---------- the fallen ---------- a painted death plays once, the body lies a moment and fades */
-  const DOWN = .62, LIE = .9, FADE = .6, squads = R.squads, eat = R.consume, ground = R.drawDecals, wipe = R.clearFx;
+  const DOWN = .62, LIE = .9, FADE = .6, squads = R.squads, eat = R.consume, wipe = R.clearFx;
   const fall = (r, o) => { const l = r.fallen || (r.fallen = []); if (l.length > 26) l.shift(); l.push(Object.assign({ t: 0, face: 1, off: 0 }, o)); };
+  /* bosses go down slowly and stay longer */
+  const spell = o => o.boss ? [1.7, 1.8, .9] : [DOWN, LIE, FADE];
   R.squads = function (sim, run) {
     if (sim.active) for (const t of run.towers) if (OMW.TOWERS[t.type].kind === 'guard') for (const m of sim.rt(t).squad) { if (m.dead && !m._fell && img('d_guard')) fall(this, { type: 'guard', x: m.x, y: m.y, face: m.face, gold: t.type === 'royalguard' }); m._fell = m.dead; }
     return squads.call(this, sim, run);
   };
   R.consume = function (sim) {
-    for (const f of sim.fxq) if (f.k === 'die' && f.e && Art.actCell('d_', f.type, 1)) fall(this, { type: f.type, x: f.x, y: f.y, face: f.e._face || 1, off: f.type === 'swarm' || f.type === 'runner' || f.type === 'shard' ? (f.e.id % 3 - 1) * 6.5 : 0, ice: f.e.frozen > 0 });
+    for (const f of sim.fxq) if (f.k === 'die' && f.e && Art.actCell('d_', f.type, 1)) fall(this, { boss: f.boss, type: f.type, x: f.x, y: f.y, face: f.e._face || 1, off: f.type === 'swarm' || f.type === 'runner' || f.type === 'shard' ? (f.e.id % 3 - 1) * 6.5 : 0, ice: f.e.frozen > 0 });
     return eat.apply(this, arguments);
   };
-  R.drawDecals = function (X, Y, dt) {
-    ground.apply(this, arguments);
+  /* bodies lie on top of stains and scorch marks */
+  R.drawFallen = function (X, Y, dt) {
     const c = this.c, k = this.scale / Art.TILE; if (!this.fallen || !this.fallen.length) return;
     for (const o of this.fallen) {
-      o.t += dt || 0; const f = Math.min(7, Math.floor(o.t / DOWN * 8)), guardH = o.gold ? 29 : 26, a = Math.min(1, (DOWN + LIE + FADE - o.t) / FADE); if (a <= 0) continue;
+      o.t += dt || 0; const [down, lie, fade] = spell(o), f = Math.min(7, Math.floor(o.t / down * 8)), guardH = o.gold ? 29 : 26, a = Math.min(1, (down + lie + fade - o.t) / fade); if (a <= 0) continue;
       const px = X(o.x, o.y), foot = Y(o.x, o.y) + (o.type === 'guard' ? 10.5 : 11 + o.off) * k; let w, h, paint;
       if (o.type === 'guard') { const im = img('d_guard'), s = guardH / img('a_guard').naturalHeight, iw = im.naturalWidth / 8; w = iw * s; h = im.naturalHeight * s; paint = g => g.drawImage(im, iw * f, 0, iw, im.naturalHeight, -w / 2, -h, w, h); }
       else { const H = Art.unitHeight(o.type); [w, h] = Art.actCell('d_', o.type, H); paint = g => Art.drawAct(g, 'd_', o.type, f, H); }
       const key = 'dead:' + o.type + !!o.gold + !!o.ice, pic = this.budget(key, key + f, w + 6, h + 6, w / 2 + 3, h + 3, g => { g.imageSmoothingQuality = 'high'; paint(g); if (o.ice || o.gold) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = o.ice ? 'rgba(150,220,255,.5)' : 'rgba(255,190,50,.34)'; g.fillRect(-w, -h - 6, w * 2, h * 2); } });
-      c.save(); c.globalAlpha = a; c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(px, foot - k, w * .34 * k, w * .09 * k, 0, 0, TAU); c.fill();
+      c.save(); c.globalAlpha = a; c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(px, foot - k, w * (o.boss ? .28 : .34) * k, w * (o.boss ? .06 : .09) * k, 0, 0, TAU); c.fill();
       c.translate(px, foot); c.scale(o.face, 1); c.drawImage(pic, -(w / 2 + 3) * k, -(h + 3) * k, (w + 6) * k, (h + 6) * k); c.restore();
     }
-    this.fallen = this.fallen.filter(o => o.t < DOWN + LIE + FADE);
+    this.fallen = this.fallen.filter(o => o.t < spell(o).reduce((a, b) => a + b));
   };
   R.clearFx = function () { this.fallen = []; return wipe && wipe.apply(this, arguments); };
 

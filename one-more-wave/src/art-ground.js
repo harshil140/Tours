@@ -82,14 +82,24 @@
     /* the wilds around the board */
     const wild = layer(), p = Pen(wild), at = (x, y, sc, f) => { wild.save(); wild.translate(x, y); wild.scale(k * sc, k * sc); f(); wild.restore(); };
     const ends = [way[0][1], way[way.length - 1][1]], step = 27 * k;
+    /* camps settle in the margins, clear of the rift, the gate and the fires */
+    const camps = [], first = rng.int ? rng.int(4) : Math.floor(rng.next() * 4), roomy = Art.CAMPS && Art.img('s_tent');
+    if (roomy && !this.portrait && ox > 50 * k) for (const [x, end, fires] of [[ox * .5, ends[0], [.5, .92]], [W - ox * .5, ends[1], [.2, .55]]]) {
+      let best = null, room = s * 1.05;
+      for (let q = .1; q < .98; q += .04) { const y = oy + BH * q, d = Math.min(Math.abs(y - end) - s * .5, Math.abs(y - end + s * .5), ...fires.map(v => Math.abs(y - oy - BH * v))); if (d > room) { room = d; best = y; } }
+      if (best !== null) camps.push([x, best + 10 * k, Math.min(1.05, ox / k / 92)]);
+    }
+    if (roomy && this.portrait && H - oy - BH > 62 * k) camps.push([W * .36, H - 26 * k, .9]);
     for (let row = 0, y = step * .6; y < H + step; row++, y += step * .8) for (let x = (row % 2) * step / 2; x < W + step; x += step) {
       const qx = x + (rng.next() - .5) * step * .6, qy = y + (rng.next() - .5) * step * .5, sc = .78 + rng.next() * .45, skip = rng.chance(.18), m = 13 * k, high = qy - 18 * k;
       if (skip || (qx > ox - m && qx < ox + BW + m && qy > oy - m && high < oy + BH)) continue;
       if (ends.some(q => Math.abs(qy - 10 * k - q) < s * .8) && !this.portrait) continue;
-      at(qx, qy, sc, () => Art.scenery(p, kind, rng));
+      if (camps.some(q => Math.abs(q[0] - qx) < 44 * k && Math.abs(q[1] - qy) < 34 * k)) continue;
+      at(qx, qy, sc, () => Art.scenery(p, kind, rng, wild));
     }
+    camps.forEach(([x, y, f], i) => { wild.save(); wild.translate(x, y); wild.scale(k * f, k * f); for (const [name, h, dx, dy] of Art.CAMPS[(i + first) % Art.CAMPS.length]) Art.prop(wild, name, kind, h, dx, dy); wild.restore(); });
     /* sink the drawn trees into the painted light */
-    wild.globalCompositeOperation = 'source-atop'; wild.fillStyle = kind === 'frost' ? '#1c2c4452' : '#140c0866'; wild.fillRect(0, 0, W, H);
+    wild.globalCompositeOperation = 'source-atop'; wild.fillStyle = kind === 'frost' ? '#1c2c4440' : '#140c0838'; wild.fillRect(0, 0, W, H);
     c.drawImage(wild.canvas, 0, 0, W, H);
 
     soft(c, W, H, Math.max(W, H) * .5, th.fog, .12);

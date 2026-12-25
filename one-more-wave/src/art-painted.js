@@ -156,30 +156,6 @@
     if (ice) { const p = Pen(c), z = Math.max(.6, W / 34); c.save(); c.translate(px, foot + k); c.scale(k * z, k * z); for (const [x, y, w2, h2, tilt] of [[-13, 0, 3, 13, -4], [12, 0, 3.2, 15, 4], [-6, 2, 2.6, 9, -2], [5, 3, 2.8, 10, 1]]) OMW.crystal(p, x, y, w2, h2, tilt, '#a8e4ff'); c.restore(); }
   };
 
-  /* ---------- soldiers: the knight in the citadel's colours ---------- */
-  const oldSoldier = R.drawSoldier;
-  R.drawSoldier = function (m, X, Y, time) {
-    if (!has('shield')) return oldSoldier.call(this, m, X, Y, time);
-    const c = this.c, k = this.scale / Art.TILE, H = m.gold ? 31 : 28, img = IMG.shield, W = H * img.naturalWidth / img.naturalHeight, px = X(m.x, m.y), py = Y(m.x, m.y) + 9 * k;
-    const f = m.moving ? Math.floor((time * 1.9 + m.x) % 1 * 10) : 0, w = W + 8, h = H + 8;
-    const cut = this.budget('ps' + !!m.gold, 'ps' + !!m.gold + f, w, h, w / 2, H + 3, g => {
-      if (m.moving) pose(g, 'shield', f / 10, H); else { smooth(g); g.drawImage(img, -W / 2, -H, W, H); }
-      g.globalCompositeOperation = 'color'; g.fillStyle = m.gold ? '#e0a020' : '#c8382c'; g.globalAlpha = m.gold ? .8 : .62; g.fillRect(-w, -h, w * 2, h * 2);
-      g.globalCompositeOperation = 'soft-light'; g.fillStyle = '#ffffff'; g.globalAlpha = .55; g.fillRect(-w, -h, w * 2, h * 2);
-      g.globalCompositeOperation = 'destination-in'; g.globalAlpha = 1; if (m.moving) return maskPose(g, 'shield', f / 10, H, w, h); g.drawImage(img, -W / 2, -H, W, H);
-    });
-    /* raise, then thrust */
-    const s = m.swing > 0 ? 1 - m.swing / .22 : -1, jab = s < 0 ? 0 : s < .4 ? -s * 6 : (1 - s) * 10, tilt = s < 0 ? 0 : s < .4 ? -s * .5 : (1 - s) * .36;
-    c.fillStyle = m.gold ? 'rgba(255,200,70,.4)' : 'rgba(110,190,255,.36)'; c.beginPath(); c.ellipse(px, py - k, W * .44 * k, W * .17 * k, 0, 0, TAU); c.fill();
-    c.save(); c.translate(px + m.face * jab * k, py); c.scale(m.face, 1); c.rotate(tilt); c.drawImage(cut, -w / 2 * k, -(H + 3) * k, w * k, h * k); c.restore();
-    if (m.hp < .999) { const b = 16 * k, y = py - (H + 5) * k; c.fillStyle = '#000c'; c.fillRect(px - b / 2 - 1, y - 1, b + 2, 2.6 * k + 2); c.fillStyle = m.hp < .4 ? '#ffb04a' : '#6ab8ff'; c.fillRect(px - b / 2, y, b * Math.max(0, m.hp), 2.6 * k); }
-  };
-  /* tints spill into empty pixels, so trim back to the pose itself */
-  function maskPose(g, type, t, H, w, h) {
-    const v = document.createElement('canvas'), z = g.getTransform().a; v.width = g.canvas.width; v.height = g.canvas.height;
-    const q = v.getContext('2d'); q.scale(z, z); q.translate(w / 2, H + 3); pose(q, type, t, H); g.drawImage(v, -w / 2, -H - 3, w, h);
-  }
-
   /* ---------- the rift opens on a ruined platform; the gate is the citadel itself ---------- */
   function vortex(c, x, y, rx, ry, t, n) {
     c.save(); c.translate(x, y); c.scale(1, ry / rx);

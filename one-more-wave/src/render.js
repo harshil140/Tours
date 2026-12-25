@@ -126,8 +126,11 @@
         const t = this.oy - s * 0.25, b = this.oy + BH + s * 0.6;
         spots = [[0.55, t], [0.88, t], [0.2, b], [0.55, b]].map(([f, y]) => [this.ox + BW * f, y]);
       } else return;
-      const frame = Math.floor(T * 9) % 4;
-      const img = this.sprite('brazier' + frame, 120, 120, 60, 72, g => Art.brazier(g, 0, 0, Math.sin(frame / 4 * TAU)));
+      /* none behind the rift or the gate */
+      const way = MAP.way, a = way[0], z = way[way.length - 1], doors = [[this.sx(0, a[1]), this.sy(0, a[1])], [this.sx(MAP.cols - 0.5, z[1]), this.sy(MAP.cols - 0.5, z[1])]];
+      spots = spots.filter(([x, y]) => doors.every(d => Math.abs(d[0] - x) > s * 1.5 || y - d[1] > s * 1.05 || d[1] - y > s * 1.75));
+      const frame = Math.floor(T * 11) % 12;
+      const img = this.sprite('brazier' + frame, 120, 120, 60, 72, g => Art.brazier(g, 0, 0, Math.sin(frame / 12 * TAU), frame / 12));
       for (const [x, y] of spots) this.c.drawImage(img, x - 60 * k, y - 72 * k, 120 * k, 120 * k);
     }
     /* pre-rendered art, keyed by look; units are mock units (tile = Art.TILE) */

@@ -243,6 +243,7 @@
       const sig = [Math.ceil(run.hp), run.maxHp, Math.floor(run.gold), run.wave, sim.active, this.paused, this.speed, left, this.dockOpen].join();
       if (sig !== this.lastHud) {
         this.lastHud = sig;
+        $('#htitle').innerHTML = `<span>${OMW.mapDef(run.map).name}</span>`;
         $('#hp').innerHTML = `${UIG.heart}<b>${Math.max(0, Math.ceil(run.hp))}</b><i>/${run.maxHp}</i>`;
         $('#gold').innerHTML = `${UIG.coin}<b>${fmt(run.gold)}</b>`;
         $('#wave').innerHTML = `${UIG.wave}<b>${run.wave}</b><i>${run.endless ? ' ∞' : '/' + OMW.WIN_WAVE}</i>${sim.active ? `<i class="left">${left} left</i>` : ''}`;
@@ -255,6 +256,7 @@
         /* refresh affordability without rebuilding the panel */
         for (const b of document.querySelectorAll('#dock [data-cost]')) b.classList.toggle('poor', +b.dataset.cost > run.gold);
       }
+      Art.hud();
       this.heroBar();
       const now = performance.now();
       for (const text of this.r.notes.splice(0)) this.note(text, now);

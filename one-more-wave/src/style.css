@@ -493,3 +493,28 @@ header.win h2,header.loss h2{color:#fff0c8;text-shadow:0 1px 2px #4a0a08}
   .shopgrid+.dockfoot{gap:2px;padding-inline:3px}.shopgrid+.dockfoot .btn{border-image-width:50% 10px;padding-inline:6px!important;margin:1px 0;letter-spacing:0}.shopgrid+.dockfoot .btn.face{flex-basis:38px!important;width:38px;margin-right:4px}.shopgrid+.dockfoot .call{font-size:11px}
 }
 @media (orientation:landscape) and (max-height:400px){.diff{padding:4px 8px;gap:1px}.diff small{font-size:11px;line-height:1.17}.diff b{font-size:13px}.diff i{font-size:11px}.diffs{gap:6px;padding:0 2px}.war{gap:8px}.sheet>footer{padding:3px}.sheet>header{min-height:40px}}
+
+/* the battlefield runs up behind the header; stats and controls hang over it on two carved plates (art-hud.js) */
+#game{--hudh:50px}
+#hud{height:var(--hudh);min-height:0;padding:0;background:none;border:0;box-shadow:none;pointer-events:none;z-index:4;justify-content:space-between;align-items:flex-start;gap:0}
+.plate{position:relative;display:flex;align-items:center;height:calc(var(--hudh) - 5px);gap:7px;pointer-events:auto;flex:none}
+.plate>canvas{position:absolute;left:0;top:0;pointer-events:none}
+.plate>:not(canvas){position:relative}
+#plateL{padding:0 46px 0 8px}#plateR{padding:0 8px 0 46px;gap:3px}
+.stat b,.stat i{background:none;border:0!important}
+.stat{border-radius:16px;background:linear-gradient(#080403e0,#1f130bd0);box-shadow:inset 0 1px 3px #000,0 0 0 1px #c99a4e99,0 1px 0 1px #ffe2a030;height:27px;padding-right:9px}
+.stat .medal{margin-left:-3px}
+.stat b{padding:0 1px 0 11px}#gold b{padding-right:1px}.stat i{padding-right:0}
+.stat i.left{border:0;margin-left:7px;padding:0;color:#ffd9a0}
+#htitle{align-self:flex-start;overflow:hidden}
+#stage{grid-area:auto;grid-row:1/3;grid-column:1}
+#feed{top:var(--hudh)}#card{margin-top:var(--hudh)}#card.chain{top:0}
+@media (min-width:780px){#htitle span{display:inline-block;margin-top:3px;border:1px solid transparent;border-image:var(--ui-ribbon) 49% 21.5% fill/50% 34px/2px 0;padding:4px 40px 12px;font-size:11px;letter-spacing:.05em;text-transform:none;color:#fff0c8;text-shadow:0 1px 2px #4a0a08;filter:drop-shadow(0 3px 3px #0008)}}
+@media (orientation:landscape) and (max-height:480px){#game{--hudh:44px}.plate{height:41px}}
+@media (orientation:portrait){#game{--hudh:50px}}
+@media (max-width:460px){.plate{gap:3px}#plateL{padding:0 27px 0 4px}#plateR{padding:0 4px 0 27px;gap:1px}.stat{padding-right:6px;height:24px}.stat .medal{margin-left:-2px}.stat b{padding-left:8px;padding-right:0;border:0}#hud{padding:0}#plateR .hbtn{width:38px;height:38px;margin:0}#plateR{gap:0}}
+@media (max-width:700px) and (orientation:landscape){.stat i.left{margin-left:5px}.plate{gap:5px}#plateL{padding-right:36px}#plateR{padding-left:36px}}
+
+/* beside the open shop the right plate is as wide as the shop and its tip reaches out over the field */
+@media (orientation:landscape){#game:not(.collapsed) #plateR{min-width:calc(var(--dockw) + 46px);justify-content:flex-end}}
+@media (orientation:landscape) and (max-width:700px){#game:not(.collapsed) #plateR{min-width:calc(var(--dockw) + 36px)}}

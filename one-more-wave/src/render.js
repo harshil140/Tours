@@ -24,7 +24,7 @@
       this.rail = !feed ? 0 : this.portrait ? feed.offsetHeight : feed.offsetWidth;
       /* the landscape fills the screen; the board keeps clear of the notices, with half a tile of headroom for tall towers */
       const bar = this.portrait && document.querySelector('.fighting #herobar'), foot = bar ? bar.offsetHeight : 0;
-      const cols = this.portrait ? MAP.rows : MAP.cols, rows = this.portrait ? MAP.cols : MAP.rows, side = this.portrait ? 0 : this.rail || 0, top = this.portrait ? this.rail || 0 : 0;
+      const cols = this.portrait ? MAP.rows : MAP.cols, rows = this.portrait ? MAP.cols : MAP.rows, side = this.portrait ? 0 : this.rail || 0, head = document.getElementById('hud'), roof = head ? Math.max(0, head.getBoundingClientRect().bottom - box.top) : 0, top = roof + (this.portrait ? this.rail || 0 : 0);
       this.scale = Math.min((W - side) / cols, (H - top - foot) / (rows + 0.5));
       const bw = cols * this.scale, bh = rows * this.scale;
       this.ox = Math.max((W - bw) / 2, Math.min(side, W - bw));

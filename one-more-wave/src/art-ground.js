@@ -11,6 +11,10 @@
     ember: { soil: ['#b0603a', .55, .9, '#22100a'], road: ['#e0b080', .45, .62, '#1c0e08'], patch: ['#e8965a', '#2c0e0a'], tuft: ['#d88a4a', '#5a2a1c'], water: ['#e0480e', '#ffb02a', '#2c1410', '#fff2a8'] }
   };
   const cache = {}, shrunk = new Map();
+  /* lands with their own painted kit (tools/slice_maps.py): used as painted, without dyes */
+  const LAND = { citadel: 'meadow', frost: 'snow', mire: 'swamp', ember: 'volcano' };
+  Art.land = kind => (Art.img('m_' + LAND[kind] + '_ground') && Art.img('m_' + LAND[kind] + '_1') ? 'm_' + LAND[kind] + '_' : null);
+  const own = name => { const i = Art.img(name); if (i) i.key = name; return i; };
   function texture(name, theme, [tint, a, bright, lift]) {
     const key = name + theme; if (cache[key]) return cache[key];
     const img = Art.img(name), cv = document.createElement('canvas'); cv.width = img.naturalWidth; cv.height = img.naturalHeight; cv.key = key;
@@ -36,7 +40,7 @@
     const bg = this.bg || (this.bg = document.createElement('canvas')); bg.width = this.cv.width; bg.height = this.cv.height;
     const c = bg.getContext('2d'), s = this.scale, k = s / Art.TILE, W = this.W, H = this.H, ox = this.ox, oy = this.oy, dpr = this.dpr;
     const kind = kindOf(MAP.id), th = THEMES[kind], tint = TINT[kind], rng = new OMW.Rng(OMW.hash('paint' + MAP.id));
-    const soil = texture('ground', kind, tint.soil), stone = texture('road', kind, tint.road);
+    const land = Art.land(kind), soil = land ? own(land + 'ground') : texture('ground', kind, tint.soil), stone = land && own(land + 'road') || texture('road', kind, tint.road), sea = land && own(land + 'water');
     c.setTransform(dpr, 0, 0, dpr, 0, 0); c.imageSmoothingQuality = 'high';
     const P = (x, y) => [this.sx(x, y), this.sy(x, y)], back = (px, py) => { const u = (px - ox) / s - .5, v = (py - oy) / s - .5; return this.portrait ? [v, u] : [u, v]; };
     const layer = () => { const v = document.createElement('canvas'); v.width = bg.width; v.height = bg.height; const g = v.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.imageSmoothingQuality = 'high'; return g; };
@@ -52,9 +56,9 @@
     const blob = (g, x, y, rx, ry, rough) => { const n = 11, pts = []; for (let i = 0; i < n; i++) { const a = i * TAU / n, m = 1 - rough / 2 + rng.next() * rough; pts.push([x + Math.cos(a) * rx * m, y + Math.sin(a) * ry * m]); } g.beginPath(); for (let i = 0; i < n; i++) { const a = pts[i], b = pts[(i + 1) % n], mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2; if (!i) { const z = pts[n - 1]; g.moveTo((z[0] + a[0]) / 2, (z[1] + a[1]) / 2); } g.quadraticCurveTo(a[0], a[1], mx, my); } g.closePath(); };
 
     /* ---- meadow, in crisp lighter and darker patches ---- */
-    c.fillStyle = tile(c, soil, 250 * k); c.fillRect(0, 0, W, H);
-    for (let i = 0; i < 22; i++) soft(c, rng.next() * W, rng.next() * H, (70 + rng.next() * 130) * k, i % 2 ? tint.patch[1] : tint.patch[0], i % 2 ? .34 : .2);
-    for (let i = 0; i < Math.round(W * H / (3600 * k * k)); i++) { blob(c, rng.next() * W, rng.next() * H, (20 + rng.next() * 46) * k, (10 + rng.next() * 22) * k, .5); c.globalAlpha = i % 3 ? .1 : .13; c.fillStyle = i % 3 ? tint.patch[0] : tint.patch[1]; c.fill(); }
+    c.fillStyle = tile(c, soil, (land ? 330 : 250) * k); c.fillRect(0, 0, W, H);
+    for (let i = 0; i < 22; i++) soft(c, rng.next() * W, rng.next() * H, (70 + rng.next() * 130) * k, i % 2 ? tint.patch[1] : tint.patch[0], (i % 2 ? .34 : .2) * (land ? .55 : 1));
+    if (!land) for (let i = 0; i < Math.round(W * H / (3600 * k * k)); i++) { blob(c, rng.next() * W, rng.next() * H, (20 + rng.next() * 46) * k, (10 + rng.next() * 22) * k, .5); c.globalAlpha = i % 3 ? .1 : .13; c.fillStyle = i % 3 ? tint.patch[0] : tint.patch[1]; c.fill(); }
     c.globalAlpha = 1;
 
     /* ---- the road's line, and the normals along it ---- */
@@ -87,13 +91,13 @@
       const coat = (grow, paint, a) => { w.globalCompositeOperation = 'source-over'; w.clearRect(0, 0, W, H); shapes(grow); w.globalCompositeOperation = 'source-in'; w.fillStyle = paint; w.fillRect(0, 0, W, H); lay(w, a); };
       const [deep, shallow, shore, glint] = tint.water;
       coat(7 * k, tint.patch[1], .4); coat(4.6 * k, shore, .95); coat(2.2 * k, OMW.shade(shore, -.45), .9); coat(0, OMW.shade(deep, -.35), 1);
-      const g = c.createLinearGradient(0, 0, W * .4, H); g.addColorStop(0, deep); g.addColorStop(1, OMW.shade(deep, -.12)); c.save(); c.translate(0, 2.6 * k); coat(-1.2 * k, g, 1); coat(-5 * k, shallow, .3); coat(-10 * k, shallow, .32); c.restore();
+      const g = c.createLinearGradient(0, 0, W * .4, H); g.addColorStop(0, deep); g.addColorStop(1, OMW.shade(deep, -.12)); c.save(); c.translate(0, 2.6 * k); coat(-1.2 * k, g, 1); if (sea) { coat(-1.2 * k, tile(w, sea, 210 * k), 1); } else { coat(-5 * k, shallow, .3); coat(-10 * k, shallow, .32); } c.restore();
       /* brushwork: long strokes that follow the current, broken plates of crust on lava, foam and stones at the bank */
       if (river) {
         w.globalCompositeOperation = 'source-over'; w.clearRect(0, 0, W, H); w.lineCap = 'round'; w.lineJoin = 'round';
         const hot = kind === 'ember', at = (i, o) => { i = Math.max(0, Math.min(river.length - 1, i)); const a = river[Math.max(0, i - 1)], b = river[Math.min(river.length - 1, i + 1)], len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, q = river[Math.max(0, Math.min(river.length - 1, i))]; return [q[0] - (b[1] - a[1]) / len * o * s, q[1] + (b[0] - a[0]) / len * o * s]; };
         const stroke = (i, n, o, wide, col, a) => { w.globalAlpha = a; w.strokeStyle = col; w.lineWidth = wide; w.beginPath(); for (let j = 0; j <= n; j++) { const [x, y] = at(i + j, o + Math.sin((i + j) * .55) * .025); w[j ? 'lineTo' : 'moveTo'](x, y); } w.stroke(); };
-        for (let i = 0; i < river.length * 5; i++) { const o = (rng.next() - .5) * .76, edge = Math.abs(o) / .38, dark = rng.chance(.5); stroke(Math.floor(rng.next() * river.length), 3 + Math.floor(rng.next() * 9), o, (1.2 + rng.next() * 3.4) * k, dark ? OMW.shade(deep, hot ? -.25 : -.3) : edge > .55 ? glint : shallow, dark ? .2 : .1 + edge * .16); }
+        if (!sea) for (let i = 0; i < river.length * 5; i++) { const o = (rng.next() - .5) * .76, edge = Math.abs(o) / .38, dark = rng.chance(.5); stroke(Math.floor(rng.next() * river.length), 3 + Math.floor(rng.next() * 9), o, (1.2 + rng.next() * 3.4) * k, dark ? OMW.shade(deep, hot ? -.25 : -.3) : edge > .55 ? glint : shallow, dark ? .2 : .1 + edge * .16); }
         if (hot) for (let i = 0; i < river.length * .8; i++) { /* cooled crust, glowing at its edges */
           const [x, y] = at(Math.floor(rng.next() * river.length), (rng.next() < .5 ? -1 : 1) * (.08 + rng.next() * .3)), r = (4 + rng.next() * 8) * k, n = 6, sh = Array.from({ length: n }, (_, j) => [Math.cos(j * TAU / n) * r * (.7 + rng.next() * .5), Math.sin(j * TAU / n) * r * (.45 + rng.next() * .35)]);
           for (const [z, col, a] of [[1.25, '#ffd24a', .8], [1, '#4a1408', .92], [.7, '#7a2a12', .7]]) { w.globalAlpha = a; w.fillStyle = col; w.beginPath(); sh.forEach(([a, b], j) => w[j ? 'lineTo' : 'moveTo'](x + a * z, y + b * z - (z < 1 ? k : 0))); w.closePath(); w.fill(); }
@@ -105,7 +109,7 @@
       /* ponds get the same brush: ripples round the middle, or drifting crust */
       if (ponds.length) {
         w.globalCompositeOperation = 'source-over'; w.clearRect(0, 0, W, H); w.lineCap = 'round';
-        for (const [x, y, r] of ponds) for (let i = 0; i < 26; i++) {
+        for (const [x, y, r] of ponds) for (let i = 0; i < (sea ? 0 : 26); i++) {
           const a = rng.next() * TAU, m = .15 + rng.next() * .55, rx = r * m, len = .3 + rng.next() * .7;
           if (kind === 'ember' && i < 9) { const cx = x + Math.cos(a) * rx, cy = y + Math.sin(a) * rx * .55, q = (3 + rng.next() * 6) * k, sh = Array.from({ length: 6 }, (_, j) => [Math.cos(j * TAU / 6) * q * (.7 + rng.next() * .5), Math.sin(j * TAU / 6) * q * (.4 + rng.next() * .3)]); for (const [z, col, al] of [[1.25, '#ffd24a', .8], [1, '#4a1408', .92], [.7, '#7a2a12', .7]]) { w.globalAlpha = al; w.fillStyle = col; w.beginPath(); sh.forEach(([u, v], j) => w[j ? 'lineTo' : 'moveTo'](cx + u * z, cy + v * z - (z < 1 ? k : 0))); w.closePath(); w.fill(); } continue; }
           w.globalAlpha = .12 + rng.next() * .16; w.strokeStyle = rng.chance(.45) ? OMW.shade(deep, -.3) : i % 3 ? shallow : glint; w.lineWidth = (1 + rng.next() * 2.4) * k; w.beginPath(); w.ellipse(x, y, rx, rx * .55, 0, a, a + len); w.stroke();
@@ -125,7 +129,7 @@
     for (const [x, y, nx, ny] of edge) { const o = s * (.38 + rng.next() * .05), r = (3 + rng.next() * 4.5) * k; road.beginPath(); road.ellipse(x + nx * o, y + ny * o, r, r * (.6 + rng.next() * .4), rng.next() * 3, 0, TAU); road.fillStyle = '#000'; road.fill(); }
     c.save(); c.shadowColor = kind === 'frost' ? '#20304c' : '#1a0d04'; c.shadowBlur = 8 * k * dpr; c.shadowOffsetY = 2 * k * dpr; for (let i = 0; i < 2; i++) lay(road, .8); c.restore();
     const rim = layer(); rim.drawImage(road.canvas, 0, 0, W, H); rim.globalCompositeOperation = 'source-in'; rim.fillStyle = OMW.shade(tint.road[0], -.58); rim.fillRect(0, 0, W, H); lay(rim);
-    road.globalCompositeOperation = 'source-in'; road.fillStyle = tile(road, stone, 112 * k); road.fillRect(0, 0, W, H);
+    road.globalCompositeOperation = 'source-in'; road.fillStyle = tile(road, stone, (land ? 128 : 112) * k); road.fillRect(0, 0, W, H);
     road.globalCompositeOperation = 'source-atop';
     for (const [x, y, nx, ny] of edge) { road.fillStyle = '#2a140638'; road.beginPath(); road.arc(x + nx * s * .47, y + ny * s * .47, 7 * k, 0, TAU); road.fill(); }
     for (const w of [.6, .44, .28]) line(road, pts, s * w, '#fff0cc20');
@@ -138,7 +142,7 @@
     const drift = (x, y, z) => { c.fillStyle = '#5d7fae66'; c.beginPath(); c.ellipse(x, y + 1.4 * k, 7 * k * z, 3 * k * z, 0, 0, TAU); c.fill(); c.fillStyle = '#f6fbff'; c.beginPath(); c.ellipse(x, y, 7 * k * z, 3 * k * z, 0, 0, TAU); c.ellipse(x + 4 * k * z, y - k * z, 4 * k * z, 2.4 * k * z, 0, 0, TAU); c.fill(); };
     const wetAt = (x, y) => clearOf(x, y) < .72 || ponds.some(q => Math.hypot((q[0] - x), (q[1] - y) / .6) < q[2] * 1.2);
     for (const [x, y, nx, ny] of edge) if (rng.chance(.3)) { const o = s * (.5 + rng.next() * .1), qx = x + nx * o, qy = y + ny * o + 2 * k; if (wetAt(qx, qy) || far(qx, qy) < .46) continue; kind === 'frost' ? drift(qx, qy, .55 + rng.next() * .4) : tuft(qx, qy, .7 + rng.next() * .4); }
-    for (let i = 0; i < W * H / (1700 * k * k); i++) { const x = rng.next() * W, y = rng.next() * H; if (far(x, y) < .62 || wetAt(x, y)) continue; const q = rng.next();
+    for (let i = 0; i < W * H / ((land ? 3400 : 1700) * k * k); i++) { const x = rng.next() * W, y = rng.next() * H; if (far(x, y) < .62 || wetAt(x, y)) continue; const q = rng.next();
       if (q < .55) kind === 'frost' ? drift(x, y, .4 + rng.next() * .4) : tuft(x, y, .5 + rng.next() * .35);
       else if (q < .75) { const r = (1.6 + rng.next() * 2) * k; c.fillStyle = '#0006'; c.beginPath(); c.ellipse(x + k, y + k, r * 1.1, r * .7, 0, 0, TAU); c.fill(); c.fillStyle = OMW.shade(th.stone, -.15); c.beginPath(); c.ellipse(x, y, r, r * .7, 0, 0, TAU); c.fill(); }
       else if (kind === 'citadel' || kind === 'mire') { const col = kind === 'mire' ? '#c8a8ff' : rng.pick(['#ffffff', '#ffd94a', '#ff9ac0']); for (let j = 0; j < 4; j++) { c.fillStyle = col; c.beginPath(); c.arc(x + (rng.next() - .5) * 9 * k, y + (rng.next() - .5) * 6 * k, 1.1 * k, 0, TAU); c.fill(); } }
@@ -153,6 +157,11 @@
       const near = MAP.away(...MAP.line[i], MAP.river) < .12; if (!near || on) { on = near; continue; } on = true;
       const [ax, ay] = P(...MAP.line[Math.max(0, i - 4)]), [bx, by] = P(...MAP.line[Math.min(MAP.line.length - 1, i + 8)]);
       c.save(); c.translate((ax + bx) / 2, (ay + by) / 2); c.rotate(Math.atan2(by - ay, bx - ax)); const L = s * .78, wd = s * .46;
+      const deck = Art.img('m_bridge_' + { citadel: 0, frost: 1, mire: 2, ember: 7 }[kind]);
+      if (deck) { /* drawn the right way up whichever way the road runs */
+        if (Math.cos(Math.atan2(by - ay, bx - ax)) < 0) c.rotate(Math.PI);
+        const w = s * 2.05, h = s * 1.3; c.shadowColor = '#000b'; c.shadowBlur = 7 * k * dpr; c.shadowOffsetY = 4 * k * dpr; c.drawImage(deck, -w / 2, -h / 2, w, h); c.restore(); continue;
+      }
       c.fillStyle = '#0007'; c.fillRect(-L, -wd + 5 * k, L * 2, wd * 2 + 3 * k);
       const planks = 15, wood = kind === 'frost' ? '#9a7f68' : kind === 'ember' ? '#70402c' : '#a0692f', pw = L * 2 / planks;
       for (let j = 0; j < planks; j++) {
@@ -174,12 +183,13 @@
     const doors = [P(0, MAP.way[0][1]), P(MAP.cols - .5, MAP.way[1][1])], camps = [], fires = this.fires = [];
     const room = (px, py) => { const [x, y] = back(px, py), cx = Math.round(x), cy = Math.round(y); if (MAP.inBounds(cx, cy) && !MAP.isWild(cx, cy)) return false; if (MAP.isOpen(cx, cy + 1) && y - cy > .1) return false; return MAP.away(x, y) > 1.05; };
     const byDoor = (x, y, r) => doors.some(d => Math.abs(d[0] - x) < s * r && y - d[1] > -s * 1.9 && y - d[1] < s * 1.2);
+    const sights = land && Art.LANDMARKS[land] || Art.CAMPS;
     if (Art.CAMPS && Art.img('s_tent')) {
-      const n = Math.max(1, Math.min(5, Math.round(W * H / (90000 * k * k)))), first = Math.floor(rng.next() * Art.CAMPS.length);
+      const n = Math.max(1, Math.min(5, Math.round(W * H / (90000 * k * k)))), first = Math.floor(rng.next() * sights.length);
       for (let i = 0; i < 260 && camps.length < n; i++) {
         const x = (34 + rng.next() * (W / k - 68)) * k, y = (46 + rng.next() * (H / k - 62)) * k;
         if (![[0, 0], [-34, 0], [34, 0], [0, -26], [0, 10]].every(([a, b]) => room(x + a * k, y + b * k)) || wetAt(x, y) || wetAt(x + 30 * k, y) || wetAt(x - 30 * k, y) || byDoor(x, y, 2) || camps.some(q => Math.hypot(q[0] - x, q[1] - y) < 120 * k)) continue;
-        camps.push([x, y, (camps.length + first) % Art.CAMPS.length]);
+        camps.push([x, y, (camps.length + first) % sights.length]);
         if (!wetAt(x - 6 * k, y + 30 * k) && !wetAt(x - 24 * k, y + 24 * k) && !wetAt(x + 14 * k, y + 24 * k)) fires.push([x - 6 * k, y + 22 * k, .8]);
       }
       for (let i = 0; i < 120 && fires.length < 4; i++) { const x = rng.next() * W, y = (30 + rng.next() * (H / k - 50)) * k; if (room(x, y) && room(x + 14 * k, y) && room(x - 14 * k, y) && !wetAt(x, y + 12 * k) && !wetAt(x - 20 * k, y + 6 * k) && !wetAt(x + 20 * k, y + 6 * k) && !byDoor(x, y, 1.6) && !fires.some(q => Math.hypot(q[0] - x, q[1] - y) < 130 * k)) fires.push([x, y, .9]); }
@@ -188,9 +198,11 @@
       const qx = x + (rng.next() - .5) * step * .7, qy = y + (rng.next() - .5) * step * .5, sc = .95 + rng.next() * .5, skip = rng.chance(.2);
       if (skip || !room(qx, qy) || !room(qx + 9 * k, qy) || !room(qx - 9 * k, qy) || wetAt(qx, qy) || byDoor(qx, qy, 1.1)) continue;
       if (camps.some(q => Math.abs(q[0] - qx) < 46 * k && qy - q[1] > -34 * k && qy - q[1] < 34 * k) || fires.some(q => Math.abs(q[0] - qx) < 22 * k && qy - q[1] > -16 * k && qy - q[1] < 30 * k)) continue;
-      items.push([qy, () => { wild.save(); wild.translate(qx, qy); wild.scale(k * sc, k * sc); Art.scenery(pen, kind, rng, wild); wild.restore(); }]);
+      /* nothing tall in front of a tile where a tower can stand */
+      const low = [36, 62].some(up => [-14, 14].some(d => { const [a, b] = back(qx + d * k, qy - up * k), u = Math.round(a), v = Math.round(b); return MAP.inBounds(u, v) && (!MAP.isWild(u, v) || MAP.away(a, b) < .6); }));
+      items.push([qy, () => { wild.save(); wild.translate(qx, qy); wild.scale(k * sc, k * sc); Art.scenery(pen, kind, rng, wild, low); wild.restore(); }]);
     }
-    camps.forEach(([x, y, n]) => items.push([y, () => { wild.save(); wild.translate(x, y); wild.scale(k, k); for (const [name, h, dx, dy] of Art.CAMPS[n]) Art.prop(wild, name, kind, h, dx, dy); wild.restore(); }]));
+    camps.forEach(([x, y, n]) => items.push([y, () => { wild.save(); wild.translate(x, y); wild.scale(k, k); for (const [name, h, dx, dy] of sights[n]) Art.prop(wild, name, kind, h, dx, dy); wild.restore(); }]));
     items.sort((a, b) => a[0] - b[0]).forEach(q => q[1]());
     lay(wild);
 

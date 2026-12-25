@@ -38,3 +38,6 @@ Balance knobs in `src/content.js`: `RISK_*` (how each damage type keeps pace on 
 
 ## Painted interface
 `src/ui-art/*.webp` is cut from the user's interface sheets by `tools/slice_ui.py`; `build.js` exposes each as the css variable `--ui-<name>`. The kit rules are at the end of `src/style.css` (buttons, frames and ribbons are `border-image`, so they stretch only along their plain parts). `logo`, `end_win`, `end_loss` live in `src/painted`.
+
+## Lands and header
+`tools/slice_maps.py` cuts a maps pack into `m_<land>_ground|road|water|1..16` and `m_bridge_0..7`. `Art.land(kind)` switches a land to its own kit once those files exist (meadow, snow so far; swamp and volcano still use the dyed shared art and need `OWN` and `LANDMARKS` entries in `art-props.js`). The board runs behind the header: `Renderer.resize` keeps tiles below `#hud`. `art-hud.js` paints the two header plates to fit their contents, dressed per land.

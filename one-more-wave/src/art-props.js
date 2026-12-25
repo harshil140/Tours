@@ -14,9 +14,18 @@
     ember: [[.44, 's_crag', 34], [.42, 's_rocks', 21], [.07, 's_ruin', 46], [.07, 's_fence', 22]]
   };
   const DYE = { citadel: ['#4f9a34', .5, '#0c2a10', .06], frost: ['#8fb4dc', .62, '#eaf4ff', .2], mire: ['#2a9a86', .5, '#000000', 0], ember: ['#a8482a', .5, '#1a0804', .24] };
+  /* lands with their own painted props: [chance, number on the sheet, height]; `low` is for places in front of towers */
+  const OWN = {
+    m_meadow_: { tall: [[.2, 1, 58], [.2, 2, 50], [.13, 3, 58], [.17, 4, 60], [.1, 5, 52], [.06, 6, 26], [.05, 7, 26], [.05, 9, 28], [.04, 10, 22]], low: [[.22, 6, 23], [.24, 7, 23], [.2, 8, 20], [.12, 9, 24], [.12, 10, 19], [.05, 11, 22], [.05, 12, 18]] },
+    m_snow_: { tall: [[.26, 1, 60], [.26, 2, 60], [.14, 3, 42], [.09, 4, 50], [.07, 5, 26], [.05, 7, 28], [.05, 8, 24], [.08, 9, 40]], low: [[.24, 5, 23], [.2, 6, 15], [.2, 7, 24], [.18, 8, 20], [.12, 10, 21], [.06, 16, 19]] }
+  };
+  Art.LANDMARKS = {
+    m_meadow_: [[['m_meadow_15', 62, 0, 4], ['m_meadow_16', 24, 36, 12], ['m_meadow_7', 18, -30, 10]], [['m_meadow_14', 48, 0, 6], ['m_meadow_8', 18, 30, 10], ['m_meadow_6', 20, -30, 10]], [['m_meadow_13', 56, 0, 2], ['m_meadow_10', 17, 34, 8]], [['m_meadow_12', 25, 8, 8], ['m_meadow_11', 27, -26, 6]], [['s_tent', 50, 0, 4], ['s_crates', 21, 34, 12], ['s_banner', 42, -36, 10]]],
+    m_snow_: [[['m_snow_12', 56, 0, 4], ['m_snow_16', 21, 40, 12], ['m_snow_5', 18, -36, 10]], [['m_snow_15', 44, 0, 8], ['m_snow_6', 13, 34, 12]], [['m_snow_11', 56, 0, 2], ['m_snow_8', 18, 30, 8]], [['m_snow_13', 32, 0, 6], ['m_snow_14', 34, -34, 4]], [['m_snow_9', 46, 0, 2], ['m_snow_10', 24, 28, 8]]]
+  };
   const cut = {};
   function dyed(name, kind) {
-    const key = name + kind, im = img(name); if (!im || cut[key]) return cut[key] || im;
+    const key = name + kind, im = img(name); if (!im || cut[key] || name.startsWith('m_')) return cut[key] || im;
     const v = document.createElement('canvas'), W = v.width = v.naturalWidth = im.naturalWidth, H = v.height = v.naturalHeight = im.naturalHeight, g = v.getContext('2d'); g.drawImage(im, 0, 0);
     /* the sheet's trees were painted for a dark page */
     if (/oak|pine|shrub|bush/.test(name)) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = kind === 'mire' ? .15 : .3; g.drawImage(im, 0, 0); }
@@ -33,8 +42,10 @@
     place(g, im, h, x, y);
   };
   const drawnWild = Art.scenery;
-  Art.scenery = function (p, kind, rng, g) {
+  Art.scenery = function (p, kind, rng, g, low) {
     if (!img('s_oak') || !g) return drawnWild(p, kind, rng);
+    const land = Art.land && Art.land(kind), kit = land && OWN[land];
+    if (kit) { let q = rng.next(); for (const [w, n, h] of kit[low ? 'low' : 'tall']) if ((q -= w) <= 0) { if (rng.chance(.5)) g.scale(-1, 1); return Art.prop(g, land + n, kind, h * (.88 + rng.next() * .2), 0, 6); } return; }
     let q = rng.next(); for (const [w, name, h] of WILD[kind]) if ((q -= w) <= 0) { if (rng.chance(.5)) g.scale(-1, 1); return Art.prop(g, name, kind, h * (.9 + rng.next() * .2), 0, 6); }
   };
   /* small encampments, drawn where the margin has room: [picture, height, x, y] back to front */

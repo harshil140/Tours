@@ -70,3 +70,26 @@
     if (frac > 0) { c.fillStyle = f[1]; c.fillRect(x, y, w * frac, h); c.fillStyle = f[0]; c.fillRect(x, y, w * frac, Math.max(1, h * .32)); c.fillStyle = f[2]; c.fillRect(x, y + h * .74, w * frac, h * .26); }
   };
 })();
+
+/* ---------- the reactor's crystals ---------- dark when empty, brightening as the charge builds, a flash when it is let go.
+   Only the coloured glass of the painted tower is touched: everything grey or brown is masked out. */
+(function () {
+  const Art = globalThis.OMW.Art, R = globalThis.OMW.Renderer.prototype;
+  const glass = (R_, t, tint) => R_.budget('cr:' + t.type + t.a + t.b + tint, 'cr:' + t.type + t.a + t.b + t.emp + tint, 84, 100, 42, 75, g => {
+    Art.drawTower(g, t.type, 0, 0.1, 0, false, Art.stage.of(t.type, t.a, t.b, t.emp));
+    const w = g.canvas.width, h = g.canvas.height, d = g.getImageData(0, 0, w, h), p = d.data, violet = t.type === 'overload';
+    for (let i = 0; i < p.length; i += 4) {
+      const [r, G, b] = [p[i], p[i + 1], p[i + 2]], on = Math.max(0, Math.min(1, ((violet ? Math.min(r, b) - G : b - r) - 34) / 46));
+      if (tint === 'dark') { p[i] = 8; p[i + 1] = 14; p[i + 2] = 34; } else { p[i] = Math.min(255, r * 1.1 + 50); p[i + 1] = Math.min(255, G * 1.15 + 60); p[i + 2] = 255; }
+      p[i + 3] *= on;
+    }
+    g.setTransform(1, 0, 0, 1, 0, 0); g.putImageData(d, 0, 0);
+  });
+  R.crystal = function (t, x, y, charge, dt, T) {
+    const c = this.c, k = this.scale / Art.TILE, m = this._glow || (this._glow = new Map()), q = m.get(t.id) || { v: 0, flash: 0 };
+    if (charge < q.v - .4) q.flash = 1; q.v += (charge - q.v) * Math.min(1, dt * (charge < q.v ? 9 : 5)); q.flash = Math.max(0, q.flash - dt * 2.6); m.set(t.id, q);
+    const lit = Math.min(1, q.v * q.v * (.9 + .1 * Math.sin(T * (3 + q.v * 9)))) , put = (im, a) => { if (a > .01) { c.globalAlpha = a; c.drawImage(im, x - 42 * k, y - 75 * k, 84 * k, 100 * k); } };
+    c.save(); put(glass(this, t, 'dark'), .72 * (1 - Math.min(1, q.v * 1.25)) * (1 - q.flash)); c.globalCompositeOperation = 'lighter'; put(glass(this, t, 'lit'), Math.min(1, lit * .75 + q.flash)); c.globalAlpha = 1;
+    this.blob(t.type === 'overload' ? '#d06bff' : '#4ac8ff', x, y - 20 * k, (20 + 12 * lit + 22 * q.flash) * k, lit * .5 + q.flash * .6); c.restore();
+  };
+})();

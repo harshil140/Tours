@@ -100,7 +100,7 @@
       }
     }
     /* stepping out of the rift */
-    const born = Math.min(1, Math.max(0, (e.d - .6) / .45));
+    const born = Math.min(1, Math.max(0, (e.out - .6) / .45));
     if (born < 1) { sx *= .55 + born * .45; sy *= .55 + born * .45; }
     const face = e._face || 1, feet = py + 14 * Art.unitScale(e.type) * k;
     c.save();

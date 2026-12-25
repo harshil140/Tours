@@ -5,10 +5,10 @@
    Damage is measured in `u`, which grows with the health of the wave, so the hero never falls behind. */
 (function () {
   const { safe } = OMW, MAP = OMW.MAP;
-  const push = (sim, e, n) => { if (e.boss) n *= 0.25; e.d = Math.max(0.6, e.d - n); e.reelT = 2; MAP.pos(e.d, e); };
+  const push = (sim, e, n) => { if (e.boss) n *= 0.25; e.d = Math.max(MAP.start(e.lane) + 0.6, e.d - n); e.reelT = 2; MAP.pos(e.d, e, e.lane); };
   const towers = (sim, h, r) => sim.run.towers.filter(t => (t.x - h.x) ** 2 + (t.y - h.y) ** 2 <= r * r);
   const boost = (sim, h, r, dur, rate, dmg) => { for (const t of towers(sim, h, r)) { const q = sim.rt(t); q.boost = Math.max(q.boost, dur); q.boostRate = Math.max(q.boostRate, rate); q.boostDmg = Math.max(q.boostDmg, dmg); sim.fx('arc', { x: h.x, y: h.y, x2: t.x, y2: t.y, c: sim.commander.color }); } };
-  const raise = (sim, d, dmg) => { if (sim.minions.length >= 40) return; const m = { d: Math.max(0.5, d), x: 0, y: 0, hero: true, tower: { type: 'bone' }, dmg, ex: { radius: 0.8 } }; MAP.pos(m.d, m); sim.minions.push(m); };
+  const raise = (sim, d, dmg) => { if (sim.minions.length >= 40) return; const at = MAP.progress(d), m = { d: Math.max(MAP.start(at.lane) + 0.5, at.d), lane: at.lane, x: 0, y: 0, hero: true, tower: { type: 'bone' }, dmg, ex: { radius: 0.8 } }; MAP.pos(m.d, m, m.lane); sim.minions.push(m); };
   /* aim: the player taps a spot; otherwise it happens around the hero. art: picture for the button and the flash */
   OMW.HEROES = {
     alchemist: { might: 1.1, range: 2.4, powers: [
@@ -51,11 +51,11 @@
 
   const Hero = {
     RESPAWN, MAXR,
-    unit: sim => 5.4 * OMW.hpScale(sim.wave) * MAP.def.hp,
+    unit: sim => 5.4 * OMW.hpScale(sim.wave) * MAP.tough(sim.wave),
     /* the closest standing place on the road */
     nearest(x, y) {
-      let d = 1, bd = 1e9; const p = {};
-      for (let q = 1; q <= MAP.length - 1; q += 0.1) { MAP.pos(q, p); const v = (p.x - x) ** 2 + (p.y - y) ** 2; if (v < bd - 1e-9) { bd = v; d = q; } }
+      let d = 1, bd = 1e9;
+      for (const [q, a, b] of MAP.spots) { const v = (a - x) ** 2 + (b - y) ** 2; if (v < bd - 1e-9) { bd = v; d = q; } }
       return { d, gap: Math.sqrt(bd) };
     },
     /* ---------- growth ---------- a level brings one skill point: [first power, second power, weapon, vigour], three ranks each */
@@ -116,12 +116,12 @@
       if (h.dead) { if ((h.respawn -= dt) > 0) return; Object.assign(h, { dead: false, hp: 1, x: home.x, y: home.y, _way: null, beat: 0.4 }); Hero.act(h, 'rise'); sim.fx('herorise', { x: h.x, y: h.y, c: sim.commander.color }); }
       /* an order to move is carried out before anything else */
       if (h.march) { if (!Hero.walk(sim, h, home, dt, 1.35)) return; h.march = false; }
-      const close = e => !e.dead && e.d >= 0.8 && (e.x - home.x) ** 2 + (e.y - home.y) ** 2 <= REACH * REACH;
+      const close = e => !e.dead && e.out >= 0.8 && (e.x - home.x) ** 2 + (e.y - home.y) ** 2 <= REACH * REACH;
       if (h.target && !close(h.target)) h.target = null;
       if (!h.target) for (const e of sim.enemies) if (close(e) && (!h.target || e.d > h.target.d)) h.target = e;
       let e = h.target;
       if (e) {
-        Hero.walk(sim, h, MAP.pos(Math.min(MAP.length - 0.5, e.d + 0.42), {}), dt, 1.35);
+        Hero.walk(sim, h, MAP.pos(Math.min(MAP.length - 0.5, e.d + 0.42), {}, e.lane), dt, 1.35);
         if ((e.x - h.x) ** 2 + (e.y - h.y) ** 2 <= 0.36) {
           h.engaged = true; if (Math.abs(e.x - h.x) > 0.02) h.face = e.x < h.x ? -1 : 1;
           if (!e.boss) e.holdT = Math.max(e.holdT, 0.1);
@@ -152,6 +152,7 @@
     autoTrain(run) { for (let n = 0; Hero.points(run) && n < 20; n++) Hero.train(run, [2, 0, 1, 3].reduce((a, b) => (run.heroSk[b] < run.heroSk[a] ? b : a))); },
     /* a plain player's use of the powers, for the balance bots */
     auto(sim) {
+      if (sim.cuts > 0) for (let i = 0; i < MAP.bridges.length; i++) if (sim.enemies.filter(e => !e.dead && Math.abs(e.d - MAP.bridges[i].d) < 0.95).length >= (i === MAP.bridges.length - 1 ? 2 : 5)) { sim.cutBridge(i); break; }
       const h = sim.hero, [a, b] = OMW.HEROES[h.id].powers; if (h.dead) return;
       if (!(h.ready[0] > 0)) { let best = null, bv = 0; for (const e of sim.enemies) { if (e.d < 1.5) continue; const v = sim.enemiesNear(e.x, e.y, a.r).length + (e.boss ? 4 : 0); if (v > bv) { bv = v; best = e; } } if (bv >= 4) Hero.power(sim, 0, best.x, best.y); }
       if (!(h.ready[1] > 0) && sim.enemiesNear(h.x, h.y, 2.4).length >= 3) Hero.power(sim, 1);

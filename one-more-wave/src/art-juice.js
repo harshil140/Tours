@@ -160,7 +160,7 @@
       if (Math.random() < .12 * j.quality) spray(this, 1, n.e.x, n.e.y, .25, 'spark', [b.c, '#ffffff'], 2.2, 2, .04, .25, 7, 2);
     }
     /* enemies on fire shed embers; infected ones drip */
-    for (const e of sim.enemies) if (!e.dead && e.d >= .6) {
+    for (const e of sim.enemies) if (!e.dead && e.out >= .6) {
       if (e.burnN > 0 && Math.random() < .06 * j.quality) emit(this, { x: e.x + rand(-.15, .15), y: e.y, z: rand(.1, .5), kind: 'glow', c: '#ff8a1f', vz: rand(.6, 1.3), s: .06, life: .6 });
       else if (e.poisonN > 0 && Math.random() < .03 * j.quality) emit(this, { x: e.x + rand(-.15, .15), y: e.y, z: .35, kind: 'drop', c: '#8ee04a', g: 6, s: .032, life: .4 });
     }

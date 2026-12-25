@@ -129,7 +129,7 @@
     if (q) {
       const c = this.c, p = {}, X = this.sx(q.t.x, q.t.y), Y = this.sy(q.t.x, q.t.y); let on = false;
       c.save(); c.lineCap = 'round'; c.lineJoin = 'round'; c.beginPath();
-      for (let d = .9; d <= OMW.MAP.length - .3; d += .1) { OMW.MAP.pos(d, p); if (Math.hypot(p.x - q.t.x, p.y - q.t.y) > q.r) { on = false; continue; } c[on ? 'lineTo' : 'moveTo'](this.sx(p.x, p.y), this.sy(p.x, p.y)); on = true; }
+      let last = 0; for (const [d, x, y] of OMW.MAP.spots) { if (Math.hypot(x - q.t.x, y - q.t.y) > q.r) { on = false; continue; } if (Math.abs(d - last) > .15) on = false; last = d; c[on ? 'lineTo' : 'moveTo'](this.sx(x, y), this.sy(x, y)); on = true; }
       c.strokeStyle = '#ffd86b'; c.globalAlpha = .26 + .12 * Math.sin(this.time * 6); c.lineWidth = this.scale * .95; c.stroke(); c.globalAlpha = .9; c.strokeStyle = '#fff4c8'; c.lineWidth = 2; c.setLineDash([9, 8]); c.lineDashOffset = -this.time * 22; c.stroke();
       c.globalAlpha = .5; c.setLineDash([]); c.beginPath(); c.arc(X, Y, q.r * this.scale, 0, Math.PI * 2); c.stroke(); c.restore();
     }

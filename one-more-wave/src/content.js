@@ -113,6 +113,15 @@
   };
 
   /* Deterministic composition for (seed, wave), so the preview always matches combat. */
+  /* once the second rift is open a share of every group comes out of it: a trickle at first, close to half later on */
+  OMW.rift = wave => { const s = OMW.MAP.side; return s && wave >= s.from ? Math.min(0.36, 0.14 + 0.025 * (wave - s.from)) : 0; };
+  /* the crown pays for a second line: a sum just before the second rift opens, and a little after every wave */
+  OMW.levy = wave => { const s = OMW.MAP.side; return !s || wave < s.from - 1 ? 0 : wave < s.from ? 90 : 45; };
+  OMW.lanes = function (plan, wave) {
+    const share = OMW.rift(wave), out = [];
+    for (const g of plan) { const n = g.boss ? 0 : Math.round(g.count * share); if (g.count - n) out.push({ ...g, count: g.count - n, lane: 0 }); if (n) out.push({ ...g, count: n, lane: 1 }); }
+    return out;
+  };
   OMW.wavePlan = function (seed, wave, diffId) {
     const rng = new OMW.Rng(OMW.hash(seed + ':w' + wave));
     const d = OMW.diffAt(diffId, wave);

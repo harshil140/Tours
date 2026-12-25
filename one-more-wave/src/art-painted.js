@@ -207,21 +207,24 @@
     const f = Math.floor(time / 3 % 1 * 24), hp = this.hpFrac === undefined ? 1 : this.hpFrac, st = hp > .66 ? 0 : hp > .33 ? 1 : 2, gf = Math.floor(time % 1 * 8);
     const W = 66, H = W * IMG.plot.naturalHeight / IMG.plot.naturalWidth;
     const swirl = Art.img('z_portal'), pf = swirl ? Math.floor(time * 9) % 7 : f;
-    const rift = this.budget('prift', 'prift' + pf, 88, 94, 44, 80, g => {
+    const side = MAP.side, asleep = side && !(this.wave >= side.from), gateway = (key, spin) => this.budget('prift' + (spin ? '' : 'x'), key, 88, 94, 44, 80, g => {
       const im = Art.img('rift');
       if (im) { /* a standing stone gate; the storm inside it turns */
         const w = 66, h = w * im.naturalHeight / im.naturalWidth, x = -w / 2, y = 12 - h, cx = x + w * .566, cy = y + h * .596, rx = w * .185, ry = h * .225;
         smooth(g); Pen(g).ell(1, 7, w * .5, 9, '#0008'); g.drawImage(im, x, y, w, h);
-        g.save(); g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, TAU); g.clip(); if (swirl) { const iw = swirl.naturalWidth / 7; g.drawImage(swirl, iw * pf, 0, iw, swirl.naturalHeight, cx - rx * 1.12, cy - ry * 1.1, rx * 2.24, ry * 2.2); } else { g.globalAlpha = .8; vortex(g, cx, cy, rx, ry, f / 24, 5); } g.restore(); return;
+        g.save(); g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, TAU); g.clip(); if (!spin) { g.fillStyle = '#17102a'; g.fillRect(x, y, w, h); } else if (swirl) { const iw = swirl.naturalWidth / 7; g.drawImage(swirl, iw * pf, 0, iw, swirl.naturalHeight, cx - rx * 1.12, cy - ry * 1.1, rx * 2.24, ry * 2.2); } else { g.globalAlpha = .8; vortex(g, cx, cy, rx, ry, f / 24, 5); } g.restore(); return;
       }
       smooth(g); const x = -W / 2, y = 10 - H, t = f / 24;
       vortex(g, x + W * .635, y + H * .245, W * .13, H * .17, t, 3); g.drawImage(IMG.plot, x, y, W, H); vortex(g, x + W * .52, y + H * .565, W * .225, H * .125, t, 4);
     });
-    const rx = fit(this.sx(0, a), 32, this.W - 34 * k) - 2 * k, ry = fit(this.sy(0, a), 62, this.H - 14 * k) + 6 * k;
-    c.drawImage(rift, rx - 44 * k, ry - 80 * k, 88 * k, 94 * k);
-    c.globalCompositeOperation = 'lighter'; this.blob('#8a3cff', rx, ry - 26 * k, (42 + Math.sin(time * 2.2) * 5) * k, .42);
-    for (let i = 0; i < 6; i++) { const q = (time * .45 + i / 6) % 1; this.blob('#c98bff', rx + Math.sin(i * 9 + q * 5) * 15 * k, ry - (18 + q * 44) * k, 4 * (1 - q) * k, 1 - q); }
-    c.globalCompositeOperation = 'source-over';
+    const open = (at, awake) => {
+      const rx = fit(this.sx(0, at), 32, this.W - 34 * k) - 2 * k, ry = fit(this.sy(0, at), 62, this.H - 14 * k) + 6 * k;
+      c.drawImage(gateway(awake ? 'prift' + pf : 'priftx', awake), rx - 44 * k, ry - 80 * k, 88 * k, 94 * k); if (!awake) return;
+      c.globalCompositeOperation = 'lighter'; this.blob('#8a3cff', rx, ry - 26 * k, (42 + Math.sin(time * 2.2) * 5) * k, .42);
+      for (let i = 0; i < 6; i++) { const q = (time * .45 + i / 6) % 1; this.blob('#c98bff', rx + Math.sin(i * 9 + q * 5) * 15 * k, ry - (18 + q * 44) * k, 4 * (1 - q) * k, 1 - q); }
+      c.globalCompositeOperation = 'source-over';
+    };
+    open(a, true); if (side) open(side.at[1], !asleep);
 
     const GW = 72, GH = GW * IMG.royalguard.naturalHeight / IMG.royalguard.naturalWidth;
     const gate = this.budget('pgate' + st, 'pgate' + st + gf + (gz > 1 ? 'b' : ''), 96 * gz, 112 * gz, 48 * gz, 98 * gz, g => {

@@ -37,7 +37,7 @@
       for (let y = 0; y < MAP.rows; y++) for (let x = 0; x < MAP.cols; x++) {
         if (!Run.canPlace(run, x, y)) continue;
         const near = run.towers.filter(t => Math.max(Math.abs(t.x - x), Math.abs(t.y - y)) <= 1).length;
-        const v = MAP.coverage(x, y, d.range, d.minRange || 0) + near * 0.6 - Math.abs(x - (MAP.cols - 1) / 2) * 0.01;
+        const v = MAP.worth(x, y, d, run.towers, run.wave) + near * 0.6 - Math.abs(x - (MAP.cols - 1) / 2) * 0.01;
         if (v > bv) { bv = v; best = { x, y }; }
       }
       return best;
@@ -183,7 +183,7 @@
       T.maxChain = Math.max(T.maxChain, s.maxChain);
       const towers = Object.entries(s.dmgByTower).map(([id, r]) => ({ id: +id, type: r.type, dmg: r.dmg })).sort((a, b) => b.dmg - a.dmg);
       run.report = { wave: sim.wave, diff: sim.diffId, towers, types: s.dmgByType, total: dmg, crits: s.crits, gold: s.gold, syn: s.syn, synTotal: syn, maxChain: s.maxChain, kills: s.kills, leaks: s.leaks, hpLost: s.hpLost, hero: { dmg: s.heroDmg, kills: s.heroKills }, bonus: sim.bonus || 0, duration: s.duration, lost: sim.lost };
-      if (!sim.lost) OMW.Hero.learn(run, sim);
+      if (!sim.lost) { OMW.Hero.learn(run, sim); if (sim.wave % 5 === 0) OMW.Items.refill(run); }
       for (const t of run.towers) delete t._pmax, delete t._bmax;
       if (sim.lost) { run.phase = 'over'; return; }
       if (sim.wave === OMW.WIN_WAVE && !run.endless) { run.phase = 'won'; return; }
@@ -283,9 +283,9 @@
         run.map = OMW.useMap(run.map).id;
         if (!run.towers.every(t => TOWERS[t.type])) return null;
         /* older versions played on other boards: each tower moves to the nearest free plot */
-        if (run.v === 3 && !MAP.big) run.v = OMW.VERSION;
+        if (run.v >= 3 && !MAP.big) run.v = OMW.VERSION;
         if (run.v < OMW.VERSION) {
-          const wide = [12, 16, 22][run.v - 1], tall = [7, 9, 8][run.v - 1];
+          const wide = [12, 16, 22, 32][run.v - 1], tall = [7, 9, 8, 16][run.v - 1];
           const taken = new Set();
           for (const t of run.towers) {
             let best = null, bd = 1e9;

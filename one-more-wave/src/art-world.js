@@ -94,7 +94,7 @@ R.drawTowerAt = function (t, type, angle, anim, time, tier) {
 R.squads = function (sim, run) {
   const out = this.troops = [];
   if (sim.active && this._posts) this._posts.clear();
-  for (const t of run.towers) {
+  for (const t of sim.active ? run.towers.concat(sim.camps) : run.towers) {
     if (OMW.TOWERS[t.type].kind !== 'guard') continue;
     const gold = t.type === 'royalguard';
     if (sim.active) { for (const m of sim.rt(t).squad) if (!m.dead && !(m.wait > 0)) out.push(Object.assign({ gold, src: m, t }, m)); continue; }
@@ -149,7 +149,7 @@ const baseDraw = R.draw;
 /* the barracks whose soldier stands under a css pixel */
 R.troopAt = function (px, py) {
   const k = this.scale / Art.TILE; let hit = null, bd = Math.max(20, this.scale * .45);
-  for (const m of this.troops || []) { const d = Math.hypot(px - this.sx(m.x, m.y) - this.pan.x, py - this.sy(m.x, m.y) - this.pan.y + 8 * k); if (d < bd) { bd = d; hit = m.t; } }
+  for (const m of this.troops || []) { const d = Math.hypot(px - this.sx(m.x, m.y) - this.pan.x, py - this.sy(m.x, m.y) - this.pan.y + 8 * k); if (d < bd && !m.t.camp) { bd = d; hit = m.t; } }
   return hit;
 };
 R.draw = function (view, dt) { this._made = 0; this.squadDt = dt; if (this._scaleSeen !== this.scale) { this._scaleSeen = this.scale; this._last = new Map(); } return baseDraw.apply(this, arguments); };

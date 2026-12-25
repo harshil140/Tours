@@ -188,6 +188,7 @@
             this.burst(f.x, f.y, f.c, f.boss ? 50 : 6, f.boss ? 4 : 1.8, f.boss ? 0.14 : 0.07, 2); A.play('die'); break;
           case 'coin': this.burst(f.x, f.y, '#ffd24a', 4, 1.6, 0.06, 4); A.play('coin'); break;
           case 'freeze': this.burst(f.x, f.y, '#cdf4ff', 8, 1.6, 0.06); A.play('freeze'); break;
+          case 'bridge': this.burst(f.x, f.y, '#b98048', 30, 3.2, 0.13); this.burst(f.x, f.y, '#dff8ff', 26, 2.6, 0.09); if (this.opts.shake) this.shake = 9; A.play('boom'); break;
           case 'shake': if (this.opts.shake) this.shake = Math.max(this.shake, f.a); break;
           case 'leak': this.burst(MAP.cols - 0.6, f.y, '#ff4a5a', 24, 3, 0.1); if (this.opts.shake) this.shake = 7; A.play('leak'); break;
         }
@@ -301,9 +302,12 @@
       if (view.showGrid) {
         for (let y = 0; y < MAP.rows; y++) for (let x = 0; x < MAP.cols; x++) {
           if (!OMW.Run.canPlace(run, x, y)) continue;
+          if (MAP.def.plots) { const q = 0.5 + 0.5 * Math.sin(T * 4 + x); c.save(); c.globalCompositeOperation = 'lighter'; this.blob(MAP.high(x, y) ? '#7fd0ff' : '#ffd86b', X(x, y), Y(x, y) + s * 0.06, s * 0.75, 0.35 + 0.3 * q); c.restore(); c.beginPath(); c.ellipse(X(x, y), Y(x, y) + s * 0.06, s * 0.5, s * 0.38, 0, 0, TAU); c.strokeStyle = MAP.high(x, y) ? '#c8ecff' : '#fff0b0'; c.lineWidth = 1.5 + q; c.stroke(); continue; }
           const pulse = 0.5 + 0.5 * Math.sin(T * 4 - (x + y) * 0.5);
           c.beginPath(); c.ellipse(X(x, y), Y(x, y) + s * 0.08, s * 0.39, s * 0.29, 0, 0, TAU);
-          c.fillStyle = `rgba(255,226,130,${0.14 + pulse * 0.12})`; c.fill(); c.strokeStyle = 'rgba(40,24,6,.5)'; c.lineWidth = 3.2; c.stroke(); c.strokeStyle = `rgba(255,232,150,${0.7 + pulse * 0.3})`; c.lineWidth = 1.6; c.stroke();
+          const high = MAP.high(x, y), tint = high ? '140,226,255' : '255,226,130';
+          c.fillStyle = `rgba(${tint},${0.14 + pulse * 0.12})`; c.fill(); c.strokeStyle = 'rgba(40,24,6,.5)'; c.lineWidth = 3.2; c.stroke(); c.strokeStyle = high ? `rgba(180,238,255,${0.7 + pulse * 0.3})` : `rgba(255,232,150,${0.7 + pulse * 0.3})`; c.lineWidth = 1.6; c.stroke();
+          if (high) { c.lineWidth = Math.max(1.6, s * 0.06); c.strokeStyle = '#e6faff'; c.beginPath(); for (const q of [0.1, -0.03]) { c.moveTo(X(x, y) - s * 0.13, Y(x, y) + s * (q + 0.08)); c.lineTo(X(x, y), Y(x, y) + s * (q - 0.03)); c.lineTo(X(x, y) + s * 0.13, Y(x, y) + s * (q + 0.08)); } c.stroke(); } /* longer reach up here */
         }
       }
       const rangeRing = (x, y, st, color) => {
@@ -316,7 +320,13 @@
       for (const cl of this.clouds) { cl.t += simDt; this.blob('#6fbf3a', X(cl.x, cl.y), Y(cl.x, cl.y), cl.r * s * 1.2, Math.max(0, 0.5 - cl.t)); }
       this.clouds = this.clouds.filter(q => q.t < 0.5);
 
-      /* towers */
+      /* mines lie on the road until someone treads on them */
+      if (sim.active) for (const m of sim.mines) { const im = Art.img('item_mine'), z = s * 0.62, px = X(m.x, m.y), py = Y(m.x, m.y) + s * 0.1; if (im) c.drawImage(im, px - z / 2, py - z * 0.6, z, z * im.naturalHeight / im.naturalWidth); if (Math.sin(T * 9) > 0) { c.save(); c.globalCompositeOperation = 'lighter'; this.blob('#ff4a2a', px, py - z * 0.22, s * 0.22, 0.9); c.restore(); } }
+      /* towers, and a sign on every mound still free */
+      if (MAP.def.plots) for (const [x, y] of MAP.def.plots) {
+        const im = Art.img(MAP.high(x, y) ? 'sign_high' : 'sign_plain'); if (!im || !OMW.Run.canPlace(run, x, y) || (view.ghost && view.ghost.x === x && view.ghost.y === y)) continue;
+        c.drawImage(im, X(x, y) - s * 0.46, Y(x, y) - s * 0.86, s * 1.02, s * 1.02);
+      }
       const sorted = run.towers.slice().sort((a, b) => Y(a.x, a.y) - Y(b.x, b.y));
       for (const t of sorted) {
         const r = sim.rt(t), px = X(t.x, t.y), py = Y(t.x, t.y);
@@ -324,10 +334,7 @@
         if (view.selected === t) { c.strokeStyle = '#ffd86b'; c.lineWidth = 2.5; c.beginPath(); c.ellipse(px, py + s * 0.2, s * 0.52, s * 0.32, 0, 0, TAU); c.stroke(); }
         this.drawTowerAt(t, t.type, this.ang(r.angle), r.anim, T + t.id * 0.7, t.a + t.b);
         if (t.emp) this.text('+' + t.emp, px + s * 0.34, py - s * 0.34, s * 0.22, '#ffd86b');
-        if (t.type === 'reactor' || t.type === 'overload') {
-          const cap = sim.baseStats(t).ex.capacity;
-          c.strokeStyle = '#bdeeff'; c.lineWidth = s * 0.06; c.beginPath(); c.arc(px, py - s * 0.12, s * 0.4, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, r.energy / cap)); c.stroke();
-        }
+        if (t.type === 'reactor' || t.type === 'overload') this.crystal(t, px, py, Math.min(1, r.energy / sim.baseStats(t).ex.capacity), dt, T);
         if (r.charge > 0) this.text('x' + Math.round(r.charge), px - s * 0.34, py - s * 0.34, s * 0.22, '#ff9a8a');
         if (r.stun > 0) { this.blob('#ff4a5a', px, py, s * 0.6, 0.7); this.text('STUN', px, py - s * 0.4, s * 0.2, '#fff'); }
       }
@@ -347,7 +354,7 @@
       for (const e of sim.enemies.slice().sort((a, b) => Y(a.x, a.y) - Y(b.x, b.y))) {
         march(Y(e.x, e.y));
         /* nothing shows until it steps out of the rift */
-        if (e.dead || e.d < 0.6) continue;
+        if (e.dead || e.out < 0.6) continue;
         const px = X(e.x, e.y), py = Y(e.x, e.y), r = e.def.size * s;
         if (e.def.aura) { const q = e.def.aura * s, g = c.createRadialGradient(0, 0, q * .5, 0, 0, q); g.addColorStop(0, '#ffd86b00'); g.addColorStop(.9, '#ffd86b2c'); g.addColorStop(1, '#ffd86b00'); c.save(); c.translate(px, py); c.scale(1, .8); c.fillStyle = g; c.beginPath(); c.arc(0, 0, q, 0, TAU); c.fill(); c.restore(); }
         if (e.burnN > 0) this.blob('#ff6a1f', px, py, r * 1.9, 0.65 + Math.sin(T * 20 + e.id) * 0.15);

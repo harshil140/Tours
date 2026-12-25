@@ -84,7 +84,7 @@ async function run(browser, name, viewport, touch) {
   check(await page.evaluate(() => { const body = document.querySelector('#dock .panel-body').getBoundingClientRect(), ups = [...document.querySelectorAll('#dock .up')]; return ups.length > 0 && ups.every(u => { const r = u.getBoundingClientRect(); return r.top >= body.top - 1 && r.bottom <= body.bottom + 1; }); }), 'all upgrades visible without scrolling');
   await tap('[data-a=up][data-v="0"]');
   check(await page.evaluate(() => OMW.App.sel.a === 1), 'upgrade from the panel');
-  const free = await page.evaluate(() => { for (let x = 0; x < OMW.MAP.cols; x++) if (OMW.Run.canPlace(OMW.App.run, x, 5)) return [x, 5]; });
+  const free = await page.evaluate(() => { for (let y = 5; y < OMW.MAP.rows; y++) for (let x = 0; x < OMW.MAP.cols; x++) if (OMW.Run.canPlace(OMW.App.run, x, y)) return [x, y]; });
   await tap('[data-a=move]'); await page.waitForTimeout(300); await tapTile(page, ...free, touch);
   check(await page.evaluate(([x, y]) => OMW.App.sel.x === x && OMW.App.sel.y === y, free), 'move between waves');
   await tap('[data-a=sell]'); await tap('[data-a=sell]');
@@ -118,14 +118,13 @@ async function run(browser, name, viewport, touch) {
   check(await page.evaluate(() => OMW.App.sim.active), 'wave starts');
   await page.waitForTimeout(150); await tapTile(page, camp.x, camp.y, touch); await tap('[data-a=troops]'); await tapTile(page, go1.x, go1.y, touch);
   check(await post() > camp.d + 0.8 && await page.evaluate(() => !OMW.App.cmd && OMW.App.sim.active), 'troops can be moved during a wave');
-  await tap('#speed'); await tap('#speed');
-  await page.waitForTimeout(2500);
+  await page.waitForTimeout(1500);
   check(board0 === await page.evaluate(() => { const r = OMW.App.r; return (OMW.MAP.big ? [r.scale, r.W, r.H] : [r.scale, r.ox, r.oy]).join(); }), 'the map keeps its size and place during a wave');
   await shot(page, name + '-6combat'); await layout(page, 'combat');
   await tap('#pause');
   const t0 = await page.evaluate(() => OMW.App.sim.time); await page.waitForTimeout(300);
   check(t0 === await page.evaluate(() => OMW.App.sim.time), 'pause freezes the simulation');
-  await tap('#pause');
+  await tap('#pause'); await tap('#speed'); await tap('#speed');
   await page.evaluate(() => { OMW.App.speed = 24; });
   await page.waitForSelector('#card.cleared.go', { timeout: 60000 }); await page.waitForTimeout(900); await shot(page, name + '-6cleared');
   check(await page.evaluate(() => /Wave 1 cleared/.test(document.querySelector('#card').textContent) && !document.querySelector('#overlay .sheet')), 'a banner celebrates the cleared wave');

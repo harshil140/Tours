@@ -140,6 +140,7 @@
       if (r && r.boost > 0) { s.rate += r.boostRate; s.add += r.boostDmg; }
       if (s.ex.freezeNeed) s.ex.freezeNeed = Math.max(2, s.ex.freezeNeed);
       if (s.ex.souls !== undefined) s.ex.souls = Math.max(2, s.ex.souls);
+      if (s.range && MAP.high(t.x, t.y)) s.range *= 1 + MAP.HIGH;
       s.damage = safe(s.dmg * (1 + s.add) * s.mul);
       s.cooldown = Math.max(0.1, s.cd / (1 + Math.min(s.rate, 4)));
       return s;
@@ -159,24 +160,36 @@
       this.enemies = []; this.shots = []; this.beams = []; this.booms = []; this.pending = []; this.minions = []; this.fxq = [];
       this.rts = new Map(); this.time = 0; this.active = true; this.lost = false; this.nextEnemy = 1; this.goldFrac = 0; this.lastLabel = {};
       const queue = [];
-      let at = 0.6;
-      for (const g of OMW.wavePlan(run.seed, run.wave, this.diffId)) {
+      let at = 0.6, at2 = 1.6;
+      this.camps = []; this.mines = []; this.drops = []; this.cuts = MAP.bridges.length ? 1 : 0; this.gaps = [];
+      for (const g of OMW.lanes(OMW.wavePlan(run.seed, run.wave, this.diffId), run.wave)) {
         const gap = g.type === 'swarm' ? 0.17 : g.type === 'runner' ? 0.38 : g.type === 'tank' ? 1.0 : 0.65;
         if (g.boss) at += 1.5;
-        for (let i = 0; i < g.count; i++) { queue.push({ at, type: g.type }); at += gap; }
+        /* both rifts pour out at the same time */
+        if (g.lane) { for (let i = 0; i < g.count; i++) { queue.push({ at: at2, type: g.type, lane: 1 }); at2 += gap; } at2 += 0.9; continue; }
+        for (let i = 0; i < g.count; i++) { queue.push({ at, type: g.type, lane: 0 }); at += gap; }
         at += 0.9;
       }
+      queue.sort((a, b) => a.at - b.at);
       this.queue = queue; this.qi = 0;
       this.total = queue.length;
       OMW.Hero.muster(this);
       this.bus.emit('onWaveStart', this, { wave: run.wave });
     }
-    spawn(type, dist) {
+    /* once a wave the player may cut one bridge: whoever is on it is swept back, the rest wait until it is mended */
+    cutBridge(i) {
+      const b = MAP.bridges[i]; if (!this.active || !b || !(this.cuts > 0) || this.gaps.length) return false;
+      this.cuts--; this.gaps.push({ i, d: b.d, t: 6 }); let n = 0;
+      for (const e of this.enemies) if (!e.dead && (!e.lane || e.d >= MAP.side.join) && Math.abs(e.d - b.d) < 0.95) { n++; e.d = b.d - 1.6 - (n % 4) * 0.2; e.reelT = 2; MAP.pos(e.d, e, e.lane); this.damage(e, e.maxHp * (e.boss ? 0.04 : 0.3), { type: 'physical', pierce: 1e9 }); }
+      this.fx('bridge', { x: b.x, y: b.y, i, n });
+      return true;
+    }
+    spawn(type, dist, lane) {
       if (this.enemies.length >= LIMIT.enemies) return null;
       const d = OMW.ENEMIES[type], diff = this.diff;
-      const hp = safe(d.hp * OMW.hpScale(this.wave) * diff.hp * MAP.def.hp);
+      const hp = safe(d.hp * OMW.hpScale(this.wave) * diff.hp * MAP.tough(this.wave));
       const e = {
-        id: this.nextEnemy++, type, def: d, boss: d.boss || null, d: dist || 0, x: 0, y: 0,
+        id: this.nextEnemy++, type, def: d, boss: d.boss || null, lane: lane ? 1 : 0, d: Math.max(dist || 0, MAP.start(lane)), out: 0, rush: 1, rushT: 0, x: 0, y: 0,
         hp, maxHp: hp, baseHp: hp / diff.hp, shield: hp * ((d.shield || 0) + diff.shield), armor: d.armor * (1 + 0.14 * (this.wave - 1)),
         speed: d.speed * OMW.PACE * diff.speed * (0.95 + this.rng.next() * 0.1),
         burnN: 0, burnT: 0, burnDps: 0, burnSrc: null, poisonN: 0, poisonT: 0, poisonDps: 0, poisonSrc: null, poisonMax: 60,
@@ -184,7 +197,7 @@
         guard: false, hurry: false, holdT: 0, claim: 0, engaged: 0, reelT: 0, pushes: 0, adapt: null, seen: {}, timer: 0, timer2: 0, haste: 0, phase: 0, dot: 0, numAcc: 0, flash: 0, dead: false
       };
       e.maxShield = e.shield; e.armor0 = e.armor;
-      MAP.pos(e.d, e);
+      e.out = e.d - MAP.start(e.lane); MAP.pos(e.d, e, e.lane);
       this.enemies.push(e);
       if (e.boss) this.fx('boss', { type });
       return e;
@@ -258,19 +271,18 @@
     /* ---------- barracks soldiers ---------- */
     /* the stretch of road nearest a barracks, where its soldiers stand */
     rally(t) {
-      const p = {};
-      if (t.post > 0) { MAP.pos(t.post, p); if (Math.hypot(p.x - t.x, p.y - t.y) <= this.reach(t) + 0.05) return t.post; }
+      if (t.post) { const p = MAP.pos(t.post, {}); if (Math.hypot(p.x - t.x, p.y - t.y) <= this.reach(t) + 0.05) return t.post; }
       let best = 1, bd = 1e9;
-      for (let d = 0.9; d <= MAP.length - 0.3; d += 0.1) { MAP.pos(d, p); const q = (p.x - t.x) ** 2 + (p.y - t.y) ** 2; if (q < bd - 1e-9) { bd = q; best = d; } }
+      for (const [d, x, y] of MAP.spots) { const q = (x - t.x) ** 2 + (y - t.y) ** 2; if (q < bd - 1e-9) { bd = q; best = d; } }
       return best;
     }
     /* how far from the barracks its soldiers may be posted */
     reach(t) { return this.stats4(t).range + 1.6; }
     /* the player posts a squad: the spot on the road nearest the tap that the barracks can reach */
     postSquad(t, x, y) {
-      const p = {}, far = this.reach(t);
+      const far = this.reach(t);
       let best = 0, bd = 1e9;
-      for (let d = 0.9; d <= MAP.length - 0.3; d += 0.1) { MAP.pos(d, p); if (Math.hypot(p.x - t.x, p.y - t.y) > far) continue; const q = (p.x - x) ** 2 + (p.y - y) ** 2; if (q < bd - 1e-9) { bd = q; best = d; } }
+      for (const [d, a, b] of MAP.spots) { if (Math.hypot(a - t.x, b - t.y) > far) continue; const q = (a - x) ** 2 + (b - y) ** 2; if (q < bd - 1e-9) { bd = q; best = d; } }
       if (!best) return false;
       t.post = best;
       if (this.active) { const r = this.rt(t); r.rally = best; for (const m of r.squad) m.target = null; }
@@ -279,8 +291,8 @@
     }
     /* each soldier's own spot: staggered along the road, alternating sides */
     post(d, i, out) {
-      const at = Math.max(0.8, Math.min(MAP.length - 0.3, d + [0, -0.4, 0.4, -0.8, 0.8, -1.2, 1.2][i % 7]));
-      const q = MAP.pos(Math.min(MAP.length, at + 0.1), {});
+      const step = [0, -0.4, 0.4, -0.8, 0.8, -1.2, 1.2][i % 7], at = d < 0 ? -Math.max(0.8, Math.min(MAP.side.len, -d + step)) : Math.max(0.8, Math.min(MAP.length - 0.3, d + step));
+      const q = MAP.pos(d < 0 ? at - 0.1 : Math.min(MAP.length, at + 0.1), {});
       MAP.pos(at, out);
       const dx = q.x - out.x, dy = q.y - out.y, len = Math.hypot(dx, dy) || 1, side = i % 2 ? 0.17 : -0.17;
       out.x -= dy / len * side; out.y += dx / len * side;
@@ -289,6 +301,7 @@
     stepSquads(dt) {
       const squads = [];
       for (const t of this.run.towers) if (OMW.TOWERS[t.type].kind === 'guard') squads.push(t);
+      squads.push(...this.camps);
       if (!squads.length) return;
       for (const e of this.enemies) { e.claim = 0; e.engaged = 0; }
       for (const t of squads) for (const m of this.rt(t).squad) if (m.target && !m.target.dead && !m.dead) m.target.claim++;
@@ -296,8 +309,8 @@
       for (const t of squads) {
         const r = this.rt(t), s = this.stats4(t);
         if (r.rally === undefined) r.rally = this.rally(t);
-        const list = this.inRange(t.post === r.rally ? MAP.pos(r.rally, {}) : t, s).filter(e => e.d >= 0.8); /* a posted squad guards the ground around its post */
-        while (r.squad.length < s.ex.guards) { r.squad.push({ x: t.x, y: t.y + 0.25, hp: 1, dead: false, respawn: 0, target: null, engaged: false, swing: 0, face: 1, wait: 0.15 * r.squad.length, tough: 1 });
+        const list = this.inRange(t.post === r.rally ? MAP.pos(r.rally, {}) : t, s).filter(e => e.out >= 0.8); /* a posted squad guards the ground around its post */
+        while (!t.camp && r.squad.length < s.ex.guards) { r.squad.push({ x: t.x, y: t.y + 0.25, hp: 1, dead: false, respawn: 0, target: null, engaged: false, swing: 0, face: 1, wait: 0.15 * r.squad.length, tough: 1 });
           if (this.time < 0.2) { const m = r.squad[r.squad.length - 1]; this.post(r.rally, r.squad.length - 1, m); m.wait = 0; } } /* already on duty when the wave begins */
         for (let i = 0; i < r.squad.length; i++) {
           const m = r.squad[i];
@@ -317,7 +330,7 @@
             if (next !== m.target) { if (m.target) m.target.claim--; if (next) next.claim++; m.target = next; }
           }
           const e = m.target;
-          if (e) { MAP.pos(Math.min(MAP.length, e.d + 0.26), goal); goal.y += (i % 3 - 1) * 0.12; }
+          if (e) { MAP.pos(Math.min(MAP.length, e.d + 0.26), goal, e.lane); goal.y += (i % 3 - 1) * 0.12; }
           else this.post(r.rally, i, goal);
           MAP.stride(m, goal, 2.6 * dt, this.run.towers); /* straight across country */
           if (e && (e.x - m.x) ** 2 + (e.y - m.y) ** 2 <= 0.25) {
@@ -342,17 +355,19 @@
       const p = {};
       let d = -1;
       for (let q = MAP.length; q > 0; q -= 0.25) { MAP.pos(q, p); if ((p.x - t.x) ** 2 + (p.y - t.y) ** 2 <= s.range * s.range) { d = q; break; } }
+      let lane = 0; if (d < 0 && MAP.side) for (let q = MAP.side.len; q > 0; q -= 0.25) { MAP.pos(-q, p); if ((p.x - t.x) ** 2 + (p.y - t.y) ** 2 <= s.range * s.range) { d = MAP.side.start + q; lane = 1; break; } }
       if (d < 0) return;
-      const m = { d, x: 0, y: 0, tower: t, dmg: s.damage * s.ex.skull, ex: s.ex };
-      MAP.pos(d, m);
+      if (!lane && OMW.rift(this.wave) && d >= MAP.side.join) lane = this.minions.length % 2; /* they march on both rifts */
+      const m = { d, lane, x: 0, y: 0, tower: t, dmg: s.damage * s.ex.skull, ex: s.ex };
+      MAP.pos(d, m, lane);
       this.minions.push(m);
       this.synergy('Raise Dead', t.x, t.y);
     }
     stepMinions(dt) {
       for (const m of this.minions) {
         m.d -= 1.3 * dt;
-        if (m.d <= 0) { m.done = true; continue; }
-        MAP.pos(m.d, m);
+        if (m.d <= MAP.start(m.lane)) { m.done = true; continue; }
+        MAP.pos(m.d, m, m.lane);
         if (!this.enemiesNear(m.x, m.y, 0.4).length) continue;
         m.done = true;
         const x = m.ex;
@@ -592,7 +607,7 @@
         fire(target, kind === 'midas' ? 11 : 9);
       } else if (kind === 'mortar') {
         const flight = 0.55, v = target.frozen > 0 ? 0 : target.speed * (1 - (target.chillT > 0 ? target.slow : 0));
-        const p = MAP.pos(Math.min(MAP.length, target.d + v * flight), {});
+        const p = MAP.pos(Math.min(MAP.length, target.d + v * flight), {}, target.lane);
         this.shots.push({ x: t.x, y: t.y, sx: t.x, sy: t.y, tx: p.x, ty: p.y, t: 0, flight, tower: t, s, dmg: shot.dmg, kind, c: shot.golden ? '#ffd24a' : '#ff8a5a' });
       } else if (kind === 'chain' || kind === 'overload') {
         const seen = new Set(); let cur = target, px = t.x, py = t.y, dmg = shot.dmg, left = ex.chains, hits = 0, crits = 0;
@@ -659,8 +674,8 @@
         for (const e of list) {
           const push = ex.push / (1 + 0.6 * e.pushes) * (e.boss ? 0.15 : 1);
           e.pushes++; e.reelT = 2;
-          e.d = Math.max(0, e.d - push);
-          MAP.pos(e.d, e);
+          e.d = Math.max(MAP.start(e.lane), e.d - push);
+          MAP.pos(e.d, e, e.lane);
           if (ex.burn) this.applyBurn(e, ex.burn, ex.burnDps * (1 + s.add * 0.5) * Math.sqrt(s.mul), t);
           this.hit(t, e, shot.dmg, s, { type: 'wind' });
         }
@@ -715,13 +730,14 @@
       this.time += dt;
       this.stats.duration = this.time;
       this.bus.used = 0;
-      while (this.qi < this.queue.length && this.queue[this.qi].at <= this.time) this.spawn(this.queue[this.qi++].type, 0);
+      while (this.qi < this.queue.length && this.queue[this.qi].at <= this.time) { const q = this.queue[this.qi++]; this.spawn(q.type, 0, q.lane); }
 
       this.stepEnemies(dt);
       if (!this.active) return;
 
       this.stepSquads(dt);
       OMW.Hero.step(this, dt);
+      OMW.Items.step(this, dt);
 
       for (const t of this.run.towers) {
         const r = this.rt(t);
@@ -798,7 +814,15 @@
       else if (this.time > 600) { for (const e of this.enemies) this.run.hp -= e.def.leak; this.enemies = []; this.queue = []; this.qi = 0; if (this.run.hp <= 0) { this.run.hp = 0; this.lost = true; this.active = false; } else this.endWave(); }
     }
 
+    /* nobody lingers where nothing can hurt them: with no tower, soldier or commander near, enemies break into a run */
+    hurried(e) {
+      const h = this.hero; if (h && !h.dead && (h.x - e.x) ** 2 + (h.y - e.y) ** 2 < 9) return false;
+      for (const t of this.run.towers) { const r = (OMW.TOWERS[t.type].range || 1.5) + 1.6; if ((t.x - e.x) ** 2 + (t.y - e.y) ** 2 < r * r) return false; }
+      return true;
+    }
     stepEnemies(dt) {
+      for (const g of this.gaps) if ((g.t -= dt) <= 0) this.fx('mended', { i: g.i });
+      if (this.gaps.length) this.gaps = this.gaps.filter(g => g.t > 0);
       const supports = this.enemies.filter(e => !e.dead && e.def.aura);
       const coldRot = this.mut('cold_rot');
       for (const e of this.enemies) {
@@ -837,9 +861,12 @@
         if (e.frozen > 0) e.frozen -= dt;
         else {
           if (e.holdT > 0) continue;
-          e.d += e.speed * (1 - (e.chillT > 0 ? e.slow : 0)) * (e.hurry ? 1.15 : 1) * (e.haste > 0 ? 1.8 : 1) * dt;
+          if (MAP.big) { if ((e.rushT -= dt) <= 0) { e.rushT = 0.25; e.run = this.hurried(e); } e.rush += ((e.run && !(e.poisonN > 0 || e.burnN > 0) ? 1.8 : 1) - e.rush) * Math.min(1, dt * 4); }
+          const was = e.d;
+          e.d += e.speed * e.rush * (1 - (e.chillT > 0 ? e.slow : 0)) * (e.hurry ? 1.15 : 1) * (e.haste > 0 ? 1.8 : 1) * dt;
+          for (const g of this.gaps) if (was <= g.d - 0.9 && e.d > g.d - 0.9 && (!e.lane || e.d >= MAP.side.join)) e.d = Math.max(was, g.d - 0.9 - (e.id % 5) * 0.13);
         }
-        MAP.pos(e.d, e);
+        e.out = e.d - MAP.start(e.lane); MAP.pos(e.d, e, e.lane);
         if (e.d >= MAP.length) {
           e.dead = true;
           this.stats.leaks++;
@@ -856,9 +883,9 @@
       const frac = e.hp / e.maxHp;
       if (e.boss === 'colossus') {
         const phase = frac < 0.33 ? 2 : frac < 0.66 ? 1 : 0;
-        if (phase > e.phase) { e.phase = phase; for (let i = 0; i < 4; i++) this.spawn('grunt', Math.max(0, e.d - 0.3 * i)); this.fx('label', { x: e.x, y: e.y, text: 'Guards!' }); }
+        if (phase > e.phase) { e.phase = phase; for (let i = 0; i < 4; i++) this.spawn('grunt', Math.max(0, e.d - 0.3 * i), e.lane); this.fx('label', { x: e.x, y: e.y, text: 'Guards!' }); }
       } else if (e.boss === 'brood') {
-        if (e.timer >= 3.2) { e.timer = 0; for (let i = 0; i < 4; i++) this.spawn('swarm', Math.max(0, e.d - 0.25 * i)); }
+        if (e.timer >= 3.2) { e.timer = 0; for (let i = 0; i < 4; i++) this.spawn('swarm', Math.max(0, e.d - 0.25 * i), e.lane); }
       } else if (e.boss === 'shade') {
         if (e.timer >= 6) {
           e.timer = 0; e.burnN = Math.floor(e.burnN / 2); e.poisonN = Math.floor(e.poisonN / 2); e.chillT = 0; e.slow = 0; e.frozen = 0;
@@ -884,10 +911,10 @@
     endWave() {
       this.bus.used = 0;
       this.bus.emit('onWaveEnd', this, { wave: this.wave });
-      const bonus = Math.round((26 + 5 * this.wave) * this.diff.gold * (this.commander.bonus || 1));
+      const bonus = Math.round((26 + 5 * this.wave) * this.diff.gold * (this.commander.bonus || 1)) + OMW.levy(this.wave);
       this.gold(bonus, null);
       this.bonus = bonus;
-      this.shots = []; this.beams = []; this.pending = []; this.minions = [];
+      this.shots = []; this.beams = []; this.pending = []; this.minions = []; this.camps = []; this.mines = []; this.drops = [];
       this.rts = new Map();
       this.active = false;
     }

@@ -40,7 +40,7 @@ test('content meets the design minimums', () => {
 test('path is valid and boards have room', () => {
   let free = 0;
   for (let x = 0; x < MAP.cols; x++) for (let y = 0; y < MAP.rows; y++) if (MAP.isOpen(x, y)) free++;
-  assert.ok(free >= 40);
+  assert.ok(free >= 24);
 });
 
 test('same seed and same actions give the same result', () => {
@@ -230,7 +230,7 @@ test('every map is playable: road crosses the board, room to build, saves round-
     assert.strictEqual(run.map, m.id);
     let free = 0;
     for (let x = 0; x < MAP.cols; x++) for (let y = 0; y < MAP.rows; y++) if (MAP.isOpen(x, y)) free++;
-    assert.ok(free >= 40, m.id + ' room ' + free);
+    assert.ok(free >= (m.plots ? 24 : 40), m.id + ' room ' + free);
     assert.ok(MAP.pos(0, {}).x < 0 && MAP.pos(MAP.length, {}).x > 15, m.id + ' runs left to right');
     const sim = new Sim(run); sim.startWave('normal'); sim.resolve();
     assert.ok(!sim.active, m.id);
@@ -379,8 +379,8 @@ test('a barracks squad can be posted along the road and holds there', () => {
 test('rendered map: level plots, an even road, and walkers keep off the cliffs', () => {
   const M = OMW.useMap('citadel'); assert.ok(M.big && M.relief);
   let plots = 0, high = 0;
-  for (let y = 0; y < M.rows; y++) for (let x = 0; x < M.cols; x++) if (M.isOpen(x, y)) { plots++; assert.ok(!M.crag(x, y) && Math.abs(M.lift(x, y) - M.lift(x + .3, y)) < .35); if (M.lift(x, y) > .8) high++; }
-  assert.ok(plots > 150 && high > 40, plots + ' plots, ' + high + ' on high ground');
+  for (let y = 0; y < M.rows; y++) for (let x = 0; x < M.cols; x++) if (M.isOpen(x, y)) { plots++; assert.ok(!M.crag(x, y) && Math.abs(M.lift(x, y) - M.lift(x + .3, y)) < .35 && !M.wade(x, y)); if (M.lift(x, y) > .8) high++; }
+  assert.ok(plots === M.def.plots.length && plots >= 24 && plots <= 34 && high > 6, plots + ' plots, ' + high + ' on high ground');
   for (let i = 10; i < M.line.length; i++) { const a = M.line[i - 10], b = M.line[i]; assert.ok(Math.abs(M.lift(...a) - M.lift(...b)) < .4, 'no step in the road at ' + b); }
   for (const [a, b] of [[[4, 1], [4, 6]], [[8, 8], [8, 11]], [[22, 8], [22, 12]], [[3, 12], [29, 4]]]) {
     const m = { x: a[0], y: a[1] }, goal = M.stand(b[0], b[1], []); let n = 0;
@@ -390,4 +390,43 @@ test('rendered map: level plots, an even road, and walkers keep off the cliffs',
   /* a saved run from the smaller board finds free, separate plots */
   const run = OMW.Run.create('marshal', 4, 'citadel'); run.v = 3; run.towers[0].x = 21; run.towers[0].y = 7; run.towers.push({ ...run.towers[0], id: 99, x: 20 });
   const back = OMW.Run.deserialize(JSON.stringify(run)); assert.ok(back.towers.every(t => M.isOpen(t.x, t.y)) && back.towers[0].x + ',' + back.towers[0].y !== back.towers[1].x + ',' + back.towers[1].y);
+});
+
+test('Citadel Walk: second rift, high ground, bridges, hurrying', () => {
+  const { MAP, Run, Sim } = OMW, run = Run.create('engineer', 11, 'citadel'); OMW.useMap('citadel');
+  const S = MAP.side, p = MAP.pos(S.join - 0.01, {}, 1), q = MAP.pos(S.join, {}); assert.ok(Math.hypot(p.x - q.x, p.y - q.y) < 0.1, 'the roads meet');
+  assert.equal(MAP.bridges.length, 3);
+  /* the second road is shut before wave 6, and every enemy is accounted for after */
+  for (const w of [5, 6, 12, 20]) { const plan = OMW.wavePlan(run.seed, w, 'normal'), l = OMW.lanes(plan, w), sum = a => a.reduce((n, g) => n + g.count, 0); assert.equal(sum(l), sum(plan)); assert.equal(l.some(g => g.lane), w >= 6, 'wave ' + w); }
+  const cell = f => { for (let y = 0; y < MAP.rows; y++) for (let x = 0; x < MAP.cols; x++) if (Run.canPlace(run, x, y) && f(x, y)) return { x, y }; };
+  const a = cell((x, y) => MAP.high(x, y)), b = cell((x, y) => !MAP.high(x, y)), t = o => Object.assign(Run.newTower(run, 'ballista', o.x, o.y));
+  const sim = new Sim(run); assert.ok(Math.abs(sim.stats4(t(a)).range / sim.stats4(t(b)).range - 1 - MAP.HIGH) < 1e-6);
+  run.wave = 12; run.hp = 1e6; run.towers = []; run.hero = { x: 30, y: 9 }; sim.startWave('normal'); const seen = new Set(); let fast = 0;
+  assert.equal(sim.cutBridge(9), false);
+  for (let i = 0; i < 700; i++) { sim.step(OMW.DT); for (const e of sim.enemies) { seen.add(e.lane); if (e.rush > 1.6) fast++; assert.ok(MAP.away(e.x, e.y) < 0.06, 'on a road'); } }
+  assert.equal(seen.size, 2); assert.ok(fast > 0, 'nobody lingers on an empty road');
+  const g = MAP.bridges[2]; for (let i = 0; i < 6000 && !sim.enemies.some(e => e.d > g.d - 4 && e.d < g.d - 2); i++) sim.step(OMW.DT);
+  assert.ok(sim.cutBridge(2)); assert.equal(sim.cutBridge(0), false, 'once a wave');
+  const before = sim.enemies.filter(e => e.d < g.d - 0.9); for (let i = 0; i < 5.5 / OMW.DT; i++) sim.step(OMW.DT); assert.ok(before.every(e => e.dead || e.d <= g.d - 0.88), 'the gap holds them');
+  for (let i = 0; i < 8 / OMW.DT; i++) sim.step(OMW.DT); assert.equal(sim.gaps.length, 0); assert.ok(before.some(e => e.d > g.d), 'and is mended');
+  /* a named spot on the side road works for soldiers */
+  const c = cell((x, y) => MAP.spots.some(s => s[0] < -3 && s[0] > -7 && Math.hypot(s[1] - x, s[2] - y) < 1.7)), camp = Run.newTower(run, 'barracks', c.x, c.y); run.towers = [camp];
+  const s = MAP.spots.find(s => s[0] < -4); assert.ok(sim.postSquad(camp, s[1], s[2])); assert.ok(camp.post < 0 && sim.rally(camp) === camp.post);
+});
+
+test('battle items: used once, refilled by a boss, and each does its job', () => {
+  const { Run, Sim, Items, MAP } = OMW;
+  for (const map of ['citadel', 'gorge']) {
+    const run = Run.create('engineer', 5, map); run.wave = 7; run.hp = 1e5; run.maxHp = 1e5 + 9; run.towers = []; run.hero = { x: 1, y: 7 }; Items.stock(run); const sim = new Sim(run);
+    assert.equal(Items.use(sim, 'heal'), false, 'only during a wave'); sim.startWave('normal'); for (let i = 0; i < 6 / OMW.DT; i++) sim.step(OMW.DT);
+    assert.ok(Items.use(sim, 'heal') && run.hp > 1e5 && !Items.use(sim, 'heal'));
+    const lead = () => sim.enemies.reduce((m, e) => (!m || e.d > m.d ? e : m), null); let e = lead();
+    assert.ok(Items.use(sim, 'freeze', e.x, e.y)); for (let i = 0; i < 0.7 / OMW.DT; i++) sim.step(OMW.DT); assert.ok(sim.enemies.some(e => e.frozen > 2), 'frozen');
+    e = lead(); const p = MAP.pos(e.d + 3, {}, e.lane), dmg = () => Object.values(sim.stats.dmgByType).reduce((a, b) => a + b, 0), d0 = dmg();
+    assert.ok(Items.use(sim, 'mine', p.x, p.y + 0.2)); assert.equal(sim.mines.length, 1); for (let i = 0; i < 12 / OMW.DT && sim.mines.length; i++) sim.step(OMW.DT); sim.step(OMW.DT); sim.step(OMW.DT); assert.ok(!sim.mines.length && dmg() > d0, 'the mine goes off');
+    e = lead(); if (!e) continue; const q = MAP.pos(e.d + 1, {}, e.lane), d1 = dmg(); assert.ok(Items.use(sim, 'reinforce', q.x, q.y)); assert.equal(sim.camps.length, 1);
+    for (let i = 0; i < 6 / OMW.DT; i++) sim.step(OMW.DT); assert.ok(dmg() > d1, 'the soldiers fight'); for (let i = 0; i < 16 / OMW.DT && sim.active; i++) sim.step(OMW.DT); assert.equal(sim.camps.length, 0, 'and leave');
+    assert.deepEqual([run.items.reinforce, run.items.freeze, run.items.mine, run.items.meteor], [0, 0, 0, 1]); Items.refill(run); assert.equal(run.items.meteor, 2);
+    const back = Run.deserialize(JSON.stringify(run)); assert.deepEqual(back.items, run.items);
+  }
 });

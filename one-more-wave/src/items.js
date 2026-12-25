@@ -1,0 +1,51 @@
+'use strict';
+/* === battle items === single-use help the player may throw into a wave. DOM-free and deterministic like the rest of the simulation.
+   run.items holds how many of each are left: one of everything at the start, one more of each after every boss. */
+(function () {
+  const MAP = OMW.MAP, MAX = 3;
+  const near = (x, y) => { let d = 1, bd = 1e9; for (const [q, a, b] of MAP.spots) { const v = (a - x) ** 2 + (b - y) ** 2; if (v < bd - 1e-9) { bd = v; d = q; } } return d; };
+  /* art: picture on the button; aim: the player taps a spot; r: what it covers; road: it always lands on the road */
+  OMW.ITEMS = {
+    reinforce: { name: 'Reinforcements', art: 'k_spear', aim: true, road: true, r: 0.9, desc: 'Three soldiers hold the road where you tap for 20 seconds.',
+      use(sim, x, y, u) {
+        const post = near(x, y), t = { id: -100 - sim.camps.length, type: 'barracks', x, y, a: 0, b: 0, emp: 0, perm: 0, spent: 0, fusion: 0, dealt: 0, kills: 0, target: 'first', post, camp: true, left: 20, u };
+        sim.camps.push(t); const r = sim.rt(t); r.rally = post;
+        for (let i = 0; i < 3; i++) { const m = { x, y, hp: 1, dead: false, respawn: 0, target: null, engaged: false, swing: 0, face: 1, wait: 0, tough: 1, beat: 0.2 * i }; sim.post(post, i, m); r.squad.push(m); sim.fx('impact', { x: m.x, y: m.y, kind: 'bolt' }); }
+        sim.fx('ring', { x, y, r: 1, c: '#ffd86b' });
+      } },
+    freeze: { name: 'Frost Bomb', art: 'o_ice', aim: true, r: 2.3, show: ['tempest', 1], desc: 'Freezes everyone in the circle solid for 4 seconds.',
+      use(sim, x, y) { for (const e of sim.enemiesNear(x, y, this.r)) { sim.applyChill(e, 0.6, null, 1, 1); if (e.dead) continue; e.frozen = Math.max(e.frozen, e.boss ? 1.5 : 4); sim.fx('freeze', { x: e.x, y: e.y }); } sim.fx('ring', { x, y, r: this.r, c: '#9fe6ff' }); } },
+    mine: { name: 'Landmine', art: 'item_mine', aim: true, road: true, r: 1.3, desc: 'Lies in wait on the road and blows up under the first enemy to step on it.',
+      use(sim, x, y, u) { const p = MAP.pos(near(x, y), {}); sim.mines.push({ x: p.x, y: p.y, arm: 0.5, dmg: u * 9, r: this.r }); } },
+    meteor: { name: 'Meteor', art: 'i_catapult_strike', aim: true, r: 1.7, show: ['marshal', 0], desc: 'A burning rock falls from the sky.',
+      use(sim, x, y, u) { sim.explode({ x, y, radius: this.r, dmg: u * 7, delay: 0, hero: true, color: '#ff8a3a' }); for (const e of sim.enemiesNear(x, y, this.r)) sim.applyBurn(e, 5, u * 0.12, null, true); sim.fx('shake', { a: 9 }); } },
+    heal: { name: 'Healing Draught', art: 'u_heart', r: 0, desc: 'The citadel recovers 5 health at once.',
+      ready: run => run.hp < run.maxHp, use(sim) { sim.run.hp = Math.min(sim.run.maxHp, sim.run.hp + 5); sim.fx('ring', { x: MAP.cols - 1, y: MAP.way[MAP.way.length - 1][1], r: 1.6, c: '#8effa0' }); } }
+  };
+  const FALL = 0.45;
+  OMW.Items = {
+    MAX,
+    stock(run) { if (!run.items || typeof run.items !== 'object') run.items = {}; for (const k in OMW.ITEMS) if (!(run.items[k] >= 0 && run.items[k] <= MAX)) run.items[k] = 1; return run.items; },
+    refill(run) { const s = OMW.Items.stock(run); for (const k in s) if (OMW.ITEMS[k]) s[k] = Math.min(MAX, s[k] + 1); },
+    can(sim, id) { const d = OMW.ITEMS[id]; return !!d && sim.active && OMW.Items.stock(sim.run)[id] > 0 && (!d.ready || d.ready(sim.run)); },
+    use(sim, id, x, y) {
+      if (!OMW.Items.can(sim, id)) return false; const d = OMW.ITEMS[id];
+      if (d.road) { const p = MAP.pos(near(x, y), {}); x = p.x; y = p.y; }
+      sim.run.items[id]--; const u = OMW.Hero.unit(sim);
+      if (d.show) { sim.drops.push({ t: FALL, d, x, y, u }); sim.fx('hero', { x, y, art: OMW.HEROES[d.show[0]].powers[d.show[1]].art, r: d.r, c: '#ffd86b', name: d.name, x0: x, y0: y - 3, aim: true, id: d.show[0], i: d.show[1], fly: FALL }); } else d.use(sim, x, y, u);
+      return true;
+    },
+    step(sim, dt) {
+      for (let i = sim.drops.length - 1; i >= 0; i--) { const q = sim.drops[i]; if ((q.t -= dt) <= 0) { sim.drops.splice(i, 1); q.d.use(sim, q.x, q.y, q.u); } }
+      for (let i = sim.mines.length - 1; i >= 0; i--) {
+        const m = sim.mines[i]; if ((m.arm -= dt) > 0 || !sim.enemiesNear(m.x, m.y, 0.38).length) continue;
+        sim.mines.splice(i, 1); sim.explode({ x: m.x, y: m.y, radius: m.r, dmg: m.dmg, delay: 0, hero: true, color: '#ff8a3a' }); sim.fx('shake', { a: 6 });
+      }
+      for (let i = sim.camps.length - 1; i >= 0; i--) {
+        const t = sim.camps[i], squad = sim.rt(t).squad;
+        for (const m of squad) { if (m.dead) { m.respawn = 99; continue; } if (!m.engaged || !m.target || m.target.dead) continue; if ((m.beat -= dt) > 0) continue; m.beat = 0.8; m.swing = 0.22; const e = m.target; sim.fx('clash', { x: e.x, y: e.y, x2: m.x, y2: m.y, c: '#ffd86b' }); sim.damage(e, t.u * 0.55, { type: 'physical', hero: true, pierce: 5 + sim.wave }); }
+        if ((t.left -= dt) <= 0 || squad.every(m => m.dead)) { for (const m of squad) if (!m.dead) sim.fx('impact', { x: m.x, y: m.y, kind: 'bolt' }); sim.camps.splice(i, 1); }
+      }
+    }
+  };
+})();

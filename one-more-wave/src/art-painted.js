@@ -40,20 +40,27 @@
       g.drawImage(img, 0, ih * q, iw, Math.min(ih * d + 1, ih - ih * q), x + dx, y + h * q, w, h * d + .35);
     }
   }
-  function towerBody(g, type, t, tier) {
-    const d = T[type], img = IMG[type], h = height(type), sc = 1 + Math.min(4, tier) * .018, w = d.w * sc, hh = h * sc;
+  const S = Art.stage, grown = st => 1 + st.stage * .035;
+  function towerBody(g, type, t, st) {
+    const d = T[type], img = S.skin(type, type, st.dark, st.stage), h = height(type), sc = grown(st), w = d.w * sc, hh = h * sc;
     smooth(g);
-    Pen(g).ell(2, FOOT - 5, w * .52, w * .2, '#0007');
+    Pen(g).ell(2, FOOT - 5, w * .52, w * .2, '#0007'); S.dais(g, w, st, TOWERS[type].color); S.dress(g, type, st, true); smooth(g);
     if (d.sway) ripple(g, img, -w / 2, FOOT - hh, w, hh, d.sway, t, type === 'gale' ? 1.1 : type === 'cyclone' ? 2.4 : 1.7);
     else g.drawImage(img, -w / 2, FOOT - hh, w, hh);
+    S.dress(g, type, st, false);
   }
   function pips(g, type, tier) {
     const p = Pen(g), n = Math.min(4, tier);
     for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) * 6; p.poly([[x, 15.5], [x + 2.8, 18.4], [x, 21.3], [x - 2.8, 18.4]], '#ffd86b', '#1a0f08', 1.2); }
   }
   /* the weapon alone, pointing along angle a; mirrored rather than hung upside down */
-  function gun(g, type, a, kick) {
-    const [w, how] = T[type].gun, img = IMG['w_' + type], h = w * img.naturalHeight / img.naturalWidth, left = Math.cos(a) < 0;
+  function gun(g, type, a, kick, st) {
+    /* the first path fits a bigger weapon, the second fits more of them */
+    if (!TOWERS[type].fused && st.b > 1) { for (const o of [-1, 1]) { g.save(); g.translate(o * (st.b > 2 ? 9.5 : 8), o * 1.5); barrel(g, type, a, kick, st, st.b > 2 ? .8 : .7); g.restore(); } return; }
+    barrel(g, type, a, kick, st, 1 + st.a * .07);
+  }
+  function barrel(g, type, a, kick, st, z) {
+    const how = T[type].gun[1], w = T[type].gun[0] * z, img = S.skin('w_' + type, type, st.dark, st.stage), h = w * img.naturalHeight / img.naturalWidth, left = Math.cos(a) < 0;
     smooth(g);
     if (how === 'flip') { g.scale(left ? -1 : 1, 1); g.translate(-kick * 2.4, kick * 2.6); g.drawImage(img, -w * .5, -h * .55, w, h); return; }
     g.rotate(a); if (left) g.scale(1, -1);
@@ -61,17 +68,18 @@
   }
 
   const vector = Art.drawTower;
-  Art.drawTower = function (c, type, a, t, tier, noBase) {
+  Art.drawTower = function (c, type, a, t, tier, noBase, stage) {
     if (!painted(type)) return vector(c, type, a, t, tier, noBase);
-    c.save(); towerBody(c, type, t, tier || 0);
-    if (T[type].gun) { c.save(); c.translate(0, -Art.muzzleOf(type)); gun(c, type, a, 0); c.restore(); }
+    const st = stage || S.of(type, tier, 0, 0);
+    c.save(); towerBody(c, type, t, st);
+    if (T[type].gun) { c.save(); c.translate(0, -Art.muzzleOf(type) * grown(st)); gun(c, type, a, 0, st); c.restore(); }
     pips(c, type, tier || 0); c.restore();
   };
   const vectorIcon = Art.towerIcon;
-  Art.towerIcon = function (g, type, size) {
+  Art.towerIcon = function (g, type, size, t) {
     if (!painted(type)) return vectorIcon(g, type, size);
-    const h = height(type) + (T[type].gun ? 9 : 0), k = size * .97 / Math.max(h, T[type].w);
-    g.scale(k, k); g.translate(0, h / 2 - FOOT); Art.drawTower(g, type, -.35, .1, 0);
+    const st = t ? S.of(type, t.a, t.b, t.emp) : S.of(type, 0, 0, 0), h = (height(type) + (T[type].gun ? 9 : 0)) * grown(st) + st.stage * 2, k = size * .97 / Math.max(h, T[type].w + st.stage * 3);
+    g.scale(k, k); g.translate(0, h / 2 - FOOT - (st.stage ? 2 : 0)); Art.drawTower(g, type, -.35, .1, 0, false, st);
   };
 
   const oldTowerAt = R.drawTowerAt;
@@ -79,9 +87,12 @@
     if (!painted(type)) return oldTowerAt.call(this, t, type, angle, anim, time, tier);
     const c = this.c, k = this.scale / Art.TILE, d = T[type], lv = Math.min(4, tier || 0), px = this.sx(t.x, t.y), py = this.sy(t.x, t.y);
     const frame = d.sway ? Math.floor((time * .9 % 1) * 10) : 0;
-    const img = this.budget('pt:' + type + lv, 'pt:' + type + lv + ':' + frame, 76, 96, 38, 72, g => { towerBody(g, type, frame / 10, lv); pips(g, type, lv); });
-    c.drawImage(img, px - 38 * k, py - 72 * k, 76 * k, 96 * k);
-    const up = Art.muzzleOf(type);
+    const st = S.of(type, t.a, t.b, t.emp), look = type + st.a + st.b + ':' + lv, top = st.stage > 2;
+    if (top) this.aura(px, py + 11 * k, d.w * .62 * k, TOWERS[type].color, time);
+    const img = this.budget('pt:' + look, 'pt:' + look + ':' + frame, 84, 100, 42, 75, g => { towerBody(g, type, frame / 10, st); pips(g, type, lv); });
+    c.drawImage(img, px - 42 * k, py - 75 * k, 84 * k, 100 * k);
+    if (type === 'venom' && st.b > 1 && has('a_slime')) { const im = IMG.a_slime, w = im.naturalWidth / 8, h = 9 * k; c.drawImage(im, w * (Math.floor(time * 7) % 8), 0, w, im.naturalHeight, px - h * w / im.naturalHeight / 2, py + 11 * k, h * w / im.naturalHeight, h); }
+    const up = Art.muzzleOf(type) * grown(st);
     if (d.gun) {
       /* the barrel swings round instead of snapping */
       let a = angle;
@@ -90,11 +101,19 @@
         if (was !== undefined) { const turn = Math.atan2(Math.sin(angle - was), Math.cos(angle - was)); a = was + turn * .22; }
         this.aims.set(t.id, a);
       }
-      c.save(); c.translate(px, py - up * k); c.scale(k, k); gun(c, type, a, this._kick || 0); c.restore();
+      c.save(); c.translate(px, py - up * k); c.scale(k, k); gun(c, type, a, this._kick || 0, st); c.restore();
     } else if (d.glow) {
-      const a = .2 + Math.sin(time * 2.6) * .08;
+      const a = .2 + st.stage * .07 + Math.sin(time * 2.6) * .08;
       c.globalCompositeOperation = 'lighter'; this.blob(d.glow, px, py - up * k, 15 * k, a); c.globalCompositeOperation = 'source-over';
     }
+  };
+
+  /* a finished tower stands in a slow ring of its own light, with motes climbing round it */
+  R.aura = function (x, y, r, col, time) {
+    const c = this.c; c.save(); c.globalCompositeOperation = 'lighter'; c.translate(x, y); this.blob(col, 0, 0, r * 1.5, .3); c.scale(1, .42);
+    c.strokeStyle = col; c.lineWidth = Math.max(1, r * .07); c.globalAlpha = .75; c.setLineDash([r * .42, r * .24]); c.lineDashOffset = -time * r * .35; c.beginPath(); c.arc(0, 0, r * 1.06, 0, TAU); c.stroke(); c.setLineDash([]);
+    c.fillStyle = '#ffffff'; for (let i = 0; i < 5; i++) { const q = (time * .45 + i / 5) % 1, a = i * 2.51 + time * .8; c.globalAlpha = Math.sin(q * Math.PI) * .9; c.beginPath(); c.ellipse(Math.cos(a) * r, Math.sin(a) * r - q * r * 3.6, r * .05, r * .12, 0, 0, TAU); c.fill(); }
+    c.restore();
   };
 
   /* ---------- enemies ---------- h: height on the board; legs: hip line and how many strides fit across the feet;
@@ -109,7 +128,15 @@
   Art.unitHeight = t => (has(t) && U[t] ? U[t].h : oldHeight(t));
 
   /* one pose of the walk, feet at y = 0 */
+  const walk = type => (has('a_' + type) ? IMG['a_' + type] : null);
+  /* full walk cycles, one per so many tiles so the feet keep to the ground */
+  const PACE = { grunt: .95, runner: .8, tank: .85, swarm: 1.3, regen: .85, shield: .95, splitter: .85, shard: 1.25, support: .9, colossus: .5, brood: .7, shade: .55, devourer: .6 };
+  Art.walkPace = type => (walk(type) ? PACE[type] : 0);
+  /* size of one frame when the monster itself is H tall */
+  const cell = (type, H) => { const im = walk(type), h = H * 1.06; return [h * im.naturalWidth / 8 / im.naturalHeight, h]; };
   function pose(g, type, t, H) {
+    const strip = walk(type);
+    if (strip) { const iw = strip.naturalWidth / 8, [w, h] = cell(type, H); smooth(g); g.drawImage(strip, iw * (Math.floor(t * 8 + .01) % 8), 0, iw, strip.naturalHeight, -w / 2, -h, w, h); return w; }
     const u = U[type], img = IMG[type], iw = img.naturalWidth, ih = img.naturalHeight, W = H * iw / ih, x = -W / 2;
     smooth(g);
     if (u.robe) { ripple(g, img, x, -H, W, H, u.robe, t, H * (type === 'devourer' ? .012 : .035), true); return W; }
@@ -139,19 +166,21 @@
     if (e._lx !== undefined && Math.abs(px - e._lx) > .15) e._face = px < e._lx ? -1 : 1;
     e._lx = px;
     const face = e._face || 1, still = e.frozen > 0 || e.holdT > 0, stride = this.stride && this.stride(e), clock = this.simT === undefined ? time : this.simT;
-    const f = e.frozen > 0 ? 0 : still && stride ? 2 : Math.floor((((stride ? e.d * stride : clock * .8) + e.id * .37) % 1) * 10);
-    const ice = e.frozen > 0, rage = e.boss && e.hp < e.maxHp * .4, w = W + 12, h = H + 10;
-    const img = this.budget('pu:' + type + rage + ice, 'pu:' + type + ':' + f + rage + ice, w, h, w / 2, H + 4, g => {
-      pose(g, type, f / 10, H);
+    const strip = walk(type), N = strip ? 8 : 10, foe = this.foes && this.foes.get(e);
+    /* in a fight: gather, then the long step of the lunge */
+    const f = e.frozen > 0 ? 0 : strip && foe ? (this.strikePhase(e) < .45 ? 1 : 0) : still && stride ? 2 : Math.floor((((stride ? e.d * stride : clock * .8) + e.id * .37) % 1) * N);
+    const ice = e.frozen > 0, rage = e.boss && e.hp < e.maxHp * .4, w = (strip ? cell(type, H)[0] : W) + 12, h = H * (strip ? 1.06 : 1) + 10;
+    const img = this.budget('pu:' + type + rage + ice, 'pu:' + type + ':' + f + rage + ice, w, h, w / 2, h - 6, g => {
+      pose(g, type, f / N, H);
       /* lit a little brighter than painted, to stand clear of the road */
-      g.globalCompositeOperation = 'lighter'; g.globalAlpha = .34; pose(g, type, f / 10, H); g.globalAlpha = 1;
+      g.globalCompositeOperation = 'lighter'; g.globalAlpha = strip ? .2 : .34; pose(g, type, f / N, H); g.globalAlpha = 1;
       if (ice) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(150,220,255,.6)'; g.fillRect(-w, -h, w * 2, h * 2); }
       else if (rage) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(255,40,20,.24)'; g.fillRect(-w, -h, w * 2, h * 2); }
     });
     if (type === 'swarm' || type === 'runner' || type === 'shard') py += ((e.id % 3) - 1) * 6.5 * k;
     const foot = py + 11 * k;
     c.fillStyle = 'rgba(0,0,0,.42)'; c.beginPath(); c.ellipse(px, foot - k, W * .4 * k, W * .13 * k, 0, 0, TAU); c.fill();
-    c.save(); c.translate(px, foot); c.scale(face, 1); c.drawImage(img, -w / 2 * k, -(H + 4) * k, w * k, h * k); c.restore();
+    c.save(); c.translate(px, foot); c.scale(face, 1); c.drawImage(img, -w / 2 * k, -(h - 6) * k, w * k, h * k); c.restore();
     /* shards of ice grip the feet */
     if (ice) { const p = Pen(c), z = Math.max(.6, W / 34); c.save(); c.translate(px, foot + k); c.scale(k * z, k * z); for (const [x, y, w2, h2, tilt] of [[-13, 0, 3, 13, -4], [12, 0, 3.2, 15, 4], [-6, 2, 2.6, 9, -2], [5, 3, 2.8, 10, 1]]) OMW.crystal(p, x, y, w2, h2, tilt, '#a8e4ff'); c.restore(); }
   };
@@ -171,6 +200,12 @@
     const f = Math.floor(time / 3 % 1 * 24), hp = this.hpFrac === undefined ? 1 : this.hpFrac, st = hp > .66 ? 0 : hp > .33 ? 1 : 2, gf = Math.floor(time % 1 * 8);
     const W = 66, H = W * IMG.plot.naturalHeight / IMG.plot.naturalWidth;
     const rift = this.budget('prift', 'prift' + f, 88, 94, 44, 80, g => {
+      const im = Art.img('rift');
+      if (im) { /* a standing stone gate; the storm inside it turns */
+        const w = 66, h = w * im.naturalHeight / im.naturalWidth, x = -w / 2, y = 12 - h, cx = x + w * .566, cy = y + h * .596, rx = w * .185, ry = h * .225;
+        smooth(g); Pen(g).ell(1, 7, w * .5, 9, '#0008'); g.drawImage(im, x, y, w, h);
+        g.save(); g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, TAU); g.clip(); g.globalAlpha = .8; vortex(g, cx, cy, rx, ry, f / 24, 5); g.restore(); return;
+      }
       smooth(g); const x = -W / 2, y = 10 - H, t = f / 24;
       vortex(g, x + W * .635, y + H * .245, W * .13, H * .17, t, 3); g.drawImage(IMG.plot, x, y, W, H); vortex(g, x + W * .52, y + H * .565, W * .225, H * .125, t, 4);
     });

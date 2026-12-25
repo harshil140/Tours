@@ -118,6 +118,8 @@ async function run(browser, name, viewport, touch) {
   const perf = await page.evaluate(() => new Promise(res => { OMW.App.speed = 2; let n = 0, worst = 0, last = performance.now(); const t0 = last; const f = now => { worst = Math.max(worst, now - last); last = now; n++; if (now - t0 < 5000) requestAnimationFrame(f); else res({ fps: n / ((now - t0) / 1000), worst }); }; requestAnimationFrame(f); }));
   console.log('  info stress fps ' + perf.fps.toFixed(0) + ' (worst frame ' + perf.worst.toFixed(0) + 'ms, software rendering)');
   await shot(page, name + '-9big');
+  check(await page.evaluate(() => { const look = (t, a, b) => { const c = document.createElement('canvas'); c.width = c.height = 90; const g = c.getContext('2d'); g.translate(45, 45); OMW.Art.towerIcon(g, t, 90, { a, b, emp: 0 }); return c.toDataURL(); };
+      return Object.keys(OMW.TOWERS).filter(t => !OMW.TOWERS[t].fused).every(t => new Set([[0, 0], [1, 0], [2, 0], [3, 0], [0, 1], [0, 2], [0, 3]].map(q => look(t, ...q))).size === 7); }), 'every upgrade of every tower looks different');
   check(await page.evaluate(() => { const f = document.querySelector('#feed').getBoundingClientRect(), b = document.querySelector('#board').getBoundingClientRect(); return f.width > 0 && document.querySelector('#feed').children.length > 0 && (f.right <= b.left + OMW.App.r.ox + 1 || f.bottom <= b.top + OMW.App.r.oy + 1); }), 'battle notifications stay over the scenery, never over the playable tiles');
   await tap('#buildToggle'); await layout(page, 'combat build panel');
   await page.evaluate(() => { OMW.App.select(OMW.App.run.towers.find(t => t.a + t.b >= 4) || OMW.App.run.towers[1]); });

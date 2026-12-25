@@ -21,6 +21,9 @@
     play: '<svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg>',
     close: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.8" stroke-linecap="square"/></svg>'
   };
+  /* painted icons where the art is there */
+  const gem = (name, or) => { const src = (globalThis.OMW_PAINT || {})['u_' + name]; return src ? `<img class="medal gem" alt="" src="${src}">` : or; };
+  UIG.heart = gem('heart', UIG.heart); UIG.coin = gem('coins', UIG.coin); UIG.wave = gem('swords', UIG.wave);
   const NOTE_COLORS = { Overcharge: '#4ac8ff', 'Overload Discharge': '#d06bff', 'Plague Eruption': '#c8f03a', 'Spore Burst': '#8fb8ff', 'Forked Ice': '#9fb4ff', Rewind: '#6ef2d0', 'Siege Choir Volley': '#ff9a3a' };
   const noteColor = name => { const m = MUTATIONS.find(x => x.name === name); return NOTE_COLORS[name] || (m && Art.TAGCOL[m.tags[0]]) || '#c99c58'; };
 
@@ -34,6 +37,8 @@
     return iconCache[key];
   }
   const towerImg = type => `<img class="ticon" alt="" style="--c:${TOWERS[type].color}" src="${sprite('t' + type, 160, (g, n) => Art.towerIcon(g, type, n))}">`;
+  /* the tower as it stands, or as it would look one upgrade from now */
+  const stageImg = (t, p) => { const n = { a: t.a + (p === 0), b: t.b + (p === 1), emp: t.emp + (p === 'emp') }; return sprite(['t', t.type, n.a, n.b, n.emp], 160, (g, z) => Art.towerIcon(g, t.type, z, n)); };
   const enemyImg = type => `<img class="eicon" alt="" src="${sprite('e' + type, 128, (g, n) => Art.enemyIcon(g, type, n))}">`;
   const dmgName = { physical: 'Physical', fire: 'Fire hits', burn: 'Burn', frost: 'Frost', poison: 'Poison', lightning: 'Lightning', explosion: 'Explosions', blood: 'Drain', gold: 'Coin' };
   const dmgColor = { physical: '#d9b27c', fire: '#ff9a4a', burn: '#ff6a1f', frost: '#7fd8ff', poison: '#8ee04a', lightning: '#b58cff', explosion: '#ffcf4a', blood: '#e0489c', gold: '#ffe08a' };
@@ -336,7 +341,7 @@
         const tier = p === 'emp' ? '' : ' ' + '◆'.repeat(p ? t.b : t.a) + '◇'.repeat(3 - (p ? t.b : t.a));
         if (u.max) return `<div class="up done"><i>${pname}${tier}</i><span>Mastered</span></div>`;
         if (u.locked) return `<div class="up done"><i>${pname}${tier}</i><span>Locked by other path</span></div>`;
-        return `<button class="up ${u.cost > run.gold ? 'poor' : ''}" data-a="up" data-v="${p}" data-cost="${u.cost}"><i>${pname}${tier}</i><span>${u.name}<small>${u.desc}</small></span><b>${u.cost}</b></button>`;
+        return `<button class="up ${u.cost > run.gold ? 'poor' : ''}" data-a="up" data-v="${p}" data-cost="${u.cost}"><img alt="" src="${stageImg(t, p)}"><i>${pname}${tier}</i><span>${u.name}<small>${u.desc}</small></span><b>${u.cost}</b></button>`;
       };
       const fusions = Run.fusionOptions(run, t).map(f => {
         const res = TOWERS[f.recipe.result];
@@ -347,7 +352,7 @@
       }).join('');
       const links = Run.previewLinks(run, t.type, t.x, t.y, t.id);
       const modes = { first: 'First', strong: 'Strongest', last: 'Last', close: 'Closest', healthy: 'Unpoisoned', unmarked: 'Unmarked', uninfected: 'Uninfected' };
-      return `<div class="phead" style="--c:${d.color}">${towerImg(t.type)}<div><h3>${d.name}</h3><small>${fmt(t.dealt)} dmg · ${t.kills} kills${t.perm ? ' · grown +' + Math.round(t.perm * 100) + '%' : ''}</small></div><button class="x" data-a="cancel" aria-label="Close">${UIG.close}</button></div>
+      return `<div class="phead" style="--c:${d.color}"><img class="ticon" alt="" src="${stageImg(t)}"><div><h3>${d.name}</h3><small>${fmt(t.dealt)} dmg · ${t.kills} kills${t.perm ? ' · grown +' + Math.round(t.perm * 100) + '%' : ''}</small></div><button class="x" data-a="cancel" aria-label="Close">${UIG.close}</button></div>
         <div class="panel-body"><div class="stats">${stats}</div>
         <div class="ups">${up(0)}${up(1)}${up('emp')}</div>
         ${fusions}

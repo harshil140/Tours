@@ -8,9 +8,9 @@
 
   /* ---------- the wilds ---------- [chance, picture, height]; each theme dyes them to its own light */
   const WILD = {
-    citadel: [[.24, 's_oak', 34], [.2, 's_shrub', 29], [.2, 's_pine', 36], [.12, 's_bush', 25], [.12, 's_rocks', 19], [.07, 's_crag', 31], [.05, 's_hill', 44]],
-    frost: [[.5, 's_pine', 37], [.24, 's_rocks', 20], [.2, 's_crag', 34], [.06, 's_ruin', 44]],
-    mire: [[.26, 's_pine', 37], [.24, 's_oak', 33], [.2, 's_shrub', 28], [.12, 's_hill', 42], [.1, 's_rocks', 19], [.08, 's_ruin', 44]],
+    citadel: [[.2, 's_oak', 34], [.16, 's_shrub', 29], [.16, 's_pine', 36], [.17, 's_pines', 46], [.1, 's_bush', 25], [.08, 's_rocks', 19], [.09, 's_boulder', 27], [.04, 's_hill', 44]],
+    frost: [[.28, 's_pine', 37], [.26, 's_pines', 47], [.16, 's_rocks', 20], [.08, 's_boulder', 27], [.16, 's_crag', 34], [.06, 's_ruin', 44]],
+    mire: [[.13, 's_pine', 37], [.17, 's_pines', 46], [.2, 's_oak', 33], [.2, 's_shrub', 28], [.12, 's_hill', 42], [.1, 's_rocks', 19], [.08, 's_ruin', 44]],
     ember: [[.44, 's_crag', 34], [.42, 's_rocks', 21], [.07, 's_ruin', 46], [.07, 's_fence', 22]]
   };
   const DYE = { citadel: ['#4f9a34', .5, '#0c2a10', .06], frost: ['#8fb4dc', .62, '#eaf4ff', .2], mire: ['#2a9a86', .5, '#000000', 0], ember: ['#a8482a', .5, '#1a0804', .24] };
@@ -20,7 +20,7 @@
     const v = document.createElement('canvas'), W = v.width = v.naturalWidth = im.naturalWidth, H = v.height = v.naturalHeight = im.naturalHeight, g = v.getContext('2d'); g.drawImage(im, 0, 0);
     /* the sheet's trees were painted for a dark page */
     if (/oak|pine|shrub|bush/.test(name)) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = kind === 'mire' ? .15 : .3; g.drawImage(im, 0, 0); }
-    if (DYE[kind]) { const plant = /oak|pine|shrub|bush/.test(name), [c1, a1, c2, a2] = kind === 'citadel' && !plant ? ['#000', 0, '#000', 0] : DYE[kind], made = /tent|crate|target|banner|fence/.test(name); g.globalCompositeOperation = 'color'; g.globalAlpha = a1 * (made ? .4 : 1); g.fillStyle = c1; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; g.globalAlpha = a2; g.fillStyle = c2; g.fillRect(0, 0, W, H); }
+    if (DYE[kind]) { const plant = /oak|pine|shrub|bush/.test(name), [c1, a1, c2, a2] = kind === 'citadel' && !plant ? ['#000', 0, '#000', 0] : DYE[kind], made = /tent|crate|target|banner|fence|hut|spikes/.test(name); g.globalCompositeOperation = 'color'; g.globalAlpha = a1 * (made ? .4 : 1); g.fillStyle = c1; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; g.globalAlpha = a2; g.fillStyle = c2; g.fillRect(0, 0, W, H); }
     if (kind === 'frost') { /* snow settles on whatever faces up */
       g.globalCompositeOperation = 'lighter'; g.globalAlpha = 1; const s = g.createLinearGradient(0, 0, 0, H * .75); s.addColorStop(0, '#b8d0e8a0'); s.addColorStop(1, '#b8d0e800'); g.fillStyle = s; g.fillRect(0, 0, W, H); }
     g.globalCompositeOperation = 'destination-in'; g.globalAlpha = 1; g.drawImage(im, 0, 0);
@@ -40,6 +40,8 @@
   /* small encampments, drawn where the margin has room: [picture, height, x, y] back to front */
   Art.CAMPS = [
     [['s_tent', 50, 0, 4], ['s_crates', 21, 34, 12], ['s_banner', 42, -36, 10]],
+    [['s_hut', 50, 0, 6], ['s_spikes', 25, 38, 14], ['s_crate', 15, -30, 12]],
+    [['s_spikes', 30, 0, 4], ['s_target', 27, -30, 8]],
     [['s_ruin', 46, 0, 0], ['s_rocks', 17, 26, 8], ['s_shrub', 20, -24, 8]],
     [['s_target', 29, -14, 0], ['s_crate', 18, 14, 6], ['s_fence', 24, 34, 2]],
     [['s_rune', 42, 0, 4], ['s_rocks', 15, -28, 8]]
@@ -58,9 +60,30 @@
     c.save(); c.translate(x, y); const p = Pen(c); p.glow(0, 0, 56, th.fire, .36 + flicker * .05); p.ell(0, 15, W * .5, 5, '#0008'); c.drawImage(v, -W / 2 - 6, 18 - H - 2, W + 12, H + 4); c.restore();
   };
 
+  /* the royal guard: a full eight-step march; in a fight he gathers, then drives forward behind the blade */
+  function guard(m, X, Y, time) {
+    const c = this.c, k = this.scale / Art.TILE, im = img('a_guard'), H = m.gold ? 29 : 26, iw = im.naturalWidth / 8, W = H * iw / im.naturalHeight, px = X(m.x, m.y), py = Y(m.x, m.y) + 9 * k;
+    const dt = m._at === undefined ? 0 : Math.max(0, Math.min(.05, time - m._at)); m._at = time;
+    if (m.swing > 0 && !(m._was > 0)) m._blow = 0; m._was = m.swing;
+    if (m._blow !== undefined) { m._blow += dt; if (m._blow > .38) m._blow = undefined; }
+    const b = m._blow, f = b !== undefined ? (b < .11 ? 1 : 0) : m.moving ? Math.floor((time * 1.6 + m.x * .3) % 1 * 8) : 6, w = W + 6, h = H + 6;
+    const pic = this.budget('gd' + !!m.gold, 'gd' + !!m.gold + f, w, h, w / 2, H + 3, g => {
+      const draw = () => g.drawImage(im, iw * f, 0, iw, im.naturalHeight, -W / 2, -H, W, H); g.imageSmoothingQuality = 'high'; draw(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = .16; draw(); g.globalAlpha = 1;
+      if (m.gold) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(255,190,50,.34)'; g.fillRect(-w, -h, w * 2, h * 2); }
+    });
+    const breathe = m.moving ? 1 : 1 + Math.sin(time * 2.6 + m.x * 5) * .018, jab = b === undefined ? 0 : b < .11 ? -b * 30 : 7 * (1 - (b - .11) / .27), lean = b === undefined ? 0 : b < .11 ? -b * 1.6 : .22 * (1 - (b - .11) / .27);
+    c.fillStyle = 'rgba(0,0,0,.4)'; c.beginPath(); c.ellipse(px, py, W * .36 * k, W * .12 * k, 0, 0, TAU); c.fill();
+    c.strokeStyle = m.gold ? 'rgba(255,205,80,.8)' : 'rgba(110,190,255,.65)'; c.lineWidth = 1.2 * k; c.beginPath(); c.ellipse(px, py, W * .38 * k, W * .14 * k, 0, 0, TAU); c.stroke();
+    c.save(); c.translate(px + m.face * jab * k, py + 1.5 * k); c.scale(m.face, breathe); c.rotate(lean); c.drawImage(pic, -w / 2 * k, -(H + 3) * k, w * k, h * k); c.restore();
+    const cutIn = img('v_slash');
+    if (cutIn && b > .11) { const q = (b - .11) / .27; c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 1 - q; c.translate(px + m.face * (15 + q * 4) * k, py - 12 * k); c.scale(m.face, 1); c.rotate(-.9 + q * 1.5); c.drawImage(cutIn, -15 * k, -7 * k, 30 * k, 12 * k); c.restore(); }
+    if (m.hp < .999) { const bw = 16 * k, y = py - (H + 5) * k; c.fillStyle = '#000c'; c.fillRect(px - bw / 2 - 1, y - 1, bw + 2, 2.6 * k + 2); c.fillStyle = m.hp < .4 ? '#ffb04a' : '#6ab8ff'; c.fillRect(px - bw / 2, y, bw * Math.max(0, m.hp), 2.6 * k); }
+  }
+
   /* ---------- soldiers ---------- march with spear and shield, then sword up, sword down */
   const oldSoldier = R.drawSoldier;
   R.drawSoldier = function (m, X, Y, time) {
+    if (img('a_guard')) return guard.call(this, m, X, Y, time);
     if (!img('k_spear') || !img('k_raise') || !img('k_strike')) return oldSoldier.call(this, m, X, Y, time);
     const c = this.c, k = this.scale / Art.TILE, H = m.gold ? 28 : 25, px = X(m.x, m.y), py = Y(m.x, m.y) + 9 * k;
     /* the sim's blow lasts .22s; the follow-through is eased out here so the frames can be seen */
@@ -92,13 +115,13 @@
     for (const f of sim.fxq) {
       if (f.k === 'impact') {
         if (f.kind === 'mortar') shout(this, f.x, f.y, ['BOOM!', 'KRAK!', 'BLAM!'], f.gold ? '#ffb81a' : '#ff5a1f');
-        if (f.kind === 'mortar') burst(this, 'v_boom', f.x, f.y, Math.min(2.2, (f.r || 1) * 1.7), .36, { rot: rand(0, TAU), turn: .5, up: .15 });
+        if (f.kind === 'mortar') { burst(this, 'f_boom', f.x, f.y, Math.min(2, (f.r || 1) * 1.5), .3, { solid: true, turn: .15, up: .2, grow: .4 }); burst(this, 'v_boom', f.x, f.y, Math.min(2.2, (f.r || 1) * 1.7), .36, { rot: rand(0, TAU), turn: .5, up: .15 }); }
         else if (f.kind === 'venom') burst(this, 'v_goo', f.x, f.y, .85, .34, { grow: .5 });
         else if (f.kind === 'flame' && Math.random() < .5) burst(this, 'v_boom', f.x, f.y, .7, .22, { rot: rand(0, TAU), up: .2 });
       } else if (f.k === 'boom') burst(this, 'v_boom', f.x, f.y, Math.min(2.4, f.r * 1.6), .36, { rot: rand(0, TAU), turn: .5, up: .15 });
       else if (f.k === 'storm') shout(this, f.x, f.y, ['ZAP!', 'CRACK!'], '#3f8cff');
       if (f.k === 'storm') burst(this, 'v_storm', f.x, f.y, 1.3, .4, { foot: true, grow: .3 });
-      else if (f.k === 'cloud') for (let i = 0; i < 3; i++) burst(this, 'v_gas', f.x + rand(-.35, .35) * f.r, f.y + rand(-.3, .3) * f.r, Math.min(1.5, f.r), rand(.6, .95), { solid: true, turn: rand(-.4, .4), rise: .4, a: .6 });
+      else if (f.k === 'cloud') for (let i = 0; i < 3; i++) burst(this, 'f_gas', f.x + rand(-.35, .35) * f.r, f.y + rand(-.3, .3) * f.r, Math.min(1.5, f.r), rand(.6, .95), { solid: true, turn: rand(-.4, .4), rise: .4, a: .6 });
       else if (f.k === 'die' && f.boss) for (let i = 0; i < 4; i++) burst(this, 'v_boom', f.x + rand(-.6, .6), f.y + rand(-.5, .5), rand(1.2, 2.2), rand(.4, .7), { rot: rand(0, TAU), turn: .4 });
     }
     return consume.apply(this, arguments);
@@ -117,8 +140,8 @@
   };
   const clear = R.clearFx; R.clearFx = function () { this.bursts = []; return clear.apply(this, arguments); };
 
-  /* ---------- shots ---------- a painted comet or ice lance over the drawn trail; the art points up and right */
-  const POINT = { flame: ['v_fire', .95], frost: ['v_ice', .85] };
+  /* ---------- shots ---------- a painted comet or ice lance over the drawn trail; the art points right */
+  const POINT = { flame: ['f_fire', .95, 1], frost: ['f_ice', .95, 1], bolt: ['f_arrow', .95, 1], plaguefire: ['f_gas', .8, 1] };
   const shots = R.drawShots;
   R.drawShots = function (sim, X, Y, T) {
     shots.apply(this, arguments);
@@ -127,7 +150,7 @@
       const d = POINT[p.kind], im = d && img(d[0]); if (!im) continue;
       const mz = Art.muzzle(p.tower.type) * s / Art.TILE, whole = Math.hypot(p.tx - p.tower.x, p.ty - p.tower.y) || 1, left = Math.min(1, Math.hypot(p.tx - p.x, p.ty - p.y) / whole);
       const x = X(p.x, p.y), y = Y(p.x, p.y) - (p.h || 0) * s + mz * left, a = Math.atan2(Y(p.tx, p.ty) - y, X(p.tx, p.ty) - x), w = d[1] * s, h = w * im.naturalHeight / im.naturalWidth;
-      c.save(); c.translate(x, y); c.rotate(a + Math.atan2(h, w)); c.globalCompositeOperation = 'lighter'; c.drawImage(im, -w * .85, -h * .15, w, h); c.restore();
+      c.save(); c.translate(x, y); c.rotate(a); c.drawImage(im, -w * .8, -h / 2, w, h); c.restore();
     }
     const l = this.bursts; if (!l || !l.length) return;
     const now = T, dt = Math.max(0, Math.min(.05, now - (this._burstAt === undefined ? now : this._burstAt))), calm = (this.juice && this.juice.calm) || 1; this._burstAt = now;

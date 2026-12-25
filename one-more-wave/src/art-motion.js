@@ -85,8 +85,9 @@
       lift = flying ? 4 : kind === 'slam' ? wind * 5 : 0;
       if (q >= .55 && q < .85) hit = (q - .55) / .3;
     } else if (!frozen) {
-      const w = (e.d * (STRIDE[e.type] || 1.8) + e.id * .37) % 1;
-      const g = GAIT[e.type](w, t + e.id * .7);
+      const real = Art.walkPace && Art.walkPace(e.type), w = (e.d * (real || STRIDE[e.type] || 1.8) + e.id * .37) % 1;
+      /* the painted walk already carries the body; only the ghost still floats */
+      const g = real ? (flying ? { lift: 6 + sin(t * 2.2 + e.id) * 4 } : {}) : GAIT[e.type](w, t + e.id * .7);
       lean = g.lean || 0; lift = g.lift || 0; sx = g.sx || 1; sy = g.sy || 1;
       /* a last leap at the gate */
       const near = e.d - (OMW.MAP.length - .9);
@@ -111,7 +112,7 @@
   };
   /* stride cycles per tile walked, so feet keep pace with the ground (slowed, hurried or pushed) */
   const STRIDE = { swarm: 2.4, grunt: 2, runner: 1.7, tank: 1.8, regen: 1.9, shield: 1.9, splitter: 1.6, shard: 1.8, colossus: 1.4, brood: 2.2 };
-  R.stride = e => STRIDE[e.type];
+  R.stride = e => (Art.walkPace && Art.walkPace(e.type)) || STRIDE[e.type];
 
   /* the gate takes the blow */
   const consume = R.consume;

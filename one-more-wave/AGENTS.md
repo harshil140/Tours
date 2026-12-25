@@ -17,6 +17,7 @@
 
 ## Art direction: "The Carved Bastion"
 - Dark masonry, bronze frames with gold corners, parchment text, sandstone road, energy links between neighbouring towers.
+- Walk cycles (`a_*`), ornaments (`o_*`), icons (`u_*`) and shots (`f_*`) are cut by `tools/slice_walks.py` (outlines in `tools/ornaments.txt`). `src/art-upgrades.js` holds what each upgrade level adds to a tower; it loads before `art-painted.js`.
 - All art is procedural (`src/art-towers.js`, `art-units.js`, `art-world.js`, `art-screens.js`, `art-fx.js`, `art-attacks.js`, `art-motion.js`, `art-terrain.js`, `art-menu.js`, `art-juice.js`, `art-painted.js`, `art-ground.js` and `art-props.js` (the painted sprites and textures in `src/painted`, cut from source sheets by `tools/slice.py` and `tools/slice_props.py` and embedded by `build.js`; the drawn art stays as a fallback); shared icons and cards in `art.js`); drawing units are `Art.TILE` (41.5) per board tile.
 - A tower is a building (`building()` in `art-towers.js`) with a small head on top (`HEADS`, placed by `SEAT`). Keep it within about one tile wide. Shop icons draw the head alone. The renderer caches tower and enemy sprites, so anything animated must be part of the sprite key or drawn live (bosses, portal, links).
 - Fonts are embedded by `build.js` from `src/fonts/` (Cinzel as "OMW Head", Alegreya Sans as "OMW Body"). Keep `src/fonts/OFL.txt` with them. No network assets.

@@ -103,6 +103,7 @@
       }
       if (!sim.active) OMW.Hero.idle(sim, dt);
       this.r.heroLit = this.cmd && this.cmd.kind === 'move' ? COMMANDERS[this.run.commander].color : null;
+      this.r.squadLit = this.cmd && this.cmd.kind === 'rally' ? { t: this.cmd.t, r: sim.reach(this.cmd.t), c: TOWERS[this.cmd.t.type].color } : null;
       this.r.heroAim = this.cmd && this.cmd.at || null; this.r.simActive = sim.active;
       this.r.draw({ run: this.run, sim, cover: this.cover(), selected: this.sel, ghost: this.ghost, showGrid: !!(this.placing || this.moving) }, dt, simDt);
       this.hud();
@@ -294,6 +295,11 @@
       this.sel = this.placing = this.ghost = this.moving = null; this.cmd = { kind: 'move', i: 0 }; this.heroPanel = !this.sim.active; this.renderDock();
       if (this.sim.active) this.note('Tap the road to send your commander'); else this.banner('Tap the road to send your commander');
     },
+    /* choose where a barracks posts its soldiers; the panel steps aside so the whole road can be tapped */
+    troopOrder(t) {
+      this.sel = this.placing = this.ghost = this.moving = null; this.heroPanel = this.confirmSell = false; this.cmd = { kind: 'rally', t, i: t.id }; this.dockHtml = null; this.renderDock();
+      if (this.sim.active) this.note('Tap the glowing road to post your troops'); else this.banner('Tap the glowing road to post your troops');
+    },
     usePower(i) {
       const p = OMW.HEROES[this.run.commander].powers[i], h = this.sim.hero;
       if (!this.sim.active || h.dead || h.ready[i] > 0) return;
@@ -411,8 +417,8 @@
         ${links.length ? `<h4>Links</h4><ul>${links.map(l => `<li class="${l.kind}">${esc(l.text)}</li>`).join('')}</ul>` : ''}
         <p class="dim">${d.desc}</p></div>
         <div class="dockfoot actions">
-          ${d.dmg && d.kind !== 'reactor' ? `<button class="btn small" data-a="target">Aim: ${modes[t.target] || t.target}</button>` : ''}
-          <button class="btn small ${this.moving ? 'lit' : ''}" data-a="move" ${sim.active ? 'disabled' : ''}>${this.moving ? 'Tap tile…' : 'Move'}</button>
+          ${d.kind === 'guard' ? '<button class="btn small primary" data-a="troops">Move troops</button>' : d.dmg && d.kind !== 'reactor' ? `<button class="btn small" data-a="target">Aim: ${modes[t.target] || t.target}</button>` : ''}
+          <button class="btn small ${this.moving ? 'lit' : ''}" data-a="move" ${sim.active ? 'disabled' : ''}>${this.moving ? 'Tap tile…' : d.kind === 'guard' ? 'Move tower' : 'Move'}</button>
           <button class="btn small danger" data-a="sell">${this.confirmSell ? 'Confirm?' : 'Sell ' + Run.sellValue(run, t)}</button></div>`;
     },
 
@@ -433,13 +439,15 @@
       const run = this.run, px = e.clientX - box.left, py = e.clientY - box.top;
       if (this.cmd) {
         if (this.cmd.kind === 'power') { this.cmd.held = true; this.aimAt(e); try { $('#board').setPointerCapture(e.pointerId); } catch (_) { /* not a live pointer */ } return; }
-        const at = this.r.worldAt(px, py); this.cmd = null;
+        const at = this.r.worldAt(px, py), squad = this.cmd.kind === 'rally' && this.cmd.t; this.cmd = null;
+        if (squad) { if (tile && this.sim.postSquad(squad, at.x, at.y)) { Audio.play('tap'); if (!this.sim.active) this.save(); } this.clearBanner(); this.dockHtml = null; this.renderDock(); return; }
         if (tile) { OMW.Hero.order(this.sim, at.x, at.y); Audio.play('tap'); this.clearBanner(); if (!this.sim.active) this.save(); }
         this.dockHtml = null; if (!this.sim.active) this.renderDock();
         return;
       }
       if (!this.moving && !this.placing && this.r.onHero(px, py) && !(tile && Run.towerAt(run, tile.x, tile.y))) { Audio.play('tap'); this.heroOrder(); return; }
       if (!tile) { this.select(null); return; }
+      if (!this.moving && !this.placing && !Run.towerAt(run, tile.x, tile.y)) { const squad = this.r.troopAt(px, py); if (squad) { Audio.play('tap'); this.troopOrder(squad); return; } }
       const t = Run.towerAt(run, tile.x, tile.y);
       if (this.moving) {
         if (Run.move(run, this.moving, tile.x, tile.y)) { Audio.play('buy'); const m = this.moving; this.moving = null; this.changed(); this.select(m); this.clearBanner(); }
@@ -678,6 +686,7 @@
           this.sel.target = uniq[(uniq.indexOf(this.sel.target) + 1) % uniq.length];
           this.dockHtml = null; this.renderDock(); this.save(); break;
         }
+        case 'troops': this.troopOrder(this.sel); break;
         case 'move': this.moving = this.moving ? null : this.sel; this.dockHtml = null; this.renderDock(); if (this.moving) this.banner('Tap a free tile'); break;
         case 'sell':
           if (!this.confirmSell) { this.confirmSell = true; this.dockHtml = null; this.renderDock(); break; }

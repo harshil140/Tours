@@ -33,7 +33,9 @@ for batch in sys.argv[2:]:
         if who in WALK:
             t, folder, high = WALK[who]; w = [box(Image.open(f'{SRC}/{folder}/{who}/frames/frame_0{i}.png').convert('RGBA')) for i in range(1, 9)]
             k = high / (max(b[3] for b in w) - min(b[1] for b in w)); first = box(cells(f'{root}/attack_sheet.png')[0]); k *= statistics.median(b[3] - b[1] for b in w) / (first[3] - first[1])
-            strip(cells(f'{root}/attack_sheet.png'), k, 'x_' + t); strip(cells(f'{root}/death_sheet.png'), k, 'd_' + t)
+            atk, end = cells(f'{root}/attack_sheet.png'), cells(f'{root}/death_sheet.png')
+            if 'batch_1' not in root: atk[7], end[7] = atk[0], end[6]  # the image tool puts its star on the last frame, so play its twin instead
+            strip(atk, k, 'x_' + t); strip(end, k, 'd_' + t)
         elif who in HEROES and 'walk_sheet.png' in files:
             w = cells(f'{root}/walk_sheet.png'); bs = [box(f) for f in w]; k = 190 / (max(b[3] for b in bs) - min(b[1] for b in bs))
             for sheet, end in (('walk', ''), ('attack', '_atk'), ('death', '_fall')): strip(cells(f'{root}/{sheet}_sheet.png'), k, 'h_' + who + end)

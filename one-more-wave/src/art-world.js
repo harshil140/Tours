@@ -92,13 +92,22 @@ R.drawTowerAt = function (t, type, angle, anim, time, tier) {
 
 /* every soldier on the field, back to front; between waves they stand at their posts */
 R.squads = function (sim, run) {
-  const out = [];
+  const out = this.troops = [];
+  if (sim.active && this._posts) this._posts.clear();
   for (const t of run.towers) {
     if (OMW.TOWERS[t.type].kind !== 'guard') continue;
     const gold = t.type === 'royalguard';
-    if (sim.active) { for (const m of sim.rt(t).squad) if (!m.dead && !(m.wait > 0)) out.push(Object.assign({ gold, src: m }, m)); continue; }
+    if (sim.active) { for (const m of sim.rt(t).squad) if (!m.dead && !(m.wait > 0)) out.push(Object.assign({ gold, src: m, t }, m)); continue; }
     const d = sim.rally(t), n = sim.stats4(t).ex.guards;
-    for (let i = 0; i < n; i++) out.push(sim.post(d, i, { gold, hp: 1, face: 1, id: i }));
+    const walk = this._posts || (this._posts = new Map()), dt = Math.min(.05, this.squadDt || 0);
+    for (let i = 0; i < n; i++) {
+      const key = run.seed + ':' + t.id + ':' + i, goal = sim.post(d, i, {});
+      let m = walk.get(key); if (!m) walk.set(key, m = { x: goal.x, y: goal.y, face: 1 });
+      const to = sim.wayTo(m, d, goal), dx = to.x - m.x, dy = to.y - m.y, len = Math.hypot(dx, dy), step = 2.6 * dt;
+      m.moving = len > .04;
+      if (len <= step) { m.x = to.x; m.y = to.y; } else if (step) { m.x += dx / len * step; m.y += dy / len * step; if (Math.abs(dx) > .02) m.face = dx < 0 ? -1 : 1; }
+      out.push({ x: m.x, y: m.y, face: m.face, moving: m.moving, gold, hp: 1, id: i, t, src: m });
+    }
   }
   return out.sort((a, b) => this.sy(a.x, a.y) - this.sy(b.x, b.y));
 };
@@ -139,7 +148,13 @@ R.budget = function (base, key, w, h, ax, ay, paint) {
   const img = this.sprite(key, w, h, ax, ay, paint); last.set(base, img); return img;
 };
 const baseDraw = R.draw;
-R.draw = function () { this._made = 0; if (this._scaleSeen !== this.scale) { this._scaleSeen = this.scale; this._last = new Map(); } return baseDraw.apply(this, arguments); };
+/* the barracks whose soldier stands under a css pixel */
+R.troopAt = function (px, py) {
+  const k = this.scale / Art.TILE; let hit = null, bd = Math.max(20, this.scale * .45);
+  for (const m of this.troops || []) { const d = Math.hypot(px - this.sx(m.x, m.y) - this.pan.x, py - this.sy(m.x, m.y) - this.pan.y + 8 * k); if (d < bd) { bd = d; hit = m.t; } }
+  return hit;
+};
+R.draw = function (view, dt) { this._made = 0; this.squadDt = dt; if (this._scaleSeen !== this.scale) { this._scaleSeen = this.scale; this._last = new Map(); } return baseDraw.apply(this, arguments); };
 /* framed sprite cache: more frames now, so allow more entries */
 R.sprite = function (key, w, h, ax, ay, paint) {
   let img = this.sprites.get(key);

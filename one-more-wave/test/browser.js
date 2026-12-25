@@ -87,11 +87,23 @@ async function run(browser, name, viewport, touch) {
   await tap('[data-a=train][data-v="0"]'); check(await page.evaluate(() => OMW.App.run.heroSk[0] === 1 && !OMW.Hero.points(OMW.App.run)), 'a skill point is spent');
   await page.evaluate(() => { OMW.App.run.heroXp = 0; OMW.App.run.heroSk = [0, 0, 0, 0]; OMW.App.select(null); });
 
+  /* barracks troops: ordered from the panel, then by tapping a soldier */
+  const camp = await page.evaluate(() => { const { run, sim, r } = OMW.App; for (let y = 0; y < 12; y++) for (let x = 0; x < 20; x++) if (OMW.Run.canPlace(run, x, y)) { const t = OMW.Run.newTower(run, 'barracks', x, y, 0), d = sim.rally(t), p = OMW.MAP.pos(d, {}); if (Math.hypot(p.x - x, p.y - y) > 1.2 || d < 5 || d > OMW.MAP.length - 5) continue; run.towers.push(t); OMW.App.changed(); return { x, y, id: t.id, d }; } });
+  const post = () => page.evaluate(id => { const a = OMW.App; return a.sim.rally(a.run.towers.find(t => t.id === id)); }, camp.id), roadAt = d => page.evaluate(d => OMW.MAP.pos(d, {}), d);
+  await page.waitForTimeout(200); await tapTile(page, camp.x, camp.y, touch); await shot(page, name + '-4troops0'); await tap('[data-a=troops]'); await page.waitForTimeout(150); await shot(page, name + '-4troops1');
+  const go1 = await roadAt(camp.d + 1.6); await tapTile(page, go1.x, go1.y, touch);
+  check(Math.abs(await post() - camp.d) > 1, 'barracks troops are posted where you tap'); await page.waitForTimeout(2200); await shot(page, name + '-4troops2');
+  const man = await page.evaluate(() => { const m = OMW.App.r.troops[0]; return { x: m.x, y: m.y - .1 }; }); await tapTile(page, man.x, man.y, touch);
+  check(await page.evaluate(() => !!OMW.App.cmd && OMW.App.cmd.kind === 'rally'), 'tapping a soldier picks up the troops');
+  const go2 = await roadAt(camp.d - 1.2), was = await post(); await tapTile(page, go2.x, go2.y, touch); check(await post() < was - 1, 'and sends them back');
+
   /* wave */
   await tap('[data-a=warroom]'); await page.waitForTimeout(450); await layout(page, 'war room'); await shot(page, name + '-5war');
   await tap('[data-a=diff][data-v=elite]'); await tap('[data-a=diff][data-v=normal]');
   await tap('[data-a=go]');
   check(await page.evaluate(() => OMW.App.sim.active), 'wave starts');
+  await page.waitForTimeout(150); await tapTile(page, camp.x, camp.y, touch); await tap('[data-a=troops]'); await tapTile(page, go1.x, go1.y, touch);
+  check(await post() > camp.d + 0.8 && await page.evaluate(() => !OMW.App.cmd && OMW.App.sim.active), 'troops can be moved during a wave');
   await tap('#speed'); await tap('#speed');
   await page.waitForTimeout(2500);
   await shot(page, name + '-6combat'); await layout(page, 'combat');

@@ -27,3 +27,5 @@
 - A tower is a building (`building()` in `art-towers.js`) with a small head on top (`HEADS`, placed by `SEAT`). Keep it within about one tile wide. Shop icons draw the head alone. The renderer caches tower and enemy sprites, so anything animated must be part of the sprite key or drawn live (bosses, portal, links).
 - Fonts are embedded by `build.js` from `src/fonts/` (Cinzel as "OMW Head", Alegreya Sans as "OMW Body"). Keep `src/fonts/OFL.txt` with them. No network assets.
 - Link colours: gold = fusion pair, teal = Chronos, blue = Reactor, tower colour = same type, bronze = other neighbours.
+
+Barracks: `Sim.postSquad(tower, x, y)` posts a squad within `reach(tower)` and stores it as `tower.post` (saved); in the UI via "Move troops" or a tap on a soldier (`cmd.kind === 'rally'`). No skull images anywhere (tools/no_skulls.py).

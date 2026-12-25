@@ -62,7 +62,7 @@
     },
     move(run, t, x, y) {
       if (run.phase === 'combat' || !Run.canPlace(run, x, y)) return false;
-      t.x = x; t.y = y; return true;
+      t.x = x; t.y = y; delete t.post; return true;
     },
     /* Paths: either may reach tier 3, the other then stops at tier 1. */
     upgradeInfo(run, t, p) {

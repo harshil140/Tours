@@ -259,9 +259,31 @@
     /* the stretch of road nearest a barracks, where its soldiers stand */
     rally(t) {
       const p = {};
+      if (t.post > 0) { MAP.pos(t.post, p); if (Math.hypot(p.x - t.x, p.y - t.y) <= this.reach(t) + 0.05) return t.post; }
       let best = 1, bd = 1e9;
       for (let d = 0.9; d <= MAP.length - 0.3; d += 0.1) { MAP.pos(d, p); const q = (p.x - t.x) ** 2 + (p.y - t.y) ** 2; if (q < bd - 1e-9) { bd = q; best = d; } }
       return best;
+    }
+    /* how far from the barracks its soldiers may be posted */
+    reach(t) { return this.stats4(t).range + 1.6; }
+    /* the player posts a squad: the spot on the road nearest the tap that the barracks can reach */
+    postSquad(t, x, y) {
+      const p = {}, far = this.reach(t);
+      let best = 0, bd = 1e9;
+      for (let d = 0.9; d <= MAP.length - 0.3; d += 0.1) { MAP.pos(d, p); if (Math.hypot(p.x - t.x, p.y - t.y) > far) continue; const q = (p.x - x) ** 2 + (p.y - y) ** 2; if (q < bd - 1e-9) { bd = q; best = d; } }
+      if (!best) return false;
+      t.post = best;
+      if (this.active) { const r = this.rt(t); r.rally = best; for (const m of r.squad) m.target = null; }
+      this.fx('heroflag', { ...MAP.pos(best, {}), c: OMW.TOWERS[t.type].color });
+      return true;
+    }
+    /* the next step of a marching soldier: along the road, unless straight across is far shorter */
+    wayTo(m, d, goal) {
+      const gap = Math.hypot(goal.x - m.x, goal.y - m.y);
+      if (gap < 0.9) return goal;
+      const n = OMW.Hero.nearest(m.x, m.y), along = Math.abs(d - n.d);
+      if (along > gap * 2 + 1) return goal;
+      return MAP.pos(n.gap > 0.5 ? n.d : n.d + Math.sign(d - n.d) * Math.min(0.6, along), {});
     }
     /* each soldier's own spot: staggered along the road, alternating sides */
     post(d, i, out) {
@@ -280,9 +302,11 @@
       for (const t of squads) for (const m of this.rt(t).squad) if (m.target && !m.target.dead && !m.dead) m.target.claim++;
       const goal = {};
       for (const t of squads) {
-        const r = this.rt(t), s = this.stats4(t), list = this.inRange(t, s).filter(e => e.d >= 0.8);
+        const r = this.rt(t), s = this.stats4(t);
         if (r.rally === undefined) r.rally = this.rally(t);
-        while (r.squad.length < s.ex.guards) r.squad.push({ x: t.x, y: t.y + 0.25, hp: 1, dead: false, respawn: 0, target: null, engaged: false, swing: 0, face: 1, wait: 0.15 * r.squad.length, tough: 1 });
+        const list = this.inRange(t.post === r.rally ? MAP.pos(r.rally, {}) : t, s).filter(e => e.d >= 0.8); /* a posted squad guards the ground around its post */
+        while (r.squad.length < s.ex.guards) { r.squad.push({ x: t.x, y: t.y + 0.25, hp: 1, dead: false, respawn: 0, target: null, engaged: false, swing: 0, face: 1, wait: 0.15 * r.squad.length, tough: 1 });
+          if (this.time < 0.2) { const m = r.squad[r.squad.length - 1]; this.post(r.rally, r.squad.length - 1, m); m.wait = 0; } } /* already on duty when the wave begins */
         for (let i = 0; i < r.squad.length; i++) {
           const m = r.squad[i];
           m.tough = s.ex.holdDur / 0.8; m.engaged = false; m.moving = false;
@@ -302,7 +326,7 @@
           }
           const e = m.target;
           if (e) { MAP.pos(Math.min(MAP.length, e.d + 0.26), goal); goal.y += (i % 3 - 1) * 0.12; }
-          else this.post(r.rally, i, goal);
+          else { this.post(r.rally, i, goal); const w = this.wayTo(m, r.rally, goal); goal.x = w.x; goal.y = w.y; }
           const dx = goal.x - m.x, dy = goal.y - m.y, d = Math.hypot(dx, dy), step = 2.6 * dt;
           if (d > 0.04) {
             m.moving = true;

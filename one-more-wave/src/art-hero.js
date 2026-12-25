@@ -121,6 +121,14 @@
   const decals = R.drawDecals;
   R.drawDecals = function (X, Y) {
     decals.apply(this, arguments);
+    const q = this.squadLit; /* the stretch of road a barracks can reach */
+    if (q) {
+      const c = this.c, p = {}, X = this.sx(q.t.x, q.t.y), Y = this.sy(q.t.x, q.t.y); let on = false;
+      c.save(); c.lineCap = 'round'; c.lineJoin = 'round'; c.beginPath();
+      for (let d = .9; d <= OMW.MAP.length - .3; d += .1) { OMW.MAP.pos(d, p); if (Math.hypot(p.x - q.t.x, p.y - q.t.y) > q.r) { on = false; continue; } c[on ? 'lineTo' : 'moveTo'](this.sx(p.x, p.y), this.sy(p.x, p.y)); on = true; }
+      c.strokeStyle = '#ffd86b'; c.globalAlpha = .26 + .12 * Math.sin(this.time * 6); c.lineWidth = this.scale * .95; c.stroke(); c.globalAlpha = .9; c.strokeStyle = '#fff4c8'; c.lineWidth = 2; c.setLineDash([9, 8]); c.lineDashOffset = -this.time * 22; c.stroke();
+      c.globalAlpha = .5; c.setLineDash([]); c.beginPath(); c.arc(X, Y, q.r * this.scale, 0, Math.PI * 2); c.stroke(); c.restore();
+    }
     if (!this.heroLit) return;
     const c = this.c, l = OMW.MAP.line, pulse = .5 + .5 * Math.sin(this.time * 6);
     c.save(); c.lineCap = c.lineJoin = 'round'; c.beginPath(); for (let i = 20; i < l.length - 20; i += 4) c[i > 20 ? 'lineTo' : 'moveTo'](X(l[i][0], l[i][1]), Y(l[i][0], l[i][1]));

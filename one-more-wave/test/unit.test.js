@@ -349,3 +349,15 @@ test('hero powers survive every mutation at once', () => {
     const sim = new Sim(run); sim.startWave('elite'); sim.resolve(OMW.Hero.auto); assert.ok(!sim.active && Number.isFinite(sim.stats.heroDmg) && sim.stats.heroDmg > 0);
   }
 });
+
+test('a barracks squad can be posted along the road and holds there', () => {
+  const run = setup([['barracks', 4, 2]]), sim = new Sim(run), t = run.towers[0];
+  const home = sim.rally(t), p = OMW.MAP.pos(home + 2, {});
+  assert.ok(sim.postSquad(t, p.x, p.y)); assert.ok(sim.rally(t) > home + 1, 'moved down the road');
+  assert.ok(sim.postSquad(t, 99, 99)); const q = OMW.MAP.pos(sim.rally(t), {});
+  assert.ok(Math.hypot(q.x - t.x, q.y - t.y) <= sim.reach(t) + 0.05, 'never beyond reach');
+  sim.startWave('normal'); sim.step(OMW.DT); sim.postSquad(t, p.x, p.y);
+  const m = sim.rt(t).squad[0], goal = sim.post(sim.rally(t), 0, {}); for (let i = 0; i < 3 / OMW.DT && !m.target; i++) sim.step(OMW.DT);
+  assert.ok(m.target || Math.hypot(m.x - goal.x, m.y - goal.y) < 0.3, 'the soldiers march there mid-wave');
+  assert.strictEqual(JSON.parse(JSON.stringify(run)).towers.find(o => o.id === t.id).post, t.post, 'the post is saved');
+});

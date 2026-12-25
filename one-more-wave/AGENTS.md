@@ -33,3 +33,5 @@ Barracks: `Sim.postSquad(tower, x, y)` posts a squad within `reach(tower)` and s
 Balance knobs in `src/content.js`: `RISK_*` (how each damage type keeps pace on higher risk), `GOLD_START` (risk gold grows with the danger), `SURGE`/`RESTRIKE` (spare lightning returns to the toughest foe), `DOOM` (Doomsday cap). Targets: about 55-95% on Normal, 35-80% on Elite over all maps. Start screens show faction emblems, not faces.
 
 `src/art-polish.js` holds the baked sprites that replace flat shapes: `Art.smoke`, `Art.crater`, `Art.stain`, `Art.shot`, `Art.ward` (shields) and `Renderer.bar` (all health bars). Use these rather than plain circles or rectangles. No skull shapes anywhere, drawn ones included.
+
+`src/art-powers.js` plays the painted hero powers (`e_*` strips, `i_*` buttons, cut by `tools/slice_powers.py`). Flat rings are drawn in the ground pass, standing art in front. If a sheet is missing, `art-hero.js` falls back to its drawn version.

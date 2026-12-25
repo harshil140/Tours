@@ -67,7 +67,7 @@
   R.consume = function (sim) {
     const add = (f, life) => (this.feats || (this.feats = [])).push({ f, t: 0, life }), shout = (f, word, up) => { this._shoutAt = this.time; this._shout = { x: f.x, y: f.y - up, col: f.c, word, tilt: 0 }; };
     for (const f of sim.fxq) {
-      if (f.k === 'hero') { add(f, f.aim ? 1.15 : 1); if (f.aim) shout({ x: f.x, y: f.y, c: f.c }, f.name.toUpperCase(), 1.9); else shout(f, f.name.toUpperCase(), 2); OMW.Audio.play(f.aim ? 'smite' : 'chain'); }
+      if (f.k === 'hero') { add(f, Art.power(f) ? Art.powerLife(f) : f.aim ? 1.15 : 1); if (f.aim) shout({ x: f.x, y: f.y, c: f.c }, f.name.toUpperCase(), 1.9); else shout(f, f.name.toUpperCase(), 2); OMW.Audio.play(f.aim ? 'smite' : 'chain'); }
       else if (f.k === 'heroshot') add(f, f.wind + f.fly);
       else if (f.k === 'herohit') { add(f, .3); this.burst(f.x, f.y - .2, f.big ? '#fff2c0' : f.c, f.big ? 16 : 6, f.big ? 3 : 1.8, .07); if (f.big && this.opts.shake) this.shake = Math.max(this.shake, 2.5); }
       else if (f.k === 'heroflag') { this.feats = (this.feats || []).filter(o => o.f.k !== 'heroflag'); add(f, 1.1); }
@@ -100,10 +100,11 @@
       const f = o.f, was = o.t, t = (o.t += dt), q = t / o.life; if (q >= 1) continue;
       const x = X(f.x, f.y), y = Y(f.x, f.y); c.save();
       if (f.k === 'hero' && f.aim) {
-        ARRIVE[f.id](this, c, s, f, t, x, y, X(f.x0, f.y0), Y(f.x0, f.y0)); c.globalCompositeOperation = 'lighter';
+        const own = Art.power(f), throwIt = () => ARRIVE[f.id](this, c, s, f, t, x, y, X(f.x0, f.y0), Y(f.x0, f.y0)); if (own) Art.powerOver(this, c, s, f, t, x, y, pic, throwIt); else throwIt(); c.globalCompositeOperation = 'lighter';
         if (was < f.fly && t >= f.fly) { this.burst(f.x, f.y, f.c, 30, 3.6, .1); if (this.opts.shake) this.shake = Math.max(this.shake, 7); }
-        if (t > f.fly) { const p = (t - f.fly) / .45; if (p < 1) { c.globalAlpha = 1; this.blob('#ffffff', x, y, f.r * s * (.8 + p * .4), (1 - p) * .7); ring(c, x, y, f.r * s * (.3 + .8 * Math.sqrt(p)), f.c, s * .16 * (1 - p) + 1, 1 - p); } }
-      } else if (f.k === 'hero') {
+        if (t > f.fly) { const p = (t - f.fly) / .45; if (p < 1) { c.globalAlpha = 1; this.blob('#ffffff', x, y, f.r * s * (.8 + p * .4), own ? Math.max(0, .5 - p * 1.6) : (1 - p) * .7); ring(c, x, y, f.r * s * (.3 + .8 * Math.sqrt(p)), f.c, s * (own ? .05 : .16) * (1 - p) + 1, (1 - p) * (own ? .45 : 1)); } }
+      } else if (f.k === 'hero' && Art.power(f)) Art.powerOver(this, c, s, f, t, x, y, pic);
+      else if (f.k === 'hero') {
         const wide = f.r >= 3 ? 9 : f.r; c.globalCompositeOperation = 'lighter'; column(c, x, y, s * .5 * (1 - q), s * 2.6, f.c, (1 - q) * .7);
         for (const d of [0, .14]) { const p = (t - d) / .65; if (p > 0 && p < 1) ring(c, x, y, wide * s * Math.sqrt(p), f.c, s * .14 * (1 - p) + 1.5, 1 - p); }
         c.globalAlpha = 1; this.blob(f.c, x, y, f.r * s, (1 - q) * .45); c.globalCompositeOperation = 'source-over'; pic(c, f.art, x, y - s * (1.35 + q * .5), s * .75 * Math.min(1, t / .12), 0, (1 - q) * 2.5);

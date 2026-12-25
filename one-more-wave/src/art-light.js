@@ -44,7 +44,6 @@
       const l = this.rays || (this.rays = []); if (l.length < 60) l.push({ x: f.x, y: f.y, x2: f.x2, y2: f.y2, w: f.w, cold: f.c === '#bff4ff', mz: f.mz === undefined ? -19 : f.mz, life: f.life + .05, t: 0 });
       if (Math.random() < .3) this.playSheet('sun', f.x2, f.y2, .8 + f.w * .7, .6, { dy: .2 }); return;
     }
-    if (f.k === 'gust' && img('q_wind')) { const l = this.gusts || (this.gusts = []); if (l.length < 12) l.push({ x: f.x, y: f.y, r: f.r, fire: f.c === '#ffa04a', t: 0, life: .8, a: rand(0, 7) }); if (f.c === '#ffa04a') for (let i = 0; i < 4; i++) { const a = rand(0, 7), d = f.r * rand(.3, .85); this.playSheet('burn', f.x + Math.cos(a) * d, f.y + Math.sin(a) * d * .8, 1.1, .5, { t: -i * .06, dy: .2 }); } return; }
     if (f.k === 'storm' && img('b_tesla')) { const l = this.forks || (this.forks = []); if (l.length < 16) l.push({ x: f.x, y: f.y, t: 0, life: .42, a: Math.random() * 9 }); return; }
     return strike.apply(this, arguments);
   };
@@ -64,11 +63,6 @@
   R.drawShots = function (sim, X, Y, T) {
     const rest = Object.create(sim), mine = []; rest.shots = sim.shots.filter(p => { const d = FLY[p.kind]; if (d && img('q_' + d[0])) { mine.push(p); return false; } return true; });
     const c = this.c, s = this.scale, dt = Math.max(0, Math.min(.05, T - (this._attAt === undefined ? T : this._attAt))); this._attAt = T;
-    for (const g of this.gusts || []) { /* the wind leaves the spire on four sides and rolls outwards along the ground */
-      g.t += dt; const q = g.t / g.life; if (q >= 1) continue; const x = X(g.x, g.y), y = Y(g.x, g.y), d = g.r * s * (.18 + .5 * (1 - Math.pow(1 - q, 2)));
-      c.save(); c.translate(x, y); c.scale(1, .74); for (let i = 0; i < 4; i++) { const a = g.a + i * Math.PI / 2 + q * .9; this.dart('wind', Math.cos(a) * d, Math.sin(a) * d, a + 1.15, g.r * s * (.62 + q * .25), q * 7, .5, .95 * Math.min(1, q * 6)); } c.restore();
-    }
-    if (this.gusts) this.gusts = this.gusts.filter(g => g.t < g.life);
     for (const p of this.rays || []) {
       p.t += dt; const q = p.t / p.life; if (q >= 1) continue; const x = X(p.x, p.y), y = Y(p.x, p.y) + p.mz * s / Art.TILE, tx = X(p.x2, p.y2), ty = Y(p.x2, p.y2), a = Math.min(1, (1 - q) * 3) * (.5 + .4 * p.w), n = p.cold ? 'prism' : 'sun';
       c.save(); this.strip(n, x, y, tx, ty, s * (.42 + .5 * p.w), T, { rate: 9, flow: 1.4, seed: p.x + p.x2, a: a * .8 }); c.globalCompositeOperation = 'lighter'; this.strip(n, x, y, tx, ty, s * (.24 + .3 * p.w), T, { rate: 9, flow: 2.2, a: a * .6 }); this.blob(p.cold ? '#bff4ff' : '#ffdf8a', tx, ty, s * (.2 + .2 * p.w), .35 * a); this.blob('#fff3cc', x, y, s * .16, .5 * a); c.restore();
@@ -90,5 +84,5 @@
     }
     return shots.call(this, rest, X, Y, T);
   };
-  const clear = R.clearFx; R.clearFx = function () { this.rays = []; this.gusts = []; this.forks = []; return clear.apply(this, arguments); };
+  const clear = R.clearFx; R.clearFx = function () { this.rays = []; this.forks = []; return clear.apply(this, arguments); };
 })();

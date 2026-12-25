@@ -296,6 +296,7 @@ test('the four new towers hold, burn, push and raise', () => {
   sim = one('gale'); e = put(sim, near(sim)); d0 = e.d; e.speed = 0;
   run(sim, 0.4);
   assert.ok(e.d < d0 - 0.3, 'pushed back');
+  { const d = e.d; sim.shove(e, 0.6); sim.step(OMW.DT); assert.ok(e.d > d - 0.2 && e.d < d, 'it slides, it does not jump'); for (let i = 0; i < 1 / OMW.DT; i++) sim.step(OMW.DT); assert.ok(e.d <= d - 0.55 && !(e.shove > 0), 'the whole way'); sim.shove(e, 99, 0.6); for (let i = 0; i < 3 / OMW.DT; i++) sim.step(OMW.DT); assert.ok(e.d >= OMW.MAP.start(e.lane) + 0.55, 'never back into the rift'); e.shove = 0; }
 
   sim = one('bone');
   for (let i = 0; i < 12; i++) { const g = sim.spawn('grunt', near(sim)); g.hp = g.maxHp = 1; g.speed = 0; }

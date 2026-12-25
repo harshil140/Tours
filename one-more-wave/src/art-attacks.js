@@ -108,12 +108,12 @@
     if (Art.hasGun && Art.hasGun(type)) { /* still */ }
     else if (live && RECOIL[type]) { dx = -Math.cos(s.angle) * RECOIL[type] * kick; dy = -Math.sin(s.angle) * RECOIL[type] * kick * .5; sy = 1 - kick * .08; sx = 1 + kick * .06; }
     else if (live && !SPIN[type]) { sy = 1 + kick * .06; sx = 1 - kick * .025; }
-    else if (live) sx = 1 + Math.sin(p * 18) * .05 * (1 - p);
+    else if (live && type !== 'gale') sx = 1 + Math.sin(p * 18) * .05 * (1 - p);
     c.save(); c.translate(px + dx * k, py + dy * k + 16 * k); c.scale(sx, sy); c.translate(-px, -py - 16 * k);
     drawTowerAt.call(this, t, type, angle, 0, time, tier);
     this._kick = 0;
     c.restore();
-    const fx = live && FX[type];
+    const fx = live && !(type === 'gale' && Art.img && Art.img('k1_gale')) && FX[type];
     if (!fx) return;
     c.save(); c.translate(px + dx * k, py + (Art.muzzle(type) + dy) * k); c.scale(k, k);
     c.globalAlpha = Math.min(1, (1 - p) * 2.5);

@@ -90,3 +90,4 @@ Balance knobs in `src/content.js`: `RISK_*` (how each damage type keeps pace on 
 - A boss carries its health over its own head; off screen it is the ring round the edge marker. No bar across the screen.
 - `dot` in a map's entry (core.js) sets how much poison and fire gain on Elite and Nightmare; it keeps the infection build from being a sure win.
 - Soldiers look for enemies around the spot where they stand (`rally`), not around their barracks.
+- `src/art-wind.js`: the Gale Spire's sails are a separate picture (`k1..k3_gale`, cut by `tools/slice_sails.py`) turned by `R.sailTurn`; the gust is fine threads, dust and leaves, never solid shapes. Pushes go through `sim.shove(e, n)`: the enemy slides back over about half a second and `drawUnit` leans it.

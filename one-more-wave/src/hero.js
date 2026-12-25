@@ -5,7 +5,7 @@
    Damage is measured in `u`, which grows with the health of the wave, so the hero never falls behind. */
 (function () {
   const { safe } = OMW, MAP = OMW.MAP;
-  const push = (sim, e, n) => { if (e.boss) n *= 0.25; e.d = Math.max(MAP.start(e.lane) + 0.6, e.d - n); e.reelT = 2; sim.place(e); };
+  const push = (sim, e, n) => { if (e.boss) n *= 0.25; sim.shove(e, n, 0.6); e.reelT = 2; };
   const towers = (sim, h, r) => sim.run.towers.filter(t => (t.x - h.x) ** 2 + (t.y - h.y) ** 2 <= r * r);
   const boost = (sim, h, r, dur, rate, dmg) => { for (const t of towers(sim, h, r)) { const q = sim.rt(t); q.boost = Math.max(q.boost, dur); q.boostRate = Math.max(q.boostRate, rate); q.boostDmg = Math.max(q.boostDmg, dmg); sim.fx('arc', { x: h.x, y: h.y, x2: t.x, y2: t.y, c: sim.commander.color }); } };
   const raise = (sim, d, dmg) => { if (sim.minions.length >= 40) return; const at = MAP.progress(d), m = { d: Math.max(MAP.start(at.lane) + 0.5, at.d), lane: at.lane, x: 0, y: 0, hero: true, tower: { type: 'bone' }, dmg, ex: { radius: 0.8 } }; MAP.pos(m.d, m, m.lane); sim.minions.push(m); };

@@ -73,7 +73,6 @@
       else if (f.k === 'storm') { light(this, f.x, f.y, 2.4, '#bcd0ff', .9, .25); spray(this, 14, f.x, f.y, .1, 'spark', ['#ffffff', '#9fe6ff'], 4.5, 3, .06, .4, 8, 2); flash(this, '#cfe0ff', .12); }
       else if (f.k === 'bolt') { light(this, f.x2, f.y2, .8, f.c, .5, .14); spray(this, 3, f.x2, f.y2, .25, 'spark', [f.c, '#ffffff'], 2.6, 1.6, .04, .2, 4, 2); }
       else if (f.k === 'hex') { ring(this, f.x, f.y, f.r * 1.2, f.c, .5, .12); light(this, f.x, f.y, f.r * 1.6, f.c, .7, .4); }
-      else if (f.k === 'gust') { spray(this, 12, f.x, f.y, .3, 'spark', ['#ffffff', f.c], f.r * 2.2, .8, .05, .4, 0, 2); }
       else if (f.k === 'clash') spray(this, 5, f.x, f.y, .3, 'spark', ['#ffffff', '#ffd27a'], 2.6, 2.4, .045, .25, 8, 2);
       else if (f.k === 'num' && f.crit) { emit(this, { x: f.x, y: f.y, z: .35, kind: 'flare', c: '#fff3b0', s: .5, life: .22 }); light(this, f.x, f.y, .9, '#ffe36b', .6, .18); }
       else if (f.k === 'boss') { state(this).danger = 1; }
@@ -102,7 +101,7 @@
       m.lv = lv; m.type = type;
     } else if (anim > m.anim + 1e-4 && type !== 'barracks' && type !== 'royalguard') {
       if (type === 'venom') spray(this, 5, t.x, t.y, z, 'drop', ['#6cc22a', '#a8e85a'], .9, 2, .035, .4, 9);
-      else if (type !== 'frost') { light(this, t.x, t.y, 1, col, .55, .16);
+      else if (type !== 'frost' && type !== 'gale') { light(this, t.x, t.y, 1, col, .55, .16);
       emit(this, { x: t.x, y: t.y, z, kind: 'flare', c: col, s: .27, life: .12 });
       spray(this, 3, t.x, t.y, z, 'spark', [col, '#ffffff'], 1.6, 1.2, .035, .25, 3, 2); }
     }

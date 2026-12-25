@@ -28,7 +28,7 @@
     venom: { w: 38, m: .16, sway: .15, glow: '#8ee04a' }, tesla: { w: 37, m: .12, glow: '#a86aff' }, mortar: { w: 44, m: .22, gun: [27, 'flip'] },
     chronos: { w: 36, m: .36, glow: '#6ef2d0' }, midas: { w: 41, m: .22, sway: .13, glow: '#ffd24a' }, parasite: { w: 41, m: .17, gun: [30, 'flip'] },
     reactor: { w: 41, m: .28, glow: '#4ac8ff' }, barracks: { w: 43, m: .3 }, mirror: { w: 40, m: .27, gun: [23, 'flip'] },
-    gale: { w: 39, m: .2, sway: .36, glow: '#7ff0d8' }, bone: { w: 37, m: .24, glow: '#b8a8ff' },
+    gale: { w: 39, m: .2, sway: .36 }, bone: { w: 37, m: .24, glow: '#b8a8ff' },
     plaguefire: { w: 40, m: .24, sway: .34, glow: '#b8f02a' }, thunderstorm: { w: 40, m: .14, sway: .2, glow: '#8fa4ff' }, goldcannon: { w: 48, m: .22, gun: [31, 'flip'] },
     overload: { w: 46, m: .12, glow: '#d06bff' }, frozeninfection: { w: 45, m: .17, gun: [29, 'flip'] }, royalguard: { w: 50, m: .3, sway: .14 },
     prism: { w: 41, m: .17, glow: '#e8d8ff' }, cyclone: { w: 43, m: .16, sway: .4, glow: '#ff7a1f' }, plaguecrypt: { w: 45, m: .24, glow: '#9ae83a' }
@@ -59,10 +59,11 @@
       g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha *= .6; l.addColorStop(0, tone); l.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = l; g.fillRect(x - r, y - 3 - r, r * 2, r * 2); g.restore();
     }
   }
-  function towerBody(g, type, t, st) {
+  function towerBody(g, type, t, st, bare) {
     if (REAL[type]) {
       const { im, w, h } = house(type, st), sway = { inferno: [.2, 1.3], venom: [.06, .5], plaguefire: [.16, .9], cyclone: [.2, 1.6] }[type]; smooth(g); g.save(); g.translate(1.5, FOOT - 5); g.scale(1, .4); const q = g.createRadialGradient(0, 0, 8, 0, 0, 23); q.addColorStop(0, '#0009'); q.addColorStop(1, '#0000'); g.fillStyle = q; g.fillRect(-24, -24, 48, 48); g.restore();
       if (sway) ripple(g, im, -w / 2, FOOT - h, w, h, sway[0], t, sway[1]); else g.drawImage(im, -w / 2, FOOT - h, w, h);
+      if (type === 'gale' && !bare) Art.sails(g, [1, 2, 2, 3][st.stage], -w / 2, FOOT - h, w, h, .1, 0);
       lamps(g, st.a, 1, '#ffb43c', '#fff3c4', t); lamps(g, st.b, -1, '#3fa8ff', '#e2f6ff', t); return;
     }
     const d = T[type], img = S.skin(type, type, st.dark, st.stage), h = height(type), sc = grown(st), w = d.w * sc, hh = h * sc;
@@ -112,9 +113,10 @@
     const frame = d.sway ? Math.floor((time * .9 % 1) * 10) : 0;
     const st = S.of(type, t.a, t.b, t.emp), look = type + st.a + st.b + ':' + lv, top = st.stage > 2;
     if (top && type !== 'frost') this.aura(px, py + 11 * k, d.w * .62 * k, TOWERS[type].color, time);
-    const img = this.budget('pt:' + look, 'pt:' + look + ':' + frame, 84, 100, 42, 75, g => { towerBody(g, type, frame / 10, st); pips(g, type, lv); });
+    const img = this.budget('pt:' + look, 'pt:' + look + ':' + frame, 84, 100, 42, 75, g => { towerBody(g, type, frame / 10, st, true); pips(g, type, lv); });
     c.drawImage(img, px - 42 * k, py - 75 * k, 84 * k, 100 * k);
     if (type === 'venom' && st.b > 1 && has('a_slime')) { const im = IMG.a_slime, w = im.naturalWidth / 8, h = 9 * k; c.drawImage(im, w * (Math.floor(time * 7) % 8), 0, w, im.naturalHeight, px - h * w / im.naturalHeight / 2, py + 11 * k, h * w / im.naturalHeight, h); }
+    if (type === 'gale') { const { w, h } = house(type, st), s = t.id === undefined || t === this._ghost ? { a: time * 1.1, v: 1 } : this.sailTurn(t); Art.sails(c, [1, 2, 2, 3][st.stage], px - w * k / 2, py + (FOOT - h) * k, w * k, h * k, s.a, Math.min(1, Math.max(0, s.v - 2) / 9)); }
     const up = lip(type, st);
     if (d.gun) {
       /* the barrel swings round instead of snapping */
@@ -189,7 +191,7 @@
   R.drawUnit = function (e, px, py, time) {
     if (!has(e.type)) return oldUnit.call(this, e, px, py, time);
     const c = this.c, k = this.scale / Art.TILE, type = e.type, H = U[type].h, W = H * IMG[type].naturalWidth / IMG[type].naturalHeight;
-    if (e._lx !== undefined && Math.abs(px - e._lx) > .15) e._face = px < e._lx ? -1 : 1;
+    if (e._lx !== undefined && !(e.shove > .02) && Math.abs(px - e._lx) > .15) e._face = px < e._lx ? -1 : 1;
     e._lx = px;
     const face = e._face || 1, still = e.frozen > 0 || e.holdT > 0, stride = this.stride && this.stride(e), clock = this.simT === undefined ? time : this.simT;
     const strip = walk(type), N = strip ? 8 : 10, foe = this.foes && this.foes.get(e);

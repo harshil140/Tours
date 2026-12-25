@@ -198,6 +198,8 @@
       OMW.Hero.muster(this);
       this.bus.emit('onWaveStart', this, { wave: run.wave });
     }
+    /* thrown back down the road: it slides there within half a second, fast at first */
+    shove(e, n, min) { e.shove += n; e.shoveMin = min || 0; }
     place(e) { e.out = e.d - MAP.start(e.lane); if (e.def.fly) MAP.sky(e.d, e); else MAP.pos(e.d, e, e.lane); }
     spawn(type, dist, lane) {
       if (this.enemies.length >= LIMIT.enemies) return null;
@@ -209,7 +211,7 @@
         speed: d.speed * OMW.PACE * diff.speed * (0.95 + this.rng.next() * 0.1),
         burnN: 0, burnT: 0, burnDps: 0, burnSrc: null, poisonN: 0, poisonT: 0, poisonDps: 0, poisonSrc: null, poisonMax: 60,
         chillT: 0, chillN: 0, slow: 0, frozen: 0, freezes: 0, freezeSrc: null, mark: 0, markGold: 0, infectT: 0, infectSrc: null, pyreT: 0,
-        guard: false, hurry: false, holdT: 0, claim: 0, engaged: 0, reelT: 0, pushes: 0, adapt: null, seen: {}, timer: 0, timer2: 0, haste: 0, phase: 0, dot: 0, numAcc: 0, flash: 0, dead: false
+        guard: false, hurry: false, holdT: 0, claim: 0, engaged: 0, reelT: 0, shove: 0, pushes: 0, adapt: null, seen: {}, timer: 0, timer2: 0, haste: 0, phase: 0, dot: 0, numAcc: 0, flash: 0, dead: false
       };
       e.maxShield = e.shield; e.armor0 = e.armor; e.wall = d.wall || 0; e.cover = null; e.struck = false; e.dash = 0; e.bolted = false;
       if (d.fly) e.speed *= MAP.length / Math.hypot(MAP.way[1][0] - MAP.way[0][0], MAP.way[1][1] - MAP.way[0][1]);
@@ -696,8 +698,7 @@
         for (const e of list) {
           const push = ex.push / (1 + 0.6 * e.pushes) * (e.boss ? 0.15 : 1);
           e.pushes++; e.reelT = 2;
-          e.d = Math.max(MAP.start(e.lane), e.d - push);
-          this.place(e);
+          this.shove(e, push);
           if (ex.burn) this.applyBurn(e, ex.burn, ex.burnDps * (1 + s.add * 0.5) * Math.sqrt(s.mul), t);
           this.hit(t, e, shot.dmg, s, { type: 'wind' });
         }
@@ -858,6 +859,7 @@
         if (e.pyreT > 0) e.pyreT -= dt;
         if (e.holdT > 0) e.holdT -= dt;
         if (e.reelT > 0) e.reelT -= dt;
+        if (e.shove > 0) { const m = Math.min(e.shove, (e.shove * 5 + 0.45) * dt), low = Math.min(e.d, MAP.start(e.lane) + e.shoveMin); e.shove -= m; e.d = Math.max(low, e.d - m); this.place(e); }
         if (e.def.regen) e.hp = Math.min(e.maxHp, e.hp + e.maxHp * e.def.regen * dt * (e.poisonN > 0 ? 0.5 : 1));
         if (e.boss) this.bossStep(e, dt);
         /* damage over time, ticking 4x a second */

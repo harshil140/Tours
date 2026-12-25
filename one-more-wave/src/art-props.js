@@ -179,7 +179,7 @@
     const w = this._shout, c = this.c, k = this.scale / Art.TILE; if (!w) return;
     const q = (this.time - this._shoutAt) / .75; if (q >= 1 || q < 0) { this._shout = null; return; }
     const z = (q < .16 ? q / .16 * 1.25 : 1.25 - Math.min(1, (q - .16) / .1) * .25) * k, e = X(w.x, w.y), f = Y(w.x, w.y) - (30 + q * 9) * k;
-    c.save(); c.translate(Math.max(44 * k, Math.min(this.W - 44 * k, e)), Math.max(20 * k, f)); c.rotate(w.tilt); c.scale(z, z); c.globalAlpha = q > .7 ? (1 - q) / .3 : 1;
+    c.save(); c.translate(...(OMW.MAP.big ? [e, f] : [Math.max(44 * k, Math.min(this.W - 44 * k, e)), Math.max(20 * k, f)])); c.rotate(w.tilt); c.scale(z, z); c.globalAlpha = q > .7 ? (1 - q) / .3 : 1;
     c.font = '900 17px "OMW Head", serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
     c.strokeStyle = '#2a0f06'; c.lineWidth = 6; c.strokeText(w.word, 0, 0); c.strokeStyle = '#fff'; c.lineWidth = 2.4; c.strokeText(w.word, 0, 0); c.fillStyle = w.col; c.fillText(w.word, 0, 0); c.restore();
   };

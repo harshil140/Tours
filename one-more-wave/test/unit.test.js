@@ -375,3 +375,19 @@ test('a barracks squad can be posted along the road and holds there', () => {
   assert.ok(m.target || Math.hypot(m.x - goal.x, m.y - goal.y) < 0.3, 'the soldiers march there mid-wave');
   assert.strictEqual(JSON.parse(JSON.stringify(run)).towers.find(o => o.id === t.id).post, t.post, 'the post is saved');
 });
+
+test('rendered map: level plots, an even road, and walkers keep off the cliffs', () => {
+  const M = OMW.useMap('citadel'); assert.ok(M.big && M.relief);
+  let plots = 0, high = 0;
+  for (let y = 0; y < M.rows; y++) for (let x = 0; x < M.cols; x++) if (M.isOpen(x, y)) { plots++; assert.ok(!M.crag(x, y) && Math.abs(M.lift(x, y) - M.lift(x + .3, y)) < .35); if (M.lift(x, y) > .8) high++; }
+  assert.ok(plots > 150 && high > 40, plots + ' plots, ' + high + ' on high ground');
+  for (let i = 10; i < M.line.length; i++) { const a = M.line[i - 10], b = M.line[i]; assert.ok(Math.abs(M.lift(...a) - M.lift(...b)) < .4, 'no step in the road at ' + b); }
+  for (const [a, b] of [[[4, 1], [4, 6]], [[8, 8], [8, 11]], [[22, 8], [22, 12]], [[3, 12], [29, 4]]]) {
+    const m = { x: a[0], y: a[1] }, goal = M.stand(b[0], b[1], []); let n = 0;
+    while (!M.stride(m, goal, .1, []) && n++ < 2000) assert.ok(!(M.crag(m.x, m.y) && M.away(m.x, m.y) > .75), 'on a cliff at ' + m.x + ',' + m.y);
+    assert.ok(n < 2000);
+  }
+  /* a saved run from the smaller board finds free, separate plots */
+  const run = OMW.Run.create('marshal', 4, 'citadel'); run.v = 3; run.towers[0].x = 21; run.towers[0].y = 7; run.towers.push({ ...run.towers[0], id: 99, x: 20 });
+  const back = OMW.Run.deserialize(JSON.stringify(run)); assert.ok(back.towers.every(t => M.isOpen(t.x, t.y)) && back.towers[0].x + ',' + back.towers[0].y !== back.towers[1].x + ',' + back.towers[1].y);
+});

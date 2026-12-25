@@ -8,7 +8,8 @@ let failures = 0;
 const check = (ok, msg) => { console.log((ok ? '  ok   ' : '  FAIL ') + msg); if (!ok) failures++; };
 
 async function tapTile(page, x, y, touch = true) {
-  const p = await page.evaluate(([x, y]) => { const r = OMW.App.r, b = document.querySelector('#board').getBoundingClientRect(); return { x: b.left + r.sx(x, y) + r.pan.x, y: b.top + r.sy(x, y) + r.pan.y }; }, [x, y]);
+  /* on a map larger than the screen the player would drag there first */
+  const p = await page.evaluate(([x, y]) => { const r = OMW.App.r; if (OMW.MAP.big) { const X = r.sx(x, y), Y = r.sy(x, y), d = document.querySelector('#dock').getBoundingClientRect(), hid = d.width && X > d.left - 20 && X < d.right + 20 && Y > d.top - 20; if (hid || r.glide || X < 60 || Y < 80 || X > r.W - 60 || Y > r.H - 90) { r.look(x, y, 0, true); if (d.width) r.dragCam(d.left > r.W * .4 ? -d.width / 2 : 0, d.left > r.W * .4 ? 0 : -r.H * .22); } } const b = document.querySelector('#board').getBoundingClientRect(); return { x: b.left + r.sx(x, y) + r.pan.x, y: b.top + r.sy(x, y) + r.pan.y }; }, [x, y]);
   if (touch) await page.touchscreen.tap(p.x, p.y); else await page.mouse.click(p.x, p.y);
 }
 const shot = async (page, name) => { if (out) await page.screenshot({ path: path.join(out, name + '.png') }); };
@@ -50,7 +51,15 @@ async function run(browser, name, viewport, touch) {
 
   /* buy a tower by tapping: card, tile, tile again */
   check(await page.evaluate(() => getComputedStyle(document.querySelector('#dock')).display === 'none'), 'no panel covers the map until it is asked for');
-  const board0 = await page.evaluate(() => { const r = OMW.App.r; return [r.scale, r.ox, r.oy].join(); });
+  /* a map larger than the screen: drag, the whole-map button, and every plot can be brought clear of the plates */
+  await page.waitForTimeout(200);
+  const camAt = () => page.evaluate(() => { const r = OMW.App.r; return [r.cam.x, r.cam.y, r.scale, OMW.App.sel ? 1 : 0]; }), cx = viewport.width / 2, cy = viewport.height / 2;
+  await page.evaluate(() => { const r = OMW.App.r; r.look(16, 7, r.zoomRange().mid, true); }); const c0 = await camAt();
+  await page.mouse.move(cx, cy); await page.mouse.down(); await page.mouse.move(cx - 50, cy, { steps: 3 }); await page.mouse.move(cx - 110, cy, { steps: 3 }); await page.waitForTimeout(120); await page.mouse.up();
+  const c1 = await camAt(); check(Math.abs((c1[0] - c0[0]) * c0[2] - 110) < 25 && !c1[3], 'a finger drags the map, and that is no tap');
+  await tap('#zoom'); await page.waitForTimeout(1200); await shot(page, name + '-2whole'); check(await page.evaluate(() => { const r = OMW.App.r; return Math.abs(r.scale - r.zoomRange().min) < .2; }), 'one button shows the whole map'); await tap('#zoom'); await page.waitForTimeout(1200);
+  check(await page.evaluate(() => { const r = OMW.App.r, M = OMW.MAP, H = document.querySelector('#hud').getBoundingClientRect().bottom, F = document.querySelector('#foot').getBoundingClientRect().top, b = document.querySelector('#board').getBoundingClientRect().top; for (let y = 0; y < M.rows; y++) for (let x = 0; x < M.cols; x++) if (M.isOpen(x, y)) { r.look(x, y, 0, true); const X = r.sx(x, y), Y = r.sy(x, y) + b; if (X < 15 || X > r.W - 15 || Y < H + 4 || Y > F) return false; const t = r.tileAt(X, Y - b); if (!t || t.x !== x || t.y !== y) return false; } return true; }), 'every plot can be seen and tapped');
+  const board0 = await page.evaluate(() => { const r = OMW.App.r; return (OMW.MAP.big ? [r.scale, r.W, r.H] : [r.scale, r.ox, r.oy]).join(); });
   await tap('#buildToggle'); await page.waitForTimeout(250); await layout(page, 'tower shop'); await shot(page, name + '-3shop');
   check(await page.evaluate(() => { const c = [...document.querySelectorAll('#dock .shop')]; return c.length === 14 && c.every(b => { const r = b.getBoundingClientRect(); return r.top > 40 && r.bottom < innerHeight && r.left >= 0 && r.right <= innerWidth && r.height >= 44; }); }), 'every tower is offered without scrolling');
   await tap('[data-a=pick][data-v=frost]');
@@ -66,7 +75,7 @@ async function run(browser, name, viewport, touch) {
   const before0 = await view();
   await tapTile(page, ...spot, touch);
   await page.waitForTimeout(350);
-  check(await page.evaluate(() => { const r = OMW.App.r; r.scenes = []; const t = performance.now(); r.paintBackground(); r.bg.getContext('2d').getImageData(0, 0, 1, 1); return performance.now() - t < 5000; }), 'the landscape is painted quickly');
+  check(await page.evaluate(() => { const r = OMW.App.r; r.scenes = []; const cam = { ...r.cam }; OMW.useMap('serpent'); const t = performance.now(); r.resize(); r.bg.getContext('2d').getImageData(0, 0, 1, 1); const quick = performance.now() - t < 5000; OMW.useMap('citadel'); r.resize(); r.cam = cam; r.placeCam(); r._cover = null; return quick; }), 'the landscape is painted quickly');
   check(before0 === await view(), 'selecting a tower keeps the board the same size and direction: ' + before0 + ' / ' + await view());
   check(await page.evaluate(() => { const r = OMW.App.r, t = OMW.App.sel, c = document.querySelector('#board').getBoundingClientRect(), d = document.querySelector('#dock').getBoundingClientRect(); const x = c.left + r.sx(t.x, t.y) + r.pan.x, y = c.top + r.sy(t.x, t.y) + r.pan.y; return x < d.left || y < d.top; }), 'selected tower is not hidden by its panel');
   check(await page.evaluate(() => OMW.App.sel && OMW.App.sel.type === 'frost'), 'tap selects tower');
@@ -111,12 +120,13 @@ async function run(browser, name, viewport, touch) {
   check(await post() > camp.d + 0.8 && await page.evaluate(() => !OMW.App.cmd && OMW.App.sim.active), 'troops can be moved during a wave');
   await tap('#speed'); await tap('#speed');
   await page.waitForTimeout(2500);
-  check(board0 === await page.evaluate(() => { const r = OMW.App.r; return [r.scale, r.ox, r.oy].join(); }), 'the map keeps its size and place during a wave');
+  check(board0 === await page.evaluate(() => { const r = OMW.App.r; return (OMW.MAP.big ? [r.scale, r.W, r.H] : [r.scale, r.ox, r.oy]).join(); }), 'the map keeps its size and place during a wave');
   await shot(page, name + '-6combat'); await layout(page, 'combat');
   await tap('#pause');
   const t0 = await page.evaluate(() => OMW.App.sim.time); await page.waitForTimeout(300);
   check(t0 === await page.evaluate(() => OMW.App.sim.time), 'pause freezes the simulation');
   await tap('#pause');
+  await page.evaluate(() => { OMW.App.speed = 24; });
   await page.waitForSelector('#card.cleared.go', { timeout: 60000 }); await page.waitForTimeout(900); await shot(page, name + '-6cleared');
   check(await page.evaluate(() => /Wave 1 cleared/.test(document.querySelector('#card').textContent) && !document.querySelector('#overlay .sheet')), 'a banner celebrates the cleared wave');
   await page.waitForSelector('#overlay.on [data-a=reward]', { timeout: 60000 });
@@ -133,7 +143,7 @@ async function run(browser, name, viewport, touch) {
 
   /* quit mid-wave, resume at the start of the wave */
   await tap('[data-a=warroom]'); await tap('[data-a=go]'); await page.waitForTimeout(800);
-  check(await page.evaluate(() => { const bar = [...document.querySelectorAll('#herobar button')].map(b => b.getBoundingClientRect()), r = OMW.App.r, b = document.querySelector('#board').getBoundingClientRect(); return bar.length === 3 && bar.every(f => f.width >= 40 && f.height >= 40 && f.bottom <= innerHeight + 1 && (f.right <= b.left + r.ox + 1 || f.top >= b.top + r.sy(OMW.MAP.cols - 1, OMW.MAP.rows - 1) + r.scale / 2 - 1)); }), 'commander controls are finger sized and never over the playable tiles');
+  check(await page.evaluate(() => { const bar = [...document.querySelectorAll('#herobar button')].map(b => b.getBoundingClientRect()), r = OMW.App.r, b = document.querySelector('#board').getBoundingClientRect(); return bar.length === 3 && bar.every(f => f.width >= 40 && f.height >= 40 && f.bottom <= innerHeight + 1 && (OMW.MAP.big || f.right <= b.left + r.ox + 1 || f.top >= b.top + r.sy(OMW.MAP.cols - 1, OMW.MAP.rows - 1) + r.scale / 2 - 1)); }), 'commander controls are finger sized and never over the playable tiles');
   const to = await page.evaluate(() => { const h = OMW.App.run.hero; return OMW.MAP.pos(OMW.Hero.nearest(h.x, h.y).d > 12 ? 6 : 20, {}); }), home = await page.evaluate(() => ({ ...OMW.App.run.hero }));
   await tap('[data-a=hero]'); await tapTile(page, to.x, to.y, touch);
   check(await page.evaluate(h => !OMW.App.cmd && Math.hypot(OMW.App.run.hero.x - h.x, OMW.App.run.hero.y - h.y) > 1, home), 'the commander is sent on during a wave');
@@ -152,12 +162,14 @@ async function run(browser, name, viewport, touch) {
     A.changed();
   });
   await tap('[data-a=warroom]'); await tap('[data-a=go]');
+  /* skip the long march: the fight should be on while we measure and look */
+  await page.evaluate(() => { const s = OMW.App.sim; for (let i = 0; i < 9000 && s.active && !s.enemies.some(e => OMW.App.run.towers.some(t => Math.hypot(t.x - e.x, t.y - e.y) < 2.2)); i++) s.step(OMW.DT); const t = OMW.App.run.towers[1]; if (OMW.MAP.big) OMW.App.r.look(t.x, t.y, 0, true); });
   const perf = await page.evaluate(() => new Promise(res => { OMW.App.speed = 2; let n = 0, worst = 0, last = performance.now(); const t0 = last; const f = now => { worst = Math.max(worst, now - last); last = now; n++; if (now - t0 < 5000) requestAnimationFrame(f); else res({ fps: n / ((now - t0) / 1000), worst }); }; requestAnimationFrame(f); }));
   console.log('  info stress fps ' + perf.fps.toFixed(0) + ' (worst frame ' + perf.worst.toFixed(0) + 'ms, software rendering)');
   await shot(page, name + '-9big');
   check(await page.evaluate(() => { const look = (t, a, b) => { const c = document.createElement('canvas'); c.width = c.height = 90; const g = c.getContext('2d'); g.translate(45, 45); OMW.Art.towerIcon(g, t, 90, { a, b, emp: 0 }); return c.toDataURL(); };
       return Object.keys(OMW.TOWERS).filter(t => !OMW.TOWERS[t].fused).every(t => new Set([[0, 0], [1, 0], [2, 0], [3, 0], [0, 1], [0, 2], [0, 3]].map(q => look(t, ...q))).size === 7); }), 'every upgrade of every tower looks different');
-  check(await page.evaluate(() => { const f = document.querySelector('#feed').getBoundingClientRect(), b = document.querySelector('#board').getBoundingClientRect(); return f.width > 0 && document.querySelector('#feed').children.length > 0 && (f.top >= b.top + OMW.App.r.sy(OMW.MAP.cols - 1, OMW.MAP.rows - 1) + OMW.App.r.scale / 2 - 1 || f.bottom <= b.top + OMW.App.r.oy + 1); }), 'battle notifications stay over the scenery, never over the playable tiles');
+  check(await page.evaluate(() => { const f = document.querySelector('#feed').getBoundingClientRect(), b = document.querySelector('#board').getBoundingClientRect(); return f.width > 0 && document.querySelector('#feed').children.length > 0 && (OMW.MAP.big ||f.top >= b.top + OMW.App.r.sy(OMW.MAP.cols - 1, OMW.MAP.rows - 1) + OMW.App.r.scale / 2 - 1 || f.bottom <= b.top + OMW.App.r.oy + 1); }), 'battle notifications stay over the scenery, never over the playable tiles');
   await tap('#buildToggle'); await layout(page, 'combat build panel');
   await page.evaluate(() => { OMW.App.select(OMW.App.run.towers.find(t => t.a + t.b >= 4) || OMW.App.run.towers[1]); });
   await page.waitForTimeout(300);
@@ -165,7 +177,7 @@ async function run(browser, name, viewport, touch) {
   await shot(page, name + '-9upgrades');
 
   /* defeat */
-  await page.evaluate(() => { OMW.App.run.hp = 1; OMW.App.run.towers.length = 0; OMW.App.sim.refresh(); OMW.App.speed = 4; });
+  await page.evaluate(() => { OMW.App.run.hp = 1; OMW.App.run.towers.length = 0; OMW.App.sim.refresh(); OMW.App.speed = 24; });
   await page.waitForSelector('#overlay.on [data-a=restart]', { timeout: 90000 });
   check(await page.evaluate(() => !localStorage.getItem('omw.run')), 'defeat clears the save');
   await layout(page, 'defeat'); await shot(page, name + '-10defeat');
@@ -173,7 +185,7 @@ async function run(browser, name, viewport, touch) {
   check(await page.evaluate(() => OMW.App.run.wave === 1 && OMW.App.run.hp === 20), 'restart');
 
   /* victory and endless */
-  await page.evaluate(() => { const A = OMW.App; A.run.wave = 20; A.run.hp = A.run.maxHp = 1e6; A.speed = 4; A.startWave('normal'); const s = A.sim; s.queue = s.queue.slice(0, 1); s.queue[0].at = 0; });
+  await page.evaluate(() => { const A = OMW.App; A.run.wave = 20; A.run.hp = A.run.maxHp = 1e6; A.speed = 24; A.startWave('normal'); const s = A.sim; s.queue = s.queue.slice(0, 1); s.queue[0].at = 0; });
   await page.waitForSelector('#overlay.on [data-a=end-win]', { timeout: 90000 });
   await tap('[data-a=end-win]'); await layout(page, 'victory'); await shot(page, name + '-11victory');
   await tap('[data-a=endless]');

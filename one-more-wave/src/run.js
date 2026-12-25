@@ -283,8 +283,9 @@
         run.map = OMW.useMap(run.map).id;
         if (!run.towers.every(t => TOWERS[t.type])) return null;
         /* older versions played on other boards: each tower moves to the nearest free plot */
+        if (run.v === 3 && !MAP.big) run.v = OMW.VERSION;
         if (run.v < OMW.VERSION) {
-          const wide = run.v === 1 ? 12 : 16, tall = run.v === 1 ? 7 : 9;
+          const wide = [12, 16, 22][run.v - 1], tall = [7, 9, 8][run.v - 1];
           const taken = new Set();
           for (const t of run.towers) {
             let best = null, bd = 1e9;

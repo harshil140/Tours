@@ -1,0 +1,1 @@
+const OMW=require('../../test/load')();const M=OMW.useMap(process.argv[2] || 'citadel');console.log(JSON.stringify({cols:M.cols,rows:M.rows,kind:M._kind,lift:Array.from({length:M.rows*M.cols},(_, i)=>+M.lift(i%M.cols,Math.floor(i/M.cols)).toFixed(3))}))

@@ -1,0 +1,83 @@
+"""Step 1 of a rendered map: sculpt the land. Writes src/relief.js (heights the game walks on) and work/<id>.npz (for the renderer).
+   usage: python tools/world/terrain.py <work dir>     (needs numpy + scipy)
+   Units are tiles. `lift` is how far a spot is raised ON SCREEN; screen y = y - lift."""
+import sys, json, os
+import numpy as np
+from scipy import ndimage as nd
+from scipy.spatial import cKDTree
+
+WORK = sys.argv[1]; HERE = os.path.dirname(os.path.abspath(__file__)); SRC = os.path.join(HERE, '..', '..', 'src')
+D = json.load(open(os.path.join(HERE, 'citadel.json')))
+RES = 16                                   # samples per tile
+X0, Y0, X1, Y1 = -5.0, -6.0, 36.0, 21.0    # a little more than the picture shows
+nx, ny = int((X1 - X0) * RES) + 1, int((Y1 - Y0) * RES) + 1
+xs, ys = np.linspace(X0, X1, nx), np.linspace(Y0, Y1, ny); XX, YY = np.meshgrid(xs, ys)
+rng = np.random.default_rng(7)
+
+def noise(size, seed, octaves=3):
+    r = np.random.default_rng(seed); out = 0; amp = 1; tot = 0
+    for _ in range(octaves):
+        g = r.standard_normal((int((Y1 - Y0) / size) + 5, int((X1 - X0) / size) + 5))
+        out = out + amp * nd.map_coordinates(g, [(YY - Y0) / size + 1, (XX - X0) / size + 1], order=3, mode='nearest'); tot += amp * amp; amp *= .5; size /= 2
+    return out / np.sqrt(tot) / .75
+smooth = lambda t: np.clip(t, 0, 1) ** 2 * (3 - 2 * np.clip(t, 0, 1))
+
+def curve(pts, step=.05):                  # the same curve as OMW.curve in core.js
+    P = lambda i: np.array(pts[max(0, min(len(pts) - 1, i))], float); raw = []
+    for i in range(len(pts) - 1):
+        a, b, c, d = P(i - 1), P(i), P(i + 1), P(i + 2)
+        for t in np.arange(40) / 40: raw.append(.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3))
+    raw = np.array(raw + [P(len(pts) - 1)]); s = np.r_[0, np.cumsum(np.hypot(*np.diff(raw, axis=0).T))]; q = np.arange(0, s[-1], step)
+    return np.c_[np.interp(q, s, raw[:, 0]), np.interp(q, s, raw[:, 1])]
+road, river = curve(D['way']), curve(D['river'])
+flat = np.c_[XX.ravel(), YY.ravel()]
+def to(line): d, i = cKDTree(line).query(flat); return d.reshape(XX.shape), i.reshape(XX.shape)
+dRoad, iRoad = to(road); dRiver, _ = to(river)
+
+def inside(poly):
+    from matplotlib.path import Path
+    return Path(poly).contains_points(flat).reshape(XX.shape)
+def poly_mask(poly):
+    poly = curve(poly + [poly[0]], .1); x, y = XX + wobX, YY + wobY; m = np.zeros(XX.shape, bool); j = len(poly) - 1
+    for i in range(len(poly)):
+        (ax, ay), (bx, by) = poly[i], poly[j]
+        if ay != by: m ^= ((ay > y) != (by > y)) & (x < (bx - ax) * (y - ay) / (by - ay) + ax)
+        j = i
+    return m
+wobX, wobY = noise(1.6, 1) * .16 + noise(.5, 21) * .05, noise(1.6, 2) * .16 + noise(.5, 22) * .05
+
+H = noise(5, 3, 2) * .05
+for p in D['plateaus']:                    # sheer where the edge faces the viewer, a soft hillside where it faces away
+    m = poly_mask(p['edge']); sd = (nd.distance_transform_edt(m) - nd.distance_transform_edt(~m)) / RES
+    gy, gx = np.gradient(nd.gaussian_filter(sd, 6)); n = np.hypot(gx, gy) + 1e-9; face = np.clip(-gy / n, -1, 1)      # 1: falls away to the south
+    w = .16 + 1.5 * smooth((.25 - face) / .7)
+    H = np.maximum(H, p['h'] * smooth(sd / w + .5) + noise(5, 3, 2) * .05)
+mount = D['mountains']; crest = mount['y'] + noise(3, 5) * .35 + mount['gap'] * 0
+rise = smooth((crest - YY) / .55) * mount['h'] * (1 + noise(2, 6) * .16)
+H = H + rise
+
+valley = smooth(1 - (dRiver - 1.0) / 1.5); keep = smooth((YY - mount['y'] - .1) / .4)      # the river keeps its own level through the land
+H = H * (1 - valley * keep) + (.12) * valley * keep
+rh = nd.map_coordinates(H, [(road[:, 1] - Y0) * RES, (road[:, 0] - X0) * RES], order=1)
+rh = nd.gaussian_filter1d(rh, 26, mode='nearest')                                    # ramps: the road climbs evenly
+cut = smooth(1 - (dRoad - .5) / 1.05)
+H = H * (1 - cut) + rh[iRoad] * cut
+H = H - .05 * smooth(1 - dRoad / .5)                                                   # worn into the ground
+bed = smooth(1 - (dRiver - .42) / .42) * keep; H = H * (1 - bed) + (-.62) * bed
+steep = np.hypot(*np.gradient(H)) * RES
+
+# what the game needs: heights every quarter tile, over the tiles and one more each side
+G = 4; gx0, gy0, gw, gh = -2, -2, (D['cols'] + 3) * G + 1, (D['rows'] + 3) * G + 1
+px, py = np.meshgrid(gx0 + np.arange(gw) / G, gy0 + np.arange(gh) / G)
+S = lambda A: nd.map_coordinates(A, [(py - Y0) * RES, (px - X0) * RES], order=1)
+walk = np.where(dRiver < .9, np.maximum(H, .1), H); lift = np.clip(np.round(S(nd.gaussian_filter(walk, 1.5)) * 25) + 8, 0, 89).astype(int)
+cliff = nd.maximum_filter(steep, 5) > 1.15; cliff &= dRiver > .85; crag = S(cliff.astype(float)) > .4
+text = ''.join(chr(35 + v if 35 + v < 92 else 36 + v) for v in lift.ravel())
+rocks = ''.join('1' if v else '0' for v in crag.ravel())
+bits = ''.join('%x' % int(rocks[i:i + 4].ljust(4, '0'), 2) for i in range(0, len(rocks), 4))
+open(os.path.join(SRC, 'relief.js'), 'w').write("'use strict';\n/* Written by tools/world/terrain.py: heights and cliffs of the rendered maps, every quarter tile. Do not edit. */\nglobalThis.OMW_RELIEF = {\n  citadel: { x: %d, y: %d, w: %d, h: %d, g: %d, lift: %s, crag: '%s' }\n};\n" % (gx0, gy0, gw, gh, G, json.dumps(text), bits))
+np.savez(os.path.join(WORK, 'citadel.npz'), H=H, steep=steep, dRoad=dRoad, iRoad=iRoad, dRiver=dRiver, road=road, river=river, rh=rh, x0=X0, y0=Y0, res=RES, keep=keep)
+from PIL import Image
+light = np.clip(.62 + (-np.gradient(H)[1] * .7 - np.gradient(H)[0] * .7) * 5, 0, 1); im = np.dstack([light * 130, light * 170, light * 80]); im[dRoad < .33] = [215, 180, 120]; im[(dRiver < .75)] = [60, 140, 190]; im[steep > 1.15] = im[steep > 1.15] * .5 + 50
+Image.fromarray(im.astype('uint8')).resize((nx * 2, ny * 2)).save(os.path.join(WORK, 'plan.png'))
+print('lift %.2f..%.2f  road %.1f tiles' % (H.min(), H.max(), len(road) * .05))

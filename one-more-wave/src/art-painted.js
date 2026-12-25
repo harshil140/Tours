@@ -203,7 +203,7 @@
   const oldPortal = R.drawPortal;
   R.drawPortal = function (time) {
     if (!has('plot') || !has('royalguard')) return oldPortal.call(this, time);
-    const c = this.c, k = this.scale / Art.TILE, MAP = OMW.MAP, a = MAP.way[0][1], z = MAP.way[MAP.way.length - 1][1], fit = (v, lo, hi) => Math.max(lo * k, Math.min(hi, v));
+    const c = this.c, k = this.scale / Art.TILE, MAP = OMW.MAP, a = MAP.way[0][1], z = MAP.way[MAP.way.length - 1][1], fit = (v, lo, hi) => (MAP.big ? v : Math.max(lo * k, Math.min(hi, v))), gz = MAP.big ? 1.5 : 1;
     const f = Math.floor(time / 3 % 1 * 24), hp = this.hpFrac === undefined ? 1 : this.hpFrac, st = hp > .66 ? 0 : hp > .33 ? 1 : 2, gf = Math.floor(time % 1 * 8);
     const W = 66, H = W * IMG.plot.naturalHeight / IMG.plot.naturalWidth;
     const swirl = Art.img('z_portal'), pf = swirl ? Math.floor(time * 9) % 7 : f;
@@ -224,7 +224,8 @@
     c.globalCompositeOperation = 'source-over';
 
     const GW = 72, GH = GW * IMG.royalguard.naturalHeight / IMG.royalguard.naturalWidth;
-    const gate = this.budget('pgate' + st, 'pgate' + st + gf, 96, 112, 48, 98, g => {
+    const gate = this.budget('pgate' + st, 'pgate' + st + gf + (gz > 1 ? 'b' : ''), 96 * gz, 112 * gz, 48 * gz, 98 * gz, g => {
+      g.scale(gz, gz);
       const p = Pen(g); p.ell(2, 3, GW * .5, GW * .16, '#0008'); 
       const v = document.createElement('canvas'), z = g.getTransform().a; v.width = Math.ceil(GW * z); v.height = Math.ceil(GH * z);
       const q = v.getContext('2d'); smooth(q); q.scale(z, z); q.drawImage(IMG.royalguard, 0, 0, GW, GH);
@@ -234,7 +235,7 @@
     });
     const gx = fit(this.sx(MAP.cols - .5, z), 38, this.W - 38 * k), gy = fit(this.sy(MAP.cols - .5, z), 78, this.H - 21 * k) + 10 * k;
     c.globalCompositeOperation = 'lighter'; this.blob(st === 2 ? '#ff3a2a' : '#ffb45a', gx, gy - 24 * k, 50 * k, st === 2 ? .5 : .22); c.globalCompositeOperation = 'source-over';
-    c.drawImage(gate, gx - 48 * k, gy - 98 * k, 96 * k, 112 * k);
+    c.drawImage(gate, gx - 48 * k * gz, gy - 98 * k * gz, 96 * k * gz, 112 * k * gz);
   };
 
   /* ---------- portraits, menu scene, end of run ---------- */

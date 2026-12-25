@@ -2,7 +2,7 @@
 /* Bundles src/ into a single self-contained index.html. No dependencies. */
 const fs = require('fs'), path = require('path');
 const src = f => fs.readFileSync(path.join(__dirname, 'src', f), 'utf8');
-const JS = ['core.js', 'towers.js', 'mutations.js', 'content.js', 'sim.js', 'hero.js', 'run.js', 'art.js', 'audio.js', 'render.js', 'fx.js', 'art-towers.js', 'art-units.js', 'art-world.js', 'art-screens.js', 'art-upgrades.js', 'art-painted.js', 'art-fx.js', 'art-attacks.js', 'art-motion.js', 'art-terrain.js', 'art-ground.js', 'art-props.js', 'art-rig.js', 'art-hero.js', 'art-powers.js', 'art-menu.js', 'art-juice.js', 'art-polish.js', 'art-sheets.js', 'art-hud.js', 'ui.js'];
+const JS = ['relief.js', 'core.js', 'towers.js', 'mutations.js', 'content.js', 'sim.js', 'hero.js', 'run.js', 'art.js', 'audio.js', 'render.js', 'fx.js', 'art-towers.js', 'art-units.js', 'art-world.js', 'art-screens.js', 'art-upgrades.js', 'art-painted.js', 'art-fx.js', 'art-attacks.js', 'art-motion.js', 'art-terrain.js', 'art-ground.js', 'art-props.js', 'art-rig.js', 'art-hero.js', 'art-powers.js', 'art-menu.js', 'art-juice.js', 'art-polish.js', 'art-sheets.js', 'art-world3d.js', 'art-hud.js', 'ui.js'];
 const script = JS.map(f => '/* === ' + f + ' === */\n(function(){\n' + src(f).replace(/^'use strict';\n/, "'use strict';\n").replace(/^const OMW =/m, 'var OMW =') + '\n})();').join('\n');
 /* painted art travels inside the file too, ahead of the scripts that use it */
 const PAINT = path.join(__dirname, 'src', 'painted');

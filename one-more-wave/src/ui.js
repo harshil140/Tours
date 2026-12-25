@@ -59,7 +59,27 @@
       this.speed = this.settings.speed || 1;
       document.addEventListener('click', e => this.onClick(e));
       const board = $('#board');
-      board.addEventListener('pointerdown', e => this.onBoard(e));
+      /* on a map larger than the screen a finger drags, two fingers pinch, and a tap counts when the finger lifts */
+      const at = e => { const b = board.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; }, fingers = this.fingers = new Map(); let hold = null, pinch = null;
+      const lift = (e, tap) => {
+        if (!fingers.delete(e.pointerId)) return; const h = hold; if (pinch) { pinch = null; hold = null; this.r.settle(); return; }
+        hold = null; if (tap && h && !h.moved) this.onBoard(e); else if (h && h.moved && Math.hypot(h.vx, h.vy) > 90 && performance.now() - h.t < 60) this.r.glide = { x: this.r.cam.x - h.vx * .16 / this.r.scale, y: this.r.cam.y - h.vy * .16 / this.r.scale, scale: this.r.scale };
+      };
+      board.addEventListener('pointerdown', e => {
+        if (!OMW.MAP.big || this.screen !== 'game' || this.modalName || (this.cmd && this.cmd.kind === 'power')) return this.onBoard(e);
+        const p = at(e); fingers.set(e.pointerId, p); this.r.stopCam(); try { board.setPointerCapture(e.pointerId); } catch (_) { /* not a live pointer */ }
+        if (fingers.size === 1) hold = { p, from: p, moved: false, vx: 0, vy: 0, t: performance.now() };
+        else if (fingers.size === 2) { const [a, b] = [...fingers.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, s: this.r.scale, m: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] }; }
+      });
+      board.addEventListener('pointermove', e => {
+        if (!fingers.has(e.pointerId)) return; const p = at(e); fingers.set(e.pointerId, p);
+        if (pinch && fingers.size >= 2) { const [a, b] = [...fingers.values()], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; this.r.dragCam(m[0] - pinch.m[0], m[1] - pinch.m[1]); pinch.m = m; this.r.zoomTo(pinch.s * Math.hypot(a[0] - b[0], a[1] - b[1]) / pinch.d, m[0], m[1]); return; }
+        if (!hold) return;
+        if (!hold.moved && Math.hypot(p[0] - hold.from[0], p[1] - hold.from[1]) < 9) return;
+        const now = performance.now(), dt = Math.max(4, now - hold.t) / 1000, dx = p[0] - hold.p[0], dy = p[1] - hold.p[1]; hold.vx = hold.vx * .5 + dx / dt * .5; hold.vy = hold.vy * .5 + dy / dt * .5; hold.t = now; hold.p = p; hold.moved = true; this.r.dragCam(dx, dy);
+      });
+      board.addEventListener('pointerup', e => lift(e, true)); board.addEventListener('pointercancel', e => lift(e, false));
+      board.addEventListener('wheel', e => { if (!OMW.MAP.big || this.screen !== 'game') return; e.preventDefault(); this.r.zoomTo(this.r.scale * Math.exp(-e.deltaY * .0014), ...at(e)); clearTimeout(this._wheel); this._wheel = setTimeout(() => this.r.settle(), 160); }, { passive: false });
       /* a power is aimed by holding and dragging, and lands where the finger lifts */
       board.addEventListener('pointermove', e => { if (this.cmd && this.cmd.kind === 'power' && (this.cmd.held || e.pointerType === 'mouse')) this.aimAt(e); });
       board.addEventListener('pointerup', e => { if (this.cmd && this.cmd.held) { const at = this.aimAt(e), i = this.cmd.i; this.cmd = null; if (at) { this.paused = false; OMW.Hero.power(this.sim, i, at.x, at.y); } } });
@@ -136,7 +156,7 @@
       const perfect = !rep.leaks;
       this.card('cleared', `Wave ${rep.wave} cleared`, `${rep.kills} defeated · +${fmt(rep.gold)} gold${perfect ? ' · none got through' : ` · ${rep.leaks} got through`}`);
       Audio.play('fell'); if (this.settings.shake) this.r.punch = 0.5;
-      const M = OMW.MAP; if (this.settings.fx) for (let i = 0; i < 9; i++) this.r.burst(M.cols * (i + 0.5) / 9, M.rows * (0.35 + 0.3 * (i % 2)), ['#ffd86b', '#ff8a7a', '#8fe08a', '#8fd0ff'][i % 4], 12, 3, 0.09);
+      const M = OMW.MAP; if (this.settings.fx) for (let i = 0; i < 9; i++) { const at = M.big ? this.r.worldAt(this.r.W * (i + 0.5) / 9, this.r.H * (0.3 + 0.35 * (i % 2))) : { x: M.cols * (i + 0.5) / 9, y: M.rows * (0.35 + 0.3 * (i % 2)) }; this.r.burst(at.x, at.y, ['#ffd86b', '#ff8a7a', '#8fe08a', '#8fd0ff'][i % 4], 12, 3, 0.09); }
     },
     /* how much of the battlefield the floating tower panel hides */
     cover() {
@@ -237,7 +257,12 @@
       this.sel = this.placing = this.ghost = this.moving = this.cmd = null; this.heroSig = ''; this.paused = false; this.heroPanel = this.dockOpen = false; this.lastHud = '';
       this.show('game');
       this.r.clearFx();
-      this.r.resize();
+      this.fingers.clear(); document.body.classList.toggle('bigmap', OMW.MAP.big);
+      this.r.cam = null; this.r.resize();
+      if (OMW.MAP.big) { /* begin at your first tower; a new run opens with a flight from the castle to it */
+        const t = this.run.towers[0] || this.sim.hero || { x: 8, y: 6 }, z = this.r.zoomRange();
+        if (this.run.wave === 1 && this.run.towers.length < 2 && this.run.phase === 'build') { this.r.look(OMW.MAP.cols - 3, OMW.MAP.way[1][1], z.mid, true); this.r.look(t.x, t.y, z.mid); this.r.glide.slow = 1.7; } else this.r.look(t.x, t.y, z.mid, true);
+      }
       this.renderDock();
       if (this.run.phase === 'reward') this.openReward();
       else if (this.run.phase === 'won') this.openEnd(true);
@@ -274,13 +299,12 @@
     },
     /* the right end of the footer: the tower shop, the relics, and the next wave */
     footer() {
-      const run = this.run, on = this.sim.active, paint = globalThis.OMW_PAINT || {}, n = Object.keys(run.muts).length, build = $('#buildToggle'), call = $('#call');
-      if (!build.dataset.ready) { build.dataset.ready = 1; build.firstChild.src = sprite('tballista', 160, (g, n) => Art.towerIcon(g, 'ballista', n)); $('#relics').firstChild.src = paint.r_philosopher || Object.entries(paint).find(([k]) => k.startsWith('r_'))[1]; }
+      const run = this.run, on = this.sim.active, n = Object.keys(run.muts).length, build = $('#buildToggle'), call = $('#call');
       build.classList.toggle('lit', this.dockOpen || !!this.placing);
       build.classList.toggle('able', !on && !this.dockOpen && !this.placing && OMW.BASE_TOWERS.some(t => Run.price(run, t) <= run.gold));
       $('#relics').lastChild.textContent = n || '';
       call.hidden = on;
-      const key = [run.seed, run.wave].join(); if (!on && call.dataset.key !== key) { call.dataset.key = key; call.innerHTML = `<span>Call Wave ${run.wave}</span><em>${OMW.wavePlan(run.seed, run.wave, 'normal').slice(0, 3).map(g => enemyImg(g.type)).join('')}</em>`; }
+      const key = [run.seed, run.wave].join(); if (!on && call.dataset.key !== key) { call.dataset.key = key; call.innerHTML = `<i class="horn"></i><span>Call Wave ${run.wave}</span><em>${OMW.wavePlan(run.seed, run.wave, 'normal').slice(0, 3).map(g => enemyImg(g.type)).join('')}</em>`; }
     },
     /* ---------- the commander ---------- portrait to march them or, between waves, to train them; two powers during a wave */
     heroBar() {
@@ -662,6 +686,7 @@
         case 'new': if (this.savedRun() && !this.armed && !(run && (run.phase === 'won' || run.phase === 'over'))) { this.armed = true; b.innerHTML = 'Abandon saved run?<small>Tap again to confirm</small>'; setTimeout(() => (this.armed = false), 3000); return; } this.armed = false; this.showCommanders(); break;
         case 'start': { const ids = Object.keys(COMMANDERS); this.showMaps(v === 'random' ? ids[Math.floor(Math.random() * ids.length)] : v); break; }
         case 'new-back': this.showCommanders(); break;
+        case 'zoom': this.r.wholeMap(); break;
         case 'map': this.startRun(this.pickedCommander, v === 'random' ? OMW.MAPS[Math.floor(Math.random() * OMW.MAPS.length)].id : v); break;
         case 'daily':
           if (this.savedRun() && !this.armed) { this.armed = true; b.innerHTML = 'Abandon saved run?<small>Tap again to confirm</small>'; setTimeout(() => (this.armed = false), 3000); return; }

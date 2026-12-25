@@ -53,3 +53,9 @@ Balance knobs in `src/content.js`: `RISK_*` (how each damage type keeps pace on 
 - Boards are 22x8 tiles. `OMW.MAPS` holds `way`, optional `river`, `grove` (tiles taken by woods) and `hp`, which is tuned per map with the bots: re-tune it after changing a road.
 - The commander and soldiers walk across open country with `MAP.route`/`MAP.stride`: over bridges only, around towers. `run.hero` is a spot `{x, y}`; older saves are converted.
 - Unit tests with fixed plots use their own `drill` map.
+
+## Rendered 3D maps (Citadel Walk first; the other lands follow one by one)
+- `big: true` in `OMW.MAPS`: 32x16 board, larger than the screen, never turned in portrait. The picture is `src/painted/world_<id>.webp`, modelled and lit in Blender's engine; nothing of it is drawn at run time except water, mist and fires (`src/art-world3d.js`).
+- To change the land edit `tools/world/<id>.json` (keep `way`, `river`, `grove` equal to core.js), then: `terrain.py <work>` (writes `src/relief.js`: heights and cliffs), dump `MAP._kind`/`lift` to `<work>/kinds.json` with `node tools/world/kinds.js`, `scene.py <work> 104 18` (about 10 minutes; use 40 pixels and a crop for tests), and save `render.png` as the webp. Needs `pip install bpy scipy pillow` (Python 3.13). Painted terrain pieces for all four lands are in `tools/world/art`.
+- `MAP.lift(x, y)` raises things on screen; `R.sy(x, y)` already includes it, so always pass both coordinates. `MAP.crag` marks cliffs: no building, no walking.
+- Camera: `R.look`, `R.dragCam`, `R.zoomTo`, `R.wholeMap`. A tap counts on finger lift, a drag of 9 px or more never does.

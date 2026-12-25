@@ -254,7 +254,7 @@
   R.drawImpacts = function (X, Y) {
     const c = this.c, k = this.scale / Art.TILE, T = this.time, W = this.W, H = this.H, kind = kindOf(MAP.id);
     if (Art.img('ground')) for (let i = 0; i < 3; i++) { /* cloud shadows drift over everything */
-      const w = (300 + i * 90) * k, x = (T * (9 + i * 3) * k + i * W * .47) % (W + w) - w, y = H * ((i * .37 + .06) % .8) - w * .1; c.globalAlpha = .42; c.drawImage(cloud(), x, y, w, w * .5); c.globalAlpha = 1; }
+      const w = (300 + i * 90) * k, x = (((T * (9 + i * 3) * k + i * W * .47 + (MAP.big ? this.ox : 0)) % (W + w)) + W + w) % (W + w) - w, y = H * ((i * .37 + .06) % .8) - w * .1; c.globalAlpha = .42; c.drawImage(cloud(), x, y, w, w * .5); c.globalAlpha = 1; }
     impacts.call(this, X, Y);
     if (!Art.img('ground')) return;
     /* now and then a few birds (crows, bats) cross the field */

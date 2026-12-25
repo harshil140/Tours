@@ -117,6 +117,7 @@
       [-1.8, -.9, 0, .9, 1.8].forEach(a => { circ(3 + Math.cos(a) * 17, -1 + Math.sin(a) * 26, 2); F('#c79bff'); });
       c.restore();
     }
+    drawGround() { this.c.drawImage(this.bg, 0, 0, this.W, this.H); }
     /* campfires burn where the landscape painter left room for them */
     drawBraziers(T) {
       const k = this.scale / Art.TILE, spots = this.fires || [];
@@ -259,7 +260,7 @@
       c.translate(this.pan.x, this.pan.y);
       /* camera punch for big moments */
       if (this.punch > 0.02) { const z = 1 + this.punch * 0.045; c.translate(this.W / 2, this.H / 2); c.scale(z, z); c.translate(-this.W / 2, -this.H / 2); this.punch *= Math.pow(0.008, dt); }
-      c.drawImage(this.bg, 0, 0, this.W, this.H);
+      this.drawGround();
       /* the map slid aside for a panel: mirror the landscape past its edge */
       for (const [on, x, y] of [[this.pan.x < -0.5, 1, 0], [this.pan.x > 0.5, -1, 0], [this.pan.y < -0.5, 0, 1], [this.pan.y > 0.5, 0, -1]]) if (on) { c.save(); c.translate(x > 0 ? 2 * this.W : 0, y > 0 ? 2 * this.H : 0); c.scale(x ? -1 : 1, y ? -1 : 1); c.drawImage(this.bg, 0, 0, this.W, this.H); c.restore(); }
       if (this.shake > 0.2) { c.translate((Math.random() - 0.5) * this.shake, (Math.random() - 0.5) * this.shake); this.shake *= Math.pow(0.02, dt); }

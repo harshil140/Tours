@@ -2,7 +2,7 @@
 /* ONE MORE WAVE — core: namespace, seeded RNG, math, battlefield map. */
 const OMW = (typeof globalThis !== 'undefined' ? globalThis : this).OMW = {};
 
-OMW.VERSION = 3;
+OMW.VERSION = 4;
 OMW.MAX_NUM = 1e15;
 OMW.clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 /* Every damage / gold number passes through here: no NaN, no Infinity. */
@@ -42,7 +42,10 @@ OMW.fmt = function (n) {
    `river` (optional) is water the road bridges; `grove` lists tiles taken by woods or crags; `hp` scales enemy health so short roads stay winnable. */
 OMW.PACE = 1.1; /* the maps are larger than the tiles suggest, so everyone marches faster */
 OMW.MAPS = [
-  { id: 'citadel', name: 'Citadel Walk', note: 'Three long lanes. The place to learn.', hp: 1.02, river: [[13.4, -1], [13.9, 1], [13.2, 3.4], [13.8, 5.6], [13.3, 9]], grove: [[16, 2], [17, 2], [5, 3], [6, 5], [7, 5], [0, 3], [0, 4]], way: [[-0.7, 1.2], [2.4, 0.7], [5.4, 1.8], [8.6, 1.6], [11.4, 0.7], [15, 0.6], [18.4, 0.9], [20, 2.3], [18.4, 3.6], [15.4, 3.1], [12.2, 3.7], [9, 3.5], [5.6, 4.2], [2.9, 3.9], [1.8, 5.2], [3.6, 6.4], [7.4, 6.5], [10.6, 5.7], [13.6, 5.9], [16.4, 6.7], [21.7, 6.2]] },
+  /* a rendered map: the land is sculpted from tools/world/citadel.json, where the same road and river are written down */
+  { id: 'citadel', name: 'Citadel Walk', note: 'A long road over terraces, a river and up the castle hill.', big: true, cols: 32, rows: 16, hp: 1.1, grove: [[19, 10], [20, 10], [21, 10], [19, 11], [20, 11], [21, 11], [23, 4], [24, 4], [23, 5], [24, 5], [6, 5], [5, 5], [7, 5]],
+    river: [[14.6, -6], [14.4, -1], [14.5, 1], [13.8, 3.1], [14.7, 5.2], [13.7, 7.2], [14.2, 9.4], [13.3, 11.9], [12.2, 14.2], [13, 16.6], [13.6, 21]],
+    way: [[-0.7, 3.0], [3.2, 2.3], [6.6, 3.3], [10, 3.4], [14, 3.0], [18.2, 3.7], [22, 2.4], [26, 2.5], [28.6, 4.3], [26.8, 6.6], [22.6, 6.6], [18.4, 7.4], [13.6, 7.2], [9.4, 7.9], [5.4, 7.0], [2.4, 8.8], [3.2, 11.8], [7, 12.9], [10.4, 12.0], [13.4, 11.9], [17.2, 13.2], [21.4, 12.9], [24.6, 11.6], [28, 10.4], [31.7, 10.2]] },
   { id: 'serpent', name: 'The Serpent', note: 'Tall coils. Towers between two bends see twice.', hp: 1.12, river: [[9, -1], [8.6, 2], [9.1, 4.5], [8.5, 7], [8.8, 9]], grove: [[4, 3], [4, 4], [13, 2], [13, 3], [17, 4], [17, 3]], way: [[-0.7, 1.22], [1.5, 1.4], [2.6, 3.32], [2.7, 5.25], [4.4, 6.39], [6.2, 5.34], [6.3, 3.15], [7.5, 1.14], [9.7, 0.88], [11.4, 2.27], [11.2, 4.38], [12.6, 6.3], [14.9, 6.12], [16, 4.29], [15.9, 2.27], [17.5, 0.96], [19.3, 2.1], [19.4, 4.2], [21.7, 5.42]] },
   { id: 'march', name: 'The Long March', note: 'A very long road with many places to build.', hp: 1.26, grove: [[7, 2], [8, 2], [14, 2], [4, 5], [5, 5], [8, 7], [9, 7], [17, 7], [18, 7]], way: [[-0.7, 0.6], [6, 0.5], [12, 0.9], [18, 0.5], [20.2, 1.7], [18.5, 3.1], [13, 2.9], [8, 3.4], [3.5, 3], [1.4, 4.4], [2.6, 6.3], [5, 6.6], [7.2, 5.3], [9.6, 5.1], [11.6, 6.4], [14.2, 6.6], [16.4, 5.2], [18.6, 5.2], [21.7, 6.6]] },
   { id: 'crossroads', name: 'Crossroads', note: 'The road loops back across itself.', hp: 1.25, grove: [[8, 2], [9, 2], [11, 5], [12, 5], [19, 1], [20, 1], [19, 6]], way: [[-0.7, 1.49], [4, 0.88], [9, 1.22], [13.5, 0.88], [16.4, 1.93], [16.6, 4.2], [14.8, 6.12], [11, 6.39], [7.4, 6.04], [5.6, 4.9], [6.8, 3.68], [10.5, 3.85], [14, 3.41], [18.5, 3.76], [21.7, 3.15]] },
@@ -70,7 +73,7 @@ OMW.curve = function (pts, step) {
 
 /* the one live battlefield; OMW.useMap rebuilds it in place */
 OMW.MAP = {
-  cols: 22, rows: 8, step: 0.05, id: '', def: null, way: null, line: null, river: null, length: 0, _kind: null,
+  cols: 22, rows: 8, relief: null, big: false, step: 0.05, id: '', def: null, way: null, line: null, river: null, length: 0, _kind: null,
   isPath(x, y) { return this._kind[y * this.cols + x] === 1; },
   /* woods and water, too far from the road to be worth a tower */
   isWild(x, y) { return this._kind[y * this.cols + x] === 2; },
@@ -81,20 +84,28 @@ OMW.MAP = {
     out.x = a[0] + (b[0] - a[0]) * t; out.y = a[1] + (b[1] - a[1]) * t;
     return out;
   },
+  /* rendered maps have hills: how far a spot is raised on screen, and whether it is a cliff */
+  _cell(x, y) { const r = this.relief, u = Math.max(0, Math.min(r.w - 1.001, (x - r.x) * r.g)), v = Math.max(0, Math.min(r.h - 1.001, (y - r.y) * r.g)); return [Math.floor(u), Math.floor(v), u % 1, v % 1]; },
+  lift(x, y) {
+    if (!this.relief) return 0;
+    const r = this.relief, [i, j, a, b] = this._cell(x, y), q = r.z, n = j * r.w + i;
+    return (q[n] * (1 - a) + q[n + 1] * a) * (1 - b) + (q[n + r.w] * (1 - a) + q[n + r.w + 1] * a) * b;
+  },
+  crag(x, y) { if (!this.relief) return false; const r = this.relief, [i, j, a, b] = this._cell(x, y); return !!r.steep[(j + (b > .5 ? 1 : 0)) * r.w + i + (a > .5 ? 1 : 0)]; },
   /* distance from a point to the middle of the road, or of the river */
   away(x, y, line = this.line) { let m = 1e9; for (let i = 0; i < line.length; i += 2) { const d = (line[i][0] - x) ** 2 + (line[i][1] - y) ** 2; if (d < m) m = d; } return Math.sqrt(m); },
   /* ---------- walking across country ---------- the commander and soldiers go straight over open ground, cross water
      only where the road bridges it, step around towers and rather avoid the thick of the woods. Half-tile grid, shortest way. */
-  wade(x, y) { return !!this.river && this.away(x, y, this.river) < 0.62 && this.away(x, y) > 0.5; },
+  wade(x, y) { return (!!this.river && this.away(x, y, this.river) < 0.62 && this.away(x, y) > 0.5) || (this.crag(x, y) && this.away(x, y) > 0.6); },
   _ground() {
     if (this._land && this._land.id === this.id) return this._land;
     const w = this.cols * 2 - 1, h = this.rows * 2 - 1, cost = [];
-    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const x = i / 2, y = j / 2, d = this.away(x, y); cost.push(this.wade(x, y) ? 0 : d > 0.8 && this.isWild(Math.min(this.cols - 1, Math.round(x)), Math.min(this.rows - 1, Math.round(y))) ? 2.4 : 1); }
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const x = i / 2, y = j / 2, d = this.away(x, y); const rock = this.relief && [[-.25, 0], [.25, 0], [0, -.25], [0, .25], [.2, .2], [-.2, .2], [.2, -.2], [-.2, -.2]].some(([a, b]) => this.crag(x + a, y + b) && d > 0.6); cost.push(rock || this.wade(x, y) ? 0 : d > 0.8 && this.isWild(Math.min(this.cols - 1, Math.round(x)), Math.min(this.rows - 1, Math.round(y))) ? 2.4 : 1); }
     return (this._land = { id: this.id, w, h, cost });
   },
   /* may one walk the straight line between two points? */
   clear(ax, ay, bx, by, towers) {
-    const n = Math.ceil(Math.hypot(bx - ax, by - ay) / 0.2);
+    const n = Math.ceil(Math.hypot(bx - ax, by - ay) / (this.relief ? 0.08 : 0.2));
     for (const t of towers) { const l = (bx - ax) ** 2 + (by - ay) ** 2 || 1, q = Math.max(0, Math.min(1, ((t.x - ax) * (bx - ax) + (t.y - ay) * (by - ay)) / l)), d = Math.hypot(ax + (bx - ax) * q - t.x, ay + (by - ay) * q - t.y); if (d < 0.42 && q > 0.05 && q < 0.95) return false; }
     for (let i = 1; i < n; i++) if (this.wade(ax + (bx - ax) * i / n, ay + (by - ay) * i / n)) return false;
     return true;
@@ -122,8 +133,9 @@ OMW.MAP = {
       const x = n % w, y = Math.floor(n / w);
       for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const u = x + i, v = y + j, o = v * w + u; if ((!i && !j) || u < 0 || v < 0 || u >= w || v >= h || !c[o] || done[o]) continue; const d = far[n] + Math.hypot(i, j) * (c[n] + c[o]) / 2; if (d < far[o]) { far[o] = d; back[o] = n; open.push(o); } }
     }
-    if (back[to] < 0) return [goal];
-    const way = [goal]; for (let n = to; n >= 0 && n !== from; n = back[n]) way.unshift({ x: n % w / 2, y: Math.floor(n / w) / 2 });
+    /* no way there (a ledge, a pocket behind the river): go as near as one can */
+    let end = to, last = goal; if (back[to] < 0 && from !== to) { let m = 1e9; for (let n = 0; n < done.length; n++) if (done[n]) { const d = Math.hypot(n % w - tx, Math.floor(n / w) - ty); if (d < m) { m = d; end = n; } } last = { x: end % w / 2, y: Math.floor(end / w) / 2, near: true }; }
+    const way = [last]; for (let n = end; n >= 0 && n !== from; n = back[n]) way.unshift({ x: n % w / 2, y: Math.floor(n / w) / 2 });
     /* pull the string tight */
     const out = []; let x = ax, y = ay;
     for (let i = 0; i < way.length;) { let j = way.length - 1; while (j > i && !this.clear(x, y, way[j].x, way[j].y, towers)) j--; out.push(way[j]); x = way[j].x; y = way[j].y; i = j + 1; }
@@ -134,7 +146,7 @@ OMW.MAP = {
     if (!m._way || Math.hypot(m._gx - goal.x, m._gy - goal.y) > 0.25) { m._way = this.route(m.x, m.y, goal.x, goal.y, towers); m._gx = goal.x; m._gy = goal.y; }
     let there = false; m.moving = false;
     while (step > 1e-9) {
-      const last = m._way.length < 2, to = last ? goal : m._way[0], dx = to.x - m.x, dy = to.y - m.y, d = Math.hypot(dx, dy);
+      const last = m._way.length < 2, to = last && !m._way[0].near ? goal : m._way[0], dx = to.x - m.x, dy = to.y - m.y, d = Math.hypot(dx, dy);
       if (d > 0.03) { m.moving = true; if (Math.abs(dx) > Math.max(0.02, d * 0.12)) m.face = dx < 0 ? -1 : 1; }
       if (d > step) { m.x += dx / d * step; m.y += dy / d * step; break; }
       m.x = to.x; m.y = to.y; step -= d; if (last) { there = true; break; } m._way.shift();
@@ -157,11 +169,18 @@ OMW.useMap = function (id) {
   const M = OMW.MAP, def = OMW.mapDef(id);
   if (M.id === def.id) return M;
   const line = OMW.curve(def.way, M.step), river = def.river ? OMW.curve(def.river, 0.1) : null, kind = [];
-  Object.assign(M, { id: def.id, def, line, river, way: [line[0], line[line.length - 1]], length: (line.length - 1) * M.step });
+  let relief = def.big && globalThis.OMW_RELIEF[def.id] || null;
+  if (relief && !relief.z) { relief.z = Array.from(relief.lift, ch => { const c = ch.charCodeAt(0); return ((c > 92 ? c - 36 : c - 35) - 8) / 25; }); relief.steep = []; for (const h of relief.crag) for (let b = 8; b; b >>= 1) relief.steep.push(parseInt(h, 16) & b ? 1 : 0); }
+  Object.assign(M, { relief, big: !!def.big, cols: def.cols || 22, rows: def.rows || 8, id: def.id, def, line, river, way: [line[0], line[line.length - 1]], length: (line.length - 1) * M.step });
   for (let y = 0; y < M.rows; y++) for (let x = 0; x < M.cols; x++) {
     const d = M.away(x, y);
     /* the rift and the gate stand over the end tiles */
     const door = (x === 0 && Math.abs(y - line[14][1] + 0.4) < 1.2) || (x === M.cols - 1 && Math.abs(y - M.way[1][1] + 0.4) < 1.2);
+    if (relief) { /* the track is narrow; towers want level ground, away from cliffs, water and the portal */
+      let lo = 9, hi = -9, crag = false; for (const a of [-.35, 0, .35]) for (const b of [-.35, 0, .35]) { const z = M.lift(x + a, y + b); lo = Math.min(lo, z); hi = Math.max(hi, z); crag = crag || M.crag(x + a, y + b); }
+      const portal = x < 2 && Math.abs(y - M.way[0][1]) < 1.3, gate = x > M.cols - 4 && Math.abs(y - M.way[1][1] + .6) < 2;
+      kind.push(d < 0.62 ? 1 : portal || gate || crag || hi - lo > .34 || d > 2.7 || def.grove.some(g => g[0] === x && g[1] === y) || M.away(x, y, river) < 1.15 || y < 1 || y > M.rows - 2 ? 2 : 0); continue;
+    }
     kind.push(d < 0.72 ? 1 : door || d > 2.25 || (river && M.away(x, y, river) < 0.8) || (def.grove && def.grove.some(g => g[0] === x && g[1] === y)) ? 2 : 0);
   }
   M._kind = kind;

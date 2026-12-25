@@ -2,15 +2,18 @@
 /* === the commander on the field === the figures come from art-rig.js. A painted hero replaces the drawn one as soon as it exists:
    src/painted/h_<id>.webp (walk), h_<id>_atk.webp and h_<id>_fall.webp, eight frames each, facing right. */
 (function () {
-  const OMW = globalThis.OMW, Art = OMW.Art, R = OMW.Renderer.prototype, TAU = Math.PI * 2, img = n => Art.img(n), TALL = 47;
+  const OMW = globalThis.OMW, Art = OMW.Art, R = OMW.Renderer.prototype, TAU = Math.PI * 2, img = n => Art.img(n), TALL = 54;
   const LAST = { strike: .5, shoot: .46, cast: .62, rise: .55, fall: .8 };
 
   /* one frame of an action at u = 0..1, drawn with the feet at 0, 0 (k = pixels per art unit) */
   Art.heroFrame = function (c, id, act, u, k) {
     const walk = img('h_' + id); u = Math.max(0, Math.min(.9999, u));
     if (walk) {
-      const other = act === 'fall' ? img('h_' + id + '_fall') : act === 'strike' || act === 'cast' ? img('h_' + id + '_atk') : null, im = other || walk, f = other || act === 'walk' ? Math.floor(u * 8) : 6, iw = im.naturalWidth / 8, h = TALL * k * im.naturalHeight / walk.naturalHeight, w = h * iw / im.naturalHeight;
-      c.save(); if (act === 'fall' && !other) c.rotate(-1.4 * Math.min(1, u * 1.5)); c.drawImage(im, iw * f, 0, iw, im.naturalHeight, -w / 2, -h, w, h); c.restore(); return;
+      /* standing uses the planted first attack frame; the impact frame (the fifth) shows exactly when the blow lands */
+      const atk = img('h_' + id + '_atk'), hit = act === 'cast' ? .5 : .4, other = act === 'fall' ? img('h_' + id + '_fall') : act === 'walk' ? null : atk, im = other || walk;
+      const f = act === 'idle' ? (other ? 0 : 6) : other && act !== 'fall' ? (u < hit ? Math.floor(u / hit * 4) : Math.min(7, 4 + Math.floor((u - hit) / (1 - hit) * 4))) : Math.floor(u * 8);
+      const iw = im.naturalWidth / 8, breath = act === 'idle' ? Math.sin(u * TAU) * .012 : 0, h = TALL * k * im.naturalHeight / walk.naturalHeight, w = h * iw / im.naturalHeight * (1 - breath);
+      c.save(); if (act === 'fall' && !other) c.rotate(-1.4 * Math.min(1, u * 1.5)); c.drawImage(im, iw * f, 0, iw, im.naturalHeight, -w / 2, -h * (1 + breath), w, h * (1 + breath)); c.restore(); return;
     }
     const s = Art.heroSheet(id), q = TALL * k / (112 * s.k);
     c.drawImage(s.im, Math.floor(u * s.n) * s.w, s.rows[act] * s.h, s.w, s.h, -s.ox * q, -s.oy * q, s.w * q, s.h * q);

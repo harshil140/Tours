@@ -83,6 +83,9 @@
       if (p < .55) { c.strokeStyle = '#ffffff'; c.lineWidth = 1.8; c.beginPath(); c.moveTo(-2, -5); c.lineTo(3, 1); c.lineTo(-1, 2); c.lineTo(3, 10); c.stroke(); }
     }
   };
+  /* weapon: [sheet, width in board units, how far below the muzzle it stands, light] */
+  const SOFT = { inferno: ['burn', 34, 7, '#ff8a2a'], plaguefire: ['poison', 40, 8, '#8ad040'], venom: ['acid', 30, 2, '#4a9a30'], tesla: ['zap', 34, 0, '#b58cff'], overload: ['zap', 42, 0, '#d06bff'], thunderstorm: ['zap', 40, 0, '#9fb4ff'], mortar: ['chip', 46, -6, '#ff9a4a'], goldcannon: ['chip', 50, -6, '#ffc84a'],
+    midas: ['gold', 34, 4, '#ffd24a'], mirror: ['sun', 26, 3, '#ffe27a'], prism: ['zap', 30, 0, '#bff4ff'], bone: ['magic', 36, 6, '#b8a0ff'], plaguecrypt: ['poison', 40, 8, '#8ad040'] };
   /* casters swell, gunners kick back against their aim */
   const RECOIL = { ballista: 3.2, mortar: 2, goldcannon: 2.4 };
   const SPIN = { gale: 1, cyclone: 1 };
@@ -114,7 +117,11 @@
     if (!fx) return;
     c.save(); c.translate(px + dx * k, py + (Art.muzzle(type) + dy) * k); c.scale(k, k);
     c.globalAlpha = Math.min(1, (1 - p) * 2.5);
-    fx(this, c, p, s.angle);
+    const soft = SOFT[type];
+    if (soft && Art.sheet && Art.img('z_' + soft[0])) { /* light and vapour instead of drawn strokes */
+      c.globalCompositeOperation = 'lighter'; this.blob(soft[3], 0, 0, 13 * (1 - p * .5), .5 * (1 - p)); c.globalCompositeOperation = 'source-over';
+      Art.sheet(c, soft[0], Math.min(6, 1 + Math.floor(p * 6)), 0, soft[2], soft[1] / 512, .85);
+    } else fx(this, c, p, s.angle);
     c.restore();
   };
 

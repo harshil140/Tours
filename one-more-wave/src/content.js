@@ -62,6 +62,10 @@
     splitter: E('Mitosis', 85, 0.85, 6, { color: '#c05050', split: 2, size: 0.32, note: 'Splits in two on death' }),
     shard: E('Splitling', 30, 1.15, 2, { color: '#d87070', size: 0.19, note: 'Fragment' }),
     support: E('Hierophant', 95, 0.8, 10, { color: '#e8d27a', aura: 1.6, size: 0.3, leak: 2, note: 'Nearby allies take 25% less damage and move faster' }),
+    /* fly: straight from the rift to the citadel, over every bend. bolt: seconds of a wild dash after its first wound. wall: seconds its shield stands under fire, for itself and all within `cover` */
+    raven: E('Storm Raven', 28, 0.8, 5, { color: '#5a6a8c', fly: true, size: 0.26, note: 'Flies straight to the citadel. Mortars and soldiers cannot reach it' }),
+    hound: E('Dire Hound', 46, 1.25, 6, { color: '#8a3a2a', bolt: 3, size: 0.25, note: 'Bolts when wounded, right past your first towers. Chill slows it' }),
+    pavise: E('Pavise Bearer', 100, 0.92, 11, { color: '#d8a84a', armor: 2, leak: 2, wall: 8, cover: 1.5, size: 0.34, note: 'Its shield stops most damage to all beside it, then breaks. Explosions crack it sooner' }),
     colossus: E('Iron Colossus', 760, 0.5, 90, { boss: 'colossus', color: '#9aa4b8', armor: 5, leak: 10, size: 0.55, note: 'Heavy plating. Explosions crack its armour. Calls guards as it breaks.' }),
     brood: E('The Broodmother', 900, 0.48, 120, { boss: 'brood', color: '#a4447e', leak: 10, size: 0.6, note: 'Births Mites continually. Area damage matters.' }),
     shade: E('Hollow Shade', 1000, 0.52, 150, { boss: 'shade', color: '#6b5bd6', shield: 0.4, leak: 12, size: 0.52, note: 'Periodically sheds half its ailments, restores shield and surges.' }),
@@ -69,10 +73,10 @@
   };
 
   OMW.DIFFICULTIES = {
-    normal: { name: 'Normal', color: '#b9c2d0', hp: 1, speed: 1, count: 1, gold: 1, shield: 0, rarity: 0, text: 'Standard enemies. Standard rewards.' },
-    reinforced: { name: 'Reinforced', color: '#4aa8ff', late: 1.0, hp: 1.35, speed: 1.05, count: 1, gold: 1.35, shield: 0, rarity: 1, text: '+35% gold, better rarity odds. Toughens every wave.' },
-    elite: { name: 'Elite', color: '#c46bff', late: 1.13, hp: 2.2, speed: 1.1, count: 1.2, gold: 1.45, shield: 0, rarity: 2, text: '+45% gold, one reward Epic or better. Toughens every wave.' },
-    nightmare: { name: 'Nightmare', color: '#ff4a5a', late: 1.22, hp: 2.6, speed: 1.18, count: 1.3, gold: 1.8, shield: 0.25, rarity: 3, text: '+80% gold, all rewards Epic or better, two picks after bosses. Toughens every wave.' }
+    normal: { name: 'Normal', color: '#b9c2d0', hp: 1, speed: 1, count: 1, gold: 1, shield: 0, rarity: 0, text: 'Standard enemies. Standard gold.' },
+    reinforced: { name: 'Reinforced', color: '#4aa8ff', late: 1.0, hp: 1.35, speed: 1.05, count: 1, gold: 1.35, shield: 0, rarity: 1, text: '+35% gold, better cards in the shop. Toughens every wave.' },
+    elite: { name: 'Elite', color: '#c46bff', late: 1.13, hp: 2.2, speed: 1.1, count: 1.2, gold: 1.45, shield: 0, rarity: 2, text: '+45% gold, one shop card Epic or better. Toughens every wave.' },
+    nightmare: { name: 'Nightmare', color: '#ff4a5a', late: 1.22, hp: 2.6, speed: 1.18, count: 1.3, gold: 1.8, shield: 0.25, rarity: 3, text: '+80% gold, all shop cards Epic or better, one free after a boss. Toughens every wave.' }
   };
 
   /* Risk levels climb with the run: gentle while the first towers go up, savage once engines are running. */
@@ -96,17 +100,31 @@
     return 'Now ' + parts.join(', ') + '. ' + OMW.DIFFICULTIES[id].text.replace(/\+\d+% gold/, '+' + pct(d.gold) + '% gold');
   };
 
-  const WAVES = [
-    [['grunt', 8]], [['grunt', 8], ['runner', 5]], [['swarm', 22]], [['grunt', 10], ['tank', 3]], [['grunt', 8], ['colossus', 1]],
-    [['regen', 8], ['runner', 9]], [['shield', 9], ['grunt', 10]], [['splitter', 8], ['swarm', 18]], [['support', 3], ['tank', 5], ['grunt', 10]], [['swarm', 14], ['brood', 1]],
-    [['runner', 20], ['shield', 8]], [['tank', 9], ['support', 2], ['regen', 7]], [['swarm', 48], ['splitter', 7]], [['shield', 12], ['support', 3], ['tank', 8]], [['runner', 12], ['shade', 1], ['shield', 6]],
-    [['regen', 14], ['splitter', 10]], [['tank', 14], ['support', 4], ['swarm', 24]], [['shield', 16], ['runner', 22], ['regen', 9]], [['splitter', 14], ['support', 5], ['tank', 10], ['swarm', 30]], [['tank', 6], ['support', 3], ['devourer', 1], ['runner', 14]]
-  ];
+  /* twenty waves per land. A wave with more than one line-up picks one by the run's seed, so runs differ.
+     Ravens, hounds and pavises are there to carry the fight beyond the first bend */
+  const v = (...plans) => plans.map(p => p.split(' ').map(g => { const m = g.match(/^([a-z]+)(\d+)$/); return [m[1], +m[2]]; }));
+  OMW.WAVES = {
+    citadel: [
+      v('grunt8'), v('grunt8 runner5'), v('swarm22', 'grunt7 runner8'), v('grunt8 hound4'), v('grunt8 colossus1'),
+      v('raven6 grunt10'), v('shield9 grunt10', 'tank4 runner11 grunt6'), v('pavise2 grunt11 hound5'), v('raven6 support3 tank5 grunt6'), v('swarm14 brood1'),
+      v('hound12 shield7'), v('pavise3 raven7 tank7'), v('swarm44 splitter7', 'regen10 hound9 grunt8'), v('raven13 shield9 grunt8'), v('runner12 shade1 shield6'),
+      v('pavise4 regen9 hound10'), v('raven12 tank12 support4'), v('pavise3 hound18 shield11', 'raven14 splitter12 regen7'), v('pavise3 raven10 support4 swarm26'), v('tank6 support3 devourer1 hound8')
+    ],
+    gorge: [
+      v('grunt8'), v('swarm16', 'runner8'), v('regen3 grunt6'), v('runner10 grunt6'), v('swarm12 brood1'),
+      v('regen7 grunt8'), v('hound7 swarm18', 'hound6 tank3 grunt6'), v('splitter8 regen5'), v('raven9 shield8'), v('regen6 grunt8 colossus1'),
+      v('pavise3 swarm24 grunt12'), v('raven9 regen10'), v('hound13 splitter7', 'runner18 shield11'), v('pavise3 support3 regen9'), v('raven7 tank4 shade1'),
+      v('pavise3 raven10 swarm34'), v('splitter12 hound12', 'tank12 support4 swarm20'), v('raven12 regen13 support4'), v('pavise4 shield13 splitter10 swarm20'), v('raven7 regen6 support3 devourer1')
+    ]
+  };
   const BOSSES = ['colossus', 'brood', 'shade', 'devourer'];
-  const POOL = ['grunt', 'runner', 'tank', 'swarm', 'regen', 'shield', 'splitter', 'support'];
+  const POOL = ['grunt', 'runner', 'tank', 'swarm', 'regen', 'shield', 'splitter', 'support', 'raven', 'hound', 'pavise'];
 
   OMW.WIN_WAVE = 20;
-  OMW.LEARNT = 0.2;
+  OMW.CARD_PRICE = { common: 45, rare: 75, epic: 120, legendary: 190 };
+  OMW.clearBonus = (wave, d, commander) => Math.round((46 + 9 * wave) * d.gold * (OMW.COMMANDERS[commander].bonus || 1));
+  OMW.BOUNTY = 1.25;
+  OMW.LEARNT = 0.2; OMW.COVERED = 0.25; /* what still gets through a pavise */
   OMW.hpScale = function (w) {
     /* gentle while engines are being assembled, steep once they should be running */
     let m = Math.pow(1.1, w - 1) * (1 + 0.16 * (w - 1)) * Math.pow(1.11, Math.max(0, w - 10));
@@ -127,14 +145,15 @@
   OMW.wavePlan = function (seed, wave, diffId) {
     const rng = new OMW.Rng(OMW.hash(seed + ':w' + wave));
     const d = OMW.diffAt(diffId, wave);
+    const land = OMW.WAVES[OMW.MAP.def.land || OMW.MAP.id] || OMW.WAVES.citadel;
     let base;
-    if (wave <= WAVES.length) base = WAVES[wave - 1].map(g => g.slice());
+    if (wave <= land.length) { const l = land[wave - 1]; base = l[l.length > 1 ? new OMW.Rng(OMW.hash(seed + ':v' + wave)).int(l.length) : 0].map(g => g.slice()); }
     else {
       base = [];
       const n = 3 + rng.int(2), grow = 1 + (wave - 20) * 0.07;
       for (let i = 0; i < n; i++) {
         const t = rng.pick(POOL);
-        base.push([t, Math.round((t === 'swarm' ? 30 : t === 'support' ? 3 : 10) * Math.min(3, grow))]);
+        base.push([t, Math.round((t === 'swarm' ? 30 : t === 'support' || t === 'pavise' ? 3 : 10) * Math.min(3, grow))]);
       }
       if (wave % 5 === 0) base.push([BOSSES[(wave / 5 - 1) % 4], 1]);
     }

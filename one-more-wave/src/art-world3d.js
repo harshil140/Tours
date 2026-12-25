@@ -103,7 +103,7 @@
     pic_('sh:rift', 'rift', 66, this.sx(0, MAP.way[0][1]), this.sy(0, MAP.way[0][1]) + 13 * k); if (MAP.side) pic_('sh:rift', 'rift', 66, this.sx(0, MAP.side.at[1]), this.sy(0, MAP.side.at[1]) + 13 * k);
     pic_('sh:gate', 'gate', 108, this.sx(MAP.cols - .5, last), this.sy(MAP.cols - .5, last) + 14 * k);
     for (const t of run.towers) { const st = Art.stage.of(t.type, t.a, t.b, t.emp); cast('sh:' + t.type + st.a + st.b + st.stage, 84, 100, 42, 86, this.sx(t.x, t.y), this.sy(t.x, t.y) + 11 * k, .42, g => { g.translate(0, -11); Art.drawTower(g, t.type, -.4, .1, 0, false, st); }); }
-    if (sim.active) for (const e of sim.enemies) if (!e.dead && e.out > .75) { const h = Art.unitHeight(e.type), w = h * 1.7; cast('sh:' + e.type, w, h + 16, w / 2, h + 8, this.sx(e.x, e.y), this.sy(e.x, e.y) + 9 * k, .34, g => { g.translate(0, -8); Art.drawEnemy(g, e.type, 0, {}); }); }
+    if (sim.active) for (const e of sim.enemies) if (!e.dead && e.out > .75 && !e.def.fly) { const h = Art.unitHeight(e.type), w = h * 1.7; cast('sh:' + e.type, w, h + 16, w / 2, h + 8, this.sx(e.x, e.y), this.sy(e.x, e.y) + 9 * k, .34, g => { g.translate(0, -8); Art.drawEnemy(g, e.type, 0, {}); }); }
     const man = (x, y, h) => { c.save(); c.globalAlpha = .32 * (this.sky ? this.sky.shade : 1); c.fillStyle = '#1a1830'; c.translate(this.sx(x, y), this.sy(x, y) + 8 * k); c.rotate(Math.atan2(SUN[1], SUN[0])); c.beginPath(); c.ellipse(h * .62 * k, 0, h * .66 * k, h * .15 * k, 0, 0, TAU); c.fill(); c.restore(); };
     if (sim.hero && !sim.hero.dead) man(sim.hero.x, sim.hero.y, 34);
     for (const t of run.towers) if (OMW.TOWERS[t.type].kind === 'guard') for (const m of sim.rt(t).squad) if (!m.dead) man(m.x, m.y, 24);
@@ -115,12 +115,13 @@
     for (const e of [lead(e => e.boss), lead(e => e.d > L * .55), lead(e => e.lane)]) {
       if (!e || this.alerts.some(a => a.e === e)) continue;
       const x = this.sx(e.x, e.y), y = this.sy(e.x, e.y); if (x > 4 && x < this.W - 4 && y > 44 && y < this.H - 40) continue;
-      const px = clamp(x, side, this.W - side), py = clamp(y, top, Math.max(top, low)); if (this.alerts.some(a => Math.hypot(a.x - px, a.y - py) < 40)) continue;
+      let px = clamp(x, side, this.W - side), py = clamp(y, top, Math.max(top, low)); if (px < 70 && py < 200) py = 200; /* clear of the clock and the horn, and of the battle items */ else if (px > this.W - 76 && py < 350) px = this.W - 76; if (this.alerts.some(a => Math.hypot(a.x - px, a.y - py) < 40)) continue;
       this.alerts.push({ e, x: px, y: py });
       const hot = e.boss || L - e.d < 22, r = 15 + (hot ? Math.sin(this.time * 7) * 1.6 : 0), a = Math.atan2(y - py, x - px);
       c.save(); c.translate(px, py); c.fillStyle = '#0008'; c.beginPath(); c.arc(0, 2, r + 2, 0, TAU); c.fill(); c.fillStyle = hot ? '#d92f22' : '#c97a16'; c.strokeStyle = '#ffe6b0'; c.lineWidth = 2; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fill(); c.stroke();
       c.fillStyle = '#fff'; c.font = '900 17px "OMW Head", Georgia, serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('!', 0, 1);
-      c.rotate(a); c.fillStyle = hot ? '#ff5a40' : '#ffb23a'; c.strokeStyle = '#2a0e06'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(r + 11, 0); c.lineTo(r + 2, -7); c.lineTo(r + 2, 7); c.closePath(); c.fill(); c.stroke(); c.restore();
+      if (e.boss) { /* its health runs round the rim */ c.lineWidth = 4; c.strokeStyle = '#1a0608'; c.beginPath(); c.arc(0, 0, r + 3, 0, TAU); c.stroke(); c.lineWidth = 3; c.strokeStyle = '#ff8a70'; c.beginPath(); c.arc(0, 0, r + 3, -Math.PI / 2, -Math.PI / 2 + TAU * Math.max(0, e.hp / e.maxHp)); c.stroke(); }
+      c.rotate(a); c.fillStyle = hot ? '#ff5a40' : '#ffb23a'; c.strokeStyle = '#2a0e06'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(r + 14, 0); c.lineTo(r + 5, -7); c.lineTo(r + 5, 7); c.closePath(); c.fill(); c.stroke(); c.restore();
     }
   };
   /* the picture is cut once into small canvases: phones redraw those far faster than a corner of one huge image.

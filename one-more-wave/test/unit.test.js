@@ -84,7 +84,7 @@ test('Permafrost: freeze, shatter, rewind', () => {
 test('every fusion can be forged and uses its mechanic', () => {
   const proof = { plaguefire: 'Plague Eruption', thunderstorm: 'Forked Ice', goldcannon: null, overload: 'Overload Discharge', frozeninfection: 'Spore Burst' };
   for (const f of FUSIONS) {
-    const run = setup([[f.a, 3, 2], [f.b, 4, 2]], [], { gold: 1000, wave: 4 });
+    const run = setup([[f.a, 3, 2], [f.b, 4, 2]], [], { gold: 1000, wave: 7 });
     const [a, b] = run.towers;
     assert.strictEqual(Run.fuse(run, a, f.result), null, 'needs upgrades');
     for (const t of [a, b]) { t.a = 1; t.b = 1; }
@@ -101,8 +101,8 @@ test('mutations: overkill, echo, golden ammo, blood contract, isolation, recycli
   let s = fight(setup(ROW2(['ballista', 'ballista', 'ballista', 'ballista']), ['overkill', 'echo', 'golden_ammo'], { gold: 400, wave: 2 }));
   for (const k of ['Overkill', 'Echo', 'Golden Ammunition']) assert.ok(s.stats.syn[k] > 0, k);
   const run = Run.create('engineer', 3);
-  run.phase = 'reward'; run.picks = 1; run.rewards = [{ kind: 'mut', id: 'blood_contract' }];
-  Run.takeReward(run, 0);
+  run.gold = 50; run.shop = [{ kind: 'mut', id: 'blood_contract', price: 60 }];
+  assert.ok(!Run.buyCard(run, 0), 'too dear'); run.gold = 70; assert.ok(Run.buyCard(run, 0) && run.gold === 10 && !Run.buyCard(run, 0), 'once');
   assert.strictEqual(run.maxHp, 15);
   const iso = setup([['ballista', 1, 2], ['ballista', 6, 5], ['ballista', 7, 5]], ['isolation']);
   const sim = new Sim(iso);
@@ -146,8 +146,7 @@ test('victory on wave 20, endless afterwards, defeat at zero health', () => {
   let sim = fight(run); Run.finishWave(run, sim);
   assert.strictEqual(run.phase, 'won');
   Run.goEndless(run);
-  assert.ok(run.endless && run.phase === 'reward');
-  Run.takeReward(run, 0);
+  assert.ok(run.endless && run.phase === 'build' && run.shop.length);
   assert.strictEqual(run.wave, 21);
   run = setup(ROW2(['ballista']), [], { wave: 12, hp: 2 });
   sim = fight(run); Run.finishWave(run, sim);
@@ -155,17 +154,19 @@ test('victory on wave 20, endless afterwards, defeat at zero health', () => {
   assert.strictEqual(run.hp, 0);
 });
 
-test('rewards: valid, unique, scale with risk; nightmare picks two after bosses', () => {
-  const run = Run.create('alchemist', 5);
-  for (let w = 1; w <= 30; w++) for (const d of ['normal', 'elite', 'nightmare']) {
-    run.wave = w;
-    Run.offerRewards(run, d);
-    const ids = run.rewards.filter(r => r.kind === 'mut').map(r => r.id);
-    assert.strictEqual(new Set(ids).size, ids.length);
-    assert.strictEqual(run.picks, d === 'nightmare' && w % 5 === 0 ? 2 : 1);
-    if (d === 'elite') assert.ok(['epic', 'legendary'].includes(OMW.MUT[run.rewards[0].id].rarity));
-    if (d === 'nightmare') for (const r of run.rewards) if (r.kind === 'mut') assert.ok(['epic', 'legendary'].includes(OMW.MUT[r.id].rarity));
+test('the shop: fresh cards each wave, never one you own, dearer the rarer, better with risk', () => {
+  const run = Run.create('alchemist', 5); assert.ok(!run.shop, 'opens after the first wave'); const seen = new Set(), back = new Set(); let last = [];
+  for (let w = 2; w <= 30; w++) for (const d of ['normal', 'elite', 'nightmare']) {
+    run.wave = w; run.diff = d; run.rerolls = 0; Run.stock(run);
+    const ids = run.shop.filter(r => r.kind === 'mut').map(r => r.id), rare = r => OMW.MUT[r.id].rarity;
+    assert.strictEqual(new Set(ids).size, ids.length); assert.ok(ids.every(id => !run.muts[id]), 'a bought card stays away'); assert.strictEqual(run.shop.length, d === 'nightmare' ? 5 : 4); assert.ok(run.shop.every(c => c.price >= 0 && c.price % 5 === 0));
+    if (d === 'elite') assert.ok(['epic', 'legendary'].includes(rare(run.shop[0])));
+    if (d === 'nightmare') for (const r of run.shop) if (r.kind === 'mut') assert.ok(['epic', 'legendary'].includes(rare(r)));
+    for (const id of ids) { if (seen.has(id)) back.add(id); seen.add(id); } assert.notDeepStrictEqual(ids, last); last = ids;
+    run.gold = 1e4; if (w % 6 === 0) Run.buyCard(run, 0);
   }
+  assert.ok(back.size > 5, 'cards left behind come back');
+  const price = r => OMW.CARD_PRICE[r]; assert.ok(price('common') < price('rare') && price('rare') < price('epic') && price('epic') < price('legendary'));
 });
 
 test('safety: every mutation at once on a full board stays finite and terminates', () => {
@@ -403,7 +404,7 @@ test('a map with a second rift: two roads, high ground, bridges, hurrying', () =
   const a = cell((x, y) => MAP.high(x, y)), b = cell((x, y) => !MAP.high(x, y)), t = o => Object.assign(Run.newTower(run, 'ballista', o.x, o.y));
   const sim = new Sim(run); assert.ok(Math.abs(sim.stats4(t(a)).range / sim.stats4(t(b)).range - 1 - MAP.HIGH) < 1e-6);
   run.wave = 12; run.hp = 1e6; run.towers = []; run.hero = { x: 30, y: 9 }; sim.startWave('normal'); const seen = new Set(); let fast = 0;
-  for (let i = 0; i < 700; i++) { sim.step(OMW.DT); for (const e of sim.enemies) { seen.add(e.lane); if (e.rush > 1.6) fast++; assert.ok(MAP.away(e.x, e.y) < 0.06, 'on a road'); } }
+  for (let i = 0; i < 700; i++) { sim.step(OMW.DT); for (const e of sim.enemies) { seen.add(e.lane); if (e.rush > 1.6) fast++; if (!e.def.fly) assert.ok(MAP.away(e.x, e.y) < 0.06, 'on a road'); } }
   assert.equal(seen.size, 2); assert.ok(fast > 0, 'nobody lingers on an empty road');
   /* a named spot on the side road works for soldiers */
   const c = cell((x, y) => MAP.spots.some(s => s[0] < -3 && s[0] > -7 && Math.hypot(s[1] - x, s[2] - y) < 1.7)), camp = Run.newTower(run, 'barracks', c.x, c.y); run.towers = [camp];
@@ -411,6 +412,27 @@ test('a map with a second rift: two roads, high ground, bridges, hurrying', () =
   OMW.MAPS.pop(); OMW.useMap('citadel');
 });
 
+test('ravens fly past soldiers and mortars, hounds bolt, a pavise shields and breaks', () => {
+  const run = Run.create('engineer', 5, 'citadel'); run.towers = []; run.wave = 6; run.hp = 1e5; run.hero = { x: 1, y: 14 }; const sim = new Sim(run); sim.startWave('normal'); sim.queue = []; sim.spawn('grunt', 0).holdT = 1e9;
+  const hurt = (e, o) => { const h = e.hp + e.shield; sim.damage(e, 1, { type: 'fire', ...o }); return h - e.hp - e.shield; }, go = n => { for (let i = 0; i < n / OMW.DT; i++) sim.step(OMW.DT); };
+  const bird = sim.spawn('raven', 40), t = type => ({ type, x: bird.x, y: bird.y }), far = { range: 3, minRange: 0 };
+  assert.ok(sim.inRange(t('ballista'), far).includes(bird) && !sim.inRange(t('mortar'), far).includes(bird) && !sim.inRange(t('barracks'), far).includes(bird));
+  const slow = sim.spawn('grunt', 40), d0 = [bird.d, slow.d]; slow.rushT = 1e9; go(2); assert.ok(bird.d - d0[0] > 2 * (slow.d - d0[1]), 'the air is shorter');
+  const dog = sim.spawn('hound', 30), cat = sim.spawn('hound', 30); dog.speed = cat.speed; dog.rushT = cat.rushT = 1e9; hurt(dog); go(1); assert.ok(dog.d - cat.d > 1, 'wounded, it bolts'); go(3); const a = dog.d; go(1); assert.ok(dog.d - a < 2, 'for a while');
+  for (const e of sim.enemies) if (e !== dog) e.dead = true; const w = sim.spawn('pavise', 50), near = sim.spawn('grunt', 50), off = sim.spawn('grunt', 56); for (const e of [w, near, off]) { e.hp = e.maxHp = 1e6; e.armor = 0; e.speed = 0; } go(0.1);
+  assert.ok(Math.abs(hurt(near) / hurt(off) - OMW.COVERED) < 0.01, 'covered'); go(w.def.wall + 0.2); assert.ok(!(w.wall > 0)); assert.ok(Math.abs(hurt(near) - hurt(off)) < 0.01, 'broken');
+});
+test('the next wave can be called early: gold now, a card for each wave later', () => {
+  const run = Run.create('engineer', 5, 'citadel'); run.wave = 4; run.hp = 1e6; run.maxHp = 1e6; const sim = new Sim(run); sim.startWave('normal'); assert.equal(sim.callNext(), 0, 'not while they still pour out');
+  while (sim.qi < sim.queue.length) sim.step(OMW.DT); const g = run.gold, n = sim.enemies.length, extra = sim.callNext(); assert.ok(extra > 0 && run.gold >= g + extra); assert.equal(run.wave, 5); assert.equal(sim.enemies.length, n, 'the old ones stay'); assert.ok(!sim.canCall());
+  sim.resolve(); assert.ok(!sim.active); Run.finishWave(run, sim); assert.equal(run.items ? run.items.meteor : 2, 2, 'the boss still pays'); assert.equal(run.phase, 'build'); assert.equal(run.wave, 6); assert.equal(run.shop.length, 5, 'one more card in the shop');
+  run.wave = 20; const last = new Sim(run); last.startWave('normal'); while (last.qi < last.queue.length) last.step(OMW.DT); assert.ok(!last.canCall(), 'nothing comes after the last');
+});
+test('each land has its own twenty waves, and seeds vary them', () => {
+  const plans = (map, seed) => { OMW.useMap(map); return Array.from({ length: 20 }, (_, i) => OMW.wavePlan(seed, i + 1, 'normal').map(g => g.type).join()); };
+  for (const m of ['citadel', 'gorge']) { assert.equal(OMW.WAVES[m].length, 20); for (const w of OMW.WAVES[m]) for (const p of w) for (const [type, n] of p) assert.ok(ENEMIES[type] && n > 0, type); for (const w of [5, 10, 15, 20]) assert.ok(OMW.WAVES[m][w - 1].every(p => p.some(g => ENEMIES[g[0]].boss))); }
+  const a = plans('citadel', 1), b = plans('gorge', 1); assert.ok(a.filter((p, i) => p === b[i]).length <= 2); assert.deepEqual(plans('citadel', 1), a); assert.ok([2, 3, 4, 5].some(s => plans('citadel', s).join('|') !== a.join('|')));
+});
 test('battle items: used once, refilled by a boss, and each does its job', () => {
   const { Run, Sim, Items, MAP } = OMW;
   for (const map of ['citadel', 'gorge']) {

@@ -10,7 +10,7 @@
   const REAL = { ballista: [.17, .22, .22], inferno: [.12, .1, .1], frost: [.12, .12, .1], venom: [.08, .08, .07], tesla: [.07, .1, .1], mortar: [.21, .18, .16], barracks: [.3, .3, .3],
     chronos: [.17, .2, .24], midas: [.2, .2, .22], parasite: [.05, .03, .04], reactor: [.36, .42, .42], mirror: [-.03, -.06, -.05], gale: [.33, .33, .33], bone: [.17, .27, .25],
     plaguefire: [.14, .14], thunderstorm: [.1, .1], goldcannon: [.25, .25], overload: [.15, .15], frozeninfection: [.22, .22], royalguard: [.3, .3], prism: [.13, .13], cyclone: [.14, .14], plaguecrypt: [.22, .22] };
-  const WALK = ['grunt', 'tank', 'regen', 'shield', 'splitter', 'support', 'runner', 'swarm', 'shard', 'colossus', 'brood', 'shade', 'devourer'];
+  const WALK = ['grunt', 'tank', 'regen', 'shield', 'splitter', 'support', 'runner', 'swarm', 'shard', 'colossus', 'brood', 'shade', 'devourer', 'raven', 'hound', 'pavise'];
   for (const t in REAL) { IMG[t] = IMG['r1_' + t]; if (IMG['rw_' + t]) IMG['w_' + t] = IMG['rw_' + t]; }
   IMG.shard = IMG.splitter; IMG.a_shard = IMG.a_splitter; Art.real = t => !!REAL[t] || WALK.includes(t);
   /* which building stands at an upgrade stage, and its size: feet of equal width, higher with every stage */
@@ -144,7 +144,7 @@
   const U = {
     grunt: { h: 33, legs: [.62, 1.1], lift: .1 }, runner: { h: 25, legs: [.5, 1.7], lift: .2 }, tank: { h: 36, legs: [.66, 1], lift: .08 },
     swarm: { h: 18, legs: [.45, 2.4], lift: .22 }, regen: { h: 38, legs: [.68, 1.1], lift: .09 }, shield: { h: 36, legs: [.66, 1.1], lift: .09 },
-    splitter: { h: 36, legs: [.72, 1], lift: .08 }, shard: { h: 18, legs: [.45, 2.4], lift: .22 }, support: { h: 41, robe: .62 },
+    splitter: { h: 36, legs: [.72, 1], lift: .08 }, shard: { h: 18, legs: [.45, 2.4], lift: .22 }, support: { h: 41, robe: .62 }, raven: { h: 32, robe: .5 }, hound: { h: 28, legs: [.5, 1.7], lift: .2 }, pavise: { h: 41, legs: [.66, 1.1], lift: .09 },
     colossus: { h: 74, legs: [.66, 1], lift: .06 }, brood: { h: 64, legs: [.5, 2.4], lift: .12 }, shade: { h: 82, robe: .45 }, devourer: { h: 70, robe: .8 }
   };
   const oldEnemy = Art.drawEnemy, oldEnemyIcon = Art.enemyIcon, oldScale = Art.unitScale, oldHeight = Art.unitHeight;
@@ -153,7 +153,7 @@
   /* one pose of the walk, feet at y = 0 */
   const walk = type => (has('a_' + type) ? IMG['a_' + type] : null);
   /* full walk cycles, one per so many tiles so the feet keep to the ground */
-  const PACE = { grunt: .8, runner: .6, tank: .75, swarm: 1.1, regen: .7, shield: .75, splitter: .75, shard: 1.3, support: .85, colossus: .5, brood: .7, shade: .55, devourer: .6 };
+  const PACE = { grunt: .8, runner: .6, tank: .75, swarm: 1.1, regen: .7, shield: .75, splitter: .75, shard: 1.3, support: .85, raven: .75, hound: .55, pavise: .7, colossus: .5, brood: .7, shade: .55, devourer: .6 };
   Art.walkPace = type => (walk(type) ? PACE[type] : 0);
   /* size of one frame when the monster itself is H tall */
   const cell = (type, H) => { const im = walk(type), h = H * 1.06; return [h * im.naturalWidth / 8 / im.naturalHeight, h]; };
@@ -211,9 +211,10 @@
       else if (cold) { /* rime creeps up from the feet */ g.globalCompositeOperation = 'source-atop'; const q = g.createLinearGradient(0, -H, 0, 0); q.addColorStop(0, '#d8f2ff30'); q.addColorStop(.55, '#a8dcfa58'); q.addColorStop(1, '#dff4ff98'); g.fillStyle = q; g.fillRect(-w, -h, w * 2, h * 2); }
       else if (rage) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(255,40,20,.24)'; g.fillRect(-w, -h, w * 2, h * 2); }
     });
-    if (type === 'swarm' || type === 'runner' || type === 'shard') py += ((e.id % 3) - 1) * 6.5 * k;
+    if (type === 'swarm' || type === 'runner' || type === 'hound' || type === 'shard') py += ((e.id % 3) - 1) * 6.5 * k;
     const foot = py + 11 * k;
-    c.fillStyle = 'rgba(0,0,0,.42)'; c.beginPath(); c.ellipse(px, foot - k, W * .4 * k, W * .13 * k, 0, 0, TAU); c.fill();
+    if (e.def.fly) { c.fillStyle = 'rgba(0,0,0,.26)'; c.beginPath(); c.ellipse(px + 5 * k, foot + 26 * k, W * .2 * k, W * .08 * k, 0, 0, TAU); c.fill(); }
+    else { c.fillStyle = 'rgba(0,0,0,.42)'; c.beginPath(); c.ellipse(px, foot - k, W * .4 * k, W * .13 * k, 0, 0, TAU); c.fill(); }
     if (this.iceBack) this.iceBack(e, px, foot, W, k);
     c.save(); c.translate(px, foot); c.scale(face, 1); c.drawImage(img, -w / 2 * k, -(h - 6) * k, w * k, h * k); c.restore();
 if (ice && this.iceFront) this.iceFront(e, px, foot, W, k);

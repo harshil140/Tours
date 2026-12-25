@@ -99,7 +99,7 @@
     return squads.call(this, sim, run);
   };
   R.consume = function (sim) {
-    for (const f of sim.fxq) if (f.k === 'die' && f.e && (Art.actCell('d_', f.type, 1) || Art.real(f.type))) fall(this, { boss: f.boss, type: f.type, x: f.x, y: f.y, face: f.e._face || 1, off: f.type === 'swarm' || f.type === 'runner' || f.type === 'shard' ? (f.e.id % 3 - 1) * 6.5 : 0, ice: f.e.frozen > 0 });
+    for (const f of sim.fxq) if (f.k === 'die' && f.e && (Art.actCell('d_', f.type, 1) || Art.real(f.type))) fall(this, { boss: f.boss, type: f.type, x: f.x, y: f.y, face: f.e._face || 1, off: f.type === 'swarm' || f.type === 'runner' || f.type === 'hound' || f.type === 'shard' ? (f.e.id % 3 - 1) * 6.5 : 0, ice: f.e.frozen > 0 });
     return eat.apply(this, arguments);
   };
   /* bodies lie on top of stains and scorch marks */
@@ -110,7 +110,7 @@
       const px = X(o.x, o.y), foot = Y(o.x, o.y) + (o.type === 'guard' ? 10.5 : 11 + o.off) * k; let w, h, paint;
       /* no painted death: the figure buckles, topples backwards and sinks into the ground */
       if (Art.real(o.type) && !Art.actCell('d_', o.type, 1)) {
-        const im = img('a_' + o.type), H = Art.unitHeight(o.type) * 1.06, iw = im.naturalWidth / 8, W = H * iw / im.naturalHeight, q = Math.min(1, o.t / down), z = q * q * (3 - 2 * q), low = ['swarm', 'runner', 'shard', 'brood', 'devourer', 'shade'].includes(o.type); c.save(); c.globalAlpha = a; c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(px, foot - k, W * .45 * k, W * .13 * k, 0, 0, TAU); c.fill();
+        const im = img('a_' + o.type), H = Art.unitHeight(o.type) * 1.06, iw = im.naturalWidth / 8, W = H * iw / im.naturalHeight, q = Math.min(1, o.t / down), z = q * q * (3 - 2 * q), low = ['swarm', 'runner', 'hound', 'raven', 'shard', 'brood', 'devourer', 'shade'].includes(o.type); c.save(); c.globalAlpha = a; c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(px, foot - k, W * .45 * k, W * .13 * k, 0, 0, TAU); c.fill();
         c.translate(px, foot); c.scale(o.face * k, k); if (low) { c.scale(1, 1 - z * .55); c.rotate(-z * .18); } else { c.translate(-z * H * .18, -Math.sin(q * Math.PI) * 4); c.rotate(-z * 1.42); c.scale(1 - z * .12, 1); }
         c.drawImage(im, iw * 2, 0, iw, im.naturalHeight, -W / 2, -H + (low ? 0 : z * W * .22), W, H); if (o.ice) this.blob('#9fe6ff', 0, -H * .3, H * .5, .5 * a); c.restore(); continue;
       }
@@ -118,7 +118,7 @@
       else { const H = Art.unitHeight(o.type); [w, h] = Art.actCell('d_', o.type, H); paint = g => Art.drawAct(g, 'd_', o.type, f, H); }
       const key = 'dead:' + o.type + !!o.gold + !!o.ice, pic = this.budget(key, key + f, w + 6, h + 6, w / 2 + 3, h + 3, g => { g.imageSmoothingQuality = 'high'; paint(g); if (o.ice || tinted) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = o.ice ? 'rgba(150,220,255,.5)' : 'rgba(255,190,50,.34)'; g.fillRect(-w, -h - 6, w * 2, h * 2); } });
       c.save(); c.globalAlpha = a; c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(px, foot - k, w * (o.boss ? .28 : .34) * k, w * (o.boss ? .06 : .09) * k, 0, 0, TAU); c.fill();
-      c.translate(px, foot); c.scale(o.face, o.type === 'runner' ? 1 - .34 * Math.min(1, o.t / down) : 1); c.drawImage(pic, -(w / 2 + 3) * k, -(h + 3) * k, (w + 6) * k, (h + 6) * k); c.restore();
+      c.translate(px, foot); c.scale(o.face, o.type === 'runner' || o.type === 'hound' ? 1 - .34 * Math.min(1, o.t / down) : 1); c.drawImage(pic, -(w / 2 + 3) * k, -(h + 3) * k, (w + 6) * k, (h + 6) * k); c.restore();
     }
     this.fallen = this.fallen.filter(o => o.t < spell(o).reduce((a, b) => a + b));
   };
@@ -159,12 +159,10 @@
   R.consume = function (sim) {
     for (const f of sim.fxq) {
       if (f.k === 'impact') {
-        if (f.kind === 'mortar') shout(this, f.x, f.y, ['BOOM!', 'KRAK!', 'BLAM!'], f.gold ? '#ffb81a' : '#ff5a1f');
         if (f.kind === 'mortar') { burst(this, 'f_boom', f.x, f.y, Math.min(2, (f.r || 1) * 1.5), .3, { solid: true, turn: .15, up: .2, grow: .4 }); burst(this, 'v_boom', f.x, f.y, Math.min(2.2, (f.r || 1) * 1.7), .36, { rot: rand(0, TAU), turn: .5, up: .15 }); }
         else if (f.kind === 'venom') burst(this, 'v_goo', f.x, f.y, .85, .34, { grow: .5 });
         else if (f.kind === 'flame' && Math.random() < .5) burst(this, 'v_boom', f.x, f.y, .7, .22, { rot: rand(0, TAU), up: .2 });
       } else if (f.k === 'boom') burst(this, 'v_boom', f.x, f.y, Math.min(2.4, f.r * 1.6), .36, { rot: rand(0, TAU), turn: .5, up: .15 });
-      else if (f.k === 'storm') shout(this, f.x, f.y, ['ZAP!', 'CRACK!'], '#3f8cff');
       if (f.k === 'storm') burst(this, 'v_storm', f.x, f.y, 1.3, .4, { foot: true, grow: .3 });
       else if (f.k === 'cloud') for (let i = 0; i < 3; i++) burst(this, 'f_gas', f.x + rand(-.35, .35) * f.r, f.y + rand(-.3, .3) * f.r, Math.min(1.5, f.r), rand(.6, .95), { solid: true, turn: rand(-.4, .4), rise: .4, a: .6 });
       else if (f.k === 'die' && f.boss) for (let i = 0; i < 4; i++) burst(this, 'v_boom', f.x + rand(-.6, .6), f.y + rand(-.5, .5), rand(1.2, 2.2), rand(.4, .7), { rot: rand(0, TAU), turn: .4 });

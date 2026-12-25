@@ -13,19 +13,19 @@
   /* what a hit leaves behind */
   R.impact = function (f) {
     const { x, y, kind } = f;
-    if (kind === 'bolt') { this.addDecal({ kind: 'splinter', x, y, life: 0.22, a: rand(0, TAU) }); }
+    if (kind === 'bolt') { OMW.Art.img('z_chip') || this.addDecal({ kind: 'splinter', x, y, life: 0.22, a: rand(0, TAU) }); }
     else if (kind === 'flame' || kind === 'plaguefire') {
       const c = kind === 'flame' ? '#ff7a1f' : '#a8e82a';
       for (let i = 0; i < 6; i++) this.addSpark({ x: x + rand(-0.15, 0.15), y: y + rand(-0.1, 0.1), vx: rand(-0.3, 0.3), vy: rand(-1.4, -0.4), life: rand(0.25, 0.55), c: i % 3 ? c : '#ffe9a0', s: rand(0.05, 0.11) });
       this.addDecal({ kind: 'scorch', x, y, life: 0.9, r: 0.24, c });
     } else if (kind === 'bone') this.burst(x, y, '#d8ccff', 7, 1.6, 0.06, 2);
     else if (kind === 'frost') OMW.Art.img('z_ice') || this.addDecal({ kind: 'ice', x, y, life: 0.55, a: rand(0, TAU) });
-    else if (kind === 'venom') { this.addDecal({ kind: 'splat', x, y, life: 1.4, seed: rand(0, 99) }); this.burst(x, y, '#b8f86a', 6, 1.5, 0.06, 4); }
-    else if (kind === 'midas') { this.addDecal({ kind: 'glint', x, y, life: 0.35 }); this.burst(x, y, '#ffd24a', 5, 1.8, 0.05, 5); }
+    else if (kind === 'venom') { if (!OMW.Art.img('q_venom')) { this.addDecal({ kind: 'splat', x, y, life: 1.4, seed: rand(0, 99) }); this.burst(x, y, '#b8f86a', 6, 1.5, 0.06, 4); } }
+    else if (kind === 'midas') { if (!OMW.Art.img('z_chip')) this.addDecal({ kind: 'glint', x, y, life: 0.35 }); this.burst(x, y, '#ffd24a', 5, 1.8, 0.05, 5); }
     else if (kind === 'mortar') {
       const r = f.r || 1;
       this.addDecal({ kind: 'crater', x, y, life: 2.4, r: r * 0.55, seed: rand(0, 99) });
-      this.addDecal({ kind: 'shock', x, y, life: 0.3, r: r * 1.15, c: f.gold ? '#ffe48a' : '#ffd0a0' });
+      if (!OMW.Art.img('z_chip')) this.addDecal({ kind: 'shock', x, y, life: 0.3, r: r * 1.15, c: f.gold ? '#ffe48a' : '#ffd0a0' });
       for (let i = 0; i < 9; i++) this.addSpark({ x, y, vx: rand(-2.2, 2.2), vy: rand(-3, -0.6), g: 7, life: rand(0.35, 0.7), c: f.gold ? '#ffd24a' : '#c9a27c', s: rand(0.05, 0.1) });
       if (this.opts.shake) this.shake = Math.max(this.shake, f.gold ? 4 : 2.5);
     }

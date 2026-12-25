@@ -144,17 +144,18 @@ async function run(browser, name, viewport, touch) {
   await page.evaluate(() => { OMW.App.speed = 24; });
   await page.waitForSelector('#card.cleared.go', { timeout: 60000 }); await page.waitForTimeout(900); await shot(page, name + '-6cleared');
   check(await page.evaluate(() => /Wave 1 cleared/.test(document.querySelector('#card').textContent) && !document.querySelector('#overlay .sheet')), 'a banner celebrates the cleared wave');
-  await page.waitForSelector('#overlay.on [data-a=reward]', { timeout: 60000 });
+  await page.waitForSelector('#overlay.on [data-a=shop]', { timeout: 60000 });
   await shot(page, name + '-7report'); await layout(page, 'report');
-  await tap('[data-a=reward]'); await page.waitForTimeout(600); await shot(page, name + '-8reward'); await layout(page, 'reward');
+  await tap('#overlay [data-a=shop]'); await page.waitForTimeout(1500); await shot(page, name + '-8shop'); await layout(page, 'shop');
+  check(await page.evaluate(() => { const b = document.querySelector('.shelf').getBoundingClientRect(), w = [...document.querySelectorAll('.ware')]; return w.length === 4 && w.every(e => { const r = e.getBoundingClientRect(); return r.top >= b.top - 1 && r.bottom <= b.bottom + 1; }); }), 'every card in the shop is visible without scrolling');
 
-  /* reload restores the pending reward */
-  const before = await page.evaluate(() => JSON.stringify([OMW.App.run.gold, OMW.App.run.rewards, OMW.App.run.towers.length]));
-  await page.reload(); await tap('[data-a=continue]');
-  check(before === await page.evaluate(() => JSON.stringify([OMW.App.run.gold, OMW.App.run.rewards, OMW.App.run.towers.length])), 'reload resumes the exact reward choice');
-  await page.locator('#overlay .card').first().click();
-  await tap('#take');
-  check(await page.evaluate(() => OMW.App.run.wave === 2 && OMW.App.run.phase === 'build'), 'reward leads to wave 2');
+  /* reload restores the same shop */
+  const before = await page.evaluate(() => JSON.stringify([OMW.App.run.gold, OMW.App.run.shop, OMW.App.run.towers.length]));
+  await page.reload(); await tap('[data-a=continue]'); await tap('#shop'); await page.waitForTimeout(1200);
+  check(before === await page.evaluate(() => JSON.stringify([OMW.App.run.gold, OMW.App.run.shop, OMW.App.run.towers.length])), 'reload brings back the same cards');
+  await page.evaluate(() => { OMW.App.run.gold += 500; OMW.App.openShop(true); }); await tap('[data-a=buycard][data-v="0"]'); await page.waitForTimeout(400); await shot(page, name + '-8bought');
+  check(await page.evaluate(() => { const r = OMW.App.run; return r.shop[0].sold && r.wave === 2 && r.phase === 'build' && !!document.querySelector('.ware.sold strong'); }), 'a card is bought and stamped');
+  await tap('[data-a=reroll]'); check(await page.evaluate(() => OMW.App.run.shop.every(c => !c.sold) && OMW.App.run.rerolls === 1), 'new cards for gold'); await page.waitForTimeout(900); await tap('#overlay [data-a=close]');
 
   /* quit mid-wave, resume at the start of the wave */
   await tap('[data-a=warroom]'); await tap('[data-a=go]'); await page.waitForTimeout(800);
@@ -204,8 +205,8 @@ async function run(browser, name, viewport, touch) {
   await page.waitForSelector('#overlay.on [data-a=end-win]', { timeout: 90000 });
   await tap('[data-a=end-win]'); await layout(page, 'victory'); await shot(page, name + '-11victory');
   await tap('[data-a=endless]');
-  check(await page.evaluate(() => OMW.App.run.endless && OMW.App.run.phase === 'reward'), 'endless mode continues');
-  await page.locator('#overlay .card').first().click(); await tap('#take');
+  check(await page.evaluate(() => OMW.App.run.endless && OMW.App.run.phase === 'build' && !!document.querySelector('.ware')), 'endless mode continues');
+  await page.waitForTimeout(900); await tap('#overlay [data-a=close]');
   check(await page.evaluate(() => OMW.App.run.wave === 21), 'wave 21');
 
   /* menus */

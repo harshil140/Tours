@@ -9,7 +9,7 @@
       seed = seed === undefined ? Math.floor(Math.random() * 1e9) : seed >>> 0;
       const run = {
         v: OMW.VERSION, seed, commander, map: OMW.useMap(map).id, daily: null, wave: 1, hp: 20, maxHp: 20, gold: 150, towers: [], muts: {}, invested: 0,
-        nextId: 1, phase: 'build', rewards: null, picks: 0, rerolls: 0, endless: false, diff: 'normal', tokens: [], rng: OMW.hash('rw' + seed),
+        nextId: 1, phase: 'build', shop: null, rerolls: 0, endless: false, diff: 'normal', tokens: [], rng: OMW.hash('rw' + seed),
         totals: { dmg: 0, kills: 0, gold: 0, crits: 0, maxChain: 0, leaks: 0, syn: 0, time: 0 }, report: null
       };
       const c = COMMANDERS[commander];
@@ -200,24 +200,41 @@
       T.maxChain = Math.max(T.maxChain, s.maxChain);
       const towers = Object.entries(s.dmgByTower).map(([id, r]) => ({ id: +id, type: r.type, dmg: r.dmg })).sort((a, b) => b.dmg - a.dmg);
       run.report = { wave: sim.wave, diff: sim.diffId, towers, types: s.dmgByType, total: dmg, crits: s.crits, gold: s.gold, syn: s.syn, synTotal: syn, maxChain: s.maxChain, kills: s.kills, leaks: s.leaks, hpLost: s.hpLost, hero: { dmg: s.heroDmg, kills: s.heroKills }, bonus: sim.bonus || 0, duration: s.duration, lost: sim.lost };
-      if (!sim.lost) { OMW.Hero.learn(run, sim); if (sim.wave % 5 === 0) OMW.Items.refill(run); }
+      const done = sim.done || [sim.wave]; /* more than one when the next wave was called early */
+      if (!sim.lost) { OMW.Hero.learn(run, sim); for (const w of done) if (w % 5 === 0) OMW.Items.refill(run); }
       for (const t of run.towers) delete t._pmax, delete t._bmax;
       /* some lands learn: whatever did more than half the damage works less well next wave. The crown also pays for a new tower now and then */
       const land = OMW.mapDef(run.map), worst = Object.entries(s.dmgByType).sort((a, b) => b[1] - a[1])[0];
       run.learn = land.learns && sim.wave > 2 && worst && worst[1] > dmg / 2 ? worst[0] : null;
-      if (land.grants && land.grants.includes(sim.wave)) run.grants = (run.grants || 0) + 1;
+      for (const w of done) if (land.grants && land.grants.includes(w)) run.grants = (run.grants || 0) + 1;
       if (sim.lost) { run.phase = 'over'; return; }
       if (sim.wave === OMW.WIN_WAVE && !run.endless) { run.phase = 'won'; return; }
-      Run.offerRewards(run, sim.diffId);
+      run.diff = sim.diffId;
+      Run.nextWave(run, done.length - 1);
     },
-    offerRewards(run, diffId) {
-      run.phase = 'reward';
-      run.diff = diffId;
-      run.rerolls = 0;
-      run.picks = diffId === 'nightmare' && run.wave % 5 === 0 ? 2 : 1;
-      run.rewards = Run.rollRewards(run, diffId);
+    /* ---------- the shop ---------- cards for gold, a fresh random choice after every wave; a card once bought never returns */
+    nextWave(run, extra) { run.wave++; run.phase = 'build'; run.rerolls = 0; Run.stock(run, extra); },
+    stock(run, extra) {
+      const boss = (run.wave - 1) % 5 === 0;
+      run.shop = Run.rollCards(run, run.diff, Math.min(6, 4 + (extra || 0) + (run.diff === 'nightmare' ? 1 : 0))); /* waves called early bring one more card each */
+      for (const c of run.shop) c.price = Run.cardPrice(run, c);
+      if (boss && run.diff === 'nightmare' && !run.rerolls) run.shop[0].price = 0;
     },
-    rollRewards(run, diffId) {
+    cardPrice(run, c) {
+      const base = c.kind === 'mut' ? OMW.CARD_PRICE[MUT[c.id].rarity] : c.kind === 'token' ? TOWERS[c.type].cost * 0.65 : c.kind === 'heal' ? 45 : 95;
+      return Math.round(base * (c.kind === 'token' ? 1 : 1 + 0.045 * (run.wave - 2)) / 5) * 5;
+    },
+    canBuy(run, i) { const c = run.shop && run.shop[i]; return !!c && !c.sold && run.phase === 'build' && run.gold >= c.price && !(c.kind === 'temper' && !run.towers.length); },
+    buyCard(run, i) {
+      if (!Run.canBuy(run, i)) return false;
+      const r = run.shop[i]; run.gold -= r.price; r.sold = true;
+      if (r.kind === 'mut') { run.muts[r.id] = (run.muts[r.id] || 0) + 1; if (MUT[r.id].take) MUT[r.id].take(run); }
+      else if (r.kind === 'heal') run.hp = Math.min(run.maxHp, run.hp + r.amount);
+      else if (r.kind === 'token') run.tokens.push(r.type);
+      else { const t = run.towers.reduce((a, b) => (b.spent > a.spent ? b : a)); t.perm = Math.min(6, t.perm + 0.35); }
+      return true;
+    },
+    rollCards(run, diffId, count) {
       const d = DIFFICULTIES[diffId].rarity, w = run.wave;
       const weights = {
         common: Math.max(8, 68 - 2.2 * w) * Math.max(0.2, 1 - 0.22 * d),
@@ -228,10 +245,9 @@
       const commander = COMMANDERS[run.commander];
       const owned = new Set(run.towers.map(t => t.type));
       const taken = new Set();
-      const count = diffId === 'nightmare' ? 4 : 3;
       const out = [];
       const pickMut = minRank => {
-        const pool = MUTATIONS.filter(m => (run.muts[m.id] || 0) < m.max && !taken.has(m.id) && RANK[m.rarity] >= minRank);
+        const pool = MUTATIONS.filter(m => !run.muts[m.id] && !taken.has(m.id) && RANK[m.rarity] >= minRank);
         if (!pool.length) return null;
         const per = {};
         for (const m of pool) per[m.rarity] = (per[m.rarity] || 0) + 1;
@@ -240,7 +256,6 @@
           if (m.tower) v *= owned.has(m.tower) ? 2.2 : 0.08;
           if (m.tags.some(g => commander.tags.includes(g))) v *= 1.5;
           if (m.tags.some(g => run.towers.some(t => TOWERS[t.type].tags.includes(g)))) v *= 1.4;
-          if (run.muts[m.id]) v *= 0.8;
           return v;
         });
         let r = Run.rnd(run) * ws.reduce((a, b) => a + b, 0);
@@ -250,9 +265,9 @@
       const floor = diffId === 'nightmare' ? 2 : 0;
       for (let i = 0; i < count; i++) {
         const min = i === 0 && diffId === 'elite' ? 2 : floor;
-        /* the last slot is sometimes a practical prize instead of a mutation */
+        /* the last slot is sometimes something practical instead of a mutation */
         if (i === count - 1 && diffId !== 'nightmare' && Run.rnd(run) < 0.4) {
-          const opts = [{ kind: 'gold', amount: Math.round((50 + w * 9) * DIFFICULTIES[diffId].gold) }, { kind: 'temper' }];
+          const opts = [{ kind: 'temper' }];
           const types = OMW.BASE_TOWERS.filter(t => !owned.has(t));
           if (types.length) opts.push({ kind: 'token', type: types[Math.floor(Run.rnd(run) * types.length)] });
           if (run.hp < run.maxHp - 3) opts.push({ kind: 'heal', amount: 6 }, { kind: 'heal', amount: 6 });
@@ -261,39 +276,18 @@
         }
         const m = pickMut(min) || pickMut(0);
         if (m) { taken.add(m.id); out.push({ kind: 'mut', id: m.id }); }
-        else out.push({ kind: 'gold', amount: 80 + w * 10 });
+        else if (!out.some(c => c.kind === 'temper')) out.push({ kind: 'temper' });
       }
       return out;
     },
-    rerollCost(run) { return 20 + run.wave * 2 + run.rerolls * 30; },
+    rerollCost(run) { return 15 + run.wave * 2 + run.rerolls * 25; },
     reroll(run) {
       const c = Run.rerollCost(run);
-      if (run.phase !== 'reward' || run.gold < c) return false;
-      run.gold -= c; run.rerolls++;
-      run.rewards = Run.rollRewards(run, run.diff);
+      if (run.phase !== 'build' || !run.shop || run.gold < c) return false;
+      run.gold -= c; run.rerolls++; Run.stock(run);
       return true;
     },
-    takeReward(run, i) {
-      if (run.phase !== 'reward') return false;
-      if (i >= 0) {
-        const r = run.rewards[i];
-        if (!r) return false;
-        if (r.kind === 'mut') { run.muts[r.id] = (run.muts[r.id] || 0) + 1; if (MUT[r.id].take) MUT[r.id].take(run); }
-        else if (r.kind === 'gold') run.gold = safe(run.gold + r.amount);
-        else if (r.kind === 'heal') run.hp = Math.min(run.maxHp, run.hp + r.amount);
-        else if (r.kind === 'token') run.tokens.push(r.type);
-        else if (r.kind === 'temper' && run.towers.length) {
-          const t = run.towers.reduce((a, b) => (b.spent > a.spent ? b : a));
-          t.perm = Math.min(6, t.perm + 0.35);
-        }
-        run.rewards.splice(i, 1);
-      } else run.gold += 20 + run.wave * 2;
-      run.picks = i >= 0 ? run.picks - 1 : 0;
-      if (run.picks <= 0 || !run.rewards.length) Run.nextWave(run);
-      return true;
-    },
-    nextWave(run) { run.wave++; run.rewards = null; run.phase = 'build'; },
-    goEndless(run) { if (run.phase !== 'won') return; run.endless = true; Run.offerRewards(run, run.report.diff); },
+    goEndless(run) { if (run.phase !== 'won') return; run.endless = true; run.diff = run.report.diff; Run.nextWave(run); },
 
     /* ---------- persistence ---------- */
     serialize(run) { return JSON.stringify(run, (k, v) => (k[0] === '_' ? undefined : v)); },
@@ -319,6 +313,8 @@
         if (!run.towers.every(t => MAP.inBounds(t.x, t.y))) return null;
         if (!(run.wave >= 1) || !(run.hp >= 0) || !(run.gold >= 0)) return null;
         if (run.phase === 'combat') run.phase = 'build';
+        if (run.phase === 'reward') { run.gold += 60 + 6 * run.wave; Run.nextWave(run); } /* saved while a free card was on offer, before there was a shop */
+        delete run.rewards; delete run.picks; delete run.owed;
         return run;
       } catch (e) { return null; }
     }

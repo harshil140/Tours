@@ -334,8 +334,8 @@
       const soldiers = this.squads(sim, run);
       let si = 0;
       const march = limit => { while (si < soldiers.length && Y(soldiers[si].x, soldiers[si].y) <= limit) this.drawSoldier(soldiers[si++], X, Y, T); };
-      for (const e of sim.enemies.slice().sort((a, b) => Y(a.x, a.y) - Y(b.x, b.y))) {
-        march(Y(e.x, e.y));
+      for (const e of sim.enemies.slice().sort((a, b) => (a.def.fly || 0) - (b.def.fly || 0) || Y(a.x, a.y) - Y(b.x, b.y))) { /* birds pass over everyone */
+        march(e.def.fly ? Infinity : Y(e.x, e.y));
         /* nothing shows until it steps out of the rift */
         if (e.dead || e.out < 0.6) continue;
         const px = X(e.x, e.y), py = Y(e.x, e.y), r = e.def.size * s;
@@ -355,6 +355,7 @@
         if (e.hp < e.maxHp || e.boss) {
           const w = e.boss ? s * 1.3 : r * 2.2, by = py - (Art.unitHeight(e.type) - 8) * k - 4;
           this.bar(px, by, w, (e.boss ? 5 : 2.8) * Math.max(1, k * .9), e.hp / e.maxHp, e.boss ? 'boss' : '', e);
+          if (e.boss && e.adapt) this.text('resists ' + e.adapt, px, by - 8 * Math.max(1, k * .8), Math.max(10, 9 * k), '#ffd8cc');
         }
       }
 
@@ -373,6 +374,7 @@
         const k = 1 - a.t / a.life;
         if (k <= 0) continue;
         if (a.drain) { this.drawTendril(x1, y1, x2, y2, f.c, k, T); continue; }
+        if (a.jag && this.strip && Art.img('b_tesla')) { c.save(); c.globalAlpha = Math.min(1, k * 1.5); this.strip('tesla', x1, y1, x2, y2, s * .85, T, { rate: 14, seed: f.x2 + f.y2 }); c.globalCompositeOperation = 'lighter'; this.strip('tesla', x1, y1, x2, y2, s * .6, T, { rate: 11, seed: f.x2 }); c.restore(); continue; }
         c.globalAlpha = k; c.strokeStyle = f.c;
         for (let pass = 0; pass < 2; pass++) {
           c.lineWidth = pass ? 1.5 : s * (a.drain ? 0.09 : 0.13); if (pass) c.strokeStyle = '#ffffff';

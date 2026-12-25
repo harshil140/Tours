@@ -5,7 +5,7 @@
    Damage is measured in `u`, which grows with the health of the wave, so the hero never falls behind. */
 (function () {
   const { safe } = OMW, MAP = OMW.MAP;
-  const push = (sim, e, n) => { if (e.boss) n *= 0.25; e.d = Math.max(MAP.start(e.lane) + 0.6, e.d - n); e.reelT = 2; MAP.pos(e.d, e, e.lane); };
+  const push = (sim, e, n) => { if (e.boss) n *= 0.25; e.d = Math.max(MAP.start(e.lane) + 0.6, e.d - n); e.reelT = 2; sim.place(e); };
   const towers = (sim, h, r) => sim.run.towers.filter(t => (t.x - h.x) ** 2 + (t.y - h.y) ** 2 <= r * r);
   const boost = (sim, h, r, dur, rate, dmg) => { for (const t of towers(sim, h, r)) { const q = sim.rt(t); q.boost = Math.max(q.boost, dur); q.boostRate = Math.max(q.boostRate, rate); q.boostDmg = Math.max(q.boostDmg, dmg); sim.fx('arc', { x: h.x, y: h.y, x2: t.x, y2: t.y, c: sim.commander.color }); } };
   const raise = (sim, d, dmg) => { if (sim.minions.length >= 40) return; const at = MAP.progress(d), m = { d: Math.max(MAP.start(at.lane) + 0.5, at.d), lane: at.lane, x: 0, y: 0, hero: true, tower: { type: 'bone' }, dmg, ex: { radius: 0.8 } }; MAP.pos(m.d, m, m.lane); sim.minions.push(m); };
@@ -116,7 +116,7 @@
       if (h.dead) { if ((h.respawn -= dt) > 0) return; Object.assign(h, { dead: false, hp: 1, x: home.x, y: home.y, _way: null, beat: 0.4 }); Hero.act(h, 'rise'); sim.fx('herorise', { x: h.x, y: h.y, c: sim.commander.color }); }
       /* an order to move is carried out before anything else */
       if (h.march) { if (!Hero.walk(sim, h, home, dt, 1.35)) return; h.march = false; }
-      const close = e => !e.dead && e.out >= 0.8 && (e.x - home.x) ** 2 + (e.y - home.y) ** 2 <= REACH * REACH;
+      const close = e => !e.dead && !e.def.fly && e.out >= 0.8 && (e.x - home.x) ** 2 + (e.y - home.y) ** 2 <= REACH * REACH;
       if (h.target && !close(h.target)) h.target = null;
       if (!h.target) for (const e of sim.enemies) if (close(e) && (!h.target || e.d > h.target.d)) h.target = e;
       let e = h.target;

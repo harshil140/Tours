@@ -29,6 +29,14 @@ const STRATEGIES = {
   nomut: { commander: 'engineer', build: ['tesla', 'ballista', 'inferno', 'tesla', 'venom', 'mortar', 'frost', 'ballista'], fuse: [], likes: [], skip: true }
 };
 
+/* once ravens are about, a player wants a few towers under their way */
+function wings(run, d, x, y) {
+  if (!d.dmg || d.kind === 'mortar' || d.kind === 'guard') return 0;
+  const under = (x, y, r) => { let n = 0; for (let q = MAP.length * 0.15; q < MAP.length; q += MAP.length / 30) { const p = MAP.sky(q, {}); if (Math.hypot(p.x - x, p.y - y) < r) n++; } return n; };
+  const have = run.towers.filter(t => { const o = TOWERS[t.type]; return o.dmg && o.kind !== 'mortar' && o.kind !== 'guard' && under(t.x, t.y, o.range) > 2; }).length;
+  return have < 2 + run.wave / 4 ? Math.min(5, under(x, y, d.range)) * 0.9 : 0;
+}
+
 function spot(run, type, strat) {
   const d = TOWERS[type];
   let best = null, bv = -1e9;
@@ -38,7 +46,7 @@ function spot(run, type, strat) {
     /* a player planning a fusion puts the partners side by side */
     const pairs = !strat ? 0 : OMW.FUSIONS.filter(f => strat.fuse.includes(f.result) && (f.a === type || f.b === type))
       .filter(f => run.towers.some(t => t.type === (f.a === type ? f.b : f.a) && Run.paired(run, t, { a: 0, b: 0, id: -1, type, x, y }))).length;
-    const v = pairs * 4 + MAP.worth(x, y, d, run.towers, run.wave) * (d.dmg ? 1 : 0.1) + links * 1.3 + (d.kind === 'reactor' || d.kind === 'pulse' ? links * 3 : 0);
+    const v = pairs * 4 + MAP.worth(x, y, d, run.towers, run.wave) * (d.dmg ? 1 : 0.1) + links * 1.3 + (d.kind === 'reactor' || d.kind === 'pulse' ? links * 3 : 0) + (run.wave > 4 ? wings(run, d, x, y) : 0);
     if (v > bv) { bv = v; best = { x, y }; }
   }
   return best;
@@ -68,17 +76,21 @@ function shop(run, strat) {
   }
 }
 
+/* cards: one that suits the plan is bought whenever the purse allows, others only when they are cheap for it */
 function choose(run, strat) {
-  while (run.phase === 'reward') {
-    if (strat.skip) { Run.takeReward(run, -1); continue; }
-    let best = 0, bv = -1;
-    run.rewards.forEach((r, i) => {
+  if (strat.skip || !run.shop) return;
+  for (let n = 0; n < 6; n++) {
+    let best = -1, bv = 0;
+    run.shop.forEach((r, i) => {
+      if (!Run.canBuy(run, i)) return;
       let v = 1;
-      if (r.kind === 'mut') { const m = MUT[r.id]; v = 2 + ['common', 'rare', 'epic', 'legendary'].indexOf(m.rarity) + (strat.likes.includes(r.id) ? 10 : 0) + (m.tower && !run.towers.some(t => t.type === m.tower) ? -2 : 0); }
-      else if (r.kind === 'temper') v = 3; else if (r.kind === 'heal') v = run.hp < 10 ? 6 : 1;
+      if (r.kind === 'mut') { const m = MUT[r.id]; v = 2 + ['common', 'rare', 'epic', 'legendary'].indexOf(m.rarity) + (strat.likes.includes(r.id) ? 10 : 0) + (m.tower && !run.towers.some(t => t.type === m.tower) ? -3 : 0); }
+      else if (r.kind === 'temper') v = 3; else if (r.kind === 'heal') v = run.hp < 10 ? 9 : 0; else v = 2;
+      if (v < 9 && r.price > run.gold * (n ? 0.2 : 0.45)) return;
       if (v > bv) { bv = v; best = i; }
     });
-    Run.takeReward(run, best);
+    if (best < 0) return;
+    Run.buyCard(run, best);
   }
 }
 
@@ -88,6 +100,7 @@ function play(name, seed, opts = {}) {
   const log = [];
   let stats = { maxChain: 0, time: 0, maxBudgetDrop: 0 };
   while (run.wave <= (opts.maxWave || 20)) {
+    choose(run, strat);
     shop(run, strat);
     const diff = typeof opts.diff === 'function' ? opts.diff(run) : opts.diff || 'normal';
     const sim = new Sim(run);
@@ -101,7 +114,6 @@ function play(name, seed, opts = {}) {
     Run.finishWave(run, sim);
     if (run.phase === 'over') return { win: false, wave: log.length, run, log, stats };
     if (run.phase === 'won') { if (!opts.endless) return { win: true, wave: 20, run, log, stats }; Run.goEndless(run); }
-    choose(run, strat);
   }
   return { win: true, wave: run.wave - 1, run, log, stats };
 }

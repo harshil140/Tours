@@ -4,7 +4,7 @@
 (function () {
   const OMW = globalThis.OMW, Art = OMW.Art, R = OMW.Renderer.prototype;
   /* name: [frame width, height, ground point x, y], all in pixels of the 512 painting */
-  const META = { explosion: [374, 400, 190, 336], lightning: [415, 469, 212, 394], ice: [374, 383, 188, 339], fire: [371, 326, 185, 300], acid: [385, 372, 192, 324], sword: [379, 400, 189.5, 200], magic: [373, 359, 186.5, 179.5], puff: [378, 361, 190, 332], gold: [361, 375, 180, 324], built: [411, 386, 205, 324], burn: [367, 411, 185, 353], poison: [382, 381, 193, 336], mist: [376, 229, 188, 114.5], shield: [373, 364, 186.5, 182], stun: [378, 251, 189, 125.5], portal: [302, 378, 151, 189] };
+  const META = { explosion: [426, 394, 212, 303], lightning: [415, 469, 212, 394], ice: [411, 270, 203, 143], fire: [371, 326, 185, 300], acid: [444, 299, 223, 204], sword: [379, 400, 189.5, 200], magic: [232, 327, 115, 273], puff: [378, 361, 190, 332], gold: [435, 346, 216, 301], built: [411, 386, 205, 324], burn: [306, 331, 153, 304], poison: [251, 346, 125, 339], mist: [376, 229, 188, 114.5], shield: [373, 364, 186.5, 182], stun: [378, 251, 189, 125.5], portal: [302, 378, 151, 189], zap: [430, 350, 216, 216], sun: [345, 380, 173, 297], chip: [401, 389, 207, 209] };
   const N = 7, img = n => Art.img('z_' + n), rand = (a, b) => a + Math.random() * (b - a);
   Art.sheet = (c, name, f, x, y, z, a) => { const im = img(name), m = META[name]; if (!im) return false; const iw = im.naturalWidth / N, old = c.globalAlpha; if (a !== undefined) c.globalAlpha = old * a; c.drawImage(im, iw * f, 0, iw, im.naturalHeight, x - m[2] * z, y - m[3] * z, m[0] * z, m[1] * z); c.globalAlpha = old; return true; };
 
@@ -17,13 +17,14 @@
       if (f.k === 'impact') {
         const j = { dy: .06 };
         if (f.kind === 'mortar') { const r = f.r || 1; this.playSheet('explosion', f.x, f.y, Math.min(3.4, 1.1 + r * 1.35), .72, { dy: .2 }); if (f.gold) this.playSheet('gold', f.x, f.y, 2, .8, { dy: .1 }); }
-        else if (f.kind === 'venom' || f.kind === 'plaguefire') { if (some(.9)) this.playSheet('acid', f.x, f.y, 1.35, .62, { dy: .3 }); }
-        else if (f.kind === 'flame') { if (some(.6)) this.playSheet('fire', f.x, f.y, 1.35, .45, { dy: .3 }); }
+        else if (f.kind === 'venom' || f.kind === 'plaguefire') { if (some(.9)) this.playSheet('acid', f.x, f.y, 1.5, .62, { dy: .3 }); }
+        else if (f.kind === 'flame') { if (some(.8)) this.playSheet('burn', f.x, f.y, 1.25, .42, { dy: .3 }); }
+        else if (f.kind === 'bolt') { if (some(.9)) this.playSheet('chip', f.x, f.y, .95, .34); }
         else if (f.kind === 'bone') { if (some(.9)) this.playSheet('magic', f.x, f.y, 1.2, .5, { dy: .2 }); }
         else if (f.kind === 'midas') { if (some(.5)) this.playSheet('gold', f.x, f.y, 1.05, .6, j); }
       }
       else if (f.k === 'boom') this.playSheet('explosion', f.x, f.y, Math.min(2.8, .9 + f.r * 1.2), .62, { dy: .2 });
-      else if (f.k === 'storm') this.playSheet('lightning', f.x, f.y, 2, .5, { dy: .2 });
+      else if (f.k === 'storm') { if (!this.strip) this.playSheet('lightning', f.x, f.y, 2, .5, { dy: .2 }); this.playSheet('zap', f.x, f.y, 1.7, .5, { dy: .2 }); }
       else if (f.k === 'hex') this.playSheet('magic', f.x, f.y, Math.min(3, f.r * 1.7), .6, { dy: .3 });
       else if (f.k === 'clash') { if (some(.9)) this.playSheet('sword', f.x, f.y, 1.15, .36, { dy: .15 }); }
       else if (f.k === 'coin') { if (some(.8)) this.playSheet('gold', f.x, f.y, 1.4, .8, { dy: .15 }); }

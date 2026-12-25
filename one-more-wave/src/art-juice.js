@@ -34,8 +34,7 @@
   function explode(r, x, y, rad, col) {
     light(r, x, y, rad * 2.4, col, .75, .45);
     light(r, x, y, rad, '#fff4e0', .6, .12);
-    ring(r, x, y, rad * 1.5, '#ffdcae', .34, .1);
-    ring(r, x, y, rad * 1.1, col, .5, .07);
+    if (!Art.img('z_chip')) { ring(r, x, y, rad * 1.5, '#ffdcae', .34, .1); ring(r, x, y, rad * 1.1, col, .5, .07); }
     spray(r, 16, x, y, .15, 'glow', ['#ffe9a0', col, '#ff5a1f'], rad * 2.2, 1.4, .2, .36, 0, 4);
     spray(r, 20, x, y, .1, 'spark', ['#ffffff', '#ffd27a', col], rad * 4.5, 3.4, .06, .55, 9, 1.5);
     spray(r, 9, x, y, .1, 'chunk', ['#4a3628', '#6e5640', '#2c221c'], rad * 2.4, 4, .075, .9, 12);
@@ -51,7 +50,8 @@
         const c = HIT[f.kind] || HIT.bolt;
         if (f.kind === 'mortar') { explode(this, f.x, f.y, f.r || 1, f.gold ? '#ffd24a' : '#ff8a2a'); continue; }
         light(this, f.x, f.y, .7, c[0], .55, .18);
-        spray(this, 6, f.x, f.y, .25, 'spark', c, 3.2, 2, .045, .28, 7, 2);
+        if (f.kind === 'venom' && Art.img('q_venom')) continue;
+        spray(this, 3, f.x, f.y, .25, 'spark', c, 3.2, 2, .035, .28, 7, 2);
         if (f.kind === 'frost') spray(this, 4, f.x, f.y, .25, 'shard', c, 1.8, 2.4, .09, .55, 9);
         else if (f.kind === 'venom') spray(this, 4, f.x, f.y, .25, 'drop', ['#6cc22a', '#a8e85a'], 1.6, 2.2, .045, .5, 10);
         else if (f.kind === 'flame' || f.kind === 'plaguefire') spray(this, 3, f.x, f.y, .2, 'glow', c, .5, 1.6, .12, .5, -1);

@@ -137,6 +137,7 @@ function drawEnemy(c, type, t, opt) {
 }
 function enemyIcon(g, type, size) { const u = UNIT[type], k = size / (u.boss ? 96 : Math.max(46, u.h + 8)); g.scale(k, k); g.translate(0, (u.h - 14) / 2 - 1); drawEnemy(g, type, .12); }
 /* on the board units are drawn smaller than in the codex, so towers stay the larger shapes */
+UNIT.raven = { ...UNIT.runner, h: 30 }; UNIT.hound = { ...UNIT.runner }; UNIT.pavise = { ...UNIT.shield };
 const unitScale = t => (UNIT[t].boss ? .84 : .7);
 Object.assign(Art, { drawEnemy, enemyIcon, unitScale, unitHeight: t => UNIT[t].h * unitScale(t) });
 })();

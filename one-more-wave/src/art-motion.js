@@ -24,7 +24,7 @@
   /* one attack: [seconds, lunge in board units, kind of blow] */
   const ATTACK = {
     grunt: [.7, 7, 'slash'], runner: [.45, 9, 'claw'], tank: [1.1, 6, 'slam'], swarm: [.35, 8, 'sting'], regen: [.9, 7, 'slam'], shield: [.8, 6, 'slash'],
-    splitter: [.7, 8, 'bite'], shard: [.5, 9, 'bite'], support: [.9, 2, 'spell'], colossus: [1.4, 9, 'slam'], brood: [.8, 10, 'claw'], shade: [1, 8, 'spell'], devourer: [1.2, 11, 'bite']
+    splitter: [.7, 8, 'bite'], shard: [.5, 9, 'bite'], support: [.9, 2, 'spell'], raven: [.6, 6, 'claw'], hound: [.45, 9, 'claw'], pavise: [.9, 6, 'slash'], colossus: [1.4, 9, 'slam'], brood: [.8, 10, 'claw'], shade: [1, 8, 'spell'], devourer: [1.2, 11, 'bite']
   };
 
   /* who is fighting whom, rebuilt every frame from the soldiers on the field */
@@ -68,7 +68,7 @@
   R.drawUnit = function (e, px, py, T) {
     const c = this.c, k = this.scale / Art.TILE, t = this.simT === undefined ? T : this.simT, frozen = e.frozen > 0;
     const foe = !frozen && this.foes && this.foes.get(e);
-    const flying = e.type === 'shade';
+    const flying = e.type === 'shade' || !!e.def.fly;
     let lean = 0, lift = 0, sx = 1, sy = 1, dx = 0, dy = 0, hit = -1, tx = 0, ty = 0;
     if (foe) {
       const [, reach, kind] = ATTACK[e.type], q = this.strikePhase(e);

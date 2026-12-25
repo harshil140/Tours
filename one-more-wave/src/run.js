@@ -29,7 +29,7 @@
       return { id: run.nextId++, type, x, y, a: 0, b: 0, emp: 0, perm: 0, spent: spent || TOWERS[type].cost, target: TOWERS[type].target, dealt: 0, kills: 0, fusion: 0 };
     },
     towerAt(run, x, y) { return run.towers.find(t => t.x === x && t.y === y) || null; },
-    canPlace(run, x, y) { OMW.useMap(run.map); return MAP.inBounds(x, y) && !MAP.isPath(x, y) && !Run.towerAt(run, x, y); },
+    canPlace(run, x, y) { OMW.useMap(run.map); return MAP.isOpen(x, y) && !Run.towerAt(run, x, y); },
     bestSpot(run, type) {
       const d = TOWERS[type];
       OMW.useMap(run.map);
@@ -37,7 +37,7 @@
       for (let y = 0; y < MAP.rows; y++) for (let x = 0; x < MAP.cols; x++) {
         if (!Run.canPlace(run, x, y)) continue;
         const near = run.towers.filter(t => Math.max(Math.abs(t.x - x), Math.abs(t.y - y)) <= 1).length;
-        const v = MAP.coverage(x, y, d.range, d.minRange || 0) + near * 0.6 - Math.abs(x - 5) * 0.01;
+        const v = MAP.coverage(x, y, d.range, d.minRange || 0) + near * 0.6 - Math.abs(x - 7) * 0.01;
         if (v > bv) { bv = v; best = { x, y }; }
       }
       return best;
@@ -278,9 +278,23 @@
     deserialize(text) {
       try {
         const run = JSON.parse(text);
-        if (!run || run.v !== OMW.VERSION || !COMMANDERS[run.commander] || !Array.isArray(run.towers)) return null;
+        if (!run || (run.v !== OMW.VERSION && run.v !== 1) || !COMMANDERS[run.commander] || !Array.isArray(run.towers)) return null;
         run.map = OMW.useMap(run.map).id;
-        if (!run.towers.every(t => TOWERS[t.type] && MAP.inBounds(t.x, t.y))) return null;
+        if (!run.towers.every(t => TOWERS[t.type])) return null;
+        /* version 1 played on smaller boards: shift the whole fortress over, each tower to the nearest free plot */
+        if (run.v === 1) {
+          const taken = new Set();
+          for (const t of run.towers) {
+            let best = null, bd = 1e9;
+            for (let y = 0; y < MAP.rows; y++) for (let x = 0; x < MAP.cols; x++) {
+              const d = Math.hypot(x - t.x - 2, y - t.y - 1);
+              if (d < bd && MAP.isOpen(x, y) && !taken.has(x + ',' + y)) { bd = d; best = [x, y]; }
+            }
+            [t.x, t.y] = best; taken.add(best.join());
+          }
+          run.v = OMW.VERSION;
+        }
+        if (!run.towers.every(t => MAP.inBounds(t.x, t.y))) return null;
         if (!(run.wave >= 1) || !(run.hp >= 0) || !(run.gold >= 0)) return null;
         if (run.phase === 'combat') run.phase = 'build';
         return run;

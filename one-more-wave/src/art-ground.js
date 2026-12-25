@@ -1,110 +1,199 @@
 'use strict';
-/* === painted ground === each battlefield laid from the painted soil and cobble textures, tinted per theme. */
+/* === painted ground === a whole landscape per battlefield, from the painted textures: meadows, a winding road,
+   water with bridges, woods wherever nothing can be built. Living touches (water glints, cloud shadows, birds) are drawn live. */
 (function () {
   const OMW = globalThis.OMW, Art = OMW.Art, R = OMW.Renderer.prototype, TAU = Math.PI * 2, { MAP, THEMES, Pen } = OMW;
-  /* soil and road: [tint, strength, brighten, lift colour] */
+  /* soil and road: [tint, strength, brighten, lift colour]; patch: lighter and darker meadow; water: deep, shallow, shore, glint */
   const TINT = {
-    citadel: { soil: ['#6a8a30', .5, .75, '#0e1406'], road: ['#c8a878', .25, .42, '#0a0804'] },
-    frost: { soil: ['#7898c0', .88, 1, '#2c3c54'], road: ['#c4d0e4', .75, .4, '#20242c'] },
-    mire: { soil: ['#2c8a78', .72, .75, '#081a18'], road: ['#b0b890', .55, .5, '#0c100a'] },
-    ember: { soil: ['#a04a2a', .6, .55, '#160806'], road: ['#c89870', .4, .3, '#0e0604'] }
+    citadel: { soil: ['#7fae2c', .74, 1.15, '#1c280a'], road: ['#dcb67c', .4, .72, '#1a120a'], patch: ['#c4e05a', '#1f3a10'], tuft: ['#a8cc4a', '#5c8a2a'], water: ['#1f6f94', '#4fb8cf', '#d8c48c', '#e8fbff'] },
+    frost: { soil: ['#a4c4ea', .86, 1.45, '#46597a'], road: ['#ccd4e6', .7, .55, '#2a2c38'], patch: ['#ffffff', '#4a6a98'], tuft: ['#f4faff', '#7f9cc0'], water: ['#3f86b8', '#a4def4', '#f2f9ff', '#ffffff'] },
+    mire: { soil: ['#2fa78a', .8, 1.05, '#0c2824'], road: ['#c6cba0', .5, .75, '#141a10'], patch: ['#6fe0b0', '#062a2c'], tuft: ['#5fd09a', '#1f6a5a'], water: ['#12594e', '#3fd8a0', '#5a6a3a', '#d0ffd8'] },
+    ember: { soil: ['#b0603a', .55, .9, '#22100a'], road: ['#e0b080', .45, .62, '#1c0e08'], patch: ['#e8965a', '#2c0e0a'], tuft: ['#d88a4a', '#5a2a1c'], water: ['#e0480e', '#ffb02a', '#2c1410', '#fff2a8'] }
   };
-  const cache = {};
+  const cache = {}, shrunk = new Map();
   function texture(name, theme, [tint, a, bright, lift]) {
     const key = name + theme; if (cache[key]) return cache[key];
-    const img = Art.img(name), cv = document.createElement('canvas'); cv.width = img.naturalWidth; cv.height = img.naturalHeight;
+    const img = Art.img(name), cv = document.createElement('canvas'); cv.width = img.naturalWidth; cv.height = img.naturalHeight; cv.key = key;
     const g = cv.getContext('2d'), W = cv.width, H = cv.height; g.drawImage(img, 0, 0);
-    g.globalCompositeOperation = 'lighter'; g.globalAlpha = bright; g.drawImage(img, 0, 0); g.globalAlpha = 1; g.fillStyle = lift; g.fillRect(0, 0, W, H);
+    g.globalCompositeOperation = 'lighter';
+    for (let b = bright; b > 0; b--) { g.globalAlpha = Math.min(1, b); g.drawImage(img, 0, 0); }
+    g.globalAlpha = 1; g.fillStyle = lift; g.fillRect(0, 0, W, H);
     g.globalCompositeOperation = 'color'; g.globalAlpha = a; g.fillStyle = tint; g.fillRect(0, 0, W, H);
     return (cache[key] = cv);
   }
+  const kindOf = id => { const th = OMW.themeOf(id); return Object.keys(THEMES).find(n => THEMES[n] === th); };
 
   const drawn = R.paintBackground;
   R.paintBackground = function () {
     if (!Art.img('ground') || !Art.img('road')) return drawn.call(this);
+    /* building and fighting use two layouts of the same scene: keep the last few, so a wave starts without a hitch */
+    const all = this.scenes || (this.scenes = []), key = [MAP.id, this.cv.width, this.cv.height, this.dpr, this.scale, this.ox, this.oy, this.portrait].join(), old = all.find(q => q.key === key);
+    if (old) { this.bg = old.bg; this.fires = old.fires; this.water = old.water; return; }
+    this.bg = null; paint.call(this);
+    all.push({ key, bg: this.bg, fires: this.fires, water: this.water }); if (all.length > 3) all.shift();
+  };
+  const paint = function () {
     const bg = this.bg || (this.bg = document.createElement('canvas')); bg.width = this.cv.width; bg.height = this.cv.height;
     const c = bg.getContext('2d'), s = this.scale, k = s / Art.TILE, W = this.W, H = this.H, ox = this.ox, oy = this.oy, dpr = this.dpr;
-    const th = OMW.themeOf(MAP.id), kind = Object.keys(THEMES).find(n => THEMES[n] === th), rng = new OMW.Rng(OMW.hash('paint' + MAP.id));
-    const BW = (this.portrait ? MAP.rows : MAP.cols) * s, BH = (this.portrait ? MAP.cols : MAP.rows) * s;
-    const soil = texture('ground', kind, TINT[kind].soil), stone = texture('road', kind, TINT[kind].road);
+    const kind = kindOf(MAP.id), th = THEMES[kind], tint = TINT[kind], rng = new OMW.Rng(OMW.hash('paint' + MAP.id));
+    const soil = texture('ground', kind, tint.soil), stone = texture('road', kind, tint.road);
     c.setTransform(dpr, 0, 0, dpr, 0, 0); c.imageSmoothingQuality = 'high';
+    const P = (x, y) => [this.sx(x, y), this.sy(x, y)], back = (px, py) => { const u = (px - ox) / s - .5, v = (py - oy) / s - .5; return this.portrait ? [v, u] : [u, v]; };
+    const layer = () => { const v = document.createElement('canvas'); v.width = bg.width; v.height = bg.height; const g = v.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.imageSmoothingQuality = 'high'; return g; };
+    const lay = (g, a) => { c.globalAlpha = a === undefined ? 1 : a; c.drawImage(g.canvas, 0, 0, W, H); c.globalAlpha = 1; };
     /* textures are shrunk once, so stones and leaves stay crisp at board size */
-    const tile = (g, tex, size) => { const n = Math.max(8, Math.round(size * dpr)), t = document.createElement('canvas'); t.width = t.height = n; const q = t.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(tex, 0, 0, n, n); const p = g.createPattern(t, 'repeat'); p.setTransform(new DOMMatrix().scale(1 / dpr)); return p; };
+    const tile = (g, tex, size) => {
+      const n = Math.max(8, Math.round(size * dpr)), key = tex.key + n; let t = shrunk.get(key);
+      if (!t) { if (shrunk.size > 12) shrunk.clear(); t = document.createElement('canvas'); t.width = t.height = n; const q = t.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(tex, 0, 0, n, n); shrunk.set(key, t); }
+      const p = g.createPattern(t, 'repeat'); p.setTransform(new DOMMatrix().scale(1 / dpr)); return p;
+    };
     const soft = (g, x, y, r, col, a) => { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, col); q.addColorStop(1, col + '00'); g.globalAlpha = a; g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); g.globalAlpha = 1; };
+    /* a rounded, lumpy island of colour */
+    const blob = (g, x, y, rx, ry, rough) => { const n = 11, pts = []; for (let i = 0; i < n; i++) { const a = i * TAU / n, m = 1 - rough / 2 + rng.next() * rough; pts.push([x + Math.cos(a) * rx * m, y + Math.sin(a) * ry * m]); } g.beginPath(); for (let i = 0; i < n; i++) { const a = pts[i], b = pts[(i + 1) % n], mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2; if (!i) { const z = pts[n - 1]; g.moveTo((z[0] + a[0]) / 2, (z[1] + a[1]) / 2); } g.quadraticCurveTo(a[0], a[1], mx, my); } g.closePath(); };
 
-    c.fillStyle = tile(c, soil, 235 * k); c.fillRect(0, 0, W, H);
-    /* broad light and shade hides the repeat */
-    for (let i = 0; i < 26; i++) soft(c, rng.next() * W, rng.next() * H, (60 + rng.next() * 120) * k, i % 2 ? '#000000' : th.stone, i % 2 ? .3 : .1);
+    /* ---- meadow, in crisp lighter and darker patches ---- */
+    c.fillStyle = tile(c, soil, 250 * k); c.fillRect(0, 0, W, H);
+    for (let i = 0; i < 22; i++) soft(c, rng.next() * W, rng.next() * H, (70 + rng.next() * 130) * k, i % 2 ? tint.patch[1] : tint.patch[0], i % 2 ? .34 : .2);
+    for (let i = 0; i < Math.round(W * H / (3600 * k * k)); i++) { blob(c, rng.next() * W, rng.next() * H, (20 + rng.next() * 46) * k, (10 + rng.next() * 22) * k, .5); c.globalAlpha = i % 3 ? .1 : .13; c.fillStyle = i % 3 ? tint.patch[0] : tint.patch[1]; c.fill(); }
+    c.globalAlpha = 1;
 
-    /* road shape with worn, uneven borders */
-    const way = MAP.way.map(([x, y]) => [this.sx(Math.max(-.1, x), y), this.sy(Math.max(-.1, x), y)]);
-    const trace = g => { g.beginPath(); g.moveTo(way[0][0], way[0][1]); for (let i = 1; i < way.length - 1; i++) g.arcTo(way[i][0], way[i][1], way[i + 1][0], way[i + 1][1], s * .64); g.lineTo(way[way.length - 1][0], way[way.length - 1][1]); };
-    const line = (g, w, col) => { g.lineCap = 'round'; g.lineJoin = 'round'; g.lineWidth = w; g.strokeStyle = col; trace(g); g.stroke(); };
-    const edge = [];
-    for (let i = 1; i < way.length; i++) { const [ax, ay] = way[i - 1], [bx, by] = way[i], len = Math.hypot(bx - ax, by - ay), a = i > 1 ? s * .78 : 0, z = i < way.length - 1 ? s * .78 : 0;
-      for (let d = a; d < len - z; d += 7 * k) for (const q of [-1, 1]) edge.push([ax + (bx - ax) * d / len, ay + (by - ay) * d / len, -(by - ay) / len * q, (bx - ax) / len * q]); }
-    const layer = () => { const v = document.createElement('canvas'); v.width = bg.width; v.height = bg.height; const g = v.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); return g; };
-    const road = layer(); line(road, s * .84, '#000');
-    for (const [x, y, nx, ny] of edge) { const o = s * (.36 + rng.next() * .05), r = (3 + rng.next() * 4) * k; road.beginPath(); road.ellipse(x + nx * o, y + ny * o, r, r * (.6 + rng.next() * .4), rng.next() * 3, 0, TAU); road.fillStyle = '#000'; road.fill(); }
-    /* the bank it is sunk into */
-    c.save(); c.shadowColor = '#000'; c.shadowBlur = 9 * k * dpr; c.globalAlpha = .6; for (let i = 0; i < 2; i++) c.drawImage(road.canvas, 0, 0, W, H); c.restore();
-    road.globalCompositeOperation = 'source-in'; road.fillStyle = tile(road, stone, 122 * k); road.fillRect(0, 0, W, H);
-    road.globalCompositeOperation = 'source-atop';
-    road.shadowColor = '#000'; road.shadowBlur = 6 * k * dpr;
-    for (const [x, y, nx, ny] of edge) { road.fillStyle = '#0000005c'; road.beginPath(); road.arc(x + nx * s * .5, y + ny * s * .5, 6 * k, 0, TAU); road.fill(); }
-    road.shadowBlur = 0; for (const w of [.62, .46, .3]) line(road, s * w, '#ffeac814');
-    c.drawImage(road.canvas, 0, 0, W, H);
-    /* leaves or snow creep over the border */
-    const creep = layer();
-    for (const [x, y, nx, ny] of edge) if (rng.chance(.42)) for (let i = 0; i < 7; i++) {
-      const o = s * (.45 + rng.next() * .1), j = (rng.next() - .5) * 16 * k;
-      creep.save(); creep.translate(x + nx * o + ny * j, y + ny * o + nx * j); creep.rotate(rng.next() * TAU); creep.beginPath(); creep.ellipse(0, 0, (1.6 + rng.next() * 3) * k, (kind === 'frost' ? 1.5 : .8) * k * (1 + rng.next() * .5), 0, 0, TAU); creep.fillStyle = '#000'; creep.fill(); creep.restore();
+    /* ---- the road's line, and the normals along it ---- */
+    const pts = MAP.line.filter((q, i) => q[0] >= -.12 && i % 2 === 0).map(([x, y]) => P(x, y));
+    const trace = (g, list) => { g.beginPath(); list.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x, y)); };
+    const line = (g, list, w, col) => { g.lineCap = 'round'; g.lineJoin = 'round'; g.lineWidth = w; g.strokeStyle = col; trace(g, list); g.stroke(); };
+    const sides = (list, gap) => { const out = []; let since = gap; for (let i = 1; i < list.length; i++) { const [ax, ay] = list[i - 1], [bx, by] = list[i], len = Math.hypot(bx - ax, by - ay) || 1; since += len; if (since < gap) continue; since = 0; for (const q of [-1, 1]) out.push([bx, by, -(by - ay) / len * q, (bx - ax) / len * q]); } return out; };
+    const edge = sides(pts, 6 * k);
+
+    /* ---- water: a river if the map has one, and ponds out in the wilds ---- */
+    this.water = null; const wet = [], ponds = [];
+    const river = MAP.river && MAP.river.map(([x, y]) => P(x, y));
+    if (river) for (const head of [true, false]) { /* on past the edge of the board, whatever the screen shape */
+      const n = river.length, a = head ? river[0] : river[n - 1], b = head ? river[10] : river[n - 11], len = Math.hypot(a[0] - b[0], a[1] - b[1]), ux = (a[0] - b[0]) / len, uy = (a[1] - b[1]) / len;
+      for (let i = 1; i < 90; i++) { const d = i * s * .1, sway = Math.sin(i * .11) * s * .32; river[head ? 'unshift' : 'push']([a[0] + ux * d - uy * sway, a[1] + uy * d + ux * sway]); }
     }
-    creep.globalCompositeOperation = 'source-in'; creep.fillStyle = kind === 'frost' ? '#d6e4f4' : tile(creep, soil, 235 * k); creep.fillRect(0, 0, W, H); if (kind !== 'frost') { creep.globalCompositeOperation = 'source-atop'; creep.fillStyle = th.ground; creep.globalAlpha = .45; creep.fillRect(0, 0, W, H); }
-    c.globalAlpha = kind === 'frost' ? .8 : 1; c.drawImage(creep.canvas, 0, 0, W, H); c.globalAlpha = 1;
+    const far = (px, py) => { const [x, y] = back(px, py); return MAP.away(x, y); }, clearOf = (px, py) => (river ? MAP.away(px, py, river) / s : 9);
+    for (let i = 0; i < 90 && ponds.length < 3; i++) {
+      const x = rng.next() * W, y = rng.next() * H, r = (30 + rng.next() * 26) * k;
+      if (far(x, y) * s < r * .8 + s * 1.9 || clearOf(x, y) * s < r + s || y < 26 * k || y > H - 20 * k || ponds.some(q => Math.hypot(q[0] - x, q[1] - y) < 130 * k)) continue;
+      ponds.push([x, y, r]);
+    }
+    if (river || ponds.length) {
+      const w = layer(), shapes = grow => {
+        if (river) line(w, river, s * .92 + grow * 2, '#000');
+        for (const [x, y, r] of ponds) { const mem = new OMW.Rng(OMW.hash('pond' + Math.round(x / s) + ',' + Math.round(y / s))), n = 10; w.beginPath(); const q = []; for (let i = 0; i < n; i++) { const a = i * TAU / n, m = .78 + mem.next() * .36; q.push([x + Math.cos(a) * Math.max(1, r * m + grow), y + Math.sin(a) * Math.max(1, r * .58 * m + grow)]); } for (let i = 0; i < n; i++) { const a = q[i], b = q[(i + 1) % n], z = q[(i + n - 1) % n]; if (!i) w.moveTo((z[0] + a[0]) / 2, (z[1] + a[1]) / 2); w.quadraticCurveTo(a[0], a[1], (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); } w.fillStyle = '#000'; w.fill(); }
+        if (river) for (const [x, y, nx, ny] of wet) { w.beginPath(); w.arc(x + nx * s * .43, y + ny * s * .43, Math.max(0.1, wet.r * .6 + grow), 0, TAU); w.fill(); }
+      };
+      if (river) { wet.push(...sides(river, 17 * k).filter(() => rng.chance(.7))); wet.r = 9 * k; }
+      const coat = (grow, paint, a) => { w.globalCompositeOperation = 'source-over'; w.clearRect(0, 0, W, H); shapes(grow); w.globalCompositeOperation = 'source-in'; w.fillStyle = paint; w.fillRect(0, 0, W, H); lay(w, a); };
+      const [deep, shallow, shore, glint] = tint.water;
+      coat(7 * k, tint.patch[1], .4); coat(4.6 * k, shore, .95); coat(2.2 * k, OMW.shade(shore, -.45), .9); coat(0, OMW.shade(deep, -.35), 1);
+      const g = c.createLinearGradient(0, 0, W * .4, H); g.addColorStop(0, deep); g.addColorStop(1, OMW.shade(deep, -.12)); c.save(); c.translate(0, 2.6 * k); coat(-1.2 * k, g, 1); coat(-5 * k, shallow, .3); coat(-10 * k, shallow, .32); c.restore();
+      /* kept for the live glints */
+      const spots = []; if (river) for (let i = 4; i < river.length - 4; i += 5) spots.push([river[i][0] + (rng.next() - .5) * s * .5, river[i][1] + (rng.next() - .5) * s * .4]);
+      for (const [x, y, r] of ponds) for (let i = 0; i < 5; i++) { const a = rng.next() * TAU, m = rng.next() * .6; spots.push([x + Math.cos(a) * r * m, y + Math.sin(a) * r * .5 * m]); }
+      this.water = { spots: spots.filter(([x, y]) => far(x, y) > .75), col: glint, hot: kind === 'ember' };
+      /* reeds, ice or cinders at the waterline */
+      for (const [x, y, r] of ponds) for (let i = 0; i < 7; i++) { const a = rng.next() * TAU, qx = x + Math.cos(a) * r * 1.02, qy = y + Math.sin(a) * r * .62; c.fillStyle = '#0006'; c.beginPath(); c.ellipse(qx + k, qy + k, 4 * k, 2.4 * k, 0, 0, TAU); c.fill(); c.fillStyle = OMW.shade(th.stone, -.2 + rng.next() * .25); c.beginPath(); c.ellipse(qx, qy - k, (2.4 + rng.next() * 2.4) * k, (1.8 + rng.next() * 1.4) * k, 0, 0, TAU); c.fill(); }
+    }
 
-    /* building plots: a trodden, ringed clearing beside the road, a hint elsewhere */
-    const near = (x, y) => { for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if (MAP.isPath(x + a, y + b)) return true; return false; };
-    for (let y = 0; y < MAP.rows; y++) for (let x = 0; x < MAP.cols; x++) {
-      if (MAP.isPath(x, y)) continue;
-      const px = this.sx(x, y), py = this.sy(x, y) + 3 * k, close = near(x, y), rx = s * .37, ry = s * .3;
-      soft(c, px, py, s * .5, '#000000', close ? .34 : .14);
-      if (!close) continue;
-      c.save(); c.beginPath(); c.ellipse(px, py, rx * .84, ry * .84, 0, 0, TAU); c.clip(); c.globalAlpha = .26; c.fillStyle = tile(c, stone, 122 * k); c.fillRect(px - s, py - s, s * 2, s * 2); c.restore();
-      const n = 11; c.globalAlpha = .78;
-      for (let i = 0; i < n; i++) { const a = i * TAU / n + rng.next() * .2; if (rng.chance(.34)) continue; const qx = px + Math.cos(a) * rx, qy = py + Math.sin(a) * ry, r = (1.7 + rng.next() * 1.3) * k;
-        c.fillStyle = '#0008'; c.beginPath(); c.ellipse(qx + k * .6, qy + k, r * 1.15, r * .85, 0, 0, TAU); c.fill();
-        c.fillStyle = OMW.shade(th.stone, -.38 + rng.next() * .16); c.beginPath(); c.ellipse(qx, qy, r, r * .72, rng.next(), 0, TAU); c.fill();
-        c.fillStyle = '#ffffff2e'; c.beginPath(); c.ellipse(qx - r * .2, qy - r * .25, r * .5, r * .25, 0, 0, TAU); c.fill(); }
+    /* ---- the road: a dark bank, a worn stone rim, bright cobbles ---- */
+    const road = layer(); line(road, pts, s * .88, '#000');
+    for (const [x, y, nx, ny] of edge) { const o = s * (.38 + rng.next() * .05), r = (3 + rng.next() * 4.5) * k; road.beginPath(); road.ellipse(x + nx * o, y + ny * o, r, r * (.6 + rng.next() * .4), rng.next() * 3, 0, TAU); road.fillStyle = '#000'; road.fill(); }
+    c.save(); c.shadowColor = kind === 'frost' ? '#20304c' : '#1a0d04'; c.shadowBlur = 8 * k * dpr; c.shadowOffsetY = 2 * k * dpr; for (let i = 0; i < 2; i++) lay(road, .8); c.restore();
+    const rim = layer(); rim.drawImage(road.canvas, 0, 0, W, H); rim.globalCompositeOperation = 'source-in'; rim.fillStyle = OMW.shade(tint.road[0], -.58); rim.fillRect(0, 0, W, H); lay(rim);
+    road.globalCompositeOperation = 'source-in'; road.fillStyle = tile(road, stone, 112 * k); road.fillRect(0, 0, W, H);
+    road.globalCompositeOperation = 'source-atop';
+    for (const [x, y, nx, ny] of edge) { road.fillStyle = '#2a140638'; road.beginPath(); road.arc(x + nx * s * .47, y + ny * s * .47, 7 * k, 0, TAU); road.fill(); }
+    for (const w of [.6, .44, .28]) line(road, pts, s * w, '#fff0cc20');
+    c.save(); c.translate(0, -1.6 * k); lay(road); c.restore();
+    /* loose stones along the way */
+    for (const [x, y, nx, ny] of edge) if (rng.chance(.24)) { const o = s * (.46 + rng.next() * .07), qx = x + nx * o, qy = y + ny * o, r = (1.8 + rng.next() * 2.4) * k; c.fillStyle = '#0007'; c.beginPath(); c.ellipse(qx + k * .8, qy + k, r * 1.1, r * .8, 0, 0, TAU); c.fill(); c.fillStyle = OMW.shade(tint.road[0], -.3 + rng.next() * .16); c.beginPath(); c.ellipse(qx, qy, r, r * .74, rng.next(), 0, TAU); c.fill(); c.fillStyle = '#ffffff40'; c.beginPath(); c.ellipse(qx - r * .2, qy - r * .28, r * .5, r * .24, 0, 0, TAU); c.fill(); }
+
+    /* ---- grass (or snow, or ash) in tufts: along the road and scattered over the field ---- */
+    const tuft = (x, y, z) => { for (let i = 0; i < 5; i++) { const lean = (i - 2) * 1.6 * k * z, h = (5 + rng.next() * 4) * k * z; c.strokeStyle = tint.tuft[i % 2]; c.lineWidth = 1.5 * k * z; c.lineCap = 'round'; c.beginPath(); c.moveTo(x + lean * .5, y); c.quadraticCurveTo(x + lean * .7, y - h * .6, x + lean * 1.5, y - h); c.stroke(); } };
+    const drift = (x, y, z) => { c.fillStyle = '#5d7fae66'; c.beginPath(); c.ellipse(x, y + 1.4 * k, 7 * k * z, 3 * k * z, 0, 0, TAU); c.fill(); c.fillStyle = '#f6fbff'; c.beginPath(); c.ellipse(x, y, 7 * k * z, 3 * k * z, 0, 0, TAU); c.ellipse(x + 4 * k * z, y - k * z, 4 * k * z, 2.4 * k * z, 0, 0, TAU); c.fill(); };
+    const wetAt = (x, y) => clearOf(x, y) < .72 || ponds.some(q => Math.hypot((q[0] - x), (q[1] - y) / .6) < q[2] * 1.2);
+    for (const [x, y, nx, ny] of edge) if (rng.chance(.3)) { const o = s * (.5 + rng.next() * .1), qx = x + nx * o, qy = y + ny * o + 2 * k; if (wetAt(qx, qy) || far(qx, qy) < .46) continue; kind === 'frost' ? drift(qx, qy, .55 + rng.next() * .4) : tuft(qx, qy, .7 + rng.next() * .4); }
+    for (let i = 0; i < W * H / (1700 * k * k); i++) { const x = rng.next() * W, y = rng.next() * H; if (far(x, y) < .62 || wetAt(x, y)) continue; const q = rng.next();
+      if (q < .55) kind === 'frost' ? drift(x, y, .4 + rng.next() * .4) : tuft(x, y, .5 + rng.next() * .35);
+      else if (q < .75) { const r = (1.6 + rng.next() * 2) * k; c.fillStyle = '#0006'; c.beginPath(); c.ellipse(x + k, y + k, r * 1.1, r * .7, 0, 0, TAU); c.fill(); c.fillStyle = OMW.shade(th.stone, -.15); c.beginPath(); c.ellipse(x, y, r, r * .7, 0, 0, TAU); c.fill(); }
+      else if (kind === 'citadel' || kind === 'mire') { const col = kind === 'mire' ? '#c8a8ff' : rng.pick(['#ffffff', '#ffd94a', '#ff9ac0']); for (let j = 0; j < 4; j++) { c.fillStyle = col; c.beginPath(); c.arc(x + (rng.next() - .5) * 9 * k, y + (rng.next() - .5) * 6 * k, 1.1 * k, 0, TAU); c.fill(); } }
+      else if (kind === 'ember') { c.strokeStyle = '#1e0a06a0'; c.lineWidth = 1.4 * k; c.beginPath(); c.moveTo(x - 7 * k, y); c.lineTo(x - 2 * k, y - 3 * k); c.lineTo(x + 2 * k, y + k); c.lineTo(x + 8 * k, y - 2 * k); c.stroke(); }
+    }
+
+    /* ---- plots: a soft trodden oval, only where a tower can stand ---- */
+    for (let y = 0; y < MAP.rows; y++) for (let x = 0; x < MAP.cols; x++) if (MAP.isOpen(x, y) && MAP.away(x, y) < 1.6) { const [px, py] = P(x, y); blob(c, px, py + 4 * k, s * .36, s * .25, .22); c.fillStyle = OMW.shade(tint.road[0], -.42); c.globalAlpha = kind === 'frost' ? .22 : .3; c.fill(); c.lineWidth = 1.2 * k; c.strokeStyle = tint.patch[0]; c.globalAlpha = .16; c.stroke(); c.globalAlpha = 1; }
+
+    /* ---- bridges, wherever the road meets the river ---- */
+    if (river) for (let i = 1, on = false; i < MAP.line.length; i++) {
+      const near = MAP.away(...MAP.line[i], MAP.river) < .12; if (!near || on) { on = near; continue; } on = true;
+      const [ax, ay] = P(...MAP.line[Math.max(0, i - 4)]), [bx, by] = P(...MAP.line[Math.min(MAP.line.length - 1, i + 8)]);
+      c.save(); c.translate((ax + bx) / 2, (ay + by) / 2); c.rotate(Math.atan2(by - ay, bx - ax)); const L = s * .78, wd = s * .46;
+      c.fillStyle = '#0007'; c.fillRect(-L, -wd + 5 * k, L * 2, wd * 2 + 3 * k);
+      const planks = 13; for (let j = 0; j < planks; j++) { const x = -L + j * L * 2 / planks; c.fillStyle = OMW.shade(kind === 'frost' ? '#a89a90' : kind === 'ember' ? '#7a4a34' : '#a8743e', -.12 + rng.next() * .24); c.fillRect(x, -wd + rng.next() * 2 * k, L * 2 / planks - k, wd * 2 - 2 * k); c.fillStyle = '#ffffff24'; c.fillRect(x, -wd + 2 * k, 1.2 * k, wd * 2 - 6 * k); c.fillStyle = '#2a14087a'; c.fillRect(x + L * 2 / planks - 1.6 * k, -wd + 2 * k, 1.2 * k, wd * 2 - 5 * k); }
+      for (const q of [-1, 1]) { c.fillStyle = '#1c0f08'; c.fillRect(-L - 2 * k, q * wd - 3.6 * k, L * 2 + 4 * k, 6.4 * k); c.fillStyle = '#7d5530'; c.fillRect(-L - k, q * wd - 2.8 * k, L * 2 + 2 * k, 4 * k); c.fillStyle = '#d09a5a'; c.fillRect(-L, q * wd - 2.8 * k, L * 2, 1.4 * k);
+        for (const e of [-1, 0, 1]) { c.fillStyle = '#1c0f08'; c.beginPath(); c.arc(e * L, q * wd - k, 5.4 * k, 0, TAU); c.fill(); c.fillStyle = OMW.shade(th.stone, .02); c.beginPath(); c.arc(e * L, q * wd - 1.6 * k, 4.2 * k, 0, TAU); c.fill(); c.fillStyle = '#ffffff50'; c.beginPath(); c.arc(e * L - k, q * wd - 3 * k, 1.8 * k, 0, TAU); c.fill(); } }
+      c.restore();
+    }
+
+    /* ---- woods, crags and camps fill every place that cannot be built on ---- */
+    const wild = layer(), pen = Pen(wild), step = 25 * k, items = [];
+    const doors = [P(0, MAP.way[0][1]), P(MAP.cols - .5, MAP.way[1][1])], camps = [], fires = this.fires = [];
+    const room = (px, py) => { const [x, y] = back(px, py), cx = Math.round(x), cy = Math.round(y); if (MAP.inBounds(cx, cy) && !MAP.isWild(cx, cy)) return false; if (MAP.isOpen(cx, cy + 1) && y - cy > .1) return false; return MAP.away(x, y) > 1.05; };
+    const byDoor = (x, y, r) => doors.some(d => Math.abs(d[0] - x) < s * r && y - d[1] > -s * 1.9 && y - d[1] < s * 1.2);
+    if (Art.CAMPS && Art.img('s_tent')) {
+      const n = Math.max(1, Math.min(5, Math.round(W * H / (90000 * k * k)))), first = Math.floor(rng.next() * Art.CAMPS.length);
+      for (let i = 0; i < 260 && camps.length < n; i++) {
+        const x = (34 + rng.next() * (W / k - 68)) * k, y = (46 + rng.next() * (H / k - 62)) * k;
+        if (![[0, 0], [-34, 0], [34, 0], [0, -26], [0, 10]].every(([a, b]) => room(x + a * k, y + b * k)) || wetAt(x, y) || wetAt(x + 30 * k, y) || wetAt(x - 30 * k, y) || byDoor(x, y, 2) || camps.some(q => Math.hypot(q[0] - x, q[1] - y) < 120 * k)) continue;
+        camps.push([x, y, (camps.length + first) % Art.CAMPS.length]);
+        if (!wetAt(x - 6 * k, y + 30 * k) && !wetAt(x - 24 * k, y + 24 * k) && !wetAt(x + 14 * k, y + 24 * k)) fires.push([x - 6 * k, y + 22 * k, .8]);
+      }
+      for (let i = 0; i < 120 && fires.length < 4; i++) { const x = rng.next() * W, y = (30 + rng.next() * (H / k - 50)) * k; if (room(x, y) && room(x + 14 * k, y) && room(x - 14 * k, y) && !wetAt(x, y + 12 * k) && !wetAt(x - 20 * k, y + 6 * k) && !wetAt(x + 20 * k, y + 6 * k) && !byDoor(x, y, 1.6) && !fires.some(q => Math.hypot(q[0] - x, q[1] - y) < 130 * k)) fires.push([x, y, .9]); }
+    }
+    for (let row = 0, y = step * .4; y < H + step * 1.4; row++, y += step * .62) for (let x = (row % 2) * step / 2; x < W + step; x += step) {
+      const qx = x + (rng.next() - .5) * step * .7, qy = y + (rng.next() - .5) * step * .5, sc = .95 + rng.next() * .5, skip = rng.chance(.2);
+      if (skip || !room(qx, qy) || !room(qx + 9 * k, qy) || !room(qx - 9 * k, qy) || wetAt(qx, qy) || byDoor(qx, qy, 1.1)) continue;
+      if (camps.some(q => Math.abs(q[0] - qx) < 46 * k && qy - q[1] > -34 * k && qy - q[1] < 34 * k) || fires.some(q => Math.abs(q[0] - qx) < 22 * k && qy - q[1] > -16 * k && qy - q[1] < 30 * k)) continue;
+      items.push([qy, () => { wild.save(); wild.translate(qx, qy); wild.scale(k * sc, k * sc); Art.scenery(pen, kind, rng, wild); wild.restore(); }]);
+    }
+    camps.forEach(([x, y, n]) => items.push([y, () => { wild.save(); wild.translate(x, y); wild.scale(k, k); for (const [name, h, dx, dy] of Art.CAMPS[n]) Art.prop(wild, name, kind, h, dx, dy); wild.restore(); }]));
+    items.sort((a, b) => a[0] - b[0]).forEach(q => q[1]());
+    lay(wild);
+
+    /* ---- light: sun from the upper left, a gentle frame ---- */
+    c.globalCompositeOperation = 'soft-light'; const l = c.createLinearGradient(0, 0, W, H); l.addColorStop(0, kind === 'mire' ? '#d8ffe090' : '#fff0c0a0'); l.addColorStop(.55, '#80808000'); l.addColorStop(1, '#1a104890'); c.fillStyle = l; c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'source-over';
+    const v = c.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .5, W / 2, H / 2, Math.hypot(W, H) * .56); v.addColorStop(0, '#0000'); v.addColorStop(1, 'rgba(6,4,14,.42)'); c.fillStyle = v; c.fillRect(0, 0, W, H);
+  };
+
+  /* ---------- living touches ---------- */
+  const portal = R.drawPortal;
+  R.drawPortal = function (time) {
+    const c = this.c, k = this.scale / Art.TILE, w = this.water;
+    if (w) { /* glints slide and fade on the water */
+      c.lineCap = 'round'; c.strokeStyle = w.col;
+      w.spots.forEach(([x, y], i) => { const q = (time * (w.hot ? .22 : .34) + i * .381) % 1, a = Math.sin(q * Math.PI); if (w.hot && i % 2) return this.blob('#ffd24a', x, y - q * 3 * k, (5 + a * 5) * k, a * .6); c.globalAlpha = a * .55; c.lineWidth = 1.5 * k; const len = (3 + a * 6) * k, dx = (q - .5) * 9 * k; c.beginPath(); c.moveTo(x + dx - len, y); c.quadraticCurveTo(x + dx, y - 1.8 * k, x + dx + len, y); c.stroke(); });
       c.globalAlpha = 1;
     }
-
-    /* the wilds around the board */
-    const wild = layer(), p = Pen(wild), at = (x, y, sc, f) => { wild.save(); wild.translate(x, y); wild.scale(k * sc, k * sc); f(); wild.restore(); };
-    const ends = [way[0][1], way[way.length - 1][1]], step = 27 * k;
-    /* camps settle in the margins, clear of the rift, the gate and the fires */
-    const camps = [], first = rng.int ? rng.int(4) : Math.floor(rng.next() * 4), roomy = Art.CAMPS && Art.img('s_tent');
-    if (roomy && !this.portrait && ox > 50 * k) for (const [x, end, fires] of [[ox * .5, ends[0], [.5, .92]], [W - ox * .5, ends[1], [.2, .55]]]) {
-      let best = null, room = s * 1.05;
-      for (let q = .1; q < .98; q += .04) { const y = oy + BH * q, d = Math.min(Math.abs(y - end) - s * .5, Math.abs(y - end + s * .5), ...fires.map(v => Math.abs(y - oy - BH * v))); if (d > room) { room = d; best = y; } }
-      if (best !== null) camps.push([x, best + 10 * k, Math.min(1.05, ox / k / 92)]);
+    portal.call(this, time);
+  };
+  let shade = null;
+  const cloud = () => { if (shade) return shade; shade = document.createElement('canvas'); shade.width = 256; shade.height = 128; const g = shade.getContext('2d'); for (const [x, y, r] of [[70, 74, 52], [118, 58, 54], [170, 68, 50], [128, 84, 44]]) { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, 'rgba(8,10,30,.55)'); q.addColorStop(1, 'rgba(8,10,30,0)'); g.fillStyle = q; g.fillRect(0, 0, 256, 128); } return shade; };
+  const impacts = R.drawImpacts;
+  R.drawImpacts = function (X, Y) {
+    const c = this.c, k = this.scale / Art.TILE, T = this.time, W = this.W, H = this.H, kind = kindOf(MAP.id);
+    if (Art.img('ground')) for (let i = 0; i < 3; i++) { /* cloud shadows drift over everything */
+      const w = (300 + i * 90) * k, x = (T * (9 + i * 3) * k + i * W * .47) % (W + w) - w, y = H * ((i * .37 + .06) % .8) - w * .1; c.globalAlpha = .42; c.drawImage(cloud(), x, y, w, w * .5); c.globalAlpha = 1; }
+    impacts.call(this, X, Y);
+    if (!Art.img('ground')) return;
+    /* now and then a few birds (crows, bats) cross the field */
+    const lap = 26, q = (T + 14) % lap / 9, run = Math.floor((T + 14) / lap); if (q > 1) return;
+    const dir = run % 2 ? -1 : 1; c.lineCap = 'round';
+    for (let i = 0; i < 4; i++) {
+      const x = (dir > 0 ? q : 1 - q) * (W + 160 * k) - 80 * k - dir * i * 17 * k, y = H * (.2 + (run * .37 % .5)) + Math.abs(i - 1.2) * 10 * k + Math.sin(q * 5 + i) * 8 * k, f = Math.sin(T * 11 + i * 1.3) * 4 * k, w = 6.5 * k;
+      c.strokeStyle = 'rgba(0,0,0,.2)'; c.lineWidth = 2 * k; c.beginPath(); c.moveTo(x - w, y + 38 * k); c.lineTo(x + w, y + 38 * k); c.stroke();
+      c.strokeStyle = kind === 'citadel' ? '#fbfdff' : kind === 'frost' ? '#30405c' : '#140e18'; c.lineWidth = 2.1 * k; c.beginPath(); c.moveTo(x - w, y - f); c.quadraticCurveTo(x - w * .4, y - f * .4 - 2 * k, x, y); c.quadraticCurveTo(x + w * .4, y - f * .4 - 2 * k, x + w, y - f); c.stroke();
     }
-    if (roomy && this.portrait && H - oy - BH > 62 * k) camps.push([W * .36, H - 26 * k, .9]);
-    for (let row = 0, y = step * .6; y < H + step; row++, y += step * .8) for (let x = (row % 2) * step / 2; x < W + step; x += step) {
-      const qx = x + (rng.next() - .5) * step * .6, qy = y + (rng.next() - .5) * step * .5, sc = .78 + rng.next() * .45, skip = rng.chance(.18), m = 13 * k, high = qy - 18 * k;
-      if (skip || (qx > ox - m && qx < ox + BW + m && qy > oy - m && high < oy + BH)) continue;
-      if (ends.some(q => Math.abs(qy - 10 * k - q) < s * .8) && !this.portrait) continue;
-      if (camps.some(q => Math.abs(q[0] - qx) < 44 * k && Math.abs(q[1] - qy) < 34 * k)) continue;
-      at(qx, qy, sc, () => Art.scenery(p, kind, rng, wild));
-    }
-    camps.forEach(([x, y, f], i) => { wild.save(); wild.translate(x, y); wild.scale(k * f, k * f); for (const [name, h, dx, dy] of Art.CAMPS[(i + first) % Art.CAMPS.length]) Art.prop(wild, name, kind, h, dx, dy); wild.restore(); });
-    /* sink the drawn trees into the painted light */
-    wild.globalCompositeOperation = 'source-atop'; wild.fillStyle = kind === 'frost' ? '#1c2c4440' : '#140c0838'; wild.fillRect(0, 0, W, H);
-    c.drawImage(wild.canvas, 0, 0, W, H);
-
-    soft(c, W, H, Math.max(W, H) * .5, th.fog, .12);
-    const l = c.createLinearGradient(0, 0, W, H); l.addColorStop(0, '#fff2d01c'); l.addColorStop(.5, '#0000'); l.addColorStop(1, '#0a062a38'); c.fillStyle = l; c.fillRect(0, 0, W, H);
-    const v = c.createRadialGradient(W / 2, H / 2, s * 4, W / 2, H / 2, Math.max(W, H) * .72); v.addColorStop(0, '#0000'); v.addColorStop(1, 'rgba(4,3,10,.6)'); c.fillStyle = v; c.fillRect(0, 0, W, H);
   };
 
   /* the end of a run, over the castle from the menu scene */

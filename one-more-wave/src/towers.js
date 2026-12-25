@@ -26,7 +26,7 @@
     },
     frost: {
       name: 'Frost', cost: 70, color: '#7fd8ff', kind: 'frost', tags: ['frost', 'status'],
-      dmg: 9, cd: 0.9, range: 2.5, crit: 0.05, ex: { slow: 0.3, freezeNeed: 4, freezeDur: 1.2, splash: 0 },
+      dmg: 13, cd: 0.9, range: 2.5, crit: 0.05, ex: { slow: 0.3, freezeNeed: 4, freezeDur: 1.2, splash: 0 },
       desc: 'Chills and slows. Repeated chills freeze solid.',
       good: 'Runners, holding crowds in range', bad: 'Little damage of its own', target: 'first',
       paths: [
@@ -154,7 +154,7 @@
     },
     thunderstorm: {
       name: 'Thunderstorm', cost: 0, color: '#9fb4ff', kind: 'storm', fused: true, tags: ['lightning', 'frost', 'crit', 'status'],
-      dmg: 26, cd: 0.9, range: 3.4, crit: 0.2, ex: { strikes: 4, slow: 0.35, freezeNeed: 3, freezeDur: 1.2 },
+      dmg: 32, cd: 0.9, range: 3.4, crit: 0.2, ex: { strikes: 4, slow: 0.35, freezeNeed: 3, freezeDur: 1.2 },
       desc: 'A storm strikes many foes at once, chilling them. Frozen targets are struck critically and burst into forked lightning.', good: 'Shields, swarms, runners', bad: 'Single armoured bosses', target: 'first', paths: []
     },
     goldcannon: {

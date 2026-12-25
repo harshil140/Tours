@@ -106,7 +106,7 @@
     }
 
     /* the road: soft bank, worn dirt, ragged edges, pebbles */
-    const way = MAP.way.map(([x, y]) => [this.sx(x, y), this.sy(x, y)]), stroke = (w, col) => { c.lineCap = 'round'; p.line(way, col, w); };
+    const way = MAP.line.map(([x, y]) => [this.sx(x, y), this.sy(x, y)]), stroke = (w, col) => { c.lineCap = 'round'; p.line(way, col, w); };
     stroke(s + 6 * k, '#00000030'); stroke(s - 1 * k, th.curb); stroke(s - 7 * k, shade(th.road, -.22)); stroke(s - 13 * k, th.road); stroke(s * .42, shade(th.road, .08));
     const along = step => { const out = []; for (let i = 1; i < way.length; i++) { const [ax, ay] = way[i - 1], [bx, by] = way[i], len = Math.hypot(bx - ax, by - ay); for (let d = 0; d < len; d += step) out.push([ax + (bx - ax) * d / len, ay + (by - ay) * d / len, -(by - ay) / len, (bx - ax) / len]); } return out; };
     for (const [x, y, nx, ny] of along(9 * k)) for (const side of [-1, 1]) {

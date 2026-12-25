@@ -21,12 +21,12 @@
   const thumbs = {};
   Art.mapThumb = function (id) {
     if (thumbs[id]) return thumbs[id];
-    const prev = OMW.MAP.id, s = 30, mx = 9, my = 9, W = 12 * s + mx * 2, H = 7 * s + my * 2;
+    const prev = OMW.MAP.id, s = 24, mx = 9, my = 9, W = 16 * s + mx * 2, H = 9 * s + my * 2;
     OMW.useMap(id);
     const R = Object.create(OMW.Renderer.prototype);
     Object.assign(R, { cv: { width: W, height: H }, bg: null, scale: s, dpr: 1, W, H, ox: mx, oy: my, portrait: false });
     R.paintBackground();
-    const c = R.bg.getContext('2d'), way = OMW.MAP.way, end = (p, x, fill, rim) => { c.fillStyle = fill; c.strokeStyle = rim; c.lineWidth = 3; c.beginPath(); c.arc(x, R.sy(x, p[1]), 11, 0, TAU); c.fill(); c.stroke(); };
+    const c = R.bg.getContext('2d'), way = OMW.MAP.way.map(q => q.slice()), end = (p, x, fill, rim) => { c.fillStyle = fill; c.strokeStyle = rim; c.lineWidth = 3; c.beginPath(); c.arc(x, R.sy(x, p[1]), 11, 0, TAU); c.fill(); c.stroke(); };
     end(way[0], mx + 14, '#7a3ae8', '#e0c8ff'); end(way[way.length - 1], W - mx - 14, '#c02a38', '#ffd88a');
     if (prev) OMW.useMap(prev);
     return (thumbs[id] = R.bg.toDataURL('image/jpeg', .86));

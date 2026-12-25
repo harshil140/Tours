@@ -19,12 +19,15 @@
       this.cv.width = Math.round(W * this.dpr); this.cv.height = Math.round(H * this.dpr);
       this.cv.style.width = W + 'px'; this.cv.style.height = H + 'px';
       this.W = W; this.H = H;
-      /* half a tile of headroom, so towers in the top row keep their tops */
-      const land = Math.min(W / MAP.cols, H / (MAP.rows + 0.5)), port = Math.min(W / MAP.rows, H / (MAP.cols + 0.5));
       this.portrait = window.innerHeight > window.innerWidth;
-      this.scale = this.portrait ? port : land;
-      const bw = (this.portrait ? MAP.rows : MAP.cols) * this.scale, bh = (this.portrait ? MAP.cols : MAP.rows) * this.scale;
-      this.ox = (W - bw) / 2; this.oy = Math.max((H - bh) / 2, Math.min(H - bh, this.scale / 2));
+      const feed = document.querySelector('.fighting #feed');
+      this.rail = !feed ? 0 : this.portrait ? feed.offsetHeight : feed.offsetWidth;
+      /* the landscape fills the screen; the board keeps clear of the notices, with half a tile of headroom for tall towers */
+      const cols = this.portrait ? MAP.rows : MAP.cols, rows = this.portrait ? MAP.cols : MAP.rows, side = this.portrait ? 0 : this.rail || 0, top = this.portrait ? this.rail || 0 : 0;
+      this.scale = Math.min((W - side) / cols, (H - top) / (rows + 0.5));
+      const bw = cols * this.scale, bh = rows * this.scale;
+      this.ox = Math.max((W - bw) / 2, Math.min(side, W - bw));
+      this.oy = Math.max((H - bh) / 2, Math.min(H - bh, top + this.scale / 2));
       this.sprites.clear();
       this.paintBackground();
     }
@@ -115,23 +118,12 @@
       [-1.8, -.9, 0, .9, 1.8].forEach(a => { circ(3 + Math.cos(a) * 17, -1 + Math.sin(a) * 26, 2); F('#c79bff'); });
       c.restore();
     }
-    /* braziers burn on whichever rampart has room: beside the board, or above and below it */
+    /* campfires burn where the landscape painter left room for them */
     drawBraziers(T) {
-      const s = this.scale, k = s / Art.TILE, BW = this.W - this.ox * 2, BH = this.H - this.oy * 2;
-      let spots;
-      if (this.ox > s * 0.62) {
-        const l = this.ox - s * 0.45, r = this.ox + BW + s * 0.45;
-        spots = [[l, 0.5, 0], [l, 0.92, 0], [r, 0.2, 0], [r, 0.55, 0]].map(([x, f]) => [x, this.oy + BH * f]);
-      } else if (this.oy > s * 0.62) {
-        const t = this.oy - s * 0.25, b = this.oy + BH + s * 0.6;
-        spots = [[0.55, t], [0.88, t], [0.2, b], [0.55, b]].map(([f, y]) => [this.ox + BW * f, y]);
-      } else return;
-      /* none behind the rift or the gate */
-      const way = MAP.way, a = way[0], z = way[way.length - 1], doors = [[this.sx(0, a[1]), this.sy(0, a[1])], [this.sx(MAP.cols - 0.5, z[1]), this.sy(MAP.cols - 0.5, z[1])]];
-      spots = spots.filter(([x, y]) => doors.every(d => Math.abs(d[0] - x) > s * 1.5 || y - d[1] > s * 1.05 || d[1] - y > s * 1.75));
+      const k = this.scale / Art.TILE, spots = this.fires || [];
       const frame = Math.floor(T * 11) % 12;
       const img = this.sprite('brazier' + frame, 120, 120, 60, 72, g => Art.brazier(g, 0, 0, Math.sin(frame / 12 * TAU), frame / 12));
-      for (const [x, y] of spots) this.c.drawImage(img, x - 60 * k, y - 72 * k, 120 * k, 120 * k);
+      for (const [x, y, z] of spots) this.c.drawImage(img, x - 60 * k * z, y - 72 * k * z, 120 * k * z, 120 * k * z);
     }
     /* pre-rendered art, keyed by look; units are mock units (tile = Art.TILE) */
     sprite(key, w, h, ax, ay, paint) {
@@ -308,8 +300,9 @@
       if (view.showGrid) {
         for (let y = 0; y < MAP.rows; y++) for (let x = 0; x < MAP.cols; x++) {
           if (!OMW.Run.canPlace(run, x, y)) continue;
-          c.strokeStyle = 'rgba(255,216,122,.55)'; c.lineWidth = 1.5;
-          c.strokeRect(X(x, y) - s * 0.4, Y(x, y) - s * 0.43, s * 0.8, s * 0.76);
+          const pulse = 0.5 + 0.5 * Math.sin(T * 4 - (x + y) * 0.5);
+          c.beginPath(); c.ellipse(X(x, y), Y(x, y) + s * 0.08, s * 0.39, s * 0.29, 0, 0, TAU);
+          c.fillStyle = `rgba(255,226,130,${0.14 + pulse * 0.12})`; c.fill(); c.strokeStyle = 'rgba(40,24,6,.5)'; c.lineWidth = 3.2; c.stroke(); c.strokeStyle = `rgba(255,232,150,${0.7 + pulse * 0.3})`; c.lineWidth = 1.6; c.stroke();
         }
       }
       const rangeRing = (x, y, st, color) => {
@@ -327,7 +320,7 @@
       for (const t of sorted) {
         const r = sim.rt(t), px = X(t.x, t.y), py = Y(t.x, t.y);
         if (r.boost > 0) this.blob('#4ac8ff', px, py, s * 0.75, 0.55);
-        if (view.selected === t) { c.strokeStyle = '#ffd86b'; c.lineWidth = 2; c.strokeRect(px - s * 0.47, py - s * 0.49, s * 0.94, s * 0.94); }
+        if (view.selected === t) { c.strokeStyle = '#ffd86b'; c.lineWidth = 2.5; c.beginPath(); c.ellipse(px, py + s * 0.2, s * 0.52, s * 0.32, 0, 0, TAU); c.stroke(); }
         this.drawTowerAt(t, t.type, this.ang(r.angle), r.anim, T + t.id * 0.7, t.a + t.b);
         if (t.emp) this.text('+' + t.emp, px + s * 0.34, py - s * 0.34, s * 0.22, '#ffd86b');
         if (t.type === 'reactor' || t.type === 'overload') {

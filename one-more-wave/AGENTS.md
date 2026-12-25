@@ -12,7 +12,7 @@
 - The React app at the repository root is unrelated; leave it alone.
 
 ## Maps and effects
-- Add a map by appending to `OMW.MAPS`; corners must be square, left edge to right edge. Call `OMW.useMap(run.map)` before reading `OMW.MAP`.
+- Add a map by appending to `OMW.MAPS`; the road is a smooth curve through `way`, left edge to right edge, on a 16x9 board; an optional `river` is bridged where they cross. Tiles are road, wild (woods, water, doors) or open: use `MAP.isOpen`. Tune `hp` with `node tools/maps.js 8 normal id=0.8`. Call `OMW.useMap(run.map)` before reading `OMW.MAP`.
 - Attack visuals live in `src/fx.js` and must never be read by the simulation.
 
 ## Art direction: "The Carved Bastion"

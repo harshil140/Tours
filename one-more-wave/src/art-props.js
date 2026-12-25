@@ -11,16 +11,16 @@
     citadel: [[.24, 's_oak', 34], [.2, 's_shrub', 29], [.2, 's_pine', 36], [.12, 's_bush', 25], [.12, 's_rocks', 19], [.07, 's_crag', 31], [.05, 's_hill', 44]],
     frost: [[.5, 's_pine', 37], [.24, 's_rocks', 20], [.2, 's_crag', 34], [.06, 's_ruin', 44]],
     mire: [[.26, 's_pine', 37], [.24, 's_oak', 33], [.2, 's_shrub', 28], [.12, 's_hill', 42], [.1, 's_rocks', 19], [.08, 's_ruin', 44]],
-    ember: [[.36, 's_crag', 34], [.34, 's_rocks', 21], [.18, 's_ruin', 46], [.12, 's_fence', 22]]
+    ember: [[.44, 's_crag', 34], [.42, 's_rocks', 21], [.07, 's_ruin', 46], [.07, 's_fence', 22]]
   };
-  const DYE = { citadel: null, frost: ['#8fb4dc', .62, '#eaf4ff', .2], mire: ['#2a9a86', .5, '#000000', 0], ember: ['#a8482a', .5, '#1a0804', .24] };
+  const DYE = { citadel: ['#4f9a34', .5, '#0c2a10', .06], frost: ['#8fb4dc', .62, '#eaf4ff', .2], mire: ['#2a9a86', .5, '#000000', 0], ember: ['#a8482a', .5, '#1a0804', .24] };
   const cut = {};
   function dyed(name, kind) {
     const key = name + kind, im = img(name); if (!im || cut[key]) return cut[key] || im;
     const v = document.createElement('canvas'), W = v.width = v.naturalWidth = im.naturalWidth, H = v.height = v.naturalHeight = im.naturalHeight, g = v.getContext('2d'); g.drawImage(im, 0, 0);
     /* the sheet's trees were painted for a dark page */
     if (/oak|pine|shrub|bush/.test(name)) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = kind === 'mire' ? .15 : .3; g.drawImage(im, 0, 0); }
-    if (DYE[kind]) { const [c1, a1, c2, a2] = DYE[kind], made = /tent|crate|target|banner|fence/.test(name); g.globalCompositeOperation = 'color'; g.globalAlpha = a1 * (made ? .4 : 1); g.fillStyle = c1; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; g.globalAlpha = a2; g.fillStyle = c2; g.fillRect(0, 0, W, H); }
+    if (DYE[kind]) { const plant = /oak|pine|shrub|bush/.test(name), [c1, a1, c2, a2] = kind === 'citadel' && !plant ? ['#000', 0, '#000', 0] : DYE[kind], made = /tent|crate|target|banner|fence/.test(name); g.globalCompositeOperation = 'color'; g.globalAlpha = a1 * (made ? .4 : 1); g.fillStyle = c1; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; g.globalAlpha = a2; g.fillStyle = c2; g.fillRect(0, 0, W, H); }
     if (kind === 'frost') { /* snow settles on whatever faces up */
       g.globalCompositeOperation = 'lighter'; g.globalAlpha = 1; const s = g.createLinearGradient(0, 0, 0, H * .75); s.addColorStop(0, '#b8d0e8a0'); s.addColorStop(1, '#b8d0e800'); g.fillStyle = s; g.fillRect(0, 0, W, H); }
     g.globalCompositeOperation = 'destination-in'; g.globalAlpha = 1; g.drawImage(im, 0, 0);
@@ -91,15 +91,29 @@
   R.consume = function (sim) {
     for (const f of sim.fxq) {
       if (f.k === 'impact') {
+        if (f.kind === 'mortar') shout(this, f.x, f.y, ['BOOM!', 'KRAK!', 'BLAM!'], f.gold ? '#ffb81a' : '#ff5a1f');
         if (f.kind === 'mortar') burst(this, 'v_boom', f.x, f.y, Math.min(2.2, (f.r || 1) * 1.7), .36, { rot: rand(0, TAU), turn: .5, up: .15 });
         else if (f.kind === 'venom') burst(this, 'v_goo', f.x, f.y, .85, .34, { grow: .5 });
         else if (f.kind === 'flame' && Math.random() < .5) burst(this, 'v_boom', f.x, f.y, .7, .22, { rot: rand(0, TAU), up: .2 });
       } else if (f.k === 'boom') burst(this, 'v_boom', f.x, f.y, Math.min(2.4, f.r * 1.6), .36, { rot: rand(0, TAU), turn: .5, up: .15 });
-      else if (f.k === 'storm') burst(this, 'v_storm', f.x, f.y, 1.3, .4, { foot: true, grow: .3 });
+      else if (f.k === 'storm') shout(this, f.x, f.y, ['ZAP!', 'CRACK!'], '#3f8cff');
+      if (f.k === 'storm') burst(this, 'v_storm', f.x, f.y, 1.3, .4, { foot: true, grow: .3 });
       else if (f.k === 'cloud') for (let i = 0; i < 3; i++) burst(this, 'v_gas', f.x + rand(-.35, .35) * f.r, f.y + rand(-.3, .3) * f.r, Math.min(1.5, f.r), rand(.6, .95), { solid: true, turn: rand(-.4, .4), rise: .4, a: .6 });
       else if (f.k === 'die' && f.boss) for (let i = 0; i < 4; i++) burst(this, 'v_boom', f.x + rand(-.6, .6), f.y + rand(-.5, .5), rand(1.2, 2.2), rand(.4, .7), { rot: rand(0, TAU), turn: .4 });
     }
     return consume.apply(this, arguments);
+  };
+  /* the biggest blasts shout: one word at a time, so numbers stay readable */
+  const shout = (r, x, y, words, col) => { if (r.opts.numbers && (r._shoutAt === undefined || r.time - r._shoutAt > 1.6 || r.time < r._shoutAt)) { r._shoutAt = r.time; r._shout = { x, y, col, word: words[Math.floor(Math.random() * words.length)], tilt: rand(-.22, .22) }; } };
+  const drawImpacts = R.drawImpacts;
+  R.drawImpacts = function (X, Y) {
+    drawImpacts.apply(this, arguments);
+    const w = this._shout, c = this.c, k = this.scale / Art.TILE; if (!w) return;
+    const q = (this.time - this._shoutAt) / .75; if (q >= 1 || q < 0) { this._shout = null; return; }
+    const z = (q < .16 ? q / .16 * 1.25 : 1.25 - Math.min(1, (q - .16) / .1) * .25) * k, e = X(w.x, w.y), f = Y(w.x, w.y) - (30 + q * 9) * k;
+    c.save(); c.translate(Math.max(44 * k, Math.min(this.W - 44 * k, e)), Math.max(20 * k, f)); c.rotate(w.tilt); c.scale(z, z); c.globalAlpha = q > .7 ? (1 - q) / .3 : 1;
+    c.font = '900 17px "OMW Head", serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+    c.strokeStyle = '#2a0f06'; c.lineWidth = 6; c.strokeText(w.word, 0, 0); c.strokeStyle = '#fff'; c.lineWidth = 2.4; c.strokeText(w.word, 0, 0); c.fillStyle = w.col; c.fillText(w.word, 0, 0); c.restore();
   };
   const clear = R.clearFx; R.clearFx = function () { this.bursts = []; return clear.apply(this, arguments); };
 

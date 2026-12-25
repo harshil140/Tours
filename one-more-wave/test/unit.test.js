@@ -37,7 +37,7 @@ test('content meets the design minimums', () => {
 
 test('path is valid and boards have room', () => {
   let free = 0;
-  for (let x = 0; x < MAP.cols; x++) for (let y = 0; y < MAP.rows; y++) if (!MAP.isPath(x, y)) free++;
+  for (let x = 0; x < MAP.cols; x++) for (let y = 0; y < MAP.rows; y++) if (MAP.isOpen(x, y)) free++;
   assert.ok(free >= 40);
 });
 
@@ -75,7 +75,8 @@ test('One Punch: adjacent activations charge the mortar', () => {
 });
 
 test('Permafrost: freeze, shatter, rewind', () => {
-  const run = setup([['frost', 2, 2], ['frost', 3, 2], ['frost', 4, 2], ['ballista', 2, 0], ['ballista', 3, 0], ['tesla', 4, 0]], ['brittle', 'shatter', 'glacial_clock', 'permashard'], { wave: 8 });
+  const run = setup([['frost', 3, 2], ['frost', 4, 2], ['frost', 5, 2], ['ballista', 4, 3], ['ballista', 5, 3], ['tesla', 3, 3]], ['brittle', 'shatter', 'glacial_clock', 'permashard'], { wave: 8 });
+  for (const t of run.towers) t.a = 2; /* enough punch to kill while the ice holds */
   const s = fight(run);
   assert.ok(s.stats.syn['Shatter'] > 0 && s.stats.syn['Glacial Clock'] > 0);
 });
@@ -103,7 +104,7 @@ test('mutations: overkill, echo, golden ammo, blood contract, isolation, recycli
   run.phase = 'reward'; run.picks = 1; run.rewards = [{ kind: 'mut', id: 'blood_contract' }];
   Run.takeReward(run, 0);
   assert.strictEqual(run.maxHp, 15);
-  const iso = setup([['ballista', 0, 0], ['ballista', 6, 6], ['ballista', 7, 6]], ['isolation']);
+  const iso = setup([['ballista', 1, 2], ['ballista', 6, 5], ['ballista', 7, 5]], ['isolation']);
   const sim = new Sim(iso);
   assert.ok(sim.stats4(iso.towers[0]).damage > sim.stats4(iso.towers[1]).damage * 1.9);
   iso.muts.recycling = 1;
@@ -171,7 +172,7 @@ test('safety: every mutation at once on a full board stays finite and terminates
   const run = setup([], [], { commander: 'engineer', gold: 1e6, wave: 45, hp: 1e9 });
   const types = OMW.BASE_TOWERS.concat(FUSIONS.map(f => f.result));
   let i = 0;
-  for (let y = 0; y < 7; y++) for (let x = 0; x < 12; x++) if (!MAP.isPath(x, y)) { const t = Run.newTower(run, types[i++ % types.length], x, y, 500); t.a = 3; t.b = 1; if (TOWERS[t.type].fused) t.a = t.b = 0; t.emp = 8; run.towers.push(t); }
+  for (let y = 0; y < MAP.rows; y++) for (let x = 0; x < MAP.cols; x++) if (MAP.isOpen(x, y)) { const t = Run.newTower(run, types[i++ % types.length], x, y, 500); t.a = 3; t.b = 1; if (TOWERS[t.type].fused) t.a = t.b = 0; t.emp = 8; run.towers.push(t); }
   for (const m of MUTATIONS) run.muts[m.id] = m.max;
   const sim = new Sim(run);
   sim.startWave('nightmare');
@@ -217,17 +218,18 @@ test('Tesla beams drain health steadily and deliver the whole hit', () => {
   for (const n of beam.nodes) assert.ok(n.left < 1e-6 || n.e.dead, 'nothing left undelivered');
 });
 
+const MAP_LINE = id => OMW.useMap(id).line;
 test('every map is playable: road crosses the board, room to build, saves round-trip', () => {
   assert.ok(OMW.MAPS.length >= 6);
   assert.strictEqual(new Set(OMW.MAPS.map(m => m.id)).size, OMW.MAPS.length);
   for (const m of OMW.MAPS) {
-    for (let i = 1; i < m.way.length; i++) assert.ok(m.way[i][0] === m.way[i - 1][0] || m.way[i][1] === m.way[i - 1][1], m.id + ' corners are square');
+    for (let i = 2; i < MAP_LINE(m.id).length; i++) { const [a, b, c] = MAP.line.slice(i - 2, i + 1), turn = Math.abs(Math.atan2((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]), (b[0] - a[0]) * (c[0] - b[0]) + (b[1] - a[1]) * (c[1] - b[1]))); assert.ok(turn < 0.35, m.id + ' bends smoothly'); }
     const run = Run.create('engineer', 3, m.id);
     assert.strictEqual(run.map, m.id);
     let free = 0;
-    for (let x = 0; x < MAP.cols; x++) for (let y = 0; y < MAP.rows; y++) if (!MAP.isPath(x, y)) free++;
+    for (let x = 0; x < MAP.cols; x++) for (let y = 0; y < MAP.rows; y++) if (MAP.isOpen(x, y)) free++;
     assert.ok(free >= 40, m.id + ' room ' + free);
-    assert.ok(MAP.pos(0, {}).x < 0 && MAP.pos(MAP.length, {}).x > 11, m.id + ' runs left to right');
+    assert.ok(MAP.pos(0, {}).x < 0 && MAP.pos(MAP.length, {}).x > 15, m.id + ' runs left to right');
     const sim = new Sim(run); sim.startWave('normal'); sim.resolve();
     assert.ok(!sim.active, m.id);
     OMW.useMap('citadel');
@@ -296,4 +298,15 @@ test('the four new towers hold, burn, push and raise', () => {
   for (let i = 0; i < 12; i++) { const g = sim.spawn('grunt', near(sim)); g.hp = g.maxHp = 1; g.speed = 0; }
   let raised = 0; for (let i = 0; i < 600 && !raised; i++) { sim.step(OMW.DT); raised = sim.minions.length; }
   assert.ok(raised > 0, 'skeleton raised');
+});
+
+test('a run saved on the old, smaller boards moves to the new ones with every tower', () => {
+  for (const m of OMW.MAPS) {
+    const run = Run.create('engineer', 5, m.id); run.v = 1; run.towers = [];
+    for (let i = 0; i < 24; i++) run.towers.push(Run.newTower(run, 'tesla', i % 12, i % 7, 0));
+    const back = Run.deserialize(Run.serialize(run));
+    assert.strictEqual(back.v, OMW.VERSION); assert.strictEqual(back.towers.length, 24);
+    assert.ok(back.towers.every(t => MAP.isOpen(t.x, t.y)));
+    assert.strictEqual(new Set(back.towers.map(t => t.x + ',' + t.y)).size, 24);
+  }
 });

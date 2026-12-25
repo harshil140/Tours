@@ -319,7 +319,7 @@
         <p class="pro">Strong: ${d.good}</p><p class="con">Weak: ${d.bad}</p>
         ${links.length ? `<h4>At this spot</h4><ul>${links.map(l => `<li class="${l.kind}">${esc(l.text)}</li>`).join('')}</ul>` : ''}
         ${notes.length ? `<h4>Synergies</h4><ul>${notes.slice(0, 6).map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}</div>
-        <div class="dockfoot">${g && g.ok ? `<button class="btn primary ${cost > run.gold ? 'poor' : ''}" data-a="place" data-cost="${cost}">Place · ${cost || 'Free'}</button>` : `<p class="hint">Tap a stone tile to preview. Tap it again to build.</p>`}</div>`;
+        <div class="dockfoot">${g && g.ok ? `<button class="btn primary ${cost > run.gold ? 'poor' : ''}" data-a="place" data-cost="${cost}">Place · ${cost || 'Free'}</button>` : `<p class="hint">Tap a glowing plot to preview. Tap it again to build.</p>`}</div>`;
     },
     inspectHtml(t) {
       const run = this.run, sim = this.sim, d = TOWERS[t.type], s = sim.stats4(t);

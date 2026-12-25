@@ -70,7 +70,7 @@ async function run(browser, name, viewport, touch) {
   check(await page.evaluate(() => { const body = document.querySelector('#dock .panel-body').getBoundingClientRect(), ups = [...document.querySelectorAll('#dock .up')]; return ups.length > 0 && ups.every(u => { const r = u.getBoundingClientRect(); return r.top >= body.top - 1 && r.bottom <= body.bottom + 1; }); }), 'all upgrades visible without scrolling');
   await tap('[data-a=up][data-v="0"]');
   check(await page.evaluate(() => OMW.App.sel.a === 1), 'upgrade from the panel');
-  const free = await page.evaluate(() => { for (let x = 0; x < 12; x++) if (OMW.Run.canPlace(OMW.App.run, x, 6)) return [x, 6]; });
+  const free = await page.evaluate(() => { for (let x = 0; x < 16; x++) if (OMW.Run.canPlace(OMW.App.run, x, 5)) return [x, 5]; });
   await tap('[data-a=move]'); await page.waitForTimeout(300); await tapTile(page, ...free, touch);
   check(await page.evaluate(([x, y]) => OMW.App.sel.x === x && OMW.App.sel.y === y, free), 'move between waves');
   await tap('[data-a=sell]'); await tap('[data-a=sell]');
@@ -110,7 +110,7 @@ async function run(browser, name, viewport, touch) {
     const A = OMW.App, run = A.run;
     run.wave = 17; run.gold = 99999; run.hp = run.maxHp = 999;
     const list = ['venom', 'frost', 'tesla', 'reactor', 'chronos', 'mortar', 'inferno', 'midas', 'parasite', 'ballista', 'tesla', 'venom', 'inferno'];
-    for (const type of list) { let best, bv = -1; for (let y = 0; y < 7; y++) for (let x = 0; x < 12; x++) if (OMW.Run.canPlace(run, x, y)) { const v = OMW.MAP.coverage(x, y, 2.4) + run.towers.filter(t => Math.abs(t.x - x) < 2 && Math.abs(t.y - y) < 2).length; if (v > bv) { bv = v; best = [x, y]; } } const t = OMW.Run.buy(run, type, ...best); if (t) { OMW.Run.upgrade(run, t, 0); OMW.Run.upgrade(run, t, 0); OMW.Run.upgrade(run, t, 1); } }
+    for (const type of list) { let best, bv = -1; for (let y = 0; y < 9; y++) for (let x = 0; x < 16; x++) if (OMW.Run.canPlace(run, x, y)) { const v = OMW.MAP.coverage(x, y, 2.4) + run.towers.filter(t => Math.abs(t.x - x) < 2 && Math.abs(t.y - y) < 2).length; if (v > bv) { bv = v; best = [x, y]; } } const t = OMW.Run.buy(run, type, ...best); if (t) { OMW.Run.upgrade(run, t, 0); OMW.Run.upgrade(run, t, 0); OMW.Run.upgrade(run, t, 1); } }
     for (const m of ['contagion', 'necrotic_bloom', 'shatter', 'wildfire', 'static_harvest', 'cold_rot', 'pathogen', 'echo', 'shrapnel']) run.muts[m] = 1;
     A.changed();
   });
@@ -118,7 +118,7 @@ async function run(browser, name, viewport, touch) {
   const perf = await page.evaluate(() => new Promise(res => { OMW.App.speed = 2; let n = 0, worst = 0, last = performance.now(); const t0 = last; const f = now => { worst = Math.max(worst, now - last); last = now; n++; if (now - t0 < 5000) requestAnimationFrame(f); else res({ fps: n / ((now - t0) / 1000), worst }); }; requestAnimationFrame(f); }));
   console.log('  info stress fps ' + perf.fps.toFixed(0) + ' (worst frame ' + perf.worst.toFixed(0) + 'ms, software rendering)');
   await shot(page, name + '-9big');
-  check(await page.evaluate(() => { const f = document.querySelector('#feed').getBoundingClientRect(), b = document.querySelector('#board').getBoundingClientRect(); return f.width > 0 && document.querySelector('#feed').children.length > 0 && (f.right <= b.left + 1 || f.bottom <= b.top + 1); }), 'battle notifications sit beside the board, not over it');
+  check(await page.evaluate(() => { const f = document.querySelector('#feed').getBoundingClientRect(), b = document.querySelector('#board').getBoundingClientRect(); return f.width > 0 && document.querySelector('#feed').children.length > 0 && (f.right <= b.left + OMW.App.r.ox + 1 || f.bottom <= b.top + OMW.App.r.oy + 1); }), 'battle notifications stay over the scenery, never over the playable tiles');
   await tap('#buildToggle'); await layout(page, 'combat build panel');
   await page.evaluate(() => { OMW.App.select(OMW.App.run.towers.find(t => t.a + t.b >= 4) || OMW.App.run.towers[1]); });
   await page.waitForTimeout(300);

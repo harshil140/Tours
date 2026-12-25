@@ -2,7 +2,7 @@
 /* ONE MORE WAVE — core: namespace, seeded RNG, math, battlefield map. */
 const OMW = (typeof globalThis !== 'undefined' ? globalThis : this).OMW = {};
 
-OMW.VERSION = 1;
+OMW.VERSION = 2;
 OMW.MAX_NUM = 1e15;
 OMW.clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 /* Every damage / gold number passes through here: no NaN, no Infinity. */
@@ -38,31 +38,51 @@ OMW.fmt = function (n) {
 };
 
 /* ---------- Battlefields ----------
-   12x7 tiles. The road runs from the left edge to the right edge; corners are orthogonal.
-   `hp` scales enemy health so short roads stay winnable and long ones stay tense. */
+   16x9 tiles. The road is a smooth curve through the `way` points, from the left edge to the right edge.
+   `river` (optional) is water the road bridges; `hp` scales enemy health so short roads stay winnable. */
+OMW.PACE = 1.1; /* the maps are larger than the tiles suggest, so everyone marches faster */
 OMW.MAPS = [
-  { id: 'citadel', name: 'Citadel Walk', note: 'Three long lanes. The place to learn.', hp: 1, way: [[-0.7, 1], [9, 1], [9, 3], [2, 3], [2, 5], [11.7, 5]] },
-  { id: 'serpent', name: 'The Serpent', note: 'Tall coils. Towers between two bends see twice.', hp: 1, way: [[-0.7, 0], [2, 0], [2, 5], [5, 5], [5, 1], [8, 1], [8, 5], [11.7, 5]] },
-  { id: 'march', name: 'The Long March', note: 'A very long road with many places to build.', hp: 1.0, way: [[-0.7, 0], [10, 0], [10, 2], [1, 2], [1, 4], [10, 4], [10, 6], [11.7, 6]] },
-  { id: 'crossroads', name: 'Crossroads', note: 'The road loops back across itself.', hp: 1, way: [[-0.7, 1], [8, 1], [8, 5], [3, 5], [3, 3], [11.7, 3]] },
-  { id: 'gorge', name: 'The Gorge', note: 'One deep bend. Build inside it.', hp: 0.9, way: [[-0.7, 1], [2, 1], [2, 5], [9, 5], [9, 1], [11.7, 1]] },
-  { id: 'teeth', name: 'Broken Teeth', note: 'Jagged turns reward short range.', hp: 1.04, way: [[-0.7, 5], [2, 5], [2, 1], [4, 1], [4, 5], [7, 5], [7, 1], [9, 1], [9, 3], [11.7, 3]] },
-  { id: 'breach', name: 'The Breach', note: 'A short road. Every shot counts.', hp: 0.83, way: [[-0.7, 3], [3, 3], [3, 1], [8, 1], [8, 5], [11.7, 5]] }
+  { id: 'citadel', name: 'Citadel Walk', note: 'Three long lanes. The place to learn.', hp: 1.03, way: [[-0.7, 1.2], [3, 1], [7.5, 1.4], [11.6, 0.9], [13.6, 2.3], [11.6, 4], [7.5, 3.8], [3.8, 4.1], [2, 5.7], [4, 7.1], [8, 6.7], [12, 7.1], [15.7, 6.7]] },
+  { id: 'serpent', name: 'The Serpent', note: 'Tall coils. Towers between two bends see twice.', hp: 0.95, river: [[9.4, -1], [8.9, 2], [9.5, 4.5], [8.8, 7], [9.2, 10]], way: [[-0.7, 1.2], [1.4, 1.3], [2.5, 3.8], [2.8, 6.4], [4.7, 7.3], [6.2, 5.6], [6.3, 3], [7.6, 1.1], [10.3, 1.3], [11.4, 3.4], [11.4, 5.7], [13, 7], [15.7, 6.8]] },
+  { id: 'march', name: 'The Long March', note: 'A very long road with many places to build.', hp: 0.87, way: [[-0.7, 0.8], [4, 0.7], [9, 1], [13, 0.7], [14.2, 1.9], [12.8, 3], [8.5, 2.9], [4, 3.2], [1.9, 3.1], [1, 4.4], [2.4, 5.6], [6, 5.3], [9, 5.6], [12, 5.2], [13.7, 6.2], [14.2, 7.4], [15.7, 7.6]] },
+  { id: 'crossroads', name: 'Crossroads', note: 'The road loops back across itself.', hp: 1, way: [[-0.7, 1.6], [4, 1.2], [8.5, 1.1], [11.4, 2], [11.8, 4.6], [10.4, 6.9], [7.4, 7.3], [4.7, 6.7], [4.2, 4.9], [6, 4], [9, 4.2], [12.6, 4], [15.7, 4.4]] },
+  { id: 'gorge', name: 'The Gorge', note: 'One deep bend. Build inside it.', hp: 0.57, river: [[-1, 4.4], [2, 4.7], [5, 4.1], [8, 4.5], [11, 4], [14, 4.4], [17, 4]], way: [[-0.7, 1.5], [1.8, 1.4], [3.3, 3], [3.3, 5.4], [5, 7], [8, 7.2], [11, 6.9], [12.6, 5.3], [12.5, 3], [13.6, 1.5], [15.7, 1.4]] },
+  { id: 'teeth', name: 'Broken Teeth', note: 'Jagged turns reward short range.', hp: 0.79, river: [[7.2, 10], [7, 7], [7.3, 4.5], [6.8, 2], [7.1, -1]], way: [[-0.7, 6.9], [1.4, 6.7], [2.5, 4.6], [2.8, 2.2], [4.2, 1.1], [5.4, 2.8], [5.5, 5.4], [7, 6.9], [8.7, 5.5], [8.9, 3], [10.3, 1.3], [12, 2.2], [12.5, 4.1], [15.7, 4.3]] },
+  { id: 'breach', name: 'The Breach', note: 'A short road. Every shot counts.', hp: 0.64, way: [[-0.7, 5], [2.4, 5], [4.2, 3.6], [5.4, 1.9], [8, 1.6], [10.2, 2.6], [10.9, 4.8], [12.3, 6.5], [15.7, 6.7]] }
 ];
+
+/* centripetal-style smoothing: a dense line through the points */
+OMW.curve = function (pts, step) {
+  const raw = [], P = i => pts[Math.max(0, Math.min(pts.length - 1, i))];
+  for (let i = 0; i < pts.length - 1; i++) for (let j = 0; j < 40; j++) {
+    const [a, b, c, d] = [P(i - 1), P(i), P(i + 1), P(i + 2)], t = j / 40, t2 = t * t, t3 = t2 * t;
+    raw.push([0, 1].map(q => 0.5 * (2 * b[q] + (c[q] - a[q]) * t + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * t2 + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * t3)));
+  }
+  raw.push(P(pts.length - 1).slice());
+  const out = [raw[0].slice()]; let need = step;
+  for (let i = 1; i < raw.length; i++) {
+    let [x, y] = raw[i - 1], len = Math.hypot(raw[i][0] - x, raw[i][1] - y);
+    while (len >= need) { const q = need / len; x += (raw[i][0] - x) * q; y += (raw[i][1] - y) * q; out.push([x, y]); len -= need; need = step; }
+    need -= len;
+  }
+  return out;
+};
 
 /* the one live battlefield; OMW.useMap rebuilds it in place */
 OMW.MAP = {
-  cols: 12, rows: 7, id: '', def: null, way: null, length: 0, _path: null, _segs: null,
-  isPath(x, y) { return this._path.has(x + ',' + y); },
+  cols: 16, rows: 9, step: 0.05, id: '', def: null, way: null, line: null, river: null, length: 0, _kind: null,
+  isPath(x, y) { return this._kind[y * this.cols + x] === 1; },
+  /* woods and water, too far from the road to be worth a tower */
+  isWild(x, y) { return this._kind[y * this.cols + x] === 2; },
+  isOpen(x, y) { return this.inBounds(x, y) && this._kind[y * this.cols + x] === 0; },
   inBounds(x, y) { return x >= 0 && y >= 0 && x < this.cols && y < this.rows; },
   pos(d, out) {
-    const segs = this._segs;
-    let s = segs[0];
-    for (let i = segs.length - 1; i >= 0; i--) if (d >= segs[i].start) { s = segs[i]; break; }
-    const t = d - s.start;
-    out.x = s.x0 + s.dx * t; out.y = s.y0 + s.dy * t;
+    const l = this.line, q = Math.max(0, Math.min(l.length - 1.0001, d / this.step)), i = Math.floor(q), t = q - i, a = l[i], b = l[i + 1];
+    out.x = a[0] + (b[0] - a[0]) * t; out.y = a[1] + (b[1] - a[1]) * t;
     return out;
   },
+  /* distance from a point to the middle of the road, or of the river */
+  away(x, y, line = this.line) { let m = 1e9; for (let i = 0; i < line.length; i += 2) { const d = (line[i][0] - x) ** 2 + (line[i][1] - y) ** 2; if (d < m) m = d; } return Math.sqrt(m); },
   /* length of path (tiles) inside a circle — used for placement hints and bots */
   coverage(x, y, r, minR = 0) {
     let c = 0; const p = {};
@@ -78,18 +98,15 @@ OMW.mapDef = id => OMW.MAPS.find(m => m.id === id) || OMW.MAPS[0];
 OMW.useMap = function (id) {
   const M = OMW.MAP, def = OMW.mapDef(id);
   if (M.id === def.id) return M;
-  const way = def.way, path = new Set(), segs = [];
-  let length = 0;
-  for (let i = 1; i < way.length; i++) {
-    const [x0, y0] = way[i - 1], [x1, y1] = way[i];
-    const sx = Math.round(Math.max(0, Math.min(M.cols - 1, x0))), sy = Math.round(y0);
-    const ex = Math.round(Math.max(0, Math.min(M.cols - 1, x1))), ey = Math.round(y1);
-    for (let x = Math.min(sx, ex); x <= Math.max(sx, ex); x++)
-      for (let y = Math.min(sy, ey); y <= Math.max(sy, ey); y++) path.add(x + ',' + y);
-    const len = Math.hypot(x1 - x0, y1 - y0);
-    segs.push({ x0, y0, dx: (x1 - x0) / len, dy: (y1 - y0) / len, start: length, len });
-    length += len;
+  const line = OMW.curve(def.way, M.step), river = def.river ? OMW.curve(def.river, 0.1) : null, kind = [];
+  Object.assign(M, { id: def.id, def, line, river, way: [line[0], line[line.length - 1]], length: (line.length - 1) * M.step });
+  for (let y = 0; y < M.rows; y++) for (let x = 0; x < M.cols; x++) {
+    const d = M.away(x, y);
+    /* the rift and the gate stand over the end tiles */
+    const door = (x === 0 && Math.abs(y - line[14][1] + 0.4) < 1.2) || (x === M.cols - 1 && Math.abs(y - M.way[1][1] + 0.4) < 1.2);
+    kind.push(d < 0.72 ? 1 : door || d > 2.25 || (river && M.away(x, y, river) < 0.8) ? 2 : 0);
   }
-  return Object.assign(M, { id: def.id, def, way, length, _path: path, _segs: segs });
+  M._kind = kind;
+  return M;
 };
 OMW.useMap('citadel');

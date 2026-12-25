@@ -107,12 +107,12 @@
 
     barracks: {
       name: 'Barracks', cost: 75, color: '#c9ced8', kind: 'guard', tags: ['physical', 'control'],
-      dmg: 18, cd: 0.9, range: 1.6, crit: 0.05, ex: { guards: 2, holdDur: 0.8, armorPen: 0 },
-      desc: 'Soldiers hold enemies on the road and cut them down. Bosses cannot be held.',
+      dmg: 13, cd: 0.9, range: 1.6, crit: 0.05, ex: { guards: 2, holdDur: 0.8, armorPen: 0 },
+      desc: 'Soldiers march onto the road to block and fight. Fallen ones return after 8s. Bosses cannot be blocked.',
       good: 'Stalling in your other towers\' range', bad: 'Short reach, bosses', target: 'first',
       paths: [
         { name: 'Steel', tiers: [T('Sharp Blades', '+50% damage', 60, { dmg: 0.5 }), T('War Hammers', 'Ignores 8 armour, +40% damage', 110, { dmg: 0.4, ex: { armorPen: 8 } }), T('Champions', 'Damage x2', 220, { mul: 2 })] },
-        { name: 'Muster', tiers: [T('Recruits', 'One more soldier', 60, { ex: { guards: 1 } }), T('Shield Wall', 'Holds longer, +0.3 range', 110, { range: 0.3, ex: { holdDur: 0.35 } }), T('Legion', 'Two more soldiers', 210, { ex: { guards: 2 } })] }
+        { name: 'Muster', tiers: [T('Recruits', 'One more soldier', 60, { ex: { guards: 1 } }), T('Shield Wall', 'Tougher soldiers, +0.3 range', 110, { range: 0.3, ex: { holdDur: 0.35 } }), T('Legion', 'Two more soldiers', 210, { ex: { guards: 2 } })] }
       ]
     },
     mirror: {
@@ -174,7 +174,7 @@
     },
     royalguard: {
       name: 'Royal Guard', cost: 0, color: '#ffd86b', kind: 'guard', fused: true, tags: ['physical', 'control', 'gold', 'economy'],
-      dmg: 55, cd: 0.8, range: 2.0, crit: 0.1, ex: { guards: 5, holdDur: 1.1, armorPen: 10, bounty: 3 },
+      dmg: 40, cd: 0.8, range: 2.0, crit: 0.1, ex: { guards: 5, holdDur: 1.1, armorPen: 10, bounty: 3 },
       desc: 'Gilded knights hold the road, and everything they touch drops extra gold.', good: 'Stalling while you grow rich', bad: 'Bosses', target: 'first', paths: []
     },
     prism: {

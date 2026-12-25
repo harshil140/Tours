@@ -22,7 +22,7 @@ Commander → starter tower, 150 gold, 20 health → build → pick difficulty �
 | Midas | marks for gold | weak fighter |
 | Parasite | % current health drain, permanent growth | small targets |
 | Reactor | energy from neighbours → overcharge | useless alone |
-| Barracks | holds enemies on the road; each enemy can be re-held only after a pause | bosses, reach |
+| Barracks | soldiers march onto the road, block enemies and fight; they take damage, fall and return after 8s | bosses (cannot be blocked), reach, crowds |
 | Sun Mirror | beam that heats up on the same target | armour, crowds |
 | Gale Spire | blows enemies back; each enemy resists more every time | damage |
 | Bone Shrine | souls from nearby deaths (or boss hits) raise exploding skeletons | lone bosses early |

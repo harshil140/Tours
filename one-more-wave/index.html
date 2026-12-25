@@ -755,12 +755,12 @@ OMW.useMap('citadel');
 
     barracks: {
       name: 'Barracks', cost: 75, color: '#c9ced8', kind: 'guard', tags: ['physical', 'control'],
-      dmg: 18, cd: 0.9, range: 1.6, crit: 0.05, ex: { guards: 2, holdDur: 0.8, armorPen: 0 },
-      desc: 'Soldiers hold enemies on the road and cut them down. Bosses cannot be held.',
+      dmg: 13, cd: 0.9, range: 1.6, crit: 0.05, ex: { guards: 2, holdDur: 0.8, armorPen: 0 },
+      desc: 'Soldiers march onto the road to block and fight. Fallen ones return after 8s. Bosses cannot be blocked.',
       good: 'Stalling in your other towers\' range', bad: 'Short reach, bosses', target: 'first',
       paths: [
         { name: 'Steel', tiers: [T('Sharp Blades', '+50% damage', 60, { dmg: 0.5 }), T('War Hammers', 'Ignores 8 armour, +40% damage', 110, { dmg: 0.4, ex: { armorPen: 8 } }), T('Champions', 'Damage x2', 220, { mul: 2 })] },
-        { name: 'Muster', tiers: [T('Recruits', 'One more soldier', 60, { ex: { guards: 1 } }), T('Shield Wall', 'Holds longer, +0.3 range', 110, { range: 0.3, ex: { holdDur: 0.35 } }), T('Legion', 'Two more soldiers', 210, { ex: { guards: 2 } })] }
+        { name: 'Muster', tiers: [T('Recruits', 'One more soldier', 60, { ex: { guards: 1 } }), T('Shield Wall', 'Tougher soldiers, +0.3 range', 110, { range: 0.3, ex: { holdDur: 0.35 } }), T('Legion', 'Two more soldiers', 210, { ex: { guards: 2 } })] }
       ]
     },
     mirror: {
@@ -822,7 +822,7 @@ OMW.useMap('citadel');
     },
     royalguard: {
       name: 'Royal Guard', cost: 0, color: '#ffd86b', kind: 'guard', fused: true, tags: ['physical', 'control', 'gold', 'economy'],
-      dmg: 55, cd: 0.8, range: 2.0, crit: 0.1, ex: { guards: 5, holdDur: 1.1, armorPen: 10, bounty: 3 },
+      dmg: 40, cd: 0.8, range: 2.0, crit: 0.1, ex: { guards: 5, holdDur: 1.1, armorPen: 10, bounty: 3 },
       desc: 'Gilded knights hold the road, and everything they touch drops extra gold.', good: 'Stalling while you grow rich', bad: 'Bosses', target: 'first', paths: []
     },
     prism: {
@@ -1212,7 +1212,7 @@ OMW.useMap('citadel');
 
     rt(t) {
       let r = this.rts.get(t.id);
-      if (!r) { r = { cd: 0.2, lock: 0, attacks: 0, ramp: 0, last: -1, charge: 0, evo: 0, boost: 0, boostRate: 0, boostDmg: 0, energy: 0, bank: 1, angle: -Math.PI / 2, anim: 0, dcd: 0, souls: 0, heat: {} }; this.rts.set(t.id, r); }
+      if (!r) { r = { cd: 0.2, lock: 0, attacks: 0, ramp: 0, last: -1, charge: 0, evo: 0, boost: 0, boostRate: 0, boostDmg: 0, energy: 0, bank: 1, angle: -Math.PI / 2, anim: 0, dcd: 0, souls: 0, heat: {}, squad: [] }; this.rts.set(t.id, r); }
       return r;
     }
     trueNeighbors(t) {
@@ -1297,7 +1297,7 @@ OMW.useMap('citadel');
         speed: d.speed * diff.speed * (0.95 + this.rng.next() * 0.1),
         burnN: 0, burnT: 0, burnDps: 0, burnSrc: null, poisonN: 0, poisonT: 0, poisonDps: 0, poisonSrc: null, poisonMax: 60,
         chillT: 0, chillN: 0, slow: 0, frozen: 0, freezes: 0, freezeSrc: null, mark: 0, markGold: 0, infectT: 0, infectSrc: null, pyreT: 0,
-        guard: false, hurry: false, holdT: 0, holdAgain: 0, reelT: 0, pushes: 0, adapt: null, seen: {}, timer: 0, timer2: 0, haste: 0, phase: 0, dot: 0, numAcc: 0, flash: 0, dead: false
+        guard: false, hurry: false, holdT: 0, claim: 0, engaged: 0, reelT: 0, pushes: 0, adapt: null, seen: {}, timer: 0, timer2: 0, haste: 0, phase: 0, dot: 0, numAcc: 0, flash: 0, dead: false
       };
       e.maxShield = e.shield; e.armor0 = e.armor;
       MAP.pos(e.d, e);
@@ -1369,6 +1369,76 @@ OMW.useMap('citadel');
       this.synergy(all ? 'Overload Discharge' : 'Overcharge', t.x, t.y);
       this.fx('hex', { x: t.x, y: t.y, r: all ? 3 : 1.6, c: all ? '#d06bff' : '#4ac8ff' });
       this.bus.emit('onEnergyGenerated', this, { tower: t, amount: 0, discharge: true });
+    }
+
+    /* ---------- barracks soldiers ---------- */
+    /* the stretch of road nearest a barracks, where its soldiers stand */
+    rally(t) {
+      const p = {};
+      let best = 1, bd = 1e9;
+      for (let d = 0.9; d <= MAP.length - 0.3; d += 0.1) { MAP.pos(d, p); const q = (p.x - t.x) ** 2 + (p.y - t.y) ** 2; if (q < bd - 1e-9) { bd = q; best = d; } }
+      return best;
+    }
+    /* each soldier's own spot: staggered along the road, alternating sides */
+    post(d, i, out) {
+      const at = Math.max(0.8, Math.min(MAP.length - 0.3, d + [0, -0.4, 0.4, -0.8, 0.8, -1.2, 1.2][i % 7]));
+      const q = MAP.pos(Math.min(MAP.length, at + 0.1), {});
+      MAP.pos(at, out);
+      const dx = q.x - out.x, dy = q.y - out.y, len = Math.hypot(dx, dy) || 1, side = i % 2 ? 0.17 : -0.17;
+      out.x -= dy / len * side; out.y += dx / len * side;
+      return out;
+    }
+    stepSquads(dt) {
+      const squads = [];
+      for (const t of this.run.towers) if (OMW.TOWERS[t.type].kind === 'guard') squads.push(t);
+      if (!squads.length) return;
+      for (const e of this.enemies) { e.claim = 0; e.engaged = 0; }
+      for (const t of squads) for (const m of this.rt(t).squad) if (m.target && !m.target.dead && !m.dead) m.target.claim++;
+      const goal = {};
+      for (const t of squads) {
+        const r = this.rt(t), s = this.stats4(t), list = this.inRange(t, s).filter(e => e.d >= 0.8);
+        if (r.rally === undefined) r.rally = this.rally(t);
+        while (r.squad.length < s.ex.guards) r.squad.push({ x: t.x, y: t.y + 0.25, hp: 1, dead: false, respawn: 0, target: null, engaged: false, swing: 0, face: 1, wait: 0.15 * r.squad.length, tough: 1 });
+        for (let i = 0; i < r.squad.length; i++) {
+          const m = r.squad[i];
+          m.tough = s.ex.holdDur / 0.8; m.engaged = false; m.moving = false;
+          if (m.swing > 0) m.swing -= dt;
+          if (m.dead) {
+            if ((m.respawn -= dt) > 0) continue;
+            m.dead = false; m.hp = 1; m.x = t.x; m.y = t.y + 0.25;
+          }
+          if (m.wait > 0) { m.wait -= dt; continue; }
+          if (m.target && (m.target.dead || !list.includes(m.target))) m.target = null;
+          /* spread out: leave a shared enemy as soon as a free one is in reach */
+          if (!m.target || m.target.claim > 1) {
+            let free = null, any = null;
+            for (const e of list) { if (!any || e.d > any.d) any = e; if (!e.claim && !e.boss && (!free || e.d > free.d)) free = e; }
+            const next = free || m.target || any;
+            if (next !== m.target) { if (m.target) m.target.claim--; if (next) next.claim++; m.target = next; }
+          }
+          const e = m.target;
+          if (e) { MAP.pos(Math.min(MAP.length, e.d + 0.26), goal); goal.y += (i % 3 - 1) * 0.12; }
+          else this.post(r.rally, i, goal);
+          const dx = goal.x - m.x, dy = goal.y - m.y, d = Math.hypot(dx, dy), step = 2.6 * dt;
+          if (d > 0.04) {
+            m.moving = true;
+            if (Math.abs(dx) > 0.02) m.face = dx < 0 ? -1 : 1;
+            if (d <= step) { m.x = goal.x; m.y = goal.y; } else { m.x += dx / d * step; m.y += dy / d * step; }
+          }
+          if (e && (e.x - m.x) ** 2 + (e.y - m.y) ** 2 <= 0.25) {
+            m.engaged = true; e.engaged++;
+            if (Math.abs(e.x - m.x) > 0.02) m.face = e.x < m.x ? -1 : 1;
+            if (!e.boss) e.holdT = Math.max(e.holdT, 0.1);
+          } else if (!e) m.hp = Math.min(1, m.hp + 0.35 * dt);
+        }
+      }
+      /* enemies strike back, sharing their blows between the soldiers around them */
+      for (const t of squads) for (const m of this.rt(t).squad) {
+        const e = m.target;
+        if (m.dead || !m.engaged || e.frozen > 0) continue;
+        m.hp -= (e.boss ? 0.6 : 0.3 + 0.15 * e.def.leak) * dt / (e.engaged * m.tough);
+        if (m.hp <= 0) { m.dead = true; m.respawn = 8; m.target = null; m.engaged = false; this.fx('clash', { x: m.x, y: m.y, x2: t.x, y2: t.y, c: '#ff5a5a' }); }
+      }
     }
 
     /* a skeleton starts at the stretch of road nearest the gate that its shrine can see, and walks back to the portal */
@@ -1665,11 +1735,10 @@ OMW.useMap('citadel');
         if (kind === 'spores') this.applyChill(target, ex.slow, t, ex.freezeNeed, ex.freezeDur);
         this.hit(t, target, shot.dmg + drain, s, { type: 'blood' });
       } else if (kind === 'guard') {
-        const front = list.slice().sort((a, b) => b.d - a.d);
-        const picked = front.filter(e => e.holdT <= 0 && e.holdAgain <= this.time && !e.boss).slice(0, ex.guards);
-        for (const e of front) if (picked.length < ex.guards && !picked.includes(e)) picked.push(e);
-        for (const e of picked) {
-          if (!e.boss && e.holdAgain <= this.time) { e.holdT = ex.holdDur; e.holdAgain = this.time + ex.holdDur + 1.8; }
+        for (const m of r.squad) {
+          const e = m.target;
+          if (!m.engaged || !e || e.dead) continue;
+          m.swing = 0.22;
           if (ex.bounty) { e.mark = 9; e.markGold = Math.max(e.markGold, ex.bounty); }
           this.fx('clash', { x: e.x, y: e.y, x2: t.x, y2: t.y, c: color });
           this.hit(t, e, shot.dmg, s, { type: 'physical' });
@@ -1750,6 +1819,8 @@ OMW.useMap('citadel');
       this.stepEnemies(dt);
       if (!this.active) return;
 
+      this.stepSquads(dt);
+
       for (const t of this.run.towers) {
         const r = this.rt(t);
         r.bank = Math.min(1.2, r.bank + dt * 0.7);
@@ -1764,8 +1835,10 @@ OMW.useMap('citadel');
         const s = this.stats4(t);
         const list = this.inRange(t, s);
         const support = t.type === 'chronos';
-        if (!list.length && !(support && this.enemies.length)) { r.cd = 0; continue; }
-        const target = support ? null : this.pickTarget(t, list);
+        /* a barracks strikes only when one of its soldiers has someone in reach */
+        const guard = OMW.TOWERS[t.type].kind === 'guard';
+        if (guard ? !r.squad.some(m => m.engaged) : !list.length && !(support && this.enemies.length)) { r.cd = 0; continue; }
+        const target = support ? null : guard ? r.squad.find(m => m.engaged).target : this.pickTarget(t, list);
         r.cd = s.cooldown; r.lock = LIMIT.lockout;
         r.attacks++;
         this.attack(t, r, s, target, list, false);
@@ -2715,7 +2788,11 @@ OMW.useMap('citadel');
       }
 
       /* enemies */
+      const soldiers = this.squads(sim, run);
+      let si = 0;
+      const march = limit => { while (si < soldiers.length && Y(soldiers[si].x, soldiers[si].y) <= limit) this.drawSoldier(soldiers[si++], X, Y, T); };
       for (const e of sim.enemies.slice().sort((a, b) => Y(a.x, a.y) - Y(b.x, b.y))) {
+        march(Y(e.x, e.y));
         /* nothing shows until it steps out of the rift */
         if (e.dead || e.d < 0.6) continue;
         const px = X(e.x, e.y), py = Y(e.x, e.y), r = e.def.size * s;
@@ -2728,15 +2805,6 @@ OMW.useMap('citadel');
         if (e.flash > 0) this.blob('#ffffff', px, py, r * 1.2, 0.6);
         if (e.frozen > 0) { c.fillStyle = 'rgba(170,230,255,.55)'; c.strokeStyle = '#e8fbff'; c.lineWidth = 1.5; c.beginPath(); for (let i = 0; i < 6; i++) { const a = i * TAU / 6 + 0.3; const rr = r * (i % 2 ? 1.15 : 1.45); c[i ? 'lineTo' : 'moveTo'](px + Math.cos(a) * rr, py + Math.sin(a) * rr); } c.closePath(); c.fill(); c.stroke(); }
         else if (e.chillT > 0) this.blob('#7fd8ff', px, py + r * 0.6, r, 0.6);
-        /* a held enemy has a soldier in its face */
-        if (e.holdT > 0) {
-          const sx = px + r + s * 0.05, sy = py + s * 0.05, swing = Math.sin(T * 16 + e.id);
-          c.fillStyle = '#c8d2e2'; c.strokeStyle = '#100e17'; c.lineWidth = 1.2;
-          c.beginPath(); c.ellipse(sx, sy, s * 0.09, s * 0.13, 0, 0, TAU); c.fill(); c.stroke();
-          c.beginPath(); c.arc(sx, sy - s * 0.17, s * 0.07, 0, TAU); c.fill(); c.stroke();
-          c.fillStyle = '#b3202e'; c.fillRect(sx - s * 0.015, sy - s * 0.28, s * 0.03, s * 0.06);
-          c.strokeStyle = '#eef3fa'; c.lineWidth = s * 0.04; c.beginPath(); c.moveTo(sx - s * 0.06, sy); c.lineTo(sx - s * 0.22, sy - s * 0.12 - swing * s * 0.1); c.stroke();
-        }
         if (e.shield > 0) { c.strokeStyle = 'rgba(140,180,255,.85)'; c.lineWidth = 2; c.beginPath(); c.arc(px, py, r * 1.35, 0, TAU * Math.min(1, e.shield / e.maxShield)); c.stroke(); }
         if (e.guard) { c.fillStyle = '#e8d27a'; c.fillRect(px + r, py - r, s * 0.07, s * 0.07); }
         if (e.mark > 0) { c.fillStyle = '#ffd24a'; c.beginPath(); c.moveTo(px, py - r * 1.9); c.lineTo(px + s * 0.07, py - r * 1.9 + s * 0.08); c.lineTo(px, py - r * 1.9 + s * 0.16); c.lineTo(px - s * 0.07, py - r * 1.9 + s * 0.08); c.fill(); }
@@ -2747,6 +2815,8 @@ OMW.useMap('citadel');
           if (e.boss) this.text(e.def.name + (e.adapt ? ' · resists ' + e.adapt : ''), px, by - 8, Math.max(10, s * 0.22), '#ffd0d8');
         }
       }
+
+      march(Infinity);
 
       this.drawBeams(sim, run, X, Y, T);
 
@@ -3328,7 +3398,26 @@ function towerIcon(g, type, size) {
   outlined(g, [-36, -68, 72, 86], c => HEADS[ALIAS[type] || type](pen(c), -.5, .12, type), { width: 1.7 });
 }
 
-Object.assign(Art, { drawTower, towerIcon });
+/* a foot soldier facing right; pose: i stand, w step, a raise the sword, b strike */
+function drawSoldier(c, gold, pose) {
+  const p = pen(c), cloth = gold ? '#f0b830' : '#c03a44', steel = ['#eef3fa', '#8a93a8'], step = pose === 'w' ? 2.2 : 0;
+  p.ell(0, .5, 7, 2.6, '#0009');
+  outlined(c, [-20, -32, 40, 40], g => {
+    const q = pen(g);
+    q.line([[-2.5, -5], [-3 - step, 0]], '#3a2c22', 2.8); q.line([[2.5, -5], [3 + step, 0]], '#3a2c22', 2.8);
+    q.poly([[-5, -13], [5, -13], [6, -4], [-6, -4]], q.lg(-6, -13, 6, -4, [cloth, shade(cloth, -.35)]));
+    q.line([[-5.2, -7.5], [5.2, -7.5]], '#d9a85c', 1.4);
+    q.circ(0, -17.5, 4.2, '#e8b890');
+    q.poly([[-5, -18], [-4, -22.5], [0, -24], [4, -22.5], [5, -18]], q.lg(-5, -24, 5, -18, steel));
+    q.line([[0, -24], [0, -27]], cloth, 2.4);
+    const hand = [6, -10], tip = pose === 'a' ? [1, -25] : pose === 'b' ? [17, -8] : [11, -21];
+    q.line([hand, tip], '#e8eef8', 2.2); q.line([[4.5, -11.5], [8, -8.5]], '#d9a85c', 2);
+    q.poly([[-8, -14], [-1.5, -14], [-1.5, -8], [-4.7, -4.5], [-8, -8]], q.lg(-8, -14, -1, -5, gold ? ['#ffe9a0', '#b8860b'] : steel));
+    q.circ(-4.8, -10, 1.4, cloth);
+  }, { width: 1, rimAlpha: .4 });
+}
+
+Object.assign(Art, { drawTower, towerIcon, drawSoldier });
 OMW.Pen = pen; OMW.shade = shade; OMW.outlined = outlined; OMW.flame = flame; OMW.skull = skull; OMW.horns = horns; OMW.crystal = crystal;
 })();
 
@@ -3647,6 +3736,31 @@ R.drawTowerAt = function (t, type, angle, anim, time, tier) {
   const kick = anim > 0 ? anim / .18 : 0, sx = 1 + kick * .11, sy = 1 - kick * .09;
   const px = this.sx(t.x, t.y), py = this.sy(t.x, t.y);
   c.drawImage(img, px - 42 * k * sx, py + 18 * k - 86 * k * sy, 84 * k * sx, 100 * k * sy);
+};
+
+/* every soldier on the field, back to front; between waves they stand at their posts */
+R.squads = function (sim, run) {
+  const out = [];
+  for (const t of run.towers) {
+    if (OMW.TOWERS[t.type].kind !== 'guard') continue;
+    const gold = t.type === 'royalguard';
+    if (sim.active) { for (const m of sim.rt(t).squad) if (!m.dead && !(m.wait > 0)) out.push(Object.assign({ gold }, m)); continue; }
+    const d = sim.rally(t), n = sim.stats4(t).ex.guards;
+    for (let i = 0; i < n; i++) out.push(sim.post(d, i, { gold, hp: 1, face: 1, id: i }));
+  }
+  return out.sort((a, b) => this.sy(a.x, a.y) - this.sy(b.x, b.y));
+};
+R.drawSoldier = function (m, X, Y, T) {
+  const c = this.c, k = this.scale / Art.TILE, px = X(m.x, m.y), py = Y(m.x, m.y) + 6 * k;
+  const pose = m.swing > 0 ? (m.swing > .11 ? 'a' : 'b') : m.moving ? (Math.floor(T * 9 + px) & 1 ? 'w' : 'i') : 'i';
+  const key = 'sol:' + (m.gold ? 1 : 0) + pose;
+  const img = this.sprite(key, 48, 48, 24, 38.4, g => { g.scale(1.2, 1.2); Art.drawSoldier(g, m.gold, pose); });
+  c.save(); c.translate(px, py); c.scale(m.face, 1); c.drawImage(img, -24 * k, -38.4 * k, 48 * k, 48 * k); c.restore();
+  if (m.hp < .999) {
+    const w = 15 * k;
+    c.fillStyle = '#000c'; c.fillRect(px - w / 2 - 1, py - 30 * k - 1, w + 2, 2.6 * k + 2);
+    c.fillStyle = m.hp < .4 ? '#ffb04a' : '#6ab8ff'; c.fillRect(px - w / 2, py - 30 * k, w * Math.max(0, m.hp), 2.6 * k);
+  }
 };
 
 /* walking, mirrored enemies */

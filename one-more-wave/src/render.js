@@ -345,7 +345,11 @@
       }
 
       /* enemies */
+      const soldiers = this.squads(sim, run);
+      let si = 0;
+      const march = limit => { while (si < soldiers.length && Y(soldiers[si].x, soldiers[si].y) <= limit) this.drawSoldier(soldiers[si++], X, Y, T); };
       for (const e of sim.enemies.slice().sort((a, b) => Y(a.x, a.y) - Y(b.x, b.y))) {
+        march(Y(e.x, e.y));
         /* nothing shows until it steps out of the rift */
         if (e.dead || e.d < 0.6) continue;
         const px = X(e.x, e.y), py = Y(e.x, e.y), r = e.def.size * s;
@@ -358,15 +362,6 @@
         if (e.flash > 0) this.blob('#ffffff', px, py, r * 1.2, 0.6);
         if (e.frozen > 0) { c.fillStyle = 'rgba(170,230,255,.55)'; c.strokeStyle = '#e8fbff'; c.lineWidth = 1.5; c.beginPath(); for (let i = 0; i < 6; i++) { const a = i * TAU / 6 + 0.3; const rr = r * (i % 2 ? 1.15 : 1.45); c[i ? 'lineTo' : 'moveTo'](px + Math.cos(a) * rr, py + Math.sin(a) * rr); } c.closePath(); c.fill(); c.stroke(); }
         else if (e.chillT > 0) this.blob('#7fd8ff', px, py + r * 0.6, r, 0.6);
-        /* a held enemy has a soldier in its face */
-        if (e.holdT > 0) {
-          const sx = px + r + s * 0.05, sy = py + s * 0.05, swing = Math.sin(T * 16 + e.id);
-          c.fillStyle = '#c8d2e2'; c.strokeStyle = '#100e17'; c.lineWidth = 1.2;
-          c.beginPath(); c.ellipse(sx, sy, s * 0.09, s * 0.13, 0, 0, TAU); c.fill(); c.stroke();
-          c.beginPath(); c.arc(sx, sy - s * 0.17, s * 0.07, 0, TAU); c.fill(); c.stroke();
-          c.fillStyle = '#b3202e'; c.fillRect(sx - s * 0.015, sy - s * 0.28, s * 0.03, s * 0.06);
-          c.strokeStyle = '#eef3fa'; c.lineWidth = s * 0.04; c.beginPath(); c.moveTo(sx - s * 0.06, sy); c.lineTo(sx - s * 0.22, sy - s * 0.12 - swing * s * 0.1); c.stroke();
-        }
         if (e.shield > 0) { c.strokeStyle = 'rgba(140,180,255,.85)'; c.lineWidth = 2; c.beginPath(); c.arc(px, py, r * 1.35, 0, TAU * Math.min(1, e.shield / e.maxShield)); c.stroke(); }
         if (e.guard) { c.fillStyle = '#e8d27a'; c.fillRect(px + r, py - r, s * 0.07, s * 0.07); }
         if (e.mark > 0) { c.fillStyle = '#ffd24a'; c.beginPath(); c.moveTo(px, py - r * 1.9); c.lineTo(px + s * 0.07, py - r * 1.9 + s * 0.08); c.lineTo(px, py - r * 1.9 + s * 0.16); c.lineTo(px - s * 0.07, py - r * 1.9 + s * 0.08); c.fill(); }
@@ -377,6 +372,8 @@
           if (e.boss) this.text(e.def.name + (e.adapt ? ' · resists ' + e.adapt : ''), px, by - 8, Math.max(10, s * 0.22), '#ffd0d8');
         }
       }
+
+      march(Infinity);
 
       this.drawBeams(sim, run, X, Y, T);
 

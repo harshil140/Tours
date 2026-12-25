@@ -94,7 +94,7 @@
 
     rt(t) {
       let r = this.rts.get(t.id);
-      if (!r) { r = { cd: 0.2, lock: 0, attacks: 0, ramp: 0, last: -1, charge: 0, evo: 0, boost: 0, boostRate: 0, boostDmg: 0, energy: 0, bank: 1, angle: -Math.PI / 2, anim: 0, dcd: 0, souls: 0, heat: {} }; this.rts.set(t.id, r); }
+      if (!r) { r = { cd: 0.2, lock: 0, attacks: 0, ramp: 0, last: -1, charge: 0, evo: 0, boost: 0, boostRate: 0, boostDmg: 0, energy: 0, bank: 1, angle: -Math.PI / 2, anim: 0, dcd: 0, souls: 0, heat: {}, squad: [] }; this.rts.set(t.id, r); }
       return r;
     }
     trueNeighbors(t) {
@@ -179,7 +179,7 @@
         speed: d.speed * diff.speed * (0.95 + this.rng.next() * 0.1),
         burnN: 0, burnT: 0, burnDps: 0, burnSrc: null, poisonN: 0, poisonT: 0, poisonDps: 0, poisonSrc: null, poisonMax: 60,
         chillT: 0, chillN: 0, slow: 0, frozen: 0, freezes: 0, freezeSrc: null, mark: 0, markGold: 0, infectT: 0, infectSrc: null, pyreT: 0,
-        guard: false, hurry: false, holdT: 0, holdAgain: 0, reelT: 0, pushes: 0, adapt: null, seen: {}, timer: 0, timer2: 0, haste: 0, phase: 0, dot: 0, numAcc: 0, flash: 0, dead: false
+        guard: false, hurry: false, holdT: 0, claim: 0, engaged: 0, reelT: 0, pushes: 0, adapt: null, seen: {}, timer: 0, timer2: 0, haste: 0, phase: 0, dot: 0, numAcc: 0, flash: 0, dead: false
       };
       e.maxShield = e.shield; e.armor0 = e.armor;
       MAP.pos(e.d, e);
@@ -251,6 +251,76 @@
       this.synergy(all ? 'Overload Discharge' : 'Overcharge', t.x, t.y);
       this.fx('hex', { x: t.x, y: t.y, r: all ? 3 : 1.6, c: all ? '#d06bff' : '#4ac8ff' });
       this.bus.emit('onEnergyGenerated', this, { tower: t, amount: 0, discharge: true });
+    }
+
+    /* ---------- barracks soldiers ---------- */
+    /* the stretch of road nearest a barracks, where its soldiers stand */
+    rally(t) {
+      const p = {};
+      let best = 1, bd = 1e9;
+      for (let d = 0.9; d <= MAP.length - 0.3; d += 0.1) { MAP.pos(d, p); const q = (p.x - t.x) ** 2 + (p.y - t.y) ** 2; if (q < bd - 1e-9) { bd = q; best = d; } }
+      return best;
+    }
+    /* each soldier's own spot: staggered along the road, alternating sides */
+    post(d, i, out) {
+      const at = Math.max(0.8, Math.min(MAP.length - 0.3, d + [0, -0.4, 0.4, -0.8, 0.8, -1.2, 1.2][i % 7]));
+      const q = MAP.pos(Math.min(MAP.length, at + 0.1), {});
+      MAP.pos(at, out);
+      const dx = q.x - out.x, dy = q.y - out.y, len = Math.hypot(dx, dy) || 1, side = i % 2 ? 0.17 : -0.17;
+      out.x -= dy / len * side; out.y += dx / len * side;
+      return out;
+    }
+    stepSquads(dt) {
+      const squads = [];
+      for (const t of this.run.towers) if (OMW.TOWERS[t.type].kind === 'guard') squads.push(t);
+      if (!squads.length) return;
+      for (const e of this.enemies) { e.claim = 0; e.engaged = 0; }
+      for (const t of squads) for (const m of this.rt(t).squad) if (m.target && !m.target.dead && !m.dead) m.target.claim++;
+      const goal = {};
+      for (const t of squads) {
+        const r = this.rt(t), s = this.stats4(t), list = this.inRange(t, s).filter(e => e.d >= 0.8);
+        if (r.rally === undefined) r.rally = this.rally(t);
+        while (r.squad.length < s.ex.guards) r.squad.push({ x: t.x, y: t.y + 0.25, hp: 1, dead: false, respawn: 0, target: null, engaged: false, swing: 0, face: 1, wait: 0.15 * r.squad.length, tough: 1 });
+        for (let i = 0; i < r.squad.length; i++) {
+          const m = r.squad[i];
+          m.tough = s.ex.holdDur / 0.8; m.engaged = false; m.moving = false;
+          if (m.swing > 0) m.swing -= dt;
+          if (m.dead) {
+            if ((m.respawn -= dt) > 0) continue;
+            m.dead = false; m.hp = 1; m.x = t.x; m.y = t.y + 0.25;
+          }
+          if (m.wait > 0) { m.wait -= dt; continue; }
+          if (m.target && (m.target.dead || !list.includes(m.target))) m.target = null;
+          /* spread out: leave a shared enemy as soon as a free one is in reach */
+          if (!m.target || m.target.claim > 1) {
+            let free = null, any = null;
+            for (const e of list) { if (!any || e.d > any.d) any = e; if (!e.claim && !e.boss && (!free || e.d > free.d)) free = e; }
+            const next = free || m.target || any;
+            if (next !== m.target) { if (m.target) m.target.claim--; if (next) next.claim++; m.target = next; }
+          }
+          const e = m.target;
+          if (e) { MAP.pos(Math.min(MAP.length, e.d + 0.26), goal); goal.y += (i % 3 - 1) * 0.12; }
+          else this.post(r.rally, i, goal);
+          const dx = goal.x - m.x, dy = goal.y - m.y, d = Math.hypot(dx, dy), step = 2.6 * dt;
+          if (d > 0.04) {
+            m.moving = true;
+            if (Math.abs(dx) > 0.02) m.face = dx < 0 ? -1 : 1;
+            if (d <= step) { m.x = goal.x; m.y = goal.y; } else { m.x += dx / d * step; m.y += dy / d * step; }
+          }
+          if (e && (e.x - m.x) ** 2 + (e.y - m.y) ** 2 <= 0.25) {
+            m.engaged = true; e.engaged++;
+            if (Math.abs(e.x - m.x) > 0.02) m.face = e.x < m.x ? -1 : 1;
+            if (!e.boss) e.holdT = Math.max(e.holdT, 0.1);
+          } else if (!e) m.hp = Math.min(1, m.hp + 0.35 * dt);
+        }
+      }
+      /* enemies strike back, sharing their blows between the soldiers around them */
+      for (const t of squads) for (const m of this.rt(t).squad) {
+        const e = m.target;
+        if (m.dead || !m.engaged || e.frozen > 0) continue;
+        m.hp -= (e.boss ? 0.6 : 0.3 + 0.15 * e.def.leak) * dt / (e.engaged * m.tough);
+        if (m.hp <= 0) { m.dead = true; m.respawn = 8; m.target = null; m.engaged = false; this.fx('clash', { x: m.x, y: m.y, x2: t.x, y2: t.y, c: '#ff5a5a' }); }
+      }
     }
 
     /* a skeleton starts at the stretch of road nearest the gate that its shrine can see, and walks back to the portal */
@@ -547,11 +617,10 @@
         if (kind === 'spores') this.applyChill(target, ex.slow, t, ex.freezeNeed, ex.freezeDur);
         this.hit(t, target, shot.dmg + drain, s, { type: 'blood' });
       } else if (kind === 'guard') {
-        const front = list.slice().sort((a, b) => b.d - a.d);
-        const picked = front.filter(e => e.holdT <= 0 && e.holdAgain <= this.time && !e.boss).slice(0, ex.guards);
-        for (const e of front) if (picked.length < ex.guards && !picked.includes(e)) picked.push(e);
-        for (const e of picked) {
-          if (!e.boss && e.holdAgain <= this.time) { e.holdT = ex.holdDur; e.holdAgain = this.time + ex.holdDur + 1.8; }
+        for (const m of r.squad) {
+          const e = m.target;
+          if (!m.engaged || !e || e.dead) continue;
+          m.swing = 0.22;
           if (ex.bounty) { e.mark = 9; e.markGold = Math.max(e.markGold, ex.bounty); }
           this.fx('clash', { x: e.x, y: e.y, x2: t.x, y2: t.y, c: color });
           this.hit(t, e, shot.dmg, s, { type: 'physical' });
@@ -632,6 +701,8 @@
       this.stepEnemies(dt);
       if (!this.active) return;
 
+      this.stepSquads(dt);
+
       for (const t of this.run.towers) {
         const r = this.rt(t);
         r.bank = Math.min(1.2, r.bank + dt * 0.7);
@@ -646,8 +717,10 @@
         const s = this.stats4(t);
         const list = this.inRange(t, s);
         const support = t.type === 'chronos';
-        if (!list.length && !(support && this.enemies.length)) { r.cd = 0; continue; }
-        const target = support ? null : this.pickTarget(t, list);
+        /* a barracks strikes only when one of its soldiers has someone in reach */
+        const guard = OMW.TOWERS[t.type].kind === 'guard';
+        if (guard ? !r.squad.some(m => m.engaged) : !list.length && !(support && this.enemies.length)) { r.cd = 0; continue; }
+        const target = support ? null : guard ? r.squad.find(m => m.engaged).target : this.pickTarget(t, list);
         r.cd = s.cooldown; r.lock = LIMIT.lockout;
         r.attacks++;
         this.attack(t, r, s, target, list, false);

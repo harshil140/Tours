@@ -306,6 +306,25 @@ function towerIcon(g, type, size) {
   outlined(g, [-36, -68, 72, 86], c => HEADS[ALIAS[type] || type](pen(c), -.5, .12, type), { width: 1.7 });
 }
 
-Object.assign(Art, { drawTower, towerIcon });
+/* a foot soldier facing right; pose: i stand, w step, a raise the sword, b strike */
+function drawSoldier(c, gold, pose) {
+  const p = pen(c), cloth = gold ? '#f0b830' : '#c03a44', steel = ['#eef3fa', '#8a93a8'], step = pose === 'w' ? 2.2 : 0;
+  p.ell(0, .5, 7, 2.6, '#0009');
+  outlined(c, [-20, -32, 40, 40], g => {
+    const q = pen(g);
+    q.line([[-2.5, -5], [-3 - step, 0]], '#3a2c22', 2.8); q.line([[2.5, -5], [3 + step, 0]], '#3a2c22', 2.8);
+    q.poly([[-5, -13], [5, -13], [6, -4], [-6, -4]], q.lg(-6, -13, 6, -4, [cloth, shade(cloth, -.35)]));
+    q.line([[-5.2, -7.5], [5.2, -7.5]], '#d9a85c', 1.4);
+    q.circ(0, -17.5, 4.2, '#e8b890');
+    q.poly([[-5, -18], [-4, -22.5], [0, -24], [4, -22.5], [5, -18]], q.lg(-5, -24, 5, -18, steel));
+    q.line([[0, -24], [0, -27]], cloth, 2.4);
+    const hand = [6, -10], tip = pose === 'a' ? [1, -25] : pose === 'b' ? [17, -8] : [11, -21];
+    q.line([hand, tip], '#e8eef8', 2.2); q.line([[4.5, -11.5], [8, -8.5]], '#d9a85c', 2);
+    q.poly([[-8, -14], [-1.5, -14], [-1.5, -8], [-4.7, -4.5], [-8, -8]], q.lg(-8, -14, -1, -5, gold ? ['#ffe9a0', '#b8860b'] : steel));
+    q.circ(-4.8, -10, 1.4, cloth);
+  }, { width: 1, rimAlpha: .4 });
+}
+
+Object.assign(Art, { drawTower, towerIcon, drawSoldier });
 OMW.Pen = pen; OMW.shade = shade; OMW.outlined = outlined; OMW.flame = flame; OMW.skull = skull; OMW.horns = horns; OMW.crystal = crystal;
 })();

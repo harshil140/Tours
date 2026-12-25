@@ -166,6 +166,31 @@ R.drawTowerAt = function (t, type, angle, anim, time, tier) {
   c.drawImage(img, px - 42 * k * sx, py + 18 * k - 86 * k * sy, 84 * k * sx, 100 * k * sy);
 };
 
+/* every soldier on the field, back to front; between waves they stand at their posts */
+R.squads = function (sim, run) {
+  const out = [];
+  for (const t of run.towers) {
+    if (OMW.TOWERS[t.type].kind !== 'guard') continue;
+    const gold = t.type === 'royalguard';
+    if (sim.active) { for (const m of sim.rt(t).squad) if (!m.dead && !(m.wait > 0)) out.push(Object.assign({ gold }, m)); continue; }
+    const d = sim.rally(t), n = sim.stats4(t).ex.guards;
+    for (let i = 0; i < n; i++) out.push(sim.post(d, i, { gold, hp: 1, face: 1, id: i }));
+  }
+  return out.sort((a, b) => this.sy(a.x, a.y) - this.sy(b.x, b.y));
+};
+R.drawSoldier = function (m, X, Y, T) {
+  const c = this.c, k = this.scale / Art.TILE, px = X(m.x, m.y), py = Y(m.x, m.y) + 6 * k;
+  const pose = m.swing > 0 ? (m.swing > .11 ? 'a' : 'b') : m.moving ? (Math.floor(T * 9 + px) & 1 ? 'w' : 'i') : 'i';
+  const key = 'sol:' + (m.gold ? 1 : 0) + pose;
+  const img = this.sprite(key, 48, 48, 24, 38.4, g => { g.scale(1.2, 1.2); Art.drawSoldier(g, m.gold, pose); });
+  c.save(); c.translate(px, py); c.scale(m.face, 1); c.drawImage(img, -24 * k, -38.4 * k, 48 * k, 48 * k); c.restore();
+  if (m.hp < .999) {
+    const w = 15 * k;
+    c.fillStyle = '#000c'; c.fillRect(px - w / 2 - 1, py - 30 * k - 1, w + 2, 2.6 * k + 2);
+    c.fillStyle = m.hp < .4 ? '#ffb04a' : '#6ab8ff'; c.fillRect(px - w / 2, py - 30 * k, w * Math.max(0, m.hp), 2.6 * k);
+  }
+};
+
 /* walking, mirrored enemies */
 R.drawUnit = function (e, px, py, T) {
   const c = this.c, k = this.scale / Art.TILE;

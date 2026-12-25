@@ -275,7 +275,14 @@ test('the four new towers hold, burn, push and raise', () => {
 
   let sim = one('barracks'), e = put(sim, near(sim)), d0 = e.d;
   run(sim, 0.5);
-  assert.ok(e.holdT > 0 && e.d < d0 + 0.3, 'held');
+  assert.ok(e.holdT > 0 && e.d < d0 + 0.6, 'held');
+  const squad = sim.rt(sim.run.towers[0]).squad;
+  assert.strictEqual(squad.length, 2, 'two soldiers come out');
+  assert.ok(squad.some(m => m.engaged), 'and fight');
+  run(sim, 8);
+  assert.ok(e.d > d0 + 0.6, 'fallen soldiers let the enemy through');
+  e.dead = true; run(sim, 8);
+  assert.ok(squad.every(m => !m.dead && m.hp === 1), 'soldiers return and recover');
 
   sim = one('mirror'); e = put(sim, near(sim)); e.speed = 0;
   run(sim, 0.4); const first = 1e6 - e.hp; run(sim, 3); const before = e.hp; run(sim, 0.5);

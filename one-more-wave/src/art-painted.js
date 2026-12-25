@@ -8,12 +8,13 @@
   for (const [name, src] of Object.entries(globalThis.OMW_PAINT || {})) { const i = new Image(); i.src = src; IMG[name] = i; }
   /* the realistic set (tools/slice_real.py): three buildings for every tower type, and walks for the eight common enemies */
   const REAL = { ballista: [.17, .22, .22], inferno: [.12, .1, .1], frost: [.12, .12, .1], venom: [.08, .08, .07], tesla: [.07, .1, .1], mortar: [.21, .18, .16], barracks: [.3, .3, .3],
-    chronos: [.17, .2, .24], midas: [.2, .2, .22], parasite: [.05, .03, .04], reactor: [.36, .42, .42], mirror: [-.03, -.06, -.05], gale: [.33, .33, .33], bone: [.17, .27, .25] };
+    chronos: [.17, .2, .24], midas: [.2, .2, .22], parasite: [.05, .03, .04], reactor: [.36, .42, .42], mirror: [-.03, -.06, -.05], gale: [.33, .33, .33], bone: [.17, .27, .25],
+    plaguefire: [.14, .14], thunderstorm: [.1, .1], goldcannon: [.25, .25], overload: [.15, .15], frozeninfection: [.22, .22], royalguard: [.3, .3], prism: [.13, .13], cyclone: [.14, .14], plaguecrypt: [.22, .22] };
   const WALK = ['grunt', 'tank', 'regen', 'shield', 'splitter', 'support', 'runner', 'swarm', 'shard', 'colossus', 'brood', 'shade', 'devourer'];
   for (const t in REAL) { IMG[t] = IMG['r1_' + t]; if (IMG['rw_' + t]) IMG['w_' + t] = IMG['rw_' + t]; }
   IMG.shard = IMG.splitter; IMG.a_shard = IMG.a_splitter; Art.real = t => !!REAL[t] || WALK.includes(t);
   /* which building stands at an upgrade stage, and its size: feet of equal width, higher with every stage */
-  const house = (type, st) => { const n = [1, 2, 2, 3][st.stage], im = IMG['r' + n + '_' + type], k = Math.min(35 / 190, (52 + n * 4) / im.naturalHeight) * (st.stage === 1 ? .94 : 1); return { im, w: im.naturalWidth * k, h: im.naturalHeight * k, m: REAL[type][n - 1] }; };
+  const house = (type, st) => { const fused = TOWERS[type].fused, n = (fused ? [1, 1, 2, 2] : [1, 2, 2, 3])[st.stage], im = IMG['r' + n + '_' + type], k = fused ? Math.min(40 / 190, (68 + st.stage * 1.5) / im.naturalHeight) : Math.min(35 / 190, (52 + n * 4) / im.naturalHeight) * (st.stage === 1 && !fused ? .94 : 1); return { im, w: im.naturalWidth * k, h: im.naturalHeight * k, m: REAL[type][n - 1] }; };
   const has = n => IMG[n] && IMG[n].naturalWidth > 0;
   Art.img = n => (has(n) ? IMG[n] : null);
   const smooth = g => { g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; };
@@ -28,8 +29,8 @@
     chronos: { w: 36, m: .36, glow: '#6ef2d0' }, midas: { w: 41, m: .22, sway: .13, glow: '#ffd24a' }, parasite: { w: 41, m: .17, gun: [30, 'flip'] },
     reactor: { w: 41, m: .28, glow: '#4ac8ff' }, barracks: { w: 43, m: .3 }, mirror: { w: 40, m: .27, gun: [23, 'flip'] },
     gale: { w: 39, m: .2, sway: .36, glow: '#7ff0d8' }, bone: { w: 37, m: .24, glow: '#b8a8ff' },
-    plaguefire: { w: 40, m: .24, sway: .34, glow: '#b8f02a' }, thunderstorm: { w: 40, m: .14, sway: .2, glow: '#8fa4ff' }, goldcannon: { w: 48, m: .22, gun: [33, 'turn'] },
-    overload: { w: 46, m: .12, glow: '#d06bff' }, frozeninfection: { w: 45, m: .17, gun: [29, 'turn'] }, royalguard: { w: 50, m: .3, sway: .14 },
+    plaguefire: { w: 40, m: .24, sway: .34, glow: '#b8f02a' }, thunderstorm: { w: 40, m: .14, sway: .2, glow: '#8fa4ff' }, goldcannon: { w: 48, m: .22, gun: [31, 'flip'] },
+    overload: { w: 46, m: .12, glow: '#d06bff' }, frozeninfection: { w: 45, m: .17, gun: [29, 'flip'] }, royalguard: { w: 50, m: .3, sway: .14 },
     prism: { w: 41, m: .17, glow: '#e8d8ff' }, cyclone: { w: 43, m: .16, sway: .4, glow: '#ff7a1f' }, plaguecrypt: { w: 45, m: .24, glow: '#9ae83a' }
   };
   const FOOT = 18; /* the front stone rests this far below the middle of the tile */
@@ -60,7 +61,7 @@
   }
   function towerBody(g, type, t, st) {
     if (REAL[type]) {
-      const { im, w, h } = house(type, st), sway = { inferno: [.2, 1.3], venom: [.06, .5] }[type]; smooth(g); g.save(); g.translate(1.5, FOOT - 5); g.scale(1, .4); const q = g.createRadialGradient(0, 0, 8, 0, 0, 23); q.addColorStop(0, '#0009'); q.addColorStop(1, '#0000'); g.fillStyle = q; g.fillRect(-24, -24, 48, 48); g.restore();
+      const { im, w, h } = house(type, st), sway = { inferno: [.2, 1.3], venom: [.06, .5], plaguefire: [.16, .9], cyclone: [.2, 1.6] }[type]; smooth(g); g.save(); g.translate(1.5, FOOT - 5); g.scale(1, .4); const q = g.createRadialGradient(0, 0, 8, 0, 0, 23); q.addColorStop(0, '#0009'); q.addColorStop(1, '#0000'); g.fillStyle = q; g.fillRect(-24, -24, 48, 48); g.restore();
       if (sway) ripple(g, im, -w / 2, FOOT - h, w, h, sway[0], t, sway[1]); else g.drawImage(im, -w / 2, FOOT - h, w, h);
       lamps(g, st.a, 1, '#ffb43c', '#fff3c4', t); lamps(g, st.b, -1, '#3fa8ff', '#e2f6ff', t); return;
     }
@@ -110,7 +111,7 @@
     const c = this.c, k = this.scale / Art.TILE, d = T[type], lv = Math.min(4, tier || 0), px = this.sx(t.x, t.y), py = this.sy(t.x, t.y);
     const frame = d.sway ? Math.floor((time * .9 % 1) * 10) : 0;
     const st = S.of(type, t.a, t.b, t.emp), look = type + st.a + st.b + ':' + lv, top = st.stage > 2;
-    if (top) this.aura(px, py + 11 * k, d.w * .62 * k, TOWERS[type].color, time);
+    if (top && type !== 'frost') this.aura(px, py + 11 * k, d.w * .62 * k, TOWERS[type].color, time);
     const img = this.budget('pt:' + look, 'pt:' + look + ':' + frame, 84, 100, 42, 75, g => { towerBody(g, type, frame / 10, st); pips(g, type, lv); });
     c.drawImage(img, px - 42 * k, py - 75 * k, 84 * k, 100 * k);
     if (type === 'venom' && st.b > 1 && has('a_slime')) { const im = IMG.a_slime, w = im.naturalWidth / 8, h = 9 * k; c.drawImage(im, w * (Math.floor(time * 7) % 8), 0, w, im.naturalHeight, px - h * w / im.naturalHeight / 2, py + 11 * k, h * w / im.naturalHeight, h); }
@@ -194,24 +195,28 @@
     const strip = walk(type), N = strip ? 8 : 10, foe = this.foes && this.foes.get(e);
     /* in a fight: gather, then the long step of the lunge */
     const f = e.frozen > 0 ? 0 : strip && foe ? (this.strikePhase(e) < .45 ? 1 : 0) : still && stride ? 2 : Math.floor((((stride ? e.d * stride : clock * .8) + e.id * .37) % 1) * N);
-    const ice = e.frozen > 0, rage = e.boss && e.hp < e.maxHp * .4;
+    const ice = e.frozen > 0, cold = !ice && e.chillT > 0, rage = e.boss && e.hp < e.maxHp * .4;
     /* a painted attack: four frames of wind-up, the blow as strikePhase passes .5, three to recover */
     const act = strip && foe && !ice ? Art.actCell('x_', type, H) : null, sp = act ? this.strikePhase(e) : 0, af = act ? (sp < .5 ? Math.floor(sp * 8) : sp < .64 ? 4 : Math.min(7, 5 + Math.floor((sp - .64) / .12))) : 0;
     const w = (act ? act[0] : strip ? cell(type, H)[0] : W) + 12, h = (act ? act[1] : H * (strip ? 1.06 : 1)) + 10;
-    const img = this.budget('pu:' + type + rage + ice + !!act, 'pu:' + type + ':' + (act ? 'x' + af : f) + rage + ice, w, h, w / 2, h - 6, g => {
+    const img = this.budget('pu:' + type + rage + ice + cold + !!act, 'pu:' + type + ':' + (act ? 'x' + af : f) + rage + ice + cold, w, h, w / 2, h - 6, g => {
       const pose = act ? () => Art.drawAct(g, 'x_', type, af, H) : pose0;
       pose(g, type, f / N, H);
       /* lit a little brighter than painted, to stand clear of the road */
       g.globalCompositeOperation = 'lighter'; g.globalAlpha = strip ? .22 : .34; pose(g, type, f / N, H); g.globalAlpha = 1;
-      if (ice) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(150,220,255,.6)'; g.fillRect(-w, -h, w * 2, h * 2); }
+      if (ice) { /* turned to ice: the painting keeps its light and shade, the colour goes blue, frost whitens the top */
+        g.globalCompositeOperation = 'color'; g.fillStyle = '#4fb4f0'; g.fillRect(-w, -h, w * 2, h * 2); g.globalCompositeOperation = 'screen'; const q = g.createLinearGradient(0, -H, 0, 0); q.addColorStop(0, '#d8f4ffb0'); q.addColorStop(.45, '#5ab8f060'); q.addColorStop(1, '#3a90d870'); g.fillStyle = q; g.fillRect(-w, -h, w * 2, h * 2);
+        g.globalCompositeOperation = 'destination-in'; pose(g, type, f / N, H);
+      }
+      else if (cold) { /* rime creeps up from the feet */ g.globalCompositeOperation = 'source-atop'; const q = g.createLinearGradient(0, -H, 0, 0); q.addColorStop(0, '#d8f2ff30'); q.addColorStop(.55, '#a8dcfa58'); q.addColorStop(1, '#dff4ff98'); g.fillStyle = q; g.fillRect(-w, -h, w * 2, h * 2); }
       else if (rage) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(255,40,20,.24)'; g.fillRect(-w, -h, w * 2, h * 2); }
     });
     if (type === 'swarm' || type === 'runner' || type === 'shard') py += ((e.id % 3) - 1) * 6.5 * k;
     const foot = py + 11 * k;
     c.fillStyle = 'rgba(0,0,0,.42)'; c.beginPath(); c.ellipse(px, foot - k, W * .4 * k, W * .13 * k, 0, 0, TAU); c.fill();
+    if (this.iceBack) this.iceBack(e, px, foot, W, k);
     c.save(); c.translate(px, foot); c.scale(face, 1); c.drawImage(img, -w / 2 * k, -(h - 6) * k, w * k, h * k); c.restore();
-    /* shards of ice grip the feet */
-    if (ice) { const p = Pen(c), z = Math.max(.6, W / 34); c.save(); c.translate(px, foot + k); c.scale(k * z, k * z); for (const [x, y, w2, h2, tilt] of [[-13, 0, 3, 13, -4], [12, 0, 3.2, 15, 4], [-6, 2, 2.6, 9, -2], [5, 3, 2.8, 10, 1]]) OMW.crystal(p, x, y, w2, h2, tilt, '#a8e4ff'); c.restore(); }
+if (ice && this.iceFront) this.iceFront(e, px, foot, W, k);
   };
 
   /* ---------- the rift opens on a ruined platform; the gate is the citadel itself ---------- */
@@ -224,7 +229,7 @@
   }
   const oldPortal = R.drawPortal;
   R.drawPortal = function (time) {
-    if (!has('plot') || !has('royalguard')) return oldPortal.call(this, time);
+    if (!has('plot') || !has('gate')) return oldPortal.call(this, time);
     const c = this.c, k = this.scale / Art.TILE, MAP = OMW.MAP, a = MAP.way[0][1], z = MAP.way[MAP.way.length - 1][1], fit = (v, lo, hi) => (MAP.big ? v : Math.max(lo * k, Math.min(hi, v))), gz = MAP.big ? 1.5 : 1;
     const f = Math.floor(time / 3 % 1 * 24), hp = this.hpFrac === undefined ? 1 : this.hpFrac, st = hp > .66 ? 0 : hp > .33 ? 1 : 2, gf = Math.floor(time % 1 * 8);
     const W = 66, H = W * IMG.plot.naturalHeight / IMG.plot.naturalWidth;
@@ -248,12 +253,12 @@
     };
     open(a, true); if (side) open(side.at[1], !asleep);
 
-    const GW = 72, GH = GW * IMG.royalguard.naturalHeight / IMG.royalguard.naturalWidth;
+    const GW = 72, GH = GW * IMG.gate.naturalHeight / IMG.gate.naturalWidth;
     const gate = this.budget('pgate' + st, 'pgate' + st + gf + (gz > 1 ? 'b' : ''), 96 * gz, 112 * gz, 48 * gz, 98 * gz, g => {
       g.scale(gz, gz);
       const p = Pen(g); p.ell(2, 3, GW * .5, GW * .16, '#0008'); 
       const v = document.createElement('canvas'), z = g.getTransform().a; v.width = Math.ceil(GW * z); v.height = Math.ceil(GH * z);
-      const q = v.getContext('2d'); smooth(q); q.scale(z, z); q.drawImage(IMG.royalguard, 0, 0, GW, GH);
+      const q = v.getContext('2d'); smooth(q); q.scale(z, z); q.drawImage(IMG.gate, 0, 0, GW, GH);
       if (st) { q.globalCompositeOperation = 'source-atop'; q.fillStyle = st === 1 ? 'rgba(20,8,4,.22)' : 'rgba(40,8,2,.45)'; q.fillRect(0, 0, GW, GH); }
       g.drawImage(v, -GW / 2, 8 - GH, GW, GH);
       if (st) for (const [x, y, s] of st === 1 ? [[-21, -34, .8]] : [[-21, -36, 1.1], [20, -40, .9], [2, -52, 1.2], [-8, 4, .7]]) OMW.flame(p, x, y, 9 * s, 22 * s, ['#e8381a', '#ff9a1f', '#ffe9a0'], (gf / 8 + x * .13 + 9) % 1);

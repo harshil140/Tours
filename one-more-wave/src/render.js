@@ -275,24 +275,19 @@
       const k = s / Art.TILE;
 
       /* energy links: glowing bridges between neighbouring towers, with a travelling pulse */
-      const seen = new Set();
-      for (const t of run.towers) for (const o of sim.trueNeighbors(t)) {
-        const key = t.id < o.id ? t.id + ':' + o.id : o.id + ':' + t.id;
-        if (seen.has(key)) continue; seen.add(key);
-        const A = t.id < o.id ? t : o, B = A === t ? o : t;
-        const fusion = OMW.FUSIONS.some(f => (f.a === t.type && f.b === o.type) || (f.b === t.type && f.a === o.type));
-        const has = type => t.type === type || o.type === type;
-        const col = fusion ? '#ffd86b' : has('chronos') ? '#6ef2d0' : has('reactor') || has('overload') ? '#4ac8ff' : t.type === o.type ? TOWERS[t.type].color : '#c99c58';
-        const sel = view.selected && (view.selected.id === t.id || view.selected.id === o.id);
-        const strong = sel || col !== '#c99c58';
+      for (const { a: A, b: B, fusion, support, close } of sim.pairs()) {
+        const col = fusion ? '#ffd86b' : support === 'chronos' ? '#6ef2d0' : support ? '#4ac8ff' : A.type === B.type ? TOWERS[A.type].color : '#c99c58';
+        const sel = view.selected && (view.selected.id === A.id || view.selected.id === B.id);
+        /* a long link stays a quiet thread until one of its towers is picked */
+        const quiet = !close && !sel, strong = !quiet && (sel || col !== '#c99c58');
         const ax = X(A.x, A.y), ay = Y(A.x, A.y) + 7 * k, bx = X(B.x, B.y), by = Y(B.x, B.y) + 7 * k;
         const mx = (ax + bx) / 2, my = (ay + by) / 2 - 13 * k;
         const curve = () => { c.beginPath(); c.moveTo(ax, ay); c.quadraticCurveTo(mx, my, bx, by); };
         c.lineCap = 'round';
-        curve(); c.strokeStyle = 'rgba(7,6,10,.7)'; c.lineWidth = 4.5 * k; c.stroke();
-        curve(); c.strokeStyle = col + (strong ? '66' : '33'); c.lineWidth = (sel ? 10 : 7) * k; c.stroke();
-        curve(); c.strokeStyle = col; c.lineWidth = (sel ? 2.4 : 1.5) * k; c.stroke();
-        const p = (T * 0.7 + (t.id % 5) / 5) % 1, q = 1 - p;
+        curve(); c.strokeStyle = quiet ? 'rgba(7,6,10,.4)' : 'rgba(7,6,10,.7)'; c.lineWidth = (quiet ? 2.6 : 4.5) * k; c.stroke();
+        if (!quiet) { curve(); c.strokeStyle = col + (strong ? '66' : '33'); c.lineWidth = (sel ? 10 : 7) * k; c.stroke(); }
+        curve(); c.strokeStyle = quiet ? col + 'a0' : col; c.lineWidth = (sel ? 2.4 : quiet ? 1.1 : 1.5) * k; c.stroke();
+        const p = (T * 0.7 + (B.id % 5) / 5) % 1, q = 1 - p;
         this.blob(col, q * q * ax + 2 * q * p * mx + p * p * bx, q * q * ay + 2 * q * p * my + p * p * by, (strong ? 7 : 4.5) * k);
         this.blob('#ffffff', q * q * ax + 2 * q * p * mx + p * p * bx, q * q * ay + 2 * q * p * my + p * p * by, 2.4 * k);
       }

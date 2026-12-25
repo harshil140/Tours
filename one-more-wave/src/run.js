@@ -97,12 +97,23 @@
       run.gold = safe(run.gold + Run.sellValue(run, t));
       let heir = null;
       if (run.muts.recycling && run.towers.length) {
-        const adj = run.towers.filter(o => OMW.linked(o, t));
+        const adj = Run.inReach(run, t);
         heir = (adj.length ? adj : run.towers).reduce((a, b) => (b.spent > a.spent ? b : a));
         heir.perm = Math.min(6, heir.perm + t.perm + 0.25 * (t.a + t.b + t.emp * 2 + t.fusion) * 0.5);
       }
       return { heir };
     },
+
+    /* ---------- links ---------- */
+    /* the range circle a tower is drawn with, from what it is, its upgrades, its ground and the few things that lengthen it */
+    reach(run, t) {
+      const d = TOWERS[t.type]; let r = d.range; [t.a || 0, t.b || 0].forEach((n, p) => { for (let i = 0; i < n; i++) r += d.paths[p].tiers[i].mod.range || 0; });
+      r += OMW.COMMANDERS[run.commander].far || 0; if (run.muts.isolation && !run.towers.some(o => o.id !== t.id && OMW.linked(o, t))) r += .5;
+      return r * (r && MAP.high(t.x, t.y) ? 1 + MAP.HIGH : 1);
+    },
+    inReach(run, t) { const r = Math.max(OMW.LINK, Run.reach(run, t)) + 1e-6; return run.towers.filter(o => o.id !== t.id && OMW.apart(o, t) <= r); },
+    /* a pair can fuse when either one's range holds the other */
+    paired(run, a, b) { return OMW.apart(a, b) <= Math.max(OMW.LINK, Run.reach(run, a), Run.reach(run, b)) + 1e-6; },
 
     /* ---------- fusion ---------- */
     fusionOptions(run, t) {
@@ -111,7 +122,7 @@
         if (t.type !== f.a && t.type !== f.b) continue;
         const need = t.type === f.a ? f.b : f.a;
         const partners = run.towers.filter(o => o.type === need);
-        const adjacent = partners.filter(o => OMW.linked(o, t));
+        const adjacent = partners.filter(o => Run.paired(run, o, t));
         const partner = adjacent.sort((a, b) => (b.a + b.b) - (a.a + a.b))[0] || null;
         const selfOk = t.a + t.b >= OMW.FUSION_TIERS;
         const partnerOk = !!partner && partner.a + partner.b >= OMW.FUSION_TIERS;
@@ -140,23 +151,25 @@
     /* ---------- synergy preview ---------- */
     previewLinks(run, type, x, y, ignoreId) {
       const links = [];
-      const adj = run.towers.filter(t => t.id !== ignoreId && OMW.linked(t, { x, y }));
-      const me = TOWERS[type];
+      const self = { a: 0, b: 0, ...(run.towers.find(t => t.id === ignoreId) || {}), id: ignoreId === undefined ? -1 : ignoreId, type, x, y };
+      const mine = Run.reach(run, self), ley = run.muts.ley_lines, me = TOWERS[type], close = run.towers.some(t => t.id !== self.id && OMW.linked(t, self));
       const say = (tower, text, kind) => links.push({ tower, text, kind });
-      for (const o of adj) {
+      for (const o of run.towers) {
+        if (o.id === self.id) continue;
+        const far = OMW.apart(o, self), out = ley || far <= Math.max(OMW.LINK, mine) + 1e-6, into = ley || far <= Math.max(OMW.LINK, Run.reach(run, o)) + 1e-6; if (!out && !into) continue; /* out: I reach it; into: it reaches me */
         const od = TOWERS[o.type];
         const f = FUSIONS.find(f => (f.a === type && f.b === o.type) || (f.b === type && f.a === o.type));
-        if (f) say(o, 'Fusion: ' + TOWERS[f.result].name, 'fusion');
-        if (o.type === 'chronos') say(o, 'Chronos hastes this tower', 'buff');
-        if (type === 'chronos' && o.type !== 'chronos') say(o, 'Hastes ' + od.name, 'buff');
-        if ((o.type === 'reactor' || o.type === 'overload') && type !== 'reactor') say(o, 'Feeds energy to ' + od.name, 'energy');
-        if (type === 'reactor' && o.type !== 'reactor') say(o, od.name + ' powers this Reactor', 'energy');
-        if (run.muts.resonance && me.kind === 'mortar') say(o, od.name + ' charges Siege Choir', 'buff');
-        if (run.muts.resonance && od.kind === 'mortar') say(o, 'Charges ' + od.name, 'buff');
-        if (run.commander === 'engineer') say(o, 'Grid: +8% attack speed', 'buff');
-        if (run.muts.kinship && o.type !== type) say(o, 'Elemental Kinship', 'buff');
+        if (f && Run.paired(run, o, self)) say(o, 'Fusion: ' + TOWERS[f.result].name, 'fusion');
+        if (into && o.type === 'chronos') say(o, 'Chronos hastes this tower', 'buff');
+        if (out && type === 'chronos' && o.type !== 'chronos') say(o, 'Hastes a tower', 'buff');
+        if (into && (o.type === 'reactor' || o.type === 'overload') && type !== 'reactor') say(o, 'Feeds energy to ' + od.name, 'energy');
+        if (out && type === 'reactor' && o.type !== 'reactor') say(o, 'Powered by a tower', 'energy');
+        if (out && run.muts.resonance && me.kind === 'mortar') say(o, 'Siege Choir charge', 'buff');
+        if (into && run.muts.resonance && od.kind === 'mortar') say(o, 'Charges ' + od.name, 'buff');
+        if (out && run.commander === 'engineer') say(o, 'Grid: +4% attack speed', 'buff');
+        if (out && run.muts.kinship && o.type !== type) say(o, 'Elemental Kinship', 'buff');
       }
-      if (run.muts.isolation) say(null, adj.length ? 'Hermit\'s Oath is lost here' : 'Hermit\'s Oath: 2x damage', adj.length ? 'warn' : 'buff');
+      if (run.muts.isolation) say(null, close ? 'Hermit\'s Oath is lost here' : 'Hermit\'s Oath: 2x damage', close ? 'warn' : 'buff');
       return links;
     },
     /* Strategic notes for a tower type, given what the player already owns. */

@@ -192,7 +192,7 @@
   const clear = R.clearFx; R.clearFx = function () { this.bursts = []; return clear.apply(this, arguments); };
 
   /* ---------- shots ---------- a painted comet or ice lance over the drawn trail; the art points right */
-  const POINT = { flame: ['f_fire', .95, 1], frost: ['f_ice', .95, 1], bolt: ['f_arrow', .95, 1], plaguefire: ['f_gas', .8, 1] };
+  const POINT = { flame: ['f_fire', .95, 1], bolt: ['f_arrow', .95, 1], plaguefire: ['f_gas', .8, 1] };
   const shots = R.drawShots;
   R.drawShots = function (sim, X, Y, T) {
     shots.apply(this, arguments);

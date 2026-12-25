@@ -13,8 +13,11 @@
         for (let i = 0; i < 3; i++) { const m = { x, y, hp: 1, dead: false, respawn: 0, target: null, engaged: false, swing: 0, face: 1, wait: 0, tough: 1, beat: 0.2 * i }; sim.post(post, i, m); r.squad.push(m); sim.fx('impact', { x: m.x, y: m.y, kind: 'bolt' }); }
         sim.fx('ring', { x, y, r: 1, c: '#ffd86b' });
       } },
-    freeze: { name: 'Frost Bomb', art: 'o_ice', aim: true, r: 2.3, show: ['tempest', 1], desc: 'Freezes everyone in the circle solid for 4 seconds.',
-      use(sim, x, y) { for (const e of sim.enemiesNear(x, y, this.r)) { sim.applyChill(e, 0.6, null, 1, 1); if (e.dead) continue; e.frozen = Math.max(e.frozen, e.boss ? 1.5 : 4); sim.fx('freeze', { x: e.x, y: e.y }); } sim.fx('ring', { x, y, r: this.r, c: '#9fe6ff' }); } },
+    freeze: { name: 'Frost Bomb', art: 'o_ice', r: 0, desc: 'Every enemy on the map is locked in ice for 5 seconds. Bosses for 2.',
+      use(sim) {
+        let n = 0; sim.fx('frostbomb', { left: 5 });
+        for (const e of [...sim.enemies]) { if (e.dead) continue; sim.applyChill(e, 0.6, null, 1, 1); if (e.dead) continue; e.frozen = Math.max(e.frozen, e.boss ? 2 : 5); if (n++ < 12) sim.fx('freeze', { x: e.x, y: e.y }); }
+      } },
     mine: { name: 'Landmine', art: 'item_mine', aim: true, road: true, r: 1.3, desc: 'Lies in wait on the road and blows up under the first enemy to step on it.',
       use(sim, x, y, u) { const p = MAP.pos(near(x, y), {}); sim.mines.push({ x: p.x, y: p.y, arm: 0.5, dmg: u * 9, r: this.r }); } },
     meteor: { name: 'Meteor', art: 'i_catapult_strike', aim: true, r: 1.7, show: ['marshal', 0], desc: 'A burning rock falls from the sky.',

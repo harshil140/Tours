@@ -89,7 +89,7 @@
       this.bus = new Bus();
       for (const k in INTRINSIC) this.bus.on(k, INTRINSIC[k], 1);
       for (const [m, n] of this.muts) if (m.on) for (const k in m.on) this.bus.on(k, m.on[k], n);
-      this._adj = new Map(); this._true = new Map(); this._apex = undefined;
+      this._adj = new Map(); this._true = new Map(); this._apex = undefined; this._clocks = null; this._pairs = null;
     }
     mut(id) { return this.run.muts[id] || 0; }
 
@@ -98,9 +98,10 @@
       if (!r) { r = { cd: 0.2, lock: 0, attacks: 0, ramp: 0, last: -1, charge: 0, evo: 0, boost: 0, boostRate: 0, boostDmg: 0, energy: 0, bank: 1, angle: -Math.PI / 2, anim: 0, dcd: 0, souls: 0, heat: {}, squad: [] }; this.rts.set(t.id, r); }
       return r;
     }
+    /* every tower standing inside t's range: whom t supports, feeds on or counts */
     trueNeighbors(t) {
       let l = this._true.get(t.id);
-      if (!l) { l = this.run.towers.filter(o => o.id !== t.id && OMW.linked(o, t)); this._true.set(t.id, l); }
+      if (!l) { l = OMW.Run.inReach(this.run, t); this._true.set(t.id, l); }
       return l;
     }
     neighbors(t) {
@@ -109,7 +110,18 @@
       if (!l) { l = this.run.towers.filter(o => o.id !== t.id); this._adj.set(t.id, l); }
       return l;
     }
-    isAdjacent(a, b) { return a !== b && (this.mut('ley_lines') > 0 || OMW.linked(a, b)); }
+    /* does a's range hold b? */
+    isAdjacent(a, b) { return a !== b && this.neighbors(a).some(o => o.id === b.id); }
+    /* the links worth drawing: support from its source to all it reaches, pairs that can fuse, and towers standing close by */
+    pairs() {
+      if (this._pairs) return this._pairs; const l = this._pairs = [], T = this.run.towers, src = t => t.type === 'chronos' || t.type === 'reactor' || t.type === 'overload', holds = (a, b) => src(a) && this.trueNeighbors(a).some(o => o.id === b.id);
+      for (let i = 0; i < T.length; i++) for (let j = i + 1; j < T.length; j++) {
+        const a = T[i], b = T[j], fusion = OMW.FUSIONS.some(f => (f.a === a.type && f.b === b.type) || (f.b === a.type && f.a === b.type)) && OMW.Run.paired(this.run, a, b), ab = holds(a, b), ba = holds(b, a), close = OMW.linked(a, b);
+        if (fusion || ab || ba || close) l.push({ a: ba && !ab ? b : a, b: ba && !ab ? a : b, fusion, support: ab || ba ? (ab ? a : b).type : '', close });
+      }
+      return l;
+    }
+    clocks() { return this._clocks || (this._clocks = this.run.towers.filter(t => t.type === 'chronos')); }
     apex() {
       if (this._apex === undefined) this._apex = this.run.towers.reduce((m, t) => (OMW.TOWERS[t.type].dmg && (!m || t.spent > m.spent) ? t : m), null);
       return this._apex;
@@ -135,7 +147,9 @@
       if (t.emp) s.mul *= 1 + 0.35 * t.emp;
       for (const [m, n] of this.muts) if (m.mod) m.mod(s, { sim: this, tower: t, n });
       if (this.commander.mod) this.commander.mod(s, { sim: this, tower: t });
-      for (const o of this.neighbors(t)) if (o.type === 'chronos') s.rate += this.baseStats(o).ex.haste;
+      /* the strongest clock in reach counts in full, every further one half of the one before */
+      const haste = this.clocks().filter(o => o.id !== t.id && this.isAdjacent(o, t)).map(o => this.baseStats(o).ex.haste).sort((a, b) => b - a);
+      for (let i = 0; i < haste.length; i++) s.rate += haste[i] / (1 << i);
       const r = this.rts.get(t.id);
       if (r && r.boost > 0) { s.rate += r.boostRate; s.add += r.boostDmg; }
       if (s.ex.freezeNeed) s.ex.freezeNeed = Math.max(2, s.ex.freezeNeed);
@@ -437,7 +451,7 @@
       const type = info.type;
       /* poison and fire bite harder into toughened foes, so ailment builds keep pace on higher risk levels */
       if (this.diff.hp > 1) {
-        if (info.dot) amt *= Math.pow(this.diff.hp, OMW.RISK_DOT);
+        if (info.dot) amt *= Math.pow(this.diff.hp, MAP.def.dot === undefined ? OMW.RISK_DOT : MAP.def.dot); /* a long road gives them time enough */
         /* soldiers who pin a foe find the gaps in its armour */
         else if (e.holdT > 0 || (this.run.commander === 'marshal' && info.type === 'physical')) amt *= Math.pow(this.diff.hp, OMW.RISK_HELD);
         /* cold makes toughened foes brittle; sunbeams focus well enough on their own */
@@ -580,7 +594,7 @@
       const shot = { dmg: s.damage, golden: false };
       t._pmax = ex.poisonMax; t._bmax = ex.burnMax;
       if (kind === 'mortar') {
-        if (r.charge > 0) { shot.dmg *= 1 + 0.08 * r.charge; ex.radius *= 1 + Math.min(1, 0.025 * r.charge); this.synergy('Siege Choir Volley', t.x, t.y); if (!echo) r.charge = 0; }
+        if (r.charge > 0) { shot.dmg *= 1 + 0.05 * r.charge; ex.radius *= 1 + Math.min(1, 0.025 * r.charge); this.synergy('Siege Choir Volley', t.x, t.y); if (!echo) r.charge = 0; }
         if (ex.ammo) {
           if (this.run.gold >= ex.ammo) { this.spend(ex.ammo); shot.dmg *= 1 + Math.min(4, this.run.gold * ex.wealth); shot.golden = true; }
           else shot.dmg *= 0.4;
@@ -598,7 +612,7 @@
         fire(target, 15);
         if (ex.pierce) { const o = list.filter(e => e !== target).sort((a, b) => b.d - a.d)[0]; if (o) fire(o, 15); }
       } else if (kind === 'flame' || kind === 'plaguefire' || kind === 'frost' || kind === 'venom' || kind === 'midas') {
-        fire(target, kind === 'midas' ? 11 : 9);
+        fire(target, kind === 'midas' ? 11 : kind === 'venom' ? 6.5 : 9);
       } else if (kind === 'mortar') {
         const flight = 0.55, v = target.frozen > 0 ? 0 : target.speed * (1 - (target.chillT > 0 ? target.slow : 0));
         const p = MAP.pos(Math.min(MAP.length, target.d + v * flight), {}, target.lane);

@@ -26,10 +26,7 @@
       for (const [col, w, k] of [['#e8381a', 8, 1], ['#ff9a1f', 5.5, .75], ['#ffe9a0', 3, .5]]) { c.fillStyle = col; c.beginPath(); c.moveTo(-w, 2); c.quadraticCurveTo(-w * 1.1, -h * k * .5, Math.sin(p * 25) * 2, -h * k); c.quadraticCurveTo(w * 1.1, -h * k * .5, w, 2); c.fill(); }
       for (let i = 0; i < 5; i++) dot(c, Math.sin(i * 7.3) * 9 * p, -h * .6 - i * 3 * p, 1.4 * (1 - p), '#ffd24a');
     },
-    frost(R, c, p) {
-      spark(c, 0, -3, 11 * (1 - p), '#ffffff'); ring(c, 0, 0, 5 + 14 * p, 3 + 8 * p, '#bfeeff', 2.2 * (1 - p));
-      for (let i = 0; i < 6; i++) { const q = i * TAU / 6 + p; dot(c, Math.cos(q) * 16 * p, Math.sin(q) * 10 * p + 8 * p * p, 1.5 * (1 - p), '#e8fbff'); }
-    },
+    frost(R, c, p, a) { if (R.breath) R.breath(c, p, a); },
     venom(R, c, p) {
       for (let i = 0; i < 5; i++) { const x = (i - 2) * 4.5, up = 4 * p * (1 - p) * (16 - Math.abs(i - 2) * 3); dot(c, x * (.4 + p), 2 - up, (2.8 - Math.abs(i - 2) * .5) * (1 - p * .5), i % 2 ? '#b8f86a' : '#6fbf3a'); }
       ring(c, 0, 3, 7 + 6 * p, 3 + 2 * p, '#b8f86a', 1.8 * (1 - p));

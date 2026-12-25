@@ -101,9 +101,10 @@
       spray(this, 8, t.x, t.y, 0, 'smoke', ['#b8a890'], 1.6, .2, .18, .6, 0, 4);
       m.lv = lv; m.type = type;
     } else if (anim > m.anim + 1e-4 && type !== 'barracks' && type !== 'royalguard') {
-      light(this, t.x, t.y, 1, col, .55, .16);
+      if (type === 'venom') spray(this, 5, t.x, t.y, z, 'drop', ['#6cc22a', '#a8e85a'], .9, 2, .035, .4, 9);
+      else if (type !== 'frost') { light(this, t.x, t.y, 1, col, .55, .16);
       emit(this, { x: t.x, y: t.y, z, kind: 'flare', c: col, s: .27, life: .12 });
-      spray(this, 3, t.x, t.y, z, 'spark', [col, '#ffffff'], 1.6, 1.2, .035, .25, 3, 2);
+      spray(this, 3, t.x, t.y, z, 'spark', [col, '#ffffff'], 1.6, 1.2, .035, .25, 3, 2); }
     }
     m.anim = anim;
   };
@@ -152,8 +153,9 @@
     /* trails behind everything in flight */
     for (const p of sim.shots) {
       const col = (HIT[p.kind] || [p.c || '#ffffff'])[0], z = -Art.muzzle(p.tower.type) / Art.TILE * .5 + (p.h || 0);
-      halo(X(p.x, p.y), Y(p.x, p.y) - z * s, s * .55, col, .8);
-      if (sim.active && Math.random() < .8 * j.quality) emit(this, { x: p.x + rand(-.05, .05), y: p.y + rand(-.05, .05), z, kind: p.kind === 'mortar' ? 'smoke' : 'glow', c: p.kind === 'mortar' ? '#5a505a' : col, s: p.kind === 'mortar' ? .11 : .09, life: p.kind === 'mortar' ? .45 : .22 });
+      if (p.kind === 'venom') continue; /* a ribbon, not a light */
+      halo(X(p.x, p.y), Y(p.x, p.y) - z * s, s * .55, col, p.kind === 'frost' ? .4 : .8);
+      if (p.kind !== 'frost' && sim.active && Math.random() < .8 * j.quality) emit(this, { x: p.x + rand(-.05, .05), y: p.y + rand(-.05, .05), z, kind: p.kind === 'mortar' ? 'smoke' : 'glow', c: p.kind === 'mortar' ? '#5a505a' : col, s: p.kind === 'mortar' ? .11 : .09, life: p.kind === 'mortar' ? .45 : .22 });
     }
     for (const b of sim.beams) for (const n of b.nodes) if (!n.e.dead) {
       halo(X(n.e.x, n.e.y), Y(n.e.x, n.e.y), s * .55, b.c, .3);

@@ -15,7 +15,7 @@ h4{font-family:var(--head);font-size:10.5px;text-transform:uppercase;letter-spac
 .dim{color:var(--dim)}
 
 /* the carved slab: every framed control is built from it */
-.btn,.hbtn,.shop,.up:not(.done),.diff,.toggle,.cmd,.card{
+.btn,.hbtn,.shop,.up:not(.done),.diff,.toggle,.card{
   --face:linear-gradient(var(--stone2),var(--stone));
   background:
     linear-gradient(135deg,var(--corner) 0 4.5px,transparent 5px) 0 0/100% 100% no-repeat,
@@ -54,25 +54,14 @@ h4{font-family:var(--head);font-size:10.5px;text-transform:uppercase;letter-spac
 #commanders{flex-direction:column}
 #commanders header{display:flex;align-items:center;gap:14px;padding:8px 12px;position:relative}
 #commanders h2{font-size:clamp(17px,3vmin,28px);text-shadow:0 2px 4px #000}
-.cmds{flex:1;min-height:0;display:flex;gap:14px;padding:6px 14px 14px;justify-content:center;align-items:stretch;position:relative}
-.cmd{flex:1;max-width:320px;min-width:0;padding:10px;text-align:center;display:flex;flex-direction:column;gap:5px;overflow-y:auto}
-.cmd .art{position:relative;height:38%;min-height:70px;flex:none;border:1px solid var(--c);overflow:hidden}
-.cmd .art>svg{width:100%;height:100%;display:block}
-.cmd .art .ticon{position:absolute;bottom:-2px;right:2px;width:70px;height:70px}
-.cmd h3{color:var(--c);font-size:16px}.cmd em{font-size:12px;color:var(--dim)}
-.cmd p{font-size:13.5px;line-height:1.3}
-.cmd .tag{margin-top:auto;font-family:var(--head);font-size:10px;color:var(--c);text-transform:uppercase;letter-spacing:.1em}
-@media (orientation:landscape){
-  .cmds{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(min-content,1fr);gap:8px;padding:4px 10px 10px;overflow-y:auto;max-width:1200px;width:100%;margin:0 auto}
-  .cmd{max-width:none;display:grid;grid-template-columns:clamp(44px,6vw,76px) minmax(0,1fr);grid-template-rows:auto auto auto 1fr auto;column-gap:8px;row-gap:3px;text-align:left;padding:7px 8px;align-content:start;overflow:visible}
-  .cmd .art{grid-row:1/3;height:auto;min-height:clamp(48px,7vw,84px)}
-  .cmd .art>svg{position:absolute;inset:0}
-  .cmd .art .ticon{width:100%;height:80%;right:0;bottom:0}
-  .cmd h3{font-size:clamp(12px,1.7vw,17px);align-self:end;line-height:1.15}.cmd em{font-size:11px;align-self:start;line-height:1.2}
-  .cmd p,.cmd .tag{grid-column:1/3}.cmd p{font-size:clamp(11.5px,1.4vw,14px);line-height:1.25}
-}
-@media (orientation:landscape) and (max-height:480px){.cmd .dim{display:none}}
-@media (orientation:portrait){.cmds{flex-direction:column;overflow-y:auto;justify-content:flex-start;align-items:center}.cmd{flex:none;width:100%;max-width:440px;display:grid;grid-template-columns:96px 1fr;text-align:left;column-gap:10px;overflow:visible}.cmd .art{grid-row:1/6;height:100%}.cmd .art .ticon{right:50%;transform:translateX(50%);bottom:4px}}
+
+
+
+
+
+
+
+
 
 /* battlefields */
 .maps{flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:6px 14px 14px;overflow-y:auto;position:relative;align-content:start;justify-content:center;max-width:1100px;width:100%;margin:0 auto}
@@ -296,12 +285,11 @@ header.win h2{color:var(--gold);text-shadow:0 0 18px #ffb02e}header.loss h2{colo
 .btn.primary{--face:linear-gradient(#c8892e,#8a5518 55%,#5e360c);border-color:#ffe2a0;box-shadow:0 0 0 2px #08070b,0 4px 0 2px #3a2006,0 0 22px #ffb03a55,inset 0 1px 0 #fff0c088}
 .sheet{border-radius:10px;border-color:#c99a4e;background:radial-gradient(120% 70% at 50% 0,#2e2740,#15121d);box-shadow:0 0 0 3px #08070b,0 0 0 4px #6a5230,0 24px 70px #000d}
 .sheet>header{background:linear-gradient(#483e5c,#221c30);border-bottom:2px solid #c99a4e}
-.card,.mapcard,.cmd{border-radius:9px}
-.card .art,.cmd .art,.mapcard svg{border-radius:6px}
-.cmd{background-color:#1c1826}
-.cmd .art>img.portrait{width:100%;height:100%;object-fit:cover;object-position:50% 28%;display:block}
-@media (orientation:landscape){.cmd{grid-template-columns:clamp(58px,8vw,104px) minmax(0,1fr)}.cmd .art{min-height:clamp(70px,10vw,130px)}.cmd .art>img.portrait{position:absolute;inset:0}}
-.cmd .art .ticon{width:34px;height:34px;right:0;bottom:0;left:auto;transform:none}
+.card,.mapcard{border-radius:9px}
+.card .art,.mapcard svg{border-radius:6px}
+
+
+
 .foe .eicon,.mrow .eicon{border-radius:8px;width:46px;height:46px;background:radial-gradient(circle at 50% 60%,#c6aa8288,#3a2c2066 75%)}
 .dockfoot .eicon{width:30px;height:30px}
 .mrow{border-radius:6px;background:linear-gradient(90deg,#211b2e,#110e18)}.mrow .ticon{width:56px;height:56px}
@@ -313,7 +301,7 @@ header.win h2{color:var(--gold);text-shadow:0 0 18px #ffb02e}header.loss h2{colo
 @media (max-width:460px){.stat .medal{width:22px;height:22px}.stat b{line-height:20px}.hbtn{width:38px}}
 /* short phones: smaller portraits keep all seven commanders on one screen, and shop art clears its label */
 @media (orientation:landscape) and (max-height:480px){
-  .cmd{grid-template-columns:52px minmax(0,1fr);padding:5px 7px;row-gap:2px}.cmd .art{min-height:52px;height:56px}.cmd p{line-height:1.18}
+
   .shop .ticon{height:25px;margin-bottom:1px}.shop{overflow:hidden}
 }
 /* === menus === */
@@ -334,12 +322,11 @@ header.win h2{color:var(--gold);text-shadow:0 0 18px #ffb02e}header.loss h2{colo
 /* picker screens */
 #commanders{background:#0b0913a6}
 #commanders header h2{flex:1}
-.cmd{border-top:3px solid var(--c);background:linear-gradient(160deg,color-mix(in srgb,var(--c) 22%,#241f30),#17141f 62%);box-shadow:0 0 0 2px var(--edge),0 8px 20px #0008}
-.cmd .tag{background:#0c0a12c0;border:1px solid color-mix(in srgb,var(--c) 55%,transparent);border-radius:8px;padding:2px 8px;align-self:flex-start;justify-self:start}
-.cmd.fate{justify-content:center;align-content:center;text-align:center}
-.cmd.fate .bicon{width:44px;height:44px;margin:0 auto 4px;color:var(--c)}
-.cmd.fate>*{grid-column:1/-1!important}
-@media (orientation:landscape){.cmd.fate{grid-template-rows:auto auto auto;justify-items:center}}
+
+
+
+
+
 .mapcard img{width:100%;aspect-ratio:378/228;display:block;border-radius:6px;border:1px solid #6a5230}
 .mapcard{position:relative;overflow:hidden}
 .mapcard h3{margin-top:2px}
@@ -377,7 +364,7 @@ header.win h2{color:var(--gold);text-shadow:0 0 18px #ffb02e}header.loss h2{colo
 #herobar .down img,#herobar .wait img{filter:grayscale(.8) brightness(.75)}
 #herobar .power:not(.wait){box-shadow:0 0 0 2px #08070b,0 0 11px var(--c)}
 #herobar .lit{border-color:#fff;box-shadow:0 0 0 2px #08070b,0 0 16px 3px var(--c)!important}
-.cmd .powers{font-size:12px;line-height:1.3;color:#e8d9b8}.cmd .powers b{color:var(--c)}
+
 
 /* the commander's own panel and the button that opens it */
 .dockfoot .btn.face{position:relative;flex:0 0 44px!important;width:44px;min-height:42px;padding:0;overflow:visible;border:2px solid var(--c)}
@@ -397,9 +384,8 @@ header.win h2{color:var(--gold);text-shadow:0 0 18px #ffb02e}header.loss h2{colo
 /* faction emblems on the start screens */
 .emblem{position:relative;flex:none;aspect-ratio:1;display:grid;place-items:center;border-radius:50%;border:2px solid var(--gold);background:radial-gradient(circle at 50% 35%,color-mix(in srgb,var(--c) 42%,#1a1624),#120f19 78%);box-shadow:0 0 0 2px #0c0a12,inset 0 0 12px #000a,0 0 14px color-mix(in srgb,var(--c) 35%,transparent)}
 .emblem img,.emblem svg{position:absolute;inset:18%;width:64%!important;height:64%!important;border:0!important;border-radius:0!important;margin:0!important;object-fit:contain;filter:drop-shadow(0 2px 3px #000a);color:var(--c)}
-.cmd .emblem{grid-row:1/3;align-self:center;justify-self:center;width:clamp(50px,6.6vw,84px)}
+
 .resume>.emblem{flex:none;width:46px;min-width:46px}
-@media (orientation:portrait){.cmd .emblem{grid-row:1/6;width:78px;align-self:start}}
 
 /* === painted interface kit === wood, iron and gold cut by tools/slice_ui.py. Frames stretch only along their plain parts. */
 :root{--stone:#20150f;--stone2:#46301f;--edge:#0c0704;--bronze:#a9844c;--dim:#c3b094;--iron:#160a06c4;
@@ -457,9 +443,9 @@ header.win h2,header.loss h2{color:#fff0c8;text-shadow:0 1px 2px #4a0a08}
 @media (max-width:560px){.cards:not(.codex) .card em{margin:2px 0 2px;padding:4px 14px}.cards:not(.codex) .card h3,.cards:not(.codex) .card p{padding-inline:2px 6px}}
 
 /* pickers and menu */
-.cmd,.mapcard{border:1px solid #96713a;box-shadow:0 0 0 2px var(--edge),0 0 0 3px #6e5128,0 8px 18px #000a}
+.mapcard{border:1px solid #96713a;box-shadow:0 0 0 2px var(--edge),0 0 0 3px #6e5128,0 8px 18px #000a}
 .mapcard{background:var(--varnish),linear-gradient(#12060330,#0c04028c),var(--ui-wood) 50%/420px}.mapcard:nth-child(2n){background-position:0 0,0 0,10% 80%}.mapcard:nth-child(3n){background-position:0 0,0 0,85% 25%}
-.cmd{background:var(--varnish),linear-gradient(160deg,color-mix(in srgb,var(--c) 34%,#1a080390),#0e0502b0 60%),var(--ui-wood) 50%/520px}.cmd:nth-child(2n){background-position:0 0,0 0,15% 75%}.cmd:nth-child(3n){background-position:0 0,0 0,85% 20%}
+
 .title .logo{display:block;width:min(88vw,520px);height:auto;filter:drop-shadow(0 8px 16px #000c)}
 .title:has(.logo) .sigil{display:none}
 #menu nav{background:linear-gradient(#1c110ab8,#120a06cc) padding-box,var(--ui-wood) 50%/420px padding-box;border:12px solid transparent;border-radius:0;border-image:var(--ui-panel) 17.5%/30px;padding:8px;box-shadow:0 18px 44px #000b}
@@ -633,3 +619,33 @@ header.win h2,header.loss h2{color:#fff0c8;text-shadow:0 1px 2px #4a0a08}
 #bossbar.on{animation:bossbar .4s 2.7s backwards}@keyframes bossbar{from{opacity:0}}
 @media (orientation:portrait){#entry::before,#entry::after{height:9%}#entry div{bottom:9%}}
 .dockfoot.actions .btn{white-space:nowrap;padding-inline:4px!important;font-size:12.5px}
+
+/* === the commander hall === */
+#commanders{background:radial-gradient(120% 90% at 50% 30%,#2a121899,#0c0509e6)}
+#commanders .hallhead{display:grid;grid-template-columns:48px 1fr 48px;align-items:center;padding:6px 14px 0;gap:0}
+.hallhead .back{width:44px;height:44px;min-width:0;padding:0;border:0;background:var(--ui-round-back) 50%/contain no-repeat;box-shadow:none;filter:drop-shadow(0 3px 5px #000a)}
+#commanders .hallhead h2{flex:none;justify-self:center;border:1px solid transparent;border-image:var(--ui-ribbon) 49% 21.5% fill/50% 44px/3px 0;padding:5px 52px 14px;font-size:clamp(14px,3.6vmin,23px);line-height:1.2;color:#fff0c8;white-space:nowrap;text-shadow:0 1px 2px #4a0a08,0 0 4px #4a0a08;filter:drop-shadow(0 4px 5px #0009)}
+.hall{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,36%) minmax(0,1fr);width:calc(100% - 28px);max-width:1040px;max-height:560px;margin:4px auto 0;border:12px solid transparent;border-image:var(--ui-panel) 17.5%/30px;background:var(--varnish) padding-box,linear-gradient(100deg,color-mix(in srgb,var(--c) 20%,#1a0803a0),#0c0402b8 60%) padding-box,var(--ui-wood) 50%/620px padding-box;box-shadow:0 18px 40px #000b;animation:hallin .28s ease-out}
+@keyframes hallin{from{opacity:.35;transform:translateY(5px)}}
+.stage{position:relative;min-height:0;overflow:hidden;box-shadow:inset 0 0 0 1px #0008,3px 0 0 #6e5128,4px 0 0 #1a0a04}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%}
+.stage span{position:absolute;left:50%;bottom:7px;transform:translateX(-50%);white-space:nowrap;padding:3px 14px 4px;border-radius:99px;border:1px solid #b98a42;background:#1a0b06d8;font-size:12px;color:#e8d3a8}.stage span b{color:var(--c)}
+.about{min-width:0;min-height:0;display:flex;flex-direction:column;padding:10px 18px 10px 24px;overflow-y:auto}
+.about h3{font-size:clamp(19px,5.4vmin,32px);line-height:1.05;color:var(--c);text-shadow:0 2px 3px #000c}
+.about em{font-size:clamp(12px,3.1vmin,16px);color:#d9c096}
+.about .say{display:none}
+.about ul{list-style:none;margin:7px 0 0;padding:7px 0 0;border-top:1px solid #b98a4266;display:grid;grid-template-columns:1fr 1fr;gap:7px 12px}
+.about li{display:flex;gap:9px;align-items:flex-start;min-width:0}.about li.gift,.about li:only-child{grid-column:1/-1}
+.about li i{flex:none;width:36px;height:36px;border-radius:9px;border:1.5px solid #b98a42;background:radial-gradient(circle at 50% 35%,color-mix(in srgb,var(--c) 38%,#1c100a),#0e0604);display:grid;place-items:center;box-shadow:0 2px 5px #0009,inset 0 0 6px #000a}
+.about li i img,.about li i svg{width:27px;height:27px;object-fit:contain;color:var(--c)}.about li i .emblem{width:100%;border:0;box-shadow:none;background:none}
+.about li b{display:block;font-family:var(--head);font-size:clamp(12.5px,3.2vmin,16px);line-height:1.2;color:#ffe3a6}
+.about li span{display:block;font-size:clamp(12px,3.15vmin,15px);line-height:1.26;color:#eee0c4}
+.about .choose{align-self:flex-end;margin-top:auto;min-height:44px;padding:4px 30px;font-size:clamp(14px,3.8vmin,19px);flex:none}
+.crests{flex:none;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;width:calc(100% - 28px);max-width:900px;margin:5px auto 6px}
+.crests button{background:none;border:0;padding:3px 0 0;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;color:#cdb68c;transition:transform .15s}
+.crests .emblem{width:clamp(38px,11.4vmin,66px);opacity:.82;transition:opacity .15s,box-shadow .15s}
+.crests small{font-family:var(--head);font-size:clamp(10px,2.7vmin,13px);line-height:1.1;letter-spacing:.01em;text-shadow:0 1px 2px #000}
+.crests .on{transform:translateY(-2px);color:#ffe9b4}.crests .on .emblem{opacity:1;border-color:#ffe08a;box-shadow:0 0 0 2px #0c0a12,0 0 0 4px var(--c),0 0 18px var(--c)}
+@media (min-height:560px) and (orientation:landscape){.hall{margin-top:14px}.about{padding:28px 36px 24px 42px}.about h3{font-size:clamp(30px,5.6vmin,44px)}.about em{font-size:20px}.about .say{display:block;margin-top:10px;font-size:18px;color:#cbb48a}.about ul{margin-top:18px;padding-top:22px;gap:26px 28px}.about li{gap:14px}.about li i{width:62px;height:62px;border-radius:12px}.about li i img,.about li i svg{width:48px;height:48px}.about li b{font-size:20px;margin-bottom:3px}.about li span{font-size:18px;line-height:1.35}.about .choose{min-height:58px;font-size:21px;padding-inline:44px}.stage span{font-size:16px;bottom:14px}.crests small{font-size:15px}.crests{margin:14px auto 20px}}
+@media (orientation:portrait){.hall{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(150px,1fr) auto;max-height:none;margin-top:8px}.stage{box-shadow:inset 0 0 0 1px #0008,0 3px 0 #6e5128,0 4px 0 #1a0a04}.about{padding:16px 14px 12px;overflow:visible}.about h3{font-size:25px}.about em{font-size:14px}.about ul{grid-template-columns:1fr;gap:10px;margin-top:10px;padding-top:12px}.about li b{font-size:14px}.about li span{font-size:13.5px}.about li i{width:42px;height:42px}.about li i img,.about li i svg{width:32px;height:32px}.about .choose{align-self:stretch;margin-top:14px;min-height:50px;font-size:17px}.crests{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 4px;margin:12px auto 14px}.crests .emblem{width:48px}.crests small{font-size:11px}#commanders .hallhead{padding-inline:8px;grid-template-columns:44px 1fr 8px}#commanders .hallhead h2{padding-inline:40px;border-image-width:50% 34px}}
+@media (orientation:landscape) and (max-height:375px){.about{padding:6px 12px 4px 18px}.about h3{font-size:18px}.about ul{margin-top:4px;padding-top:5px;gap:4px 10px}.about li i{width:32px;height:32px}.about li i img,.about li i svg{width:24px;height:24px}.about li span{font-size:12px;line-height:1.2}.about .choose{min-height:40px;margin-bottom:0}}

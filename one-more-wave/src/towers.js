@@ -66,8 +66,8 @@
     },
     chronos: {
       name: 'Chronos', cost: 90, color: '#6ef2d0', kind: 'pulse', tags: ['time', 'support'],
-      dmg: 0, cd: 3, range: 1.5, crit: 0, ex: { haste: 0.18, rewind: 0.35 },
-      desc: 'Hastens adjacent towers and rewinds their cooldowns.',
+      dmg: 0, cd: 3, range: 2.2, crit: 0, ex: { haste: 0.18, rewind: 0.35 },
+      desc: 'Hastens every tower in its range and rewinds their cooldowns.',
       good: 'Multiplying slow, strong neighbours', bad: 'Deals no damage', target: 'first',
       paths: [
         { name: 'Haste', tiers: [T('Fine Gears', 'Aura speed +10%', 60, { ex: { haste: 0.1 } }), T('Time Dilation', 'Aura speed +14%', 130, { ex: { haste: 0.14 } }), T('Eternity Wheel', 'Aura speed +25%', 250, { ex: { haste: 0.25 } })] },
@@ -97,7 +97,7 @@
     reactor: {
       name: 'Reactor', cost: 95, color: '#4ac8ff', kind: 'reactor', tags: ['energy', 'support'],
       dmg: 12, cd: 1, range: 2.0, crit: 0, ex: { capacity: 8, boostRate: 0.5, boostDmg: 0.2, boostDur: 3 },
-      desc: 'Gathers energy from adjacent attacks, then overcharges those towers.',
+      desc: 'Gathers energy from the attacks of every tower in its range, then overcharges them.',
       good: 'Dense clusters of fast towers', bad: 'Useless alone', target: 'first',
       paths: [
         { name: 'Core', tiers: [T('Heat Sink', 'Needs 2 less energy', 60, { ex: { capacity: -2 } }), T('Fusion Core', 'Overcharge +30% speed', 130, { ex: { boostRate: 0.3 } }), T('Singularity Core', 'Overcharge damage +60%', 260, { ex: { boostDmg: 0.6 } })] },

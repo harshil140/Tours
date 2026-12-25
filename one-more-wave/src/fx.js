@@ -114,6 +114,31 @@
     this.decals = this.decals.filter(d => d.t < d.life);
   };
 
+  /* venom: one long shard of living fluid. Sharp at the head, it is drawn out in flight, twists like a ribbon and snaps short as it lands.
+     q: how far along the lob the head is (0..1); far: length of the lob in tiles */
+  R.ribbon = function (x0, y0, x1, y1, q, far, T, ground) {
+    const c = this.c, s = this.scale, N = 22, pull = Math.sin(Math.PI * Math.min(1, q * 1.05)), len = (.95 + .75 * pull) / Math.max(.6, far), tail = Math.max(0, q - len), nx = -(y1 - y0), ny = x1 - x0, nl = Math.hypot(nx, ny) || 1, arc = s * Math.min(.62, .22 + far * .16), have = Math.min(1, (q - tail) / len);
+    const at = u => [x0 + (x1 - x0) * u, y0 + (y1 - y0) * u - Math.sin(Math.PI * u) * arc], P = [];
+    /* the whole length snakes; the head flies true */
+    for (let i = 0; i <= N; i++) { const f = i / N, p = at(tail + (q - tail) * f), w = Math.sin(f * 7.6 * have - T * 15) * s * .13 * Math.pow(1 - f, .75) * have; P.push([p[0] + nx / nl * w, p[1] + ny / nl * w]); }
+    /* side(k): a line along the ribbon, k = -1..1 across its width; the band turns, so its lines cross over and back */
+    const O = P.map((p, i) => { const f = i / N, a = P[Math.max(0, i - 1)], b = P[Math.min(N, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1, w = s * .1 * (1.1 - .25 * pull) * (.35 + .65 * have) * (f < .74 ? Math.pow(f / .74, .85) * (.8 + .2 * Math.cos((f - .74) * 13)) : 1 - (f - .74) / .26); return [-dy / d * w, dx / d * w]; });
+    const side = k => P.map((p, i) => { const z = typeof k === 'number' ? k : k(i / N); return [p[0] + O[i][0] * z, p[1] + O[i][1] * z]; });
+    const run = (l, first) => { l.forEach((p, i) => { if (!i && first) c.moveTo(p[0], p[1]); else if (i && i < l.length - 1) c.quadraticCurveTo(p[0], p[1], (p[0] + l[i + 1][0]) / 2, (p[1] + l[i + 1][1]) / 2); else c.lineTo(p[0], p[1]); }); };
+    const band = (a, b, paint) => { c.beginPath(); run(side(a), true); run(side(b).reverse()); c.closePath(); c.fillStyle = paint; c.fill(); };
+    const blend = (...l) => { const g = c.createLinearGradient(P[0][0], P[0][1], P[N][0], P[N][1] + .01); l.forEach((k, i) => g.addColorStop(i / (l.length - 1), k)); return g; };
+    const turn = (f, o) => Math.cos(f * 9 - T * 11 + o) * Math.min(1, (1 - f) * 2.4);
+    c.save(); c.lineJoin = c.lineCap = 'round';
+    c.fillStyle = 'rgba(8,16,4,.14)'; c.beginPath(); c.ellipse(P[14][0], ground + s * .05, s * (.1 + len * far * .14), s * .035, 0, 0, TAU); c.fill();
+    /* smoked green glass: thin veils laid over each other, densest along the core and fading out at the rim, so the ground shows through */
+    for (const [k, a, b] of [[1.5, '14', '22'], [1.18, '20', '34'], [.9, '30', '50'], [.62, '38', '5c'], [.34, '34', '58']]) band(k, -k, blend('#06281000', '#08321466', '#0c4a1c' + a, '#145c20' + b, '#2a7a26' + b));
+    band(-.95, f => turn(f, 0) * .6 - .15, blend('#02180a00', '#03200e50', '#04281070', '#08361478', '#12481a50'));
+    band(f => .62 + turn(f, .6) * .1, f => .34 + turn(f, .6) * .26, blend('#9fdc6a00', '#8fd05a10', '#a4dc6a30', '#bfe88a58', '#d8f4a870'));
+    /* beads it leaves behind */
+    for (let i = 0; i < 3; i++) { const u = tail - (.02 + i * .09) / Math.max(.6, far); if (u < 0) break; const p = at(u), r = s * (.028 - i * .006); c.fillStyle = i ? '#1f5c2070' : '#2f782890'; c.beginPath(); c.ellipse(p[0] + Math.sin(T * 9 + i * 2) * s * .04, p[1] + s * .05 * (i + 1), r * .8, r * 1.25, 0, 0, TAU); c.fill(); }
+    c.restore();
+  };
+
   R.drawShots = function (sim, X, Y, T) {
     const c = this.c, s = this.scale;
     for (const p of sim.shots) {
@@ -150,11 +175,7 @@
         c.restore();
         if (Math.random() < 0.5) this.addSpark({ x: p.x + rand(-0.1, 0.1), y: p.y + rand(-0.1, 0.1), life: 0.3, c: '#bfeeff', s: 0.045 });
       } else if (p.kind === 'venom') {
-        /* a lobbed, wobbling glob */
-        const lift = Math.sin(Math.PI * left) * s * 0.55, w = Math.sin(T * 30 + p.tower.id) * 0.18;
-        c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(px, ground + 2, s * 0.09, s * 0.05, 0, 0, TAU); c.fill();
-        c.fillStyle = '#7ccc2a'; c.strokeStyle = '#1a3008'; c.lineWidth = 1.5; c.beginPath(); c.ellipse(px, py - lift, s * 0.12 * (1 + w), s * 0.12 * (1 - w), 0, 0, TAU); c.fill(); c.stroke();
-        c.fillStyle = '#e8ffc0'; c.beginPath(); c.arc(px - s * 0.035, py - lift - s * 0.035, s * 0.03, 0, TAU); c.fill();
+        this.ribbon(X(p.tower.x, p.tower.y), Y(p.tower.x, p.tower.y) + mz, tx, ty, 1 - left, whole, T + p.tower.id * 1.7, ground);
       } else if (p.kind === 'midas') {
         /* a spinning coin */
         const spin = Math.abs(Math.cos(T * 18 + p.tower.id));

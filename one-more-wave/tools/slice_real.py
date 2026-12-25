@@ -1,4 +1,4 @@
-"""Cut the realistic tower and enemy pictures: python -I tools/slice_real.py <towers 1 dir> <towers 2 dir> <enemies dir> <second enemies dir> [bosses dir|-] [heroes dir|-] [soldiers dir]     (- skips one)
+"""Cut the realistic tower and enemy pictures: python -I tools/slice_real.py <towers 1 dir> <towers 2 dir> <enemies dir> <second enemies dir> [bosses dir|-] [heroes dir|-] [soldiers dir|-] [fused towers dir]     (- skips one)
        attack_<name>.png and fall_<name>.png beside a walk become x_ and d_<name>.webp at the same scale and ground line
 Towers: <name>_1..3.png become r1_..r3_<name>.webp with the stone foot 190 px wide and centred; weapons become rw_<name>.webp.
 Enemies: walk_<name>.png (4 x 2 cells) become a_<name>.webp, eight frames in a row on one ground line, and <name>.webp, the portrait."""
@@ -23,10 +23,14 @@ def figures(im):                                        # whole figures, each on
             mine = [i + 1 for i in range(n) if int(mid[i][0] // 512) == y and int((mid[i][1] - 150) // 512) == x]; win = np.s_[y * 512:y * 512 + 512, x * 512:x * 512 + 812]; f = a[win].copy(); f[..., 3] = np.where(np.isin(np.where(lab[win] > 0, lab[win], near[win]), mine), f[..., 3], 0); out.append(clean(Image.fromarray(f)))
     return out
 SETS = [(d, t) for d, ts in ((A1, ('ballista', 'inferno', 'frost', 'venom', 'tesla', 'mortar', 'barracks')), (A2, ('chronos', 'midas', 'parasite', 'reactor', 'mirror', 'gale', 'bone'))) if d != '-' for t in ts]
+if len(sys.argv) > 8: SETS += [(sys.argv[8], t) for t in ('plaguefire', 'thunderstorm', 'goldcannon', 'overload', 'frozeninfection', 'royalguard', 'prism', 'cyclone', 'plaguecrypt')]        # two buildings each: fused and mastered
 for A, t in SETS:
     for i in (1, 2, 3):
+        if not os.path.exists(f'{A}/{t}_{i}.png'): continue
         a = clean(Image.open(f'{A}/{t}_{i}.png')); ys, xs = np.nonzero(a[..., 3] > 60); y0, y1 = ys.min(), ys.max() + 1; low = a[int(y1 - (y1 - y0) * .12):y1, :, 3] > 90; c = np.flatnonzero(low.any(0)); f0, f1 = c[0], c[-1] + 1; mid = (f0 + f1) / 2; half = max(mid - xs.min(), xs.max() + 1 - mid) + 2
         k = 190 / (f1 - f0); p = np.pad(a, ((0, 0), (400, 400), (0, 0))); b = p[y0:y1, int(400 + mid - half):int(400 + mid + half)]; b = shrink(b, round(b.shape[1] * k), round(b.shape[0] * k)); save(b, f'r{i}_{t}'); print(t, i, b.shape[1], b.shape[0])
+if len(sys.argv) > 8:                                   # the castle gate at the end of the road is the mastered keep, cut larger
+    a = clean(Image.open(sys.argv[8] + '/royalguard_2.png')); ys, xs = np.nonzero(a[..., 3] > 60); b = a[ys.min():ys.max() + 1, xs.min():xs.max() + 1]; save(shrink(b, 360, round(b.shape[0] * 360 / b.shape[1])), 'gate')
 for A, t in SETS:
     if not os.path.exists(f'{A}/{t}_weapon.png'): continue
     a = clean(Image.open(f'{A}/{t}_weapon.png')); ys, xs = np.nonzero(a[..., 3] > 60); b = a[ys.min():ys.max() + 1, xs.min():xs.max() + 1]; k = 190 / b.shape[1]; b = shrink(b, 190, round(b.shape[0] * k)); save(b, 'rw_' + t); print('weapon', t, b.shape[:2])

@@ -20,7 +20,7 @@ async function layout(page, label) {
     const W = innerWidth, H = innerHeight, out = [];
     if (document.documentElement.scrollWidth > W) out.push('horizontal overflow');
     for (const b of document.querySelectorAll('.screen.on button, #overlay.on footer button, #overlay.on header button')) {
-      if (b.closest('.scroll, .panel-body, .shopgrid, .cmds, #menu')) continue;
+      if (b.closest('.scroll, .panel-body, .shopgrid, #menu')) continue;
       if (document.querySelector('#overlay.on') && !b.closest('#overlay')) continue;
       const r = b.getBoundingClientRect();
       if (!r.width) continue;
@@ -43,7 +43,12 @@ async function run(browser, name, viewport, touch) {
   const tap = sel => (touch ? page.tap(sel) : page.click(sel));
   await layout(page, 'menu'); await shot(page, name + '-1menu');
   await tap('[data-a=new]'); await layout(page, 'commanders'); await shot(page, name + '-2commanders');
-  await tap('[data-v=alchemist]'); await layout(page, 'maps'); await shot(page, name + '-2maps');
+  for (const v of ['engineer', 'merchant', 'marshal', 'sunpriest', 'tempest', 'necromancer', 'random', 'alchemist']) {
+    await tap(`[data-a=crest][data-v=${v}]`);
+    const cut = await page.evaluate(() => { const box = document.querySelector('.hall').getBoundingClientRect(), a = document.querySelector('.about'), btn = document.querySelector('.choose').getBoundingClientRect(), last = Math.max(...[...a.querySelectorAll('li')].map(l => l.getBoundingClientRect().bottom)); return a.scrollHeight > a.clientHeight + 1 || last > btn.top + 1 || btn.bottom > box.bottom || document.querySelector('.crests').getBoundingClientRect().bottom > innerHeight; });
+    check(!cut, v + ': the whole commander panel is visible');
+  }
+  await layout(page, 'commander'); await tap('.choose'); await layout(page, 'maps'); await shot(page, name + '-2maps');
   await tap('[data-a=map][data-v=citadel]');
   check(await page.evaluate(() => OMW.App.run.towers.length === 1 && OMW.App.run.gold === 150 && OMW.App.run.hp === 20), 'run starts with 1 tower, 150 gold, 20 health');
   await page.waitForTimeout(300);

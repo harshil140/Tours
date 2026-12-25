@@ -11,10 +11,10 @@
     },
     engineer: {
       name: 'The Engineer', title: 'Architect of the Grid', color: '#4ac8ff', starter: 'tesla',
-      passive: 'Grid: each adjacent tower grants +8% attack speed (max 48%). Reactors and Engines gain +50% energy.',
+      passive: 'Grid: each tower in range grants +4% attack speed (max 40%). Reactors and Engines gain +50% energy.',
       style: 'Pack towers together into one machine.', tags: ['energy', 'lightning', 'time', 'adjacency', 'crit'],
       energy: 1.5,
-      mod(s, c) { s.rate += Math.min(0.48, 0.08 * c.sim.neighbors(c.tower).length); }
+      mod(s, c) { s.rate += Math.min(0.4, 0.04 * c.sim.neighbors(c.tower).length); }
     },
     merchant: {
       name: 'The Merchant', title: 'Banker of the Last Citadel', color: '#ffd24a', starter: 'midas',
@@ -33,6 +33,7 @@
       name: 'The Sunpriest', title: 'Keeper of the Noon Flame', color: '#ffe27a', starter: 'mirror',
       passive: 'Radiance: all towers gain +0.4 range. Sun Mirrors and Prisms cast one extra beam that heats up 20% faster.',
       style: 'Reach far and burn one thing at a time.', tags: ['light', 'fire'],
+      far: 0.4,
       mod(s) { s.range += 0.4; if (s.ex.focus) { s.ex.focus *= 1.2; s.ex.rays += 1; } }
     },
     tempest: {

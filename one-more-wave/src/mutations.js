@@ -21,10 +21,10 @@
   add('shrapnel', 'common', 'Hot Shrapnel', ['explosive', 'fire'], 'Every explosion sets its victims burning.', { max: 2, on: { onExplosion(sim, ev, n) { if (ev.hit.length) sim.synergy('Hot Shrapnel', ev.x, ev.y); for (const e of ev.hit) sim.applyBurn(e, 2 * n, 2 + sim.wave * 0.5, ev.tower); } } });
   add('gilded_mark', 'common', 'Gilded Targets', ['gold'], 'Marked enemies take +25% damage from everything.', { tower: 'midas', max: 2, taken(sim, e, info, n) { return e.mark > 0 ? 1 + 0.25 * n : 1; } });
   add('static_harvest', 'common', 'Static Harvest', ['energy', 'crit'], 'Critical hits send 1 energy to the nearest Reactor or Overload Engine.', { on: { onCriticalHit(sim, ev, n) { sim.feedNearest(ev.tower, n); } } });
-  add('kinship', 'common', 'Elemental Kinship', ['adjacency'], '+10% damage for each different tower type adjacent.', { max: 2, mod(s, c) { const k = new Set(c.sim.neighbors(c.tower).map(t => t.type)); k.delete(c.tower.type); s.add += 0.1 * c.n * k.size; } });
+  add('kinship', 'common', 'Elemental Kinship', ['adjacency'], '+5% damage for each different tower type in range.', { max: 2, mod(s, c) { const k = new Set(c.sim.neighbors(c.tower).map(t => t.type)); k.delete(c.tower.type); s.add += 0.05 * c.n * k.size; } });
   add('ambush', 'common', 'Opening Salvo', ['tempo'], 'For the first 10s of each wave, towers attack 50% faster.', { max: 2, mod(s, c) { if (c.sim.active && c.sim.time < 10) s.rate += 0.5 * c.n; } });
   add('salvage', 'common', 'Salvage Crews', ['economy'], 'Every 8th kill pays 6 gold.', { max: 3, on: { onKill(sim, ev, n) { if (sim.stats.kills % 8 === 0) sim.gold(6 * n, ev.tower); } } });
-  add('recycling', 'common', 'Recycling', ['economy'], 'Selling a tower refunds 90% and passes its grown power and 25% of its upgrades to your strongest adjacent (or strongest) tower.', {});
+  add('recycling', 'common', 'Recycling', ['economy'], 'Selling a tower refunds 90% and passes its grown power and 25% of its upgrades to the strongest tower in its range (or your strongest).', {});
   add('frostbite', 'common', 'Frostbite', ['frost'], 'Chilled or frozen enemies take +20% damage from non-frost sources.', { max: 2, taken(sim, e, info, n) { return slowed(e) && info.type !== 'frost' ? 1 + 0.2 * n : 1; } });
   add('rampart', 'common', 'Old Ramparts', ['health'], '+6 maximum health and heal 6.', { max: 3, take(run) { run.maxHp += 6; run.hp = Math.min(run.maxHp, run.hp + 6); } });
   add('lens', 'common', 'Seer\'s Lens', ['crit'], 'All towers gain +8% critical chance.', { max: 3, mod(s, c) { s.crit += 0.08 * c.n; } });
@@ -47,7 +47,7 @@
   add('cold_rot', 'rare', 'Cold Rot', ['poison', 'frost'], 'Poison ticks 75% faster on chilled or frozen enemies.', { max: 2 });
   add('brittle', 'rare', 'Brittle Ice', ['frost'], 'Frozen enemies take +75% damage.', { max: 2, taken(sim, e, info, n) { return e.frozen > 0 ? 1 + 0.75 * n : 1; } });
   add('interest', 'rare', 'Compound Interest', ['economy', 'gold'], 'After each wave gain 10% interest on unspent gold (max 60 per copy).', { max: 2, on: { onWaveEnd(sim, ev, n) { const g = Math.min(60 * n, Math.floor(sim.run.gold * 0.1 * n)); if (g > 0) { sim.gold(g, null); sim.synergy('Compound Interest'); } } } });
-  add('isolation', 'rare', 'Hermit\'s Oath', ['adjacency'], 'Towers with no adjacent towers deal 2x damage and gain range.', { mod(s, c) { if (!c.sim.trueNeighbors(c.tower).length) { s.mul *= 2; s.range += 0.5; } } });
+  add('isolation', 'rare', 'Hermit\'s Oath', ['adjacency'], 'Towers with no other tower close by deal 2x damage and gain range.', { mod(s, c) { if (!c.sim.run.towers.some(o => o.id !== c.tower.id && OMW.linked(o, c.tower))) { s.mul *= 2; s.range += 0.5; } } });
   add('golden_ammo', 'rare', 'Golden Ammunition', ['gold', 'economy'], 'While you hold 60+ gold, attacks spend 1 gold to deal +70% damage.', { on: { onAttack(sim, ev) { if (ev.shot.dmg > 0 && sim.run.gold >= 60) { sim.spend(1); ev.shot.dmg *= 1.7; ev.shot.golden = true; sim.synergy('Golden Ammunition'); } } } });
   add('overkill', 'rare', 'Overkill', ['physical'], 'Excess damage from a killing blow strikes the next enemy.', { max: 2, on: { onKill(sim, ev, n) {
     if (ev.excess < 1 || ev.dot || ev.overflow > 5) return;
@@ -62,8 +62,8 @@
     sim.synergy('Wildfire', e.x, e.y);
     for (const o of near) sim.applyBurn(o, e.burnN, e.burnDps, e.burnSrc, true);
   } } });
-  add('glacial_clock', 'rare', 'Glacial Clock', ['frost', 'time'], 'Each freeze shaves 0.4s off the freezer\'s neighbours\' cooldowns.', { max: 2, on: { onFreeze(sim, ev, n) { if (!ev.tower) return; const l = sim.neighbors(ev.tower).concat(ev.tower); let any = 0; for (const t of l) any += sim.reduceCooldown(t, 0.4 * n); if (any) sim.synergy('Glacial Clock', ev.tower.x, ev.tower.y); } } });
-  add('resonance', 'rare', 'Siege Choir', ['explosive', 'adjacency', 'support'], 'Every adjacent tower activation charges a Mortar or Cannon: +8% damage and wider blast per charge, spent on firing.', { tower: 'mortar', max: 2, on: { onTowerActivation(sim, ev, n) {
+  add('glacial_clock', 'rare', 'Glacial Clock', ['frost', 'time'], 'Each freeze shaves 0.25s off the cooldown of every tower in the freezer\'s range.', { max: 2, on: { onFreeze(sim, ev, n) { if (!ev.tower) return; const l = sim.neighbors(ev.tower).concat(ev.tower); let any = 0; for (const t of l) any += sim.reduceCooldown(t, 0.25 * n); if (any) sim.synergy('Glacial Clock', ev.tower.x, ev.tower.y); } } });
+  add('resonance', 'rare', 'Siege Choir', ['explosive', 'adjacency', 'support'], 'Every attack by a tower in its range charges a Mortar or Cannon: +5% damage and wider blast per charge, spent on firing.', { tower: 'mortar', max: 2, on: { onTowerActivation(sim, ev, n) {
     for (const t of sim.run.towers) if ((t.type === 'mortar' || t.type === 'goldcannon') && t !== ev.tower && sim.isAdjacent(t, ev.tower)) { const rt = sim.rt(t); rt.charge = Math.min(60, rt.charge + n); }
   } } });
   add('war_chest', 'rare', 'War Chest', ['gold', 'economy'], '+1% damage (multiplicative) per 10 unspent gold, up to 2.5x.', { max: 2, mod(s, c) { s.mul *= 1 + Math.min(1.5 * c.n, c.sim.run.gold / 1000 * c.n); } });
@@ -88,7 +88,7 @@
   add('toxic_flame', 'epic', 'Caustic Pyre', ['fire', 'poison'], 'Burn applications also poison, and burning enemies take 1.3x poison damage.', { on: { onBurn(sim, ev) { if (ev.spread) return; if (ev.enemy.pyreT > 0) return; ev.enemy.pyreT = 0.5; sim.synergy('Caustic Pyre', ev.enemy.x, ev.enemy.y); sim.applyPoison(ev.enemy, 1, 1.5 + sim.wave * 0.2, ev.tower, 5, true); } }, taken(sim, e, info) { return info.type === 'poison' && e.burnN > 0 ? 1.3 : 1; } });
   add('superconductor', 'epic', 'Superconductor', ['lightning', 'frost'], 'Lightning always crits chilled or frozen enemies.', {});
   add('portfolio', 'epic', 'Investment Portfolio', ['economy', 'gold'], 'Permanently +1% damage for every 30 gold earned from now on.', { mod(s, c) { s.mul *= 1 + (c.sim.run.invested || 0) / 3000; }, on: { onGoldEarned(sim, ev) { sim.run.invested = Math.min(1e7, (sim.run.invested || 0) + ev.amount); } } });
-  add('overcharge_reset', 'epic', 'Zero-Point Loop', ['energy', 'time'], 'Reactor discharges instantly rewind adjacent cooldowns by 1s.', { on: { onEnergyGenerated(sim, ev) { if (!ev.discharge) return; let any = 0; for (const t of sim.neighbors(ev.tower)) any += sim.reduceCooldown(t, 1); if (any) sim.synergy('Zero-Point Loop', ev.tower.x, ev.tower.y); } } });
+  add('overcharge_reset', 'epic', 'Zero-Point Loop', ['energy', 'time'], 'Reactor discharges instantly rewind every tower in range by 1s.', { on: { onEnergyGenerated(sim, ev) { if (!ev.discharge) return; let any = 0; for (const t of sim.neighbors(ev.tower)) any += sim.reduceCooldown(t, 1); if (any) sim.synergy('Zero-Point Loop', ev.tower.x, ev.tower.y); } } });
 
   add('sunflare', 'epic', 'Sunflare', ['light', 'fire'], 'Enemies killed by sunbeams burst into flame, burning and damaging those nearby.', { tower: 'mirror', on: { onKill(sim, ev) { if (ev.type !== 'light') return; const e = ev.enemy; sim.synergy('Sunflare', e.x, e.y); sim.explode({ x: e.x, y: e.y, radius: 1.1, dmg: e.baseHp * 0.15, tower: ev.tower, chain: ev.chain, burn: 3, burnDps: 2 + sim.wave * 0.4, color: '#ffe27a' }); } } });
 
@@ -96,7 +96,7 @@
   add('philosopher', 'legendary', 'Philosopher\'s Stone', ['status'], 'Burn and poison applications have a 25% chance to also inflict the other one and a chill.', { on: {
     onBurn(sim, ev) { if (!ev.spread && sim.rng.chance(0.25)) { sim.synergy('Philosopher\'s Stone', ev.enemy.x, ev.enemy.y); sim.applyPoison(ev.enemy, 3, 2 + sim.wave * 0.3, ev.tower, 6, true); sim.applyChill(ev.enemy, 0.3, ev.tower, 5, 1); } },
     onPoison(sim, ev) { if (!ev.spread && sim.rng.chance(0.25)) { sim.synergy('Philosopher\'s Stone', ev.enemy.x, ev.enemy.y); sim.applyBurn(ev.enemy, 3, 3 + sim.wave * 0.4, ev.tower, true); sim.applyChill(ev.enemy, 0.3, ev.tower, 5, 1); } } } });
-  add('ley_lines', 'legendary', 'Ley Lines', ['adjacency', 'support'], 'For auras, energy and charges, every tower counts as adjacent to every other.', {});
+  add('ley_lines', 'legendary', 'Ley Lines', ['adjacency', 'support'], 'For auras, energy and charges, every tower counts as in range of every other.', {});
   add('critical_mass', 'legendary', 'Critical Mass', ['crit'], '+20% critical chance, criticals deal +150%.', { mod(s) { s.crit += 0.2; s.critMul += 1.5; } });
   add('doomsday', 'legendary', 'Doomsday Clock', ['explosive'], 'Every explosion in a wave makes later ones 5% stronger (up to 2.5x).', {});
   add('hydra', 'legendary', 'Hydra Protocol', ['duplicate'], 'Every 3rd attack of each tower happens twice.', {});

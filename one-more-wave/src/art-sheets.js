@@ -19,13 +19,11 @@
         if (f.kind === 'mortar') { const r = f.r || 1; this.playSheet('explosion', f.x, f.y, Math.min(3.4, 1.1 + r * 1.35), .72, { dy: .2 }); if (f.gold) this.playSheet('gold', f.x, f.y, 2, .8, { dy: .1 }); }
         else if (f.kind === 'venom' || f.kind === 'plaguefire') { if (some(.9)) this.playSheet('acid', f.x, f.y, 1.35, .62, { dy: .3 }); }
         else if (f.kind === 'flame') { if (some(.6)) this.playSheet('fire', f.x, f.y, 1.35, .45, { dy: .3 }); }
-        else if (f.kind === 'frost') { if (some(.8)) this.playSheet('ice', f.x, f.y, 1.25, .55, { dy: .32 }); }
         else if (f.kind === 'bone') { if (some(.9)) this.playSheet('magic', f.x, f.y, 1.2, .5, { dy: .2 }); }
         else if (f.kind === 'midas') { if (some(.5)) this.playSheet('gold', f.x, f.y, 1.05, .6, j); }
       }
       else if (f.k === 'boom') this.playSheet('explosion', f.x, f.y, Math.min(2.8, .9 + f.r * 1.2), .62, { dy: .2 });
       else if (f.k === 'storm') this.playSheet('lightning', f.x, f.y, 2, .5, { dy: .2 });
-      else if (f.k === 'freeze') this.playSheet('ice', f.x, f.y, 1.7, .75, { dy: .32 });
       else if (f.k === 'hex') this.playSheet('magic', f.x, f.y, Math.min(3, f.r * 1.7), .6, { dy: .3 });
       else if (f.k === 'clash') { if (some(.9)) this.playSheet('sword', f.x, f.y, 1.15, .36, { dy: .15 }); }
       else if (f.k === 'coin') { if (some(.8)) this.playSheet('gold', f.x, f.y, 1.4, .8, { dy: .15 }); }
@@ -52,8 +50,8 @@
   const unit = R.drawUnit;
   R.drawUnit = function (e, px, py, T) {
     const c = this.c, k = this.scale / Art.TILE, h = Art.unitHeight(e.type), foot = py + 11 * k, f = r => Math.floor((T * r + e.id * 2.3) % N), wrap = (h * 1.16 + 8) * k / 400;
-    if (e.chillT > 0 || e.frozen > 0) Art.sheet(c, 'mist', f(8), px, foot + 2 * k, (h * .75 + 18) * k / 440, .95);
-    unit.call(this, e, px, py, T);
+    const cold = e.chillT > 0 && !(e.frozen > 0); if (cold && this.chillLow) this.chillLow(e, px, foot, h, k, T);
+    unit.call(this, e, px, py, T); if (cold && this.chillHigh) this.chillHigh(e, px, foot, h, k, T);
     if (e.poisonN > 0) Art.sheet(c, 'poison', f(8), px, foot + 3 * k, wrap, .85);
     if (e.burnN > 0) Art.sheet(c, 'burn', f(12), px, foot + 3 * k, wrap, .8);
     if (e.holdT > 0 && !(e.frozen > 0)) Art.sheet(c, 'stun', f(10), px, foot - h * k * .98, (h * .3 + 20) * k / 440);

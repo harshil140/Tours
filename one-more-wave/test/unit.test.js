@@ -436,24 +436,28 @@ test('Citadel Walk: rift haze halves damage, the rift learns, the crown pays for
   assert.equal(Run.create('engineer', 3, 'gorge').learn, undefined);
 });
 
-test('the building grid: every tower keeps its own ground, and close neighbours link wherever they stand', () => {
-  const run = Run.create('marshal', 3, 'drill'); run.towers = []; run.gold = 1e5;
-  const put = (type, x, y) => Run.buy(run, type, x, y), sim = () => new Sim(run);
+test('the building grid: every tower keeps its own ground, and links with all that stands in its range', () => {
+  const run = Run.create('marshal', 3, 'drill'); run.towers = []; run.gold = 1e5; const sim = () => new Sim(run);
+  const put = (type, x, y) => Run.buy(run, type, x, y);
   const [x, y] = MAP.sites.find(([x, y]) => [[1, 0], [1.25, .75], [.75, .75], [.5, 0], [1.75, 0], [1, .25]].every(([a, b]) => MAP.isOpen(x + a, y + b)));
   const c = put('chronos', x, y); assert.ok(c);
   assert.equal(put('ballista', x + .5, y), null, 'circles may not overlap'); assert.equal(put('ballista', x + .1, y + 1.03), null, 'only on the grid'); assert.equal(Run.crowd(run, x + .75, y + .5)[0], c);
-  /* side by side, off the old tiles, and just out of reach */
-  const alone = sim().stats4({ ...Run.newTower(run, 'ballista', x + 1.75, y), id: 999 }).rate;
-  for (const [a, b, near] of [[1, 0, true], [1.25, .75, true], [.75, .75, true], [1.75, 0, false]]) {
-    const t = put('ballista', x + a, y + b); assert.ok(t, a + ',' + b); const s = sim(), st = s.stats4(t);
-    assert.equal(s.trueNeighbors(t).includes(c), near); assert.equal(s.trueNeighbors(c).includes(t), near, 'both ways'); assert.equal(s.isAdjacent(t, c), near);
-    assert.equal(st.rate > alone + .01, near, 'Chronos hastes exactly its neighbours'); assert.equal(Run.previewLinks(run, 'ballista', t.x, t.y, t.id).some(l => l.kind === 'buff'), near, 'the preview tells the truth');
-    run.towers = [c];
-  }
-  /* fusion follows the same rule, and a tower may be nudged over its own ground */
-  const f = OMW.FUSIONS[0], p = Run.newTower(run, f.a, x, y), q = Run.newTower(run, f.b, x + 1, y + .25); run.towers = [p, q];
+  const R = Run.reach(run, c), at = (type, a, b, id) => ({ ...Run.newTower(run, type, x + a, y + b), id }); assert.ok(Math.abs(R - sim().stats4(c).range) < 1e-9, 'the circle on screen is the one that counts');
+  for (const id in OMW.COMMANDERS) for (const muts of [{}, { isolation: 1 }]) { const r = { ...run, commander: id, muts }; for (const t of [c, at('ballista', 0, 0, 5)]) { r.towers = [t]; const s = new Sim(r); assert.ok(Math.abs(Run.reach(r, t) - s.stats4(t).range) < 1e-9, id); } }
+  /* three towers at once: two inside, one just outside */
+  const l = [at('ballista', 1, 0, 901), at('mortar', 0, R - .05, 902), at('ballista', R + .1, 0, 903)]; run.towers = [c, ...l]; let s = sim(); const lone = t => { const r = { ...run, towers: [t] }; return new Sim(r).stats4(t).rate; };
+  l.forEach((t, i) => {
+    const near = i < 2; assert.equal(s.trueNeighbors(c).includes(t), near); assert.equal(s.isAdjacent(c, t), near); assert.equal(s.stats4(t).rate > lone(t) + .01, near, 'Chronos hastes exactly what its circle holds');
+    assert.equal(Run.previewLinks(run, t.type, t.x, t.y, t.id).some(q => q.kind === 'buff'), near, 'the preview tells the truth');
+  });
+  /* a second clock adds half, a third a quarter */
+  const h = OMW.TOWERS.chronos.ex.haste; run.towers = [c, at('chronos', 0, 1, 904), at('chronos', 1, 1, 905), l[0]]; assert.ok(Math.abs(sim().stats4(l[0]).rate - lone(l[0]) - h * 1.75) < 1e-9);
+  /* a reactor feeds on every shot in its range, however many towers fire */
+  const re = at('reactor', 0, 0, 906), rr = Run.reach(run, re); run.towers = [re, at('ballista', rr - .1, 0, 907), at('ballista', 0, rr - .1, 908), at('ballista', -rr - .1, 0, 909)]; s = sim(); s.active = true; for (const t of run.towers.slice(1)) s.bus.emit('onTowerActivation', s, { tower: t }); assert.equal(s.rt(re).energy, 2);
+  /* a pair can fuse when either one's range holds the other */
+  const f = OMW.FUSIONS[0], p = at(f.a, 0, 0, 910), q = at(f.b, 1, .25, 911); run.towers = [p, q]; const far = Math.max(Run.reach(run, p), Run.reach(run, q));
   assert.ok(Run.fusionOptions(run, p).find(o => o.recipe === f).adjacent); assert.ok(Run.move(run, q, x + 1, y), 'a quarter step');
-  q.x = x + 1.75; q.y = y; assert.ok(!Run.fusionOptions(run, p).find(o => o.recipe === f).adjacent);
+  q.x = x + far - .05; q.y = y; assert.ok(Run.fusionOptions(run, p).find(o => o.recipe === f).adjacent); q.x = x + far + .1; assert.ok(!Run.fusionOptions(run, p).find(o => o.recipe === f).adjacent);
   /* no spot has room for more neighbours than before */
   for (const m of ['citadel', 'gorge']) { const r = Run.create('marshal', 1, m), n = Run.nearest(r, r.towers[0].x, r.towers[0].y); assert.ok(n && Math.hypot(n.x - r.towers[0].x, n.y - r.towers[0].y) >= 1); }
 });

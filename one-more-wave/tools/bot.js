@@ -37,7 +37,7 @@ function spot(run, type, strat) {
     const links = Run.previewLinks(run, type, x, y).filter(l => l.kind !== 'warn').length;
     /* a player planning a fusion puts the partners side by side */
     const pairs = !strat ? 0 : OMW.FUSIONS.filter(f => strat.fuse.includes(f.result) && (f.a === type || f.b === type))
-      .filter(f => run.towers.some(t => t.type === (f.a === type ? f.b : f.a) && OMW.linked(t, { x, y }))).length;
+      .filter(f => run.towers.some(t => t.type === (f.a === type ? f.b : f.a) && Run.paired(run, t, { a: 0, b: 0, id: -1, type, x, y }))).length;
     const v = pairs * 4 + MAP.worth(x, y, d, run.towers, run.wave) * (d.dmg ? 1 : 0.1) + links * 1.3 + (d.kind === 'reactor' || d.kind === 'pulse' ? links * 3 : 0);
     if (v > bv) { bv = v; best = { x, y }; }
   }

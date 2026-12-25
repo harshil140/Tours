@@ -96,7 +96,7 @@
       document.addEventListener('pointerdown', () => Audio.unlock(), { once: false, passive: true });
       document.addEventListener('keydown', e => this.onKey(e));
       document.addEventListener('visibilitychange', () => { if (document.hidden && this.sim && this.sim.active) this.openPause(); });
-      const relayout = () => { if (this.screen === 'game') this.r.resize(); };
+      const relayout = () => { if (this.screen === 'game') this.r.resize(); else if (this.screen === 'commanders') this.paintHall(); };
       window.addEventListener('resize', relayout);
       window.addEventListener('orientationchange', () => setTimeout(relayout, 200));
       if (window.ResizeObserver) new ResizeObserver(relayout).observe($('#field'));
@@ -250,19 +250,27 @@
     showMaps(commander) {
       this.pickedCommander = commander;
       const best = this.stats.byMap || {};
-      $('#commanders').innerHTML = `<header><button class="btn small" data-a="new-back">Back</button><h2>Choose your Battlefield</h2></header><div class="maps">` +
+      $('#commanders').innerHTML = `<header class="hallhead"><button class="hbtn back" data-a="new-back" aria-label="Back"></button><h2>Choose your Battlefield</h2></header><div class="maps">` +
         OMW.MAPS.map(m => `<button class="mapcard" data-a="map" data-v="${m.id}"><img alt="" src="${Art.mapThumb(m.id)}"><h3>${m.name}</h3><p>${m.note}</p><span>${best[m.id] ? 'Best: wave ' + best[m.id] : 'Unplayed'}</span></button>`).join('') +
         `<button class="mapcard fate" data-a="map" data-v="random">${Art.ui('dice')}<h3>Random</h3><span>Let fate choose</span></button></div>`;
       this.show('commanders');
     },
-    showCommanders() {
-      this.closeModal();
-      $('#commanders').innerHTML = `<header><button class="btn small" data-a="menu">Back</button><h2>Choose your Commander</h2></header><div class="cmds">` +
-        Object.entries(COMMANDERS).map(([id, c]) => `<button class="cmd" data-a="start" data-v="${id}" style="--c:${c.color}">
-          ${emblem(id)}
-          <h3>${c.name}</h3><em>${c.title}</em><p>${c.passive}</p><p class="powers">${OMW.HEROES[id].powers.map(p => `<b>${p.name}.</b> ${p.desc}`).join('<br>')}</p><p class="dim">${c.style}</p><span class="tag">Starts with ${TOWERS[c.starter].name}</span></button>`).join('') +
-        `<button class="cmd" data-a="start" data-v="random" style="--c:#d9b06a"><div class="emblem">${Art.ui('dice')}</div><h3>Random</h3><em>Let fate choose</em><p>A stranger takes command.</p></button></div>`;
-      this.show('commanders');
+    /* one commander at a time on the big panel, all of them as medallions below */
+    showCommanders(pick) {
+      this.closeModal(); const all = Object.keys(COMMANDERS), id = this.pick = pick || this.pick || 'marshal', c = COMMANDERS[id], paint = globalThis.OMW_PAINT || {}, col = c ? c.color : '#d9b06a', short = n => n.replace('The ', '');
+      const [gift, ...rest] = c ? c.passive.split(': ') : [], T = c && TOWERS[c.starter];
+      const about = c ? `<h3>${c.name}</h3><em>${c.title}</em><p class="say">${c.style}</p>
+          <ul><li class="gift"><i>${emblem(id)}</i><div><b>${gift}</b><span>${rest.join(': ').replace(/^./, q => q.toUpperCase())}</span></div></li>
+          ${OMW.HEROES[id].powers.map(p => `<li><i><img alt="" src="${paint[p.art] || ''}"></i><div><b>${p.name}</b><span>${p.desc}</span></div></li>`).join('')}</ul>`
+        : `<h3>Random</h3><em>Let fate choose</em><p class="say">A stranger takes command.</p><ul><li><i>${Art.ui('dice')}</i><div><b>One of seven</b><span>You learn who leads you when the gates open. The battlefield is still yours to choose.</span></div></li></ul>`;
+      $('#commanders').innerHTML = `<header class="hallhead"><button class="hbtn back" data-a="menu" aria-label="Back"></button><h2>Choose your Commander</h2></header>
+        <div class="hall" style="--c:${col}"><div class="stage"><canvas></canvas>${T ? `<span>Starts with <b>${T.name}</b></span>` : ''}</div><div class="about">${about}<button class="btn primary choose" data-a="start" data-v="${id}">${c ? 'Lead as ' + short(c.name) : 'Roll the dice'}</button></div></div>
+        <nav class="crests">${all.map(k => `<button data-a="crest" data-v="${k}" class="${k === id ? 'on' : ''}" style="--c:${COMMANDERS[k].color}">${emblem(k)}<small>${short(COMMANDERS[k].name)}</small></button>`).join('')}<button data-a="crest" data-v="random" class="${c ? '' : 'on'}" style="--c:#d9b06a"><div class="emblem">${Art.ui('dice')}</div><small>Random</small></button></nav>`;
+      this.show('commanders'); this.paintHall();
+    },
+    paintHall() {
+      const cv = $('#commanders .stage canvas'); if (!cv) return; const r = cv.parentNode.getBoundingClientRect(), z = Math.min(2, devicePixelRatio || 1), c = COMMANDERS[this.pick]; if (r.width < 4) return;
+      cv.width = Math.round(r.width * z); cv.height = Math.round(r.height * z); Art.hall(cv, this.pick, c ? c.color : '#d9b06a', c && c.starter, c ? EMBLEM[this.pick] : '');
     },
     startRun(commander, map, daily) {
       store.del(KEY.run);
@@ -387,7 +395,7 @@
       const d = OMW.ITEMS[id]; if (!OMW.Items.can(this.sim, id)) { this.note(!(OMW.Items.stock(this.run)[id] > 0) ? d.name + ': used up. A boss brings more' : 'The citadel is unharmed'); return; }
       if (this.cmd && this.cmd.item === id) { this.cmd = null; return; }
       this.cmd = null; if (this.sel || this.placing) this.select(null);
-      if (!d.aim) { OMW.Items.use(this.sim, id); Audio.play('reward'); return; }
+      if (!d.aim) { OMW.Items.use(this.sim, id); this.itemBar(); Audio.play('reward'); return; }
       this.cmd = { kind: 'power', i: -1, item: id }; this.note(d.name + ': tap or drag to aim');
     },
     /* battle notifications live in their own column beside the board */
@@ -476,7 +484,7 @@
         const res = TOWERS[f.recipe.result];
         const check = (ok, text) => `<li class="${ok ? 'ok' : 'no'}">${ok ? '✓' : '✗'} ${text}</li>`;
         return `<div class="fusion ${f.ready ? 'ready' : ''}" style="--c:${res.color}"><div class="fhead">${towerImg(f.recipe.result)}<div><b>${res.name}</b><small>${TOWERS[f.recipe.a].name} + ${TOWERS[f.recipe.b].name}</small></div></div><p>${res.desc}</p>
-          <ul>${check(f.adjacent, TOWERS[f.need].name + ' adjacent')}${check(f.selfOk, 'This tower has ' + OMW.FUSION_TIERS + '+ upgrades')}${check(f.partnerOk, 'Partner has ' + OMW.FUSION_TIERS + '+ upgrades')}${check(f.gold, OMW.FUSION_COST + ' gold')}</ul>
+          <ul>${check(f.adjacent, TOWERS[f.need].name + ' in range')}${check(f.selfOk, 'This tower has ' + OMW.FUSION_TIERS + '+ upgrades')}${check(f.partnerOk, 'Partner has ' + OMW.FUSION_TIERS + '+ upgrades')}${check(f.gold, OMW.FUSION_COST + ' gold')}</ul>
           ${f.ready ? `<button class="btn primary" data-a="fuse" data-v="${f.recipe.result}">Fuse</button>` : ''}</div>`;
       }).join('');
       const links = Run.previewLinks(run, t.type, t.x, t.y, t.id), ready = Run.fusionOptions(run, t).find(f => f.ready);
@@ -541,7 +549,7 @@
     setGhost(x, y) {
       const run = this.run, M = OMW.MAP, m = this.moving, type = m ? m.type : this.placing, near = Run.crowd(run, x, y, m).sort((a, b) => OMW.apart(a, { x, y }) - OMW.apart(b, { x, y }))[0], ok = M.isOpen(x, y) && !near;
       if (this.ghost && this.ghost.type === type && this.ghost.x === x && this.ghost.y === y) return;
-      this.ghost = { type, x, y, ok, why: near ? 'Too close to the ' + TOWERS[near.type].name + '.' : 'Towers can only stand on the grid.', links: Run.previewLinks(run, type, x, y, m ? m.id : undefined) };
+      this.ghost = { type, x, y, ok, why: near ? 'Too close to ' + TOWERS[near.type].name + '.' : 'Not on the grid.', links: Run.previewLinks(run, type, x, y, m ? m.id : undefined) };
       if (!m) { this.dockHtml = null; this.renderDock(); }
     },
     /* follow a finger: a quarter tile at a time, slipping into a free spot just beside it */
@@ -709,13 +717,13 @@
     openHelp() {
       this.modal('help', `<header><h2>How to Play</h2><button class="x" data-a="close" aria-label="Close">${UIG.close}</button></header><div class="scroll prose">
         <p><b>Build.</b> Tap a tower in the shop, then drag it over the grid and press Place. The circle under a tower is the ground it needs: circles may touch but never overlap, so pack towers carefully. Neighbours close enough to help each other are joined by a line. You can also tap a sign first and then choose the tower. Tap any tower to upgrade, move, fuse or sell it. Moving is free between waves.</p>
-        <p><b>Battle items.</b> The coins beside the map are used once each: call reinforcements, freeze a group, lay a landmine, drop a meteor or heal the citadel. Every boss you beat brings one more of each.</p>
+        <p><b>Battle items.</b> The coins beside the map are used once each: call reinforcements, freeze every enemy for 5 seconds, lay a landmine, drop a meteor or heal the citadel. Every boss you beat brings one more of each.</p>
         <p><b>Use the land.</b> On the Citadel Walk and in The Gorge, towers on high ground (blue flags) reach 18% further. In The Gorge your hero and soldiers can also cross the river on the two sheets of ice. From wave 6 a second rift opens in the south. Enemies hurry where nothing guards the road. Enemies fresh out of a rift are wrapped in purple haze and take half damage, so fight them further along. If one damage type does more than half the work, the rift learns it and resists it next wave. After waves 6, 9, 12, 15 and 18 the crown pays for a tower.</p>
         <p><b>Battlefields.</b> Seven roads, each with its own shape. The Daily Challenge gives everyone the same map, commander and seed for the day.</p>
         <p><b>Your commander.</b> Fights beside your towers and blocks the road. Tap the commander, then tap anywhere to send them there: they walk straight across country and use the bridges. During a wave the buttons at the bottom left use two powers: tap one, then tap or drag to aim if it asks for a target. Enemies that fall nearby raise the commander's level; each level gives a skill point to spend between waves. A fallen commander returns after a short rest.</p>
         <p><b>Call the wave.</b> See who is coming and pick a risk level. Risk grows with the run. Above Normal, burn and poison bite harder, and chilled, frozen or infected enemies take extra damage. Harder waves pay more gold and better rewards.</p>
         <p><b>Choose rewards.</b> Mutations change how towers interact. Poison that spreads, crits that power reactors, frozen enemies that explode. Stack pieces that feed each other.</p>
-        <p><b>Adjacency.</b> Towers touching (including diagonally) are linked. Chronos hastes them, Reactors feed on their attacks, and matching pairs can fuse.</p>
+        <p><b>Links.</b> A tower links with every tower inside its range circle. Chronos hastes them, Reactors feed on their attacks, and matching pairs can fuse.</p>
         <p><b>Fusion.</b> Place two partner towers side by side, give each 2 upgrades, then open either one and fuse.</p>
         <p><b>Survive 20 waves</b>, with a boss every fifth. Then keep going in Endless.</p></div>`);
     },
@@ -759,6 +767,7 @@
         case 'continue': this.run = this.savedRun(); if (this.run) this.enterGame(); else this.showMenu(); break;
         case 'new': if (this.savedRun() && !this.armed && !(run && (run.phase === 'won' || run.phase === 'over'))) { this.armed = true; b.innerHTML = 'Abandon saved run?<small>Tap again to confirm</small>'; setTimeout(() => (this.armed = false), 3000); return; } this.armed = false; this.showCommanders(); break;
         case 'start': { const ids = Object.keys(COMMANDERS); this.showMaps(v === 'random' ? ids[Math.floor(Math.random() * ids.length)] : v); break; }
+        case 'crest': Audio.play('tap'); this.showCommanders(v); break;
         case 'new-back': this.showCommanders(); break;
         case 'zoom': this.r.wholeMap(); break;
         case 'map': this.startRun(this.pickedCommander, v === 'random' ? OMW.MAPS[Math.floor(Math.random() * OMW.MAPS.length)].id : v); break;

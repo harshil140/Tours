@@ -232,6 +232,7 @@
   /* the end of a run, over the castle from the menu scene */
   const oldEnd = Art.endScene, ends = {};
   Art.endScene = function (win) {
+    const whole = (globalThis.OMW_PAINT || {})[win ? 'end_win' : 'end_loss']; if (whole) return whole;
     const img = Art.img('menu'); if (!img) return oldEnd(win);
     if (ends[win]) return ends[win];
     const cv = document.createElement('canvas'); cv.width = 900; cv.height = 225; const c = cv.getContext('2d'); c.imageSmoothingQuality = 'high';

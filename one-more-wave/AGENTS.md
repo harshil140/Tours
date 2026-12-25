@@ -35,3 +35,6 @@ Balance knobs in `src/content.js`: `RISK_*` (how each damage type keeps pace on 
 `src/art-polish.js` holds the baked sprites that replace flat shapes: `Art.smoke`, `Art.crater`, `Art.stain`, `Art.shot`, `Art.ward` (shields) and `Renderer.bar` (all health bars). Use these rather than plain circles or rectangles. No skull shapes anywhere, drawn ones included.
 
 `src/art-powers.js` plays the painted hero powers (`e_*` strips, `i_*` buttons, cut by `tools/slice_powers.py`). Flat rings are drawn in the ground pass, standing art in front. If a sheet is missing, `art-hero.js` falls back to its drawn version.
+
+## Painted interface
+`src/ui-art/*.webp` is cut from the user's interface sheets by `tools/slice_ui.py`; `build.js` exposes each as the css variable `--ui-<name>`. The kit rules are at the end of `src/style.css` (buttons, frames and ribbons are `border-image`, so they stretch only along their plain parts). `logo`, `end_win`, `end_loss` live in `src/painted`.

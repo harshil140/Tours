@@ -181,7 +181,7 @@
       const s = this.savedRun();
       const st = this.stats, label = (icon, text) => `<span class="lbl">${Art.ui(icon)}${text}</span>`;
       const record = st.runs ? `<div class="record"><span><b>${st.bestWave}</b>Best wave</span><span><b>${st.wins}</b>Victories</span><span><b>${fmt(st.kills)}</b>Defeated</span></div>` : '';
-      $('#menu').innerHTML = `<div class="title"><div class="sigil">${Art.icon('energy', '#8fc8ff')}</div><h1><span>ONE MORE</span><b>WAVE</b></h1><p>Forge a combat engine. Survive twenty waves.</p>${record}</div>
+      $('#menu').innerHTML = `<div class="title"><div class="sigil">${Art.icon('energy', '#8fc8ff')}</div>${(globalThis.OMW_PAINT || {}).logo ? `<h1><img class="logo" alt="One More Wave" src="${globalThis.OMW_PAINT.logo}"></h1>` : '<h1><span>ONE MORE</span><b>WAVE</b></h1>'}<p>Forge a combat engine. Survive twenty waves.</p>${record}</div>
         <nav>${s ? `<button class="btn primary resume" data-a="continue">${emblem(s.commander)}<div><b>Continue</b><small>${esc(COMMANDERS[s.commander].name)} · Wave ${s.wave}${s.endless ? ' · Endless' : ''}</small><s><u style="width:${Math.min(100, s.wave / OMW.WIN_WAVE * 100)}%"></u></s></div>${Art.ui('play')}</button>` : ''}
         <div class="row"><button class="btn ${s ? '' : 'primary'}" data-a="new">${label('swords', 'New Run')}</button><button class="btn" data-a="daily">${label('sun', 'Daily')}<small>${this.dailyNote()}</small></button></div>
         <div class="row"><button class="btn" data-a="codex">${label('book', 'Codex')}</button><button class="btn" data-a="stats">${label('cup', 'Records')}</button></div>
@@ -246,8 +246,8 @@
         $('#hp').innerHTML = `${UIG.heart}<b>${Math.max(0, Math.ceil(run.hp))}</b><i>/${run.maxHp}</i>`;
         $('#gold').innerHTML = `${UIG.coin}<b>${fmt(run.gold)}</b>`;
         $('#wave').innerHTML = `${UIG.wave}<b>${run.wave}</b><i>${run.endless ? ' ∞' : '/' + OMW.WIN_WAVE}</i>${sim.active ? `<i class="left">${left} left</i>` : ''}`;
-        $('#speed').textContent = this.speed + 'x';
-        $('#pause').innerHTML = this.paused ? UIG.play : UIG.pause;
+        $('#speed').textContent = this.speed + 'x'; $('#speed').classList.toggle('quick', this.speed > 1);
+        $('#pause').innerHTML = this.paused ? UIG.play : UIG.pause; $('#pause').classList.toggle('go', this.paused);
         $('#pause').disabled = !sim.active;
         $('#pause').classList.toggle('lit', this.paused);
         $('#buildToggle').hidden = !sim.active;
@@ -635,7 +635,8 @@
         ${towers ? `<h4 class="sub">Your towers · damage dealt</h4><div class="roster">${towers}</div>` : ''}
         <div class="chips">${Object.keys(run.muts).map(id => `<span style="border-color:${RARITY[MUT[id].rarity].color}">${MUT[id].name}</span>`).join('')}</div>
         ${!win && run.report ? '<h4>Final wave</h4>' + this.reportHtml() : ''}</div>
-        <footer>${win ? '<button class="btn primary" data-a="endless">Continue · Endless</button>' : '<button class="btn primary" data-a="restart">Try Again</button>'}<button class="btn" data-a="new">New Run</button><button class="btn" data-a="quit-end">Menu</button></footer>`, 'dim');
+        <footer>${win ? '<button class="btn primary" data-a="endless">Continue · Endless</button>' : '<button class="btn primary" data-a="restart">Try Again</button>'}<button class="btn" data-a="new">New Run</button><button class="btn" data-a="quit-end">Menu</button></footer>`, win ? 'end won' : 'end lost');
+      $('#overlay').style.setProperty('--end', `url(${Art.endScene(win)})`);
     },
 
     /* ---------- actions ---------- */

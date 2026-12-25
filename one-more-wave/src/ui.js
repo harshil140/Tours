@@ -41,7 +41,7 @@
   const App = {
     run: null, sim: null, r: null, sel: null, placing: null, ghost: null, moving: null,
     speed: 1, paused: false, feed: new Map(), screen: 'menu', dockOpen: false, acc: 0, lastHud: '', modalName: null, confirmSell: false,
-    settings: json(KEY.settings, { sound: true, music: true, numbers: true, shake: true, speed: 1 }),
+    settings: json(KEY.settings, { sound: true, music: true, numbers: true, shake: true, fx: true, speed: 1 }),
     stats: json(KEY.stats, { runs: 0, wins: 0, bestWave: 0, kills: 0, damage: 0, maxChain: 0, fusions: 0, byCommander: {} }),
 
     init() {
@@ -66,7 +66,7 @@
     applySettings() {
       Audio.enabled = this.settings.sound;
       Audio.musicEnabled = this.settings.music;
-      this.r.opts.numbers = this.settings.numbers; this.r.opts.shake = this.settings.shake;
+      this.r.opts.numbers = this.settings.numbers; this.r.opts.shake = this.settings.shake; this.r.opts.fx = this.settings.fx;
       store.set(KEY.settings, JSON.stringify(this.settings));
     },
 
@@ -519,7 +519,7 @@
     openSettings() {
       const s = this.settings, row = (k, label) => `<button class="toggle ${s[k] ? 'on' : ''}" data-a="toggle" data-v="${k}"><span>${label}</span><i></i></button>`;
       this.modal('settings', `<header><h2>Settings</h2><button class="x" data-a="close" aria-label="Close">${UIG.close}</button></header><div class="scroll menuCol">
-        ${row('sound', 'Sound effects')}${row('music', 'Music')}${row('numbers', 'Damage numbers')}${row('shake', 'Screen shake')}</div>`);
+        ${row('sound', 'Sound effects')}${row('music', 'Music')}${row('numbers', 'Damage numbers')}${row('shake', 'Screen shake')}${row('fx', 'Big effects')}</div>`);
     },
     openHelp() {
       this.modal('help', `<header><h2>How to Play</h2><button class="x" data-a="close" aria-label="Close">${UIG.close}</button></header><div class="scroll prose">

@@ -196,9 +196,10 @@ R.drawUnit = function (e, px, py, T) {
   const c = this.c, k = this.scale / Art.TILE;
   if (e._lx !== undefined && Math.abs(px - e._lx) > .15) e._face = px < e._lx ? -1 : 1;
   e._lx = px;
-  const face = e._face || 1, still = e.frozen > 0 || e.holdT > 0;
+  const face = e._face || 1, still = e.frozen > 0 || e.holdT > 0, stride = this.stride && this.stride(e);
   const rate = { runner: 3, swarm: 3.4, tank: 1.2, colossus: .8, brood: 1.3, shade: .7, devourer: .7 }[e.type] || 1.9;
-  const frame = still ? 1 : Math.floor(((T * rate + e.id * .37) % 1) * 8);
+  /* walkers step with the ground they cover; fliers and floaters keep beating in place */
+  const frame = e.frozen > 0 || (still && stride) ? 1 : Math.floor((((stride ? e.d * stride : (this.simT === undefined ? T : this.simT) * rate) + e.id * .37) % 1) * 8);
   const rage = e.boss && e.hp < e.maxHp * .4;
   const w = e.boss ? 124 : 64, h = e.boss ? 116 : 74, ax = w / 2, ay = e.boss ? 88 : 54;
   const img = this.budget('u:' + e.type + (rage ? 'r' : ''), 'u:' + e.type + ':' + frame + (rage ? 'r' : ''), w, h, ax, ay, g => Art.drawEnemy(g, e.type, frame / 8, { rage }));

@@ -2,7 +2,7 @@
 /* Bundles src/ into a single self-contained index.html. No dependencies. */
 const fs = require('fs'), path = require('path');
 const src = f => fs.readFileSync(path.join(__dirname, 'src', f), 'utf8');
-const JS = ['core.js', 'towers.js', 'mutations.js', 'content.js', 'sim.js', 'run.js', 'art.js', 'audio.js', 'render.js', 'fx.js', 'art-towers.js', 'art-units.js', 'art-world.js', 'art-screens.js', 'art-fx.js', 'art-attacks.js', 'ui.js'];
+const JS = ['core.js', 'towers.js', 'mutations.js', 'content.js', 'sim.js', 'run.js', 'art.js', 'audio.js', 'render.js', 'fx.js', 'art-towers.js', 'art-units.js', 'art-world.js', 'art-screens.js', 'art-fx.js', 'art-attacks.js', 'art-motion.js', 'ui.js'];
 const script = JS.map(f => '/* === ' + f + ' === */\n(function(){\n' + src(f).replace(/^'use strict';\n/, "'use strict';\n").replace(/^const OMW =/m, 'var OMW =') + '\n})();').join('\n');
 /* core.js publishes OMW on globalThis; the other files read that global. */
 /* fonts (OFL, see src/fonts/OFL.txt) travel inside the file so the game stays self-contained */

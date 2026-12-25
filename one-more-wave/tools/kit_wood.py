@@ -9,7 +9,8 @@ def disc(n, cx, cy, r, keep, ox, oy, lift):
     tex = np.array(Image.open(f'{K}/wood.webp').convert('RGB').resize((420, 420), Image.LANCZOS)).astype(float)[oy:oy + h, ox:ox + w]
     shade = np.clip((r - d) / 16, 0, 1) ** .7 * .75 + .25; glow = 1 + .35 * np.exp(-((x - cx + r * .3) ** 2 + (y - cy + r * .35) ** 2) / (r * .6) ** 2)      # sunk under the rim, a soft shine from the upper left
     a[..., :3] = a[..., :3] * (1 - m[..., None]) + tex * (lift * shade * glow * m)[..., None]
-    if not n.endswith('on'): a[int(h * .82):, int(w * .86):, 3] *= (np.hypot(x - cx, y - cy) < r + 32)[int(h * .82):, int(w * .86):]; save(n, a)
+    if not n.endswith('on'): a[int(h * .82):, int(w * .86):, 3] *= (np.hypot(x - cx, y - cy) < r + 32)[int(h * .82):, int(w * .86):]
+    save(n, a)
 for n in ('btn-towers', 'btn-towers-on'):
     if os.path.exists(f'{K}/{n}.webp'): disc(n, 114, 146, 83, lambda x, y: np.clip((y - 90) / 5, 0, 1), 60, 40, 1.35 if n.endswith('on') else 1.05)
 def bag(x, y):                                          # the bag and its jewel stay as painted

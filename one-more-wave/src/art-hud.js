@@ -18,10 +18,10 @@
     c.scale(z, z); if (up) { c.translate(0, H); c.scale(1, -1); } if (flip) { c.translate(w, 0); c.scale(-1, 1); } c.lineJoin = c.lineCap = 'round';
     const run = off => { c.beginPath(); pts.forEach(([x, y], i) => c[i ? 'lineTo' : 'moveTo'](x, y - off)); }, shape = () => { run(0); c.lineTo(w, -12); c.lineTo(-12, -12); c.closePath(); };
     /* boards */
-    c.save(); c.shadowColor = '#000c'; c.shadowBlur = 8 * z; c.shadowOffsetY = 3 * z; shape(); c.fillStyle = '#2a170c'; c.fill(); c.restore();
+    c.save(); c.shadowColor = '#000c'; c.shadowBlur = 8 * z; c.shadowOffsetY = 3 * z; shape(); c.fillStyle = '#2a0f07'; c.fill(); c.restore();
     c.save(); shape(); c.clip();
-    if (wood) { const p = c.createPattern(wood, 'repeat'); p.setTransform(new DOMMatrix().scale(.34)); c.fillStyle = p; c.fillRect(0, 0, w, H); }
-    let g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#0009'); g.addColorStop(.35, '#ffb85a24'); g.addColorStop(1, '#1006008c'); c.fillStyle = g; c.fillRect(0, 0, w, H);
+    if (wood) { const p = c.createPattern(wood, 'repeat'); p.setTransform(new DOMMatrix().translate(-40, -92).scale(.62)); c.fillStyle = p; c.fillRect(0, 0, w, H); }
+    let g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#0a030199'); g.addColorStop(.3, '#ffd9a01e'); g.addColorStop(.5, '#ffd9a000'); g.addColorStop(1, '#0a03018c'); c.fillStyle = g; c.fillRect(0, 0, w, H);
     /* a carved scroll where the board narrows */
     const sx = w - tip * 1.28, sy = h * .5;
     for (const [col, wide, up] of [['#0e0603', 3.4, 0], ['#a8762e', 1.9, 0], ['#ffe2a0', .7, .5]]) { c.strokeStyle = col; c.lineWidth = wide; c.beginPath(); for (let a = 0; a < 11; a += .25) { const r = 1.2 + a * .62; c.lineTo(sx + Math.cos(a + 2.2) * r, sy - up + Math.sin(a + 2.2) * r); } c.quadraticCurveTo(sx + tip * .42, sy - h * .42, w - tip * .38, h * .1 - up); c.stroke(); }

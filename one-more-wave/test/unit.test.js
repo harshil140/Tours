@@ -38,9 +38,7 @@ test('content meets the design minimums', () => {
 });
 
 test('path is valid and boards have room', () => {
-  let free = 0;
-  for (let x = 0; x < MAP.cols; x++) for (let y = 0; y < MAP.rows; y++) if (MAP.isOpen(x, y)) free++;
-  assert.ok(free >= 24);
+  assert.ok(MAP.sites.length >= 24 * 9);
 });
 
 test('same seed and same actions give the same result', () => {
@@ -228,9 +226,9 @@ test('every map is playable: road crosses the board, room to build, saves round-
     for (let i = 2; i < MAP_LINE(m.id).length; i++) { const [a, b, c] = MAP.line.slice(i - 2, i + 1), turn = Math.abs(Math.atan2((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]), (b[0] - a[0]) * (c[0] - b[0]) + (b[1] - a[1]) * (c[1] - b[1]))); assert.ok(turn < 0.35, m.id + ' bends smoothly'); }
     const run = Run.create('engineer', 3, m.id);
     assert.strictEqual(run.map, m.id);
-    let free = 0;
-    for (let x = 0; x < MAP.cols; x++) for (let y = 0; y < MAP.rows; y++) if (MAP.isOpen(x, y)) free++;
-    assert.ok(free >= (m.plots ? 24 : 40), m.id + ' room ' + free);
+    const packed = []; for (const [x, y] of MAP.sites) if (packed.every(p => Math.hypot(p[0] - x, p[1] - y) >= OMW.SPACE)) packed.push([x, y]);
+    assert.ok(packed.length >= 40 && packed.length <= 95, m.id + ' room for ' + packed.length);
+    if (m.zones) m.zones.forEach((z, i) => assert.ok(packed.filter(p => MAP.zone(...p) === i).length >= 2, m.id + ' clearing ' + i));
     assert.ok(MAP.pos(0, {}).x < 0 && MAP.pos(MAP.length, {}).x > 15, m.id + ' runs left to right');
     const sim = new Sim(run); sim.startWave('normal'); sim.resolve();
     assert.ok(!sim.active, m.id);
@@ -379,8 +377,8 @@ test('a barracks squad can be posted along the road and holds there', () => {
 test('rendered map: level plots, an even road, and walkers keep off the cliffs', () => {
   const M = OMW.useMap('citadel'); assert.ok(M.big && M.relief);
   let plots = 0, high = 0;
-  for (let y = 0; y < M.rows; y++) for (let x = 0; x < M.cols; x++) if (M.isOpen(x, y)) { plots++; assert.ok(!M.crag(x, y) && Math.abs(M.lift(x, y) - M.lift(x + .3, y)) < .35 && !M.wade(x, y)); if (M.lift(x, y) > .8) high++; }
-  assert.ok(plots === M.def.plots.length && plots >= 24 && plots <= 34 && high > 6, plots + ' plots, ' + high + ' on high ground');
+  for (const [x, y] of M.sites) { plots++; assert.ok(M.away(x, y) > .85 && M.zone(x, y) >= 0); assert.ok(!M.crag(x, y) && Math.abs(M.lift(x, y) - M.lift(x + .3, y)) < .41 && !M.wade(x, y)); if (M.lift(x, y) > .8) high++; }
+  assert.ok(plots > 400 && high > 60, plots + ' spots, ' + high + ' on high ground');
   for (let i = 10; i < M.line.length; i++) { const a = M.line[i - 10], b = M.line[i]; assert.ok(Math.abs(M.lift(...a) - M.lift(...b)) < .4, 'no step in the road at ' + b); }
   for (const [a, b] of [[[4, 1], [4, 6]], [[8, 8], [8, 11]], [[22, 8], [22, 12]], [[3, 12], [29, 4]]]) {
     const m = { x: a[0], y: a[1] }, goal = M.stand(b[0], b[1], []); let n = 0;
@@ -398,7 +396,7 @@ test('Citadel Walk: second rift, high ground, bridges, hurrying', () => {
   assert.equal(MAP.bridges.length, 3);
   /* the second road is shut before wave 6, and every enemy is accounted for after */
   for (const w of [5, 6, 12, 20]) { const plan = OMW.wavePlan(run.seed, w, 'normal'), l = OMW.lanes(plan, w), sum = a => a.reduce((n, g) => n + g.count, 0); assert.equal(sum(l), sum(plan)); assert.equal(l.some(g => g.lane), w >= 6, 'wave ' + w); }
-  const cell = f => { for (let y = 0; y < MAP.rows; y++) for (let x = 0; x < MAP.cols; x++) if (Run.canPlace(run, x, y) && f(x, y)) return { x, y }; };
+  const cell = f => { for (const [x, y] of MAP.sites) if (Run.canPlace(run, x, y) && f(x, y)) return { x, y }; };
   const a = cell((x, y) => MAP.high(x, y)), b = cell((x, y) => !MAP.high(x, y)), t = o => Object.assign(Run.newTower(run, 'ballista', o.x, o.y));
   const sim = new Sim(run); assert.ok(Math.abs(sim.stats4(t(a)).range / sim.stats4(t(b)).range - 1 - MAP.HIGH) < 1e-6);
   run.wave = 12; run.hp = 1e6; run.towers = []; run.hero = { x: 30, y: 9 }; sim.startWave('normal'); const seen = new Set(); let fast = 0;
@@ -436,4 +434,26 @@ test('Citadel Walk: rift haze halves damage, the rift learns, the crown pays for
   end(7, { poison: 45, fire: 40, light: 15 }); assert.equal(run.learn, null, 'a mixed defence teaches it nothing');
   assert.equal(Run.price(run, 'mortar'), 0); run.gold = 0; const p = Run.bestSpot(run, 'mortar'); assert.ok(Run.buy(run, 'mortar', p.x, p.y)); assert.equal(run.grants, 0); assert.ok(Run.price(run, 'mortar') > 0);
   assert.equal(Run.create('engineer', 3, 'gorge').learn, undefined);
+});
+
+test('the building grid: every tower keeps its own ground, and close neighbours link wherever they stand', () => {
+  const run = Run.create('marshal', 3, 'drill'); run.towers = []; run.gold = 1e5;
+  const put = (type, x, y) => Run.buy(run, type, x, y), sim = () => new Sim(run);
+  const [x, y] = MAP.sites.find(([x, y]) => [[1, 0], [1.25, .75], [.75, .75], [.5, 0], [1.75, 0], [1, .25]].every(([a, b]) => MAP.isOpen(x + a, y + b)));
+  const c = put('chronos', x, y); assert.ok(c);
+  assert.equal(put('ballista', x + .5, y), null, 'circles may not overlap'); assert.equal(put('ballista', x + .1, y + 1.03), null, 'only on the grid'); assert.equal(Run.crowd(run, x + .75, y + .5)[0], c);
+  /* side by side, off the old tiles, and just out of reach */
+  const alone = sim().stats4({ ...Run.newTower(run, 'ballista', x + 1.75, y), id: 999 }).rate;
+  for (const [a, b, near] of [[1, 0, true], [1.25, .75, true], [.75, .75, true], [1.75, 0, false]]) {
+    const t = put('ballista', x + a, y + b); assert.ok(t, a + ',' + b); const s = sim(), st = s.stats4(t);
+    assert.equal(s.trueNeighbors(t).includes(c), near); assert.equal(s.trueNeighbors(c).includes(t), near, 'both ways'); assert.equal(s.isAdjacent(t, c), near);
+    assert.equal(st.rate > alone + .01, near, 'Chronos hastes exactly its neighbours'); assert.equal(Run.previewLinks(run, 'ballista', t.x, t.y, t.id).some(l => l.kind === 'buff'), near, 'the preview tells the truth');
+    run.towers = [c];
+  }
+  /* fusion follows the same rule, and a tower may be nudged over its own ground */
+  const f = OMW.FUSIONS[0], p = Run.newTower(run, f.a, x, y), q = Run.newTower(run, f.b, x + 1, y + .25); run.towers = [p, q];
+  assert.ok(Run.fusionOptions(run, p).find(o => o.recipe === f).adjacent); assert.ok(Run.move(run, q, x + 1, y), 'a quarter step');
+  q.x = x + 1.75; q.y = y; assert.ok(!Run.fusionOptions(run, p).find(o => o.recipe === f).adjacent);
+  /* no spot has room for more neighbours than before */
+  for (const m of ['citadel', 'gorge']) { const r = Run.create('marshal', 1, m), n = Run.nearest(r, r.towers[0].x, r.towers[0].y); assert.ok(n && Math.hypot(n.x - r.towers[0].x, n.y - r.towers[0].y) >= 1); }
 });

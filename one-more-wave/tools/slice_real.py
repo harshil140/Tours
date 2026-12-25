@@ -1,4 +1,4 @@
-"""Cut the realistic tower and enemy pictures: python -I tools/slice_real.py <towers 1 dir> <towers 2 dir> <enemies dir> <second enemies dir> [bosses dir|-] [heroes dir]     (- skips one)
+"""Cut the realistic tower and enemy pictures: python -I tools/slice_real.py <towers 1 dir> <towers 2 dir> <enemies dir> <second enemies dir> [bosses dir|-] [heroes dir|-] [soldiers dir]     (- skips one)
        attack_<name>.png and fall_<name>.png beside a walk become x_ and d_<name>.webp at the same scale and ground line
 Towers: <name>_1..3.png become r1_..r3_<name>.webp with the stone foot 190 px wide and centred; weapons become rw_<name>.webp.
 Enemies: walk_<name>.png (4 x 2 cells) become a_<name>.webp, eight frames in a row on one ground line, and <name>.webp, the portrait."""
@@ -41,11 +41,14 @@ for t in (('grunt', 'tank', 'regen', 'shield', 'splitter', 'support', 'runner', 
         im = Image.open(path).convert('RGBA'); fr = [clean(im.crop((x * 512, y * 512, x * 512 + 512, y * 512 + 512))) for y in (0, 1) for x in range(4)]; fr[7] = fr[0] if what == 'attack' else fr[6]; box = [np.nonzero(f[..., 3] > 60) for f in fr]; bot = [b[0].max() for b in box]; line = int(np.median(bot)); top = min(b[0].min() for b in box); mid = 256; half = max(max(mid - b[1].min(), b[1].max() - mid) for b in box) + 4; mid0 = (l + r) / 2
         cells = [shrink(np.pad(f, ((0, 0), (300, 300), (0, 0)))[top:line + 1, int(300 + mid0 - half - 20):int(300 + mid0 + half + 20)], round((2 * half + 40) * k), round((line + 1 - top) * k)) for f in fr]
         save(np.concatenate(cells, 1), out + t, 86); print(out + t, cells[0].shape[:2], [int(b) for b in bot])
-# commanders: walk_, attack_ and fall_<id>.png become h_<id>, h_<id>_atk and h_<id>_fall at one scale, centred on the middle of the cell, feet on the lower edge
-HD = sys.argv[6] if len(sys.argv) > 6 else None
-for t in sorted(f[5:-4] for f in os.listdir(HD) if f.startswith('walk_') and f.endswith('.png')) if HD else ():
-    k = 0
-    for what, end, last in (('walk', '', 3), ('attack', '_atk', 0), ('fall', '_fall', 6)):
-        im = Image.open(f'{HD}/{what}_{t}.png').convert('RGBA'); fr = [clean(im.crop((x * 512, y * 512, x * 512 + 512, y * 512 + 512)), True) for y in (0, 1) for x in range(4)]; fr[7] = fr[last]        # the last cell carries a mark
-        box = [np.nonzero(f[..., 3] > 60) for f in fr]; bot = [int(b[0].max()) for b in box]; line = int(np.median(bot)); top = max(0, min(b[0].min() for b in box) - 3); half = min(256, max(max(256 - b[1].min(), b[1].max() - 256) for b in box) + 5); k = k or 230 / (line + 1 - top)
-        cells = [shrink(f[top:line + 1, 256 - half:256 + half], round(2 * half * k), round((line + 1 - top) * k)) for f in fr]; save(np.concatenate(cells, 1), f'h_{t}{end}', 86); print(t, what, cells[0].shape[:2], bot)
+# soldiers (guard, knight = royal guard, spirit) become a_, x_ and d_<name> the same way; commanders: walk_, attack_ and fall_<id>.png become h_<id>, h_<id>_atk and h_<id>_fall at one scale, centred on the middle of the cell, feet on the lower edge
+for HD in [d for d in sys.argv[6:8] if d != '-']:
+  MEN = len(sys.argv) > 7 and HD == sys.argv[7]
+  for t in sorted(f[5:-4] for f in os.listdir(HD) if f.startswith('walk_') and f.endswith('.png')):
+      k = 0
+      for what, end, last in (('walk', '', 3), ('attack', '_atk', 0), ('fall', '_fall', 6)):
+          if not os.path.exists(f'{HD}/{what}_{t}.png'): continue
+          im = Image.open(f'{HD}/{what}_{t}.png').convert('RGBA'); fr = [clean(im.crop((x * 512, y * 512, x * 512 + 512, y * 512 + 512)), True) for y in (0, 1) for x in range(4)]; fr[7] = fr[last]        # the last cell carries a mark
+          if t == 'necromancer' and what == 'walk': fr = [fr[i] for i in (0, 2, 4, 6) * 2]        # two of the steps crouch, which would make the walk bob
+          box = [np.nonzero(f[..., 3] > 60) for f in fr]; bot = [int(b[0].max()) for b in box]; line = int(np.median(bot)); top = max(0, min(b[0].min() for b in box) - 3); half = min(256, max(max(256 - b[1].min(), b[1].max() - 256) for b in box) + 5); k = k or (150 if MEN else 230) / (line + 1 - top)
+          cells = [shrink(f[top:line + 1, 256 - half:256 + half], round(2 * half * k), round((line + 1 - top) * k)) for f in fr]; save(np.concatenate(cells, 1), {'walk': 'a_', 'attack': 'x_', 'fall': 'd_'}[what] + t if MEN else f'h_{t}{end}', 86); print(t, what, cells[0].shape[:2], bot)

@@ -77,16 +77,16 @@
 
   /* the royal guard: a full eight-step march; in a fight he gathers, then drives forward behind the blade */
   function guard(m, X, Y, time) {
-    const c = this.c, k = this.scale / Art.TILE, H = m.gold ? 29 : 26, base = img('a_guard'), hit = img('x_guard'), a = m.src || m, px = X(m.x, m.y), py = Y(m.x, m.y) + 9 * k;
+    const c = this.c, k = this.scale / Art.TILE, who = m.gold && img('a_knight') ? 'knight' : 'guard', H = m.gold ? 35 : 32, base = img('a_' + who), hit = img('x_' + who), a = m.src || m, px = X(m.x, m.y), py = Y(m.x, m.y) + 9 * k;
     /* the list holds copies, so the clock of the blow lives on the soldier itself */
     const dt = a._at === undefined ? 0 : Math.max(0, Math.min(.05, time - a._at)); a._at = time;
     if (m.swing > 0 && !(a._was > 0)) a._blow = 0; a._was = m.swing;
     if (a._blow !== undefined) { a._blow += dt; if (a._blow > .46) a._blow = undefined; }
-    const b = a._blow, on = b !== undefined && hit, im = on || m.engaged && hit || base, f = on ? Math.min(7, 2 + Math.floor(b / .46 * 6)) : im === hit ? 0 : m.moving ? Math.floor((time * 1.6 + m.x * .3) % 1 * 8) : 6;
+    const b = a._blow, on = b !== undefined && hit, im = on || (m.engaged || !m.moving) && hit || base, f = on ? Math.min(7, 2 + Math.floor(b / .46 * 6)) : im === hit ? 0 : m.moving ? Math.floor((time * 1.6 + m.x * .3) % 1 * 8) : 6;
     const s = H / base.naturalHeight, iw = im.naturalWidth / 8, W = iw * s, h0 = im.naturalHeight * s, w = W + 6, h = h0 + 6, foot = H * base.naturalWidth / 8 / base.naturalHeight, tag = 'gd' + !!m.gold + (im === hit);
     const pic = this.budget(tag, tag + f, w, h, w / 2, h0 + 3, g => {
       const draw = () => g.drawImage(im, iw * f, 0, iw, im.naturalHeight, -W / 2, -h0, W, h0); g.imageSmoothingQuality = 'high'; draw(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = .16; draw(); g.globalAlpha = 1;
-      if (m.gold) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(255,190,50,.34)'; g.fillRect(-w, -h, w * 2, h * 2); }
+      if (m.gold && who === 'guard') { g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(255,190,50,.34)'; g.fillRect(-w, -h, w * 2, h * 2); }
     });
     const breathe = m.moving ? 1 : 1 + Math.sin(time * 2.6 + m.x * 5) * .018;
     c.fillStyle = 'rgba(0,0,0,.4)'; c.beginPath(); c.ellipse(px, py, foot * .36 * k, foot * .12 * k, 0, 0, TAU); c.fill();
@@ -112,7 +112,7 @@
   R.drawFallen = function (X, Y, dt) {
     const c = this.c, k = this.scale / Art.TILE; if (!this.fallen || !this.fallen.length) return;
     for (const o of this.fallen) {
-      o.t += dt || 0; const [down, lie, fade] = spell(o), f = Math.min(7, Math.floor(o.t / down * 8)), guardH = o.gold ? 29 : 26, a = Math.min(1, (down + lie + fade - o.t) / fade); if (a <= 0) continue;
+      o.t += dt || 0; const [down, lie, fade] = spell(o), f = Math.min(7, Math.floor(o.t / down * 8)), who = o.gold && img('d_knight') ? 'knight' : 'guard', guardH = o.gold ? 35 : 32, tinted = o.gold && who === 'guard', a = Math.min(1, (down + lie + fade - o.t) / fade); if (a <= 0) continue;
       const px = X(o.x, o.y), foot = Y(o.x, o.y) + (o.type === 'guard' ? 10.5 : 11 + o.off) * k; let w, h, paint;
       /* no painted death: the figure buckles, topples backwards and sinks into the ground */
       if (Art.real(o.type) && !Art.actCell('d_', o.type, 1)) {
@@ -120,9 +120,9 @@
         c.translate(px, foot); c.scale(o.face * k, k); if (low) { c.scale(1, 1 - z * .55); c.rotate(-z * .18); } else { c.translate(-z * H * .18, -Math.sin(q * Math.PI) * 4); c.rotate(-z * 1.42); c.scale(1 - z * .12, 1); }
         c.drawImage(im, iw * 2, 0, iw, im.naturalHeight, -W / 2, -H + (low ? 0 : z * W * .22), W, H); if (o.ice) this.blob('#9fe6ff', 0, -H * .3, H * .5, .5 * a); c.restore(); continue;
       }
-      if (o.type === 'guard') { const im = img('d_guard'), s = guardH / img('a_guard').naturalHeight, iw = im.naturalWidth / 8; w = iw * s; h = im.naturalHeight * s; paint = g => g.drawImage(im, iw * f, 0, iw, im.naturalHeight, -w / 2, -h, w, h); }
+      if (o.type === 'guard') { const im = img('d_' + who), s = guardH / img('a_' + who).naturalHeight, iw = im.naturalWidth / 8; w = iw * s; h = im.naturalHeight * s; paint = g => g.drawImage(im, iw * f, 0, iw, im.naturalHeight, -w / 2, -h, w, h); }
       else { const H = Art.unitHeight(o.type); [w, h] = Art.actCell('d_', o.type, H); paint = g => Art.drawAct(g, 'd_', o.type, f, H); }
-      const key = 'dead:' + o.type + !!o.gold + !!o.ice, pic = this.budget(key, key + f, w + 6, h + 6, w / 2 + 3, h + 3, g => { g.imageSmoothingQuality = 'high'; paint(g); if (o.ice || o.gold) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = o.ice ? 'rgba(150,220,255,.5)' : 'rgba(255,190,50,.34)'; g.fillRect(-w, -h - 6, w * 2, h * 2); } });
+      const key = 'dead:' + o.type + !!o.gold + !!o.ice, pic = this.budget(key, key + f, w + 6, h + 6, w / 2 + 3, h + 3, g => { g.imageSmoothingQuality = 'high'; paint(g); if (o.ice || tinted) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = o.ice ? 'rgba(150,220,255,.5)' : 'rgba(255,190,50,.34)'; g.fillRect(-w, -h - 6, w * 2, h * 2); } });
       c.save(); c.globalAlpha = a; c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(px, foot - k, w * (o.boss ? .28 : .34) * k, w * (o.boss ? .06 : .09) * k, 0, 0, TAU); c.fill();
       c.translate(px, foot); c.scale(o.face, 1); c.drawImage(pic, -(w / 2 + 3) * k, -(h + 3) * k, (w + 6) * k, (h + 6) * k); c.restore();
     }

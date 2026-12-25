@@ -64,8 +64,9 @@ C = lambda h: tuple(((int(h[i:i + 2], 16) / 255) ** 2.2) for i in (1, 3, 5)) + (
 # ---------- ground: dry autumn grass, pale bare earth, an old flagstone road ----------
 yy, xx = np.mgrid[0:H.shape[0], 0:H.shape[1]]; gx, gy = X0 + xx / RES, Y0 + yy / RES; n = H.shape[1]
 def field(sig, seed): q = nd.gaussian_filter(np.random.default_rng(seed).standard_normal(H.shape), sig * RES); return q / q.std()
-PAD = np.min([np.hypot(gx - x, (gy - y - .06) * 1.3) for x, y in D['plots']], 0)      # the cleared mounds where towers may stand
+PAD = H * 0 + 9; CLEARING = np.min([np.hypot((gx - x) / a, (gy - y) / b) for x, y, a, b in D['zones']], 0)      # 1 on the edge of a building ground: short turf and trodden earth, nothing tall
 GREEN = np.clip((PAD - .4 - .07 * field(.09, 41) - .06 * field(.3, 42)) / .2, 0, 1) * np.clip(.62 + .34 * field(1.1, 3) + .16 * field(.35, 4), 0, 1) * np.clip((dRoad - .42 - .16 * field(.5, 6)) / .45, 0, 1) * np.clip((dRiver - .95) / .35, 0, 1)      # where grass grows
+GREEN = GREEN * (1 - .55 * np.clip((1.1 - CLEARING - .1 * field(.35, 43)) / .35, 0, 1) * np.clip(.5 + .5 * field(.4, 44), 0, 1))
 if SNOW:                                                # bare earth shows only in ragged patches
     GREEN = np.clip((.62 * field(.5, 3) + .5 * field(.13, 4) - 1.0) / .3, 0, 1) * np.clip((PAD - .6) / .2, 0, 1) * np.clip((dRoad - .6) / .3, 0, 1) * np.clip((dRiver - 1.05) / .3, 0, 1)
 ICE = np.max([np.clip((q - np.hypot((gx - x) * .8, (gy - y) * .55) + .12 * field(.25, 51)) / .16, 0, 1) for x, y, q in D['fords']], 0) if D.get('fords') else H * 0
@@ -391,12 +392,11 @@ def chapel(x, y, turn=0.):
 LAMP = glow('lamp', '#ffb040', 5)
 MAKE = {'lamp': lamp, 'fir': fir, 'gifts': gifts, 'chapel': chapel, 'mill': mill, 'hall': hall, 'house': house, 'well': well, 'tent': tent, 'logs': logs, 'crate': crate, 'fence': lambda *p: fence(p)}
 kind = np.array(K['kind']).reshape(K['rows'], K['cols']); liftT = np.array(K['lift']).reshape(kind.shape)
-keep = [(x + a, y + .25 - liftT[y, x]) for y in range(K['rows']) for x in range(K['cols']) if kind[y, x] == 0 for a in (-.38, 0, .38)]
+keep = [(x + u * p, y + v * q - at(H, x + u * p, y + v * q)[0]) for x, y, p, q in D['zones'] for u in np.linspace(-1, 1, 9) for v in (-.7, 0, .8) if u * u + v * v < 1.2]
 keep += [(p[0], p[1] - l) for p, l in zip(road[::3], rh[::3])]; keep += [(p[0], p[1] - l - .5) for p, l in zip(road[::3], rh[::3])]; keep += [(x + a, y + .1) for x, y, q in D['clear'] for a in np.linspace(-q * .8, q * .8, 5)]; keep = np.array(keep)      # nor in front of a building
 def hides(x, y, h, w_): f = y - at(H, x, y)[0]; return ((abs(keep[:, 0] - x) < w_ * .5 + .04) & (keep[:, 1] < f + .12) & (keep[:, 1] > f - h * .97)).any()      # would it stand in front of the road or a building plot?
 def free(x, y, r):
-    i, j = int(round(x)), int(round(y))
-    if 0 <= j < kind.shape[0] and 0 <= i < kind.shape[1] and kind[j, i] == 0: return False
+    if any(((x - a) / (p + r + .25)) ** 2 + ((y - b) / (q + r + .25)) ** 2 < 1 for a, b, p, q in D['zones']): return False
     return at(dRoad, x, y)[0] > .72 + r * .3 and at(dRiver, x, y)[0] > 1.0 + r * .25 and at(steep, x, y)[0] < 1.0
 spots = [(x, y, .5) for x, y in D['fires']] + [tuple(q) for q in D['clear']]
 for nm, *args in D['props']: MAKE[nm](*args)
@@ -422,13 +422,6 @@ for x, y, s_, k_ in woods if not SNOW else []:
 if P:
     P, V_ = np.concatenate(P), np.concatenate(V_); ok = (at(dRiver, P[:, 0], P[:, 1]) > .8) & (at(steep, P[:, 0], P[:, 1]) < 1.2); P, V_ = P[ok], V_[ok]; m = len(P); N_ = rng.standard_normal((m, 3)) * .3 + [0, 0, 1]; N_ /= np.linalg.norm(N_, axis=1)[:, None]
     v, f = leaves(np.c_[P[:, 0], -P[:, 1] / SE, at(H, P[:, 0], P[:, 1]) / CE + .035 + .03 * rng.random(m)], N_, .05, rng); q = Sh('litter'); put(mesh('litter', v, f, q.surf(q.attr('tint', 'Color'), .8), False, {'tint': np.repeat(V_ * rng.uniform(.7, 1.2, (m, 1)), 4, 0)}))
-for x, y in D['plots']:                                 # what is left of the footing's rim: worn stones, half sunk, with gaps
-    a = rng.uniform(0, 1)
-    while a < 6.4:
-        w_ = rng.uniform(.055, .1); px, py = x + math.cos(a) * .47 * rng.uniform(.95, 1.06), y + .06 + math.sin(a) * .37 * rng.uniform(.95, 1.06); a += w_ * 4.6
-        if rng.random() < .42 or any(np.hypot(px - u, (py - t_ - .06) * 1.3) < .42 for u, t_ in D['plots'] if (u, t_) != (x, y)): continue
-        block(px, py, at(H, px, py)[0] - .015, w_ * 1.5, w_, w_ * .7, math.atan2(-math.cos(a), -math.sin(a)) + rng.normal(0, .25), BLOCKS if w_ > .075 else STONES)
-    for _ in range(7): a = rng.uniform(0, 6.28); q = rng.uniform(.35, .75); s_ = rng.uniform(.018, .035); px, py = x + math.cos(a) * q, y + .06 + math.sin(a) * q * .77; block(px, py, at(H, px, py)[0], s_ * 1.3, s_, s_ * .8, rng.uniform(0, 6), STONES)
 for _ in range(1500):                                  # stones strewn on the bare earth
     x, y = rng.uniform(VIEW[0], VIEW[2]), rng.uniform(.2, VIEW[3])
     if at(GREEN, x, y)[0] > .4 or at(dRoad, x, y)[0] < .42 or at(dRiver, x, y)[0] < 1.: continue

@@ -58,15 +58,21 @@ async function run(browser, name, viewport, touch) {
   await page.mouse.move(cx, cy); await page.mouse.down(); await page.mouse.move(cx - 50, cy, { steps: 3 }); await page.mouse.move(cx - 110, cy, { steps: 3 }); await page.waitForTimeout(120); await page.mouse.up();
   const c1 = await camAt(); check(Math.abs((c1[0] - c0[0]) * c0[2] - 110) < 25 && !c1[3], 'a finger drags the map, and that is no tap');
   await tap('#zoom'); await page.waitForTimeout(1200); await shot(page, name + '-2whole'); check(await page.evaluate(() => { const r = OMW.App.r; return Math.abs(r.scale - r.zoomRange().min) < .2; }), 'one button shows the whole map'); await tap('#zoom'); await page.waitForTimeout(1200);
-  check(await page.evaluate(() => { const r = OMW.App.r, M = OMW.MAP, H = document.querySelector('#hud').getBoundingClientRect().bottom, F = document.querySelector('#foot').getBoundingClientRect().top, b = document.querySelector('#board').getBoundingClientRect().top; for (let y = 0; y < M.rows; y++) for (let x = 0; x < M.cols; x++) if (M.isOpen(x, y)) { r.look(x, y, 0, true); const X = r.sx(x, y), Y = r.sy(x, y) + b; if (X < 15 || X > r.W - 15 || Y < H + 4 || Y > F) return false; const t = r.tileAt(X, Y - b); if (!t || t.x !== x || t.y !== y) return false; } return true; }), 'every plot can be seen and tapped');
+  check(await page.evaluate(() => { const r = OMW.App.r, M = OMW.MAP, H = document.querySelector('#hud').getBoundingClientRect().bottom, F = document.querySelector('#foot').getBoundingClientRect().top, b = document.querySelector('#board').getBoundingClientRect().top; for (const [x, y] of M.sites) if (x % 1 === 0) { r.look(x, y, 0, true); const X = r.sx(x, y), Y = r.sy(x, y) + b; if (X < 15 || X > r.W - 15 || Y < H + 4 || Y > F) return false; const t = r.worldAt(X, Y - b); if (Math.hypot(t.x - x, t.y - y) > .12) return false; } return true; }), 'every plot can be seen and tapped');
   const board0 = await page.evaluate(() => { const r = OMW.App.r; return (OMW.MAP.big ? [r.scale, r.W, r.H] : [r.scale, r.ox, r.oy]).join(); });
   await tap('#buildToggle'); await page.waitForTimeout(250); await layout(page, 'tower shop'); await shot(page, name + '-3shop');
   check(await page.evaluate(() => { const c = [...document.querySelectorAll('#dock .shop')]; return c.length === 14 && c.every(b => { const r = b.getBoundingClientRect(); return r.top > 40 && r.bottom < innerHeight && r.left >= 0 && r.right <= innerWidth && r.height >= 44; }); }), 'every tower is offered without scrolling');
   await tap('[data-a=pick][data-v=frost]');
-  const spot = await page.evaluate(() => { const t = OMW.App.run.towers[0]; for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) if (OMW.Run.canPlace(OMW.App.run, t.x + dx, t.y + dy)) return [t.x + dx, t.y + dy]; });
+  const spot = await page.evaluate(() => { const t = OMW.App.run.towers[0]; const n = OMW.Run.nearest(OMW.App.run, t.x, t.y); return [n.x, n.y]; });
   await tapTile(page, ...spot, touch);
   check(await page.evaluate(() => !!OMW.App.ghost && OMW.App.run.towers.length === 1), 'first tap previews without buying');
   await page.waitForTimeout(100); await shot(page, name + '-3placing'); await layout(page, 'placing');
+  /* onto the other tower: red, and no sale; back again: free */
+  const grip = async (x, y) => { const g = await page.evaluate(([x, y]) => { const r = OMW.App.r, g = OMW.App.ghost, b = document.querySelector('#board').getBoundingClientRect(); return [r.sx(g.x, g.y), r.sy(g.x, g.y) + b.top, r.sx(x, y), r.sy(x, y) + b.top]; }, [x, y]); await page.mouse.move(g[0], g[1]); await page.mouse.down(); await page.mouse.move((g[0] + g[2]) / 2, (g[1] + g[3]) / 2, { steps: 3 }); await page.mouse.move(g[2], g[3], { steps: 3 }); await page.mouse.up(); await page.waitForTimeout(120); };
+  await grip(...await page.evaluate(() => [OMW.App.run.towers[0].x, OMW.App.run.towers[0].y])); await shot(page, name + '-3blocked'); await layout(page, 'placing, blocked');
+  check(await page.evaluate(() => !OMW.App.ghost.ok && document.querySelector('[data-a=place]').disabled && /close/.test(document.querySelector('.tell').textContent)), 'a tower dragged onto another one is refused, and says why');
+  await grip(...spot); check(await page.evaluate(([x, y]) => OMW.App.ghost.ok && Math.hypot(OMW.App.ghost.x - x, OMW.App.ghost.y - y) < .3, spot), 'dragged back to free ground it may stand');
+  await page.evaluate(([x, y]) => OMW.App.setGhost(x, y), spot);
   await tap('[data-a=place]');
   check(await page.evaluate(() => OMW.App.run.towers.length === 2 && OMW.App.run.gold === 80), 'placing spends gold');
 
@@ -84,7 +90,7 @@ async function run(browser, name, viewport, touch) {
   check(await page.evaluate(() => { const body = document.querySelector('#dock .panel-body').getBoundingClientRect(), ups = [...document.querySelectorAll('#dock .up')]; return ups.length > 0 && ups.every(u => { const r = u.getBoundingClientRect(); return r.top >= body.top - 1 && r.bottom <= body.bottom + 1; }); }), 'all upgrades visible without scrolling');
   await tap('[data-a=up][data-v="0"]');
   check(await page.evaluate(() => OMW.App.sel.a === 1), 'upgrade from the panel');
-  const free = await page.evaluate(() => { for (let y = 5; y < OMW.MAP.rows; y++) for (let x = 0; x < OMW.MAP.cols; x++) if (OMW.Run.canPlace(OMW.App.run, x, y)) return [x, y]; });
+  const free = await page.evaluate(() => { for (const [x, y] of OMW.MAP.sites) if (y > 5 && OMW.Run.canPlace(OMW.App.run, x, y)) return [x, y]; });
   await tap('[data-a=move]'); await page.waitForTimeout(300); await tapTile(page, ...free, touch);
   check(await page.evaluate(([x, y]) => OMW.App.sel.x === x && OMW.App.sel.y === y, free), 'move between waves');
   await tap('[data-a=sell]'); await tap('[data-a=sell]');
@@ -92,7 +98,7 @@ async function run(browser, name, viewport, touch) {
 
   /* between waves: tap the commander, then open country */
   await tap('[data-a=cancel]').catch(() => 0);
-  const h0 = await page.evaluate(() => [OMW.App.sim.hero.x, OMW.App.sim.hero.y]), dest = await page.evaluate(() => { const M = OMW.MAP, h = OMW.App.sim.hero; let best, bd = 0; for (let y = 1; y < M.rows - 1; y++) for (let x = 2; x < M.cols - 2; x++) if (OMW.Run.canPlace(OMW.App.run, x, y) && M.away(x, y) > .9) { const d = Math.hypot(x - h.x, y - h.y); if (d < 9 && d > bd) { bd = d; best = { x, y }; } } return best; });
+  const h0 = await page.evaluate(() => [OMW.App.sim.hero.x, OMW.App.sim.hero.y]), dest = await page.evaluate(() => { const M = OMW.MAP, h = OMW.App.sim.hero; let best, bd = 0; for (const [x, y] of M.sites) if (x > 2 && x < M.cols - 2 && OMW.Run.canPlace(OMW.App.run, x, y) && M.away(x, y) > .9) { const d = Math.hypot(x - h.x, y - h.y); if (d < 9 && d > bd) { bd = d; best = { x, y }; } } return best; });
   await page.evaluate(() => OMW.App.select(null)); await page.waitForTimeout(150); await tapTile(page, h0[0], h0[1], touch); await tapTile(page, dest.x, dest.y, touch); await page.waitForTimeout(700); await shot(page, name + '-4walk');
   check(await page.evaluate(d => Math.hypot(OMW.App.run.hero.x - d.x, OMW.App.run.hero.y - d.y) < .3 && OMW.MAP.away(OMW.App.run.hero.x, OMW.App.run.hero.y) > .6 && OMW.App.sim.hero.moving, dest), 'the commander walks off the road, across open country');
   await page.evaluate(() => { const A = OMW.App; A.run.heroXp = 1; A.select(null); }); await tap('#herobar [data-a=hero]'); await page.waitForTimeout(150); await layout(page, 'commander panel'); await shot(page, name + '-4hero');
@@ -102,7 +108,7 @@ async function run(browser, name, viewport, touch) {
   await page.evaluate(() => { OMW.App.run.heroXp = 0; OMW.App.run.heroSk = [0, 0, 0, 0]; OMW.App.select(null); });
 
   /* barracks troops: ordered from the panel, then by tapping a soldier */
-  const camp = await page.evaluate(() => { const { run, sim, r } = OMW.App; for (let y = 0; y < OMW.MAP.rows; y++) for (let x = 0; x < OMW.MAP.cols; x++) if (OMW.Run.canPlace(run, x, y)) { const t = OMW.Run.newTower(run, 'barracks', x, y, 0), d = sim.rally(t), p = OMW.MAP.pos(d, {}); if (Math.hypot(p.x - x, p.y - y) > 1.2 || d < 5 || d > OMW.MAP.length - 5) continue; run.towers.push(t); OMW.App.changed(); return { x, y, id: t.id, d }; } });
+  const camp = await page.evaluate(() => { const { run, sim, r } = OMW.App; for (const [x, y] of OMW.MAP.sites) if (OMW.Run.canPlace(run, x, y)) { const t = OMW.Run.newTower(run, 'barracks', x, y, 0), d = sim.rally(t), p = OMW.MAP.pos(d, {}); if (Math.hypot(p.x - x, p.y - y) > 1.2 || d < 5 || d > OMW.MAP.length - 5) continue; run.towers.push(t); OMW.App.changed(); return { x, y, id: t.id, d }; } });
   const post = () => page.evaluate(id => { const a = OMW.App; return a.sim.rally(a.run.towers.find(t => t.id === id)); }, camp.id), roadAt = d => page.evaluate(d => OMW.MAP.pos(d, {}), d);
   await page.waitForTimeout(200); await tapTile(page, camp.x, camp.y, touch); await shot(page, name + '-4troops0'); await tap('[data-a=troops]'); await page.waitForTimeout(150); await shot(page, name + '-4troops1');
   const go1 = await roadAt(camp.d + 1.6); await tapTile(page, go1.x, go1.y, touch);
@@ -156,7 +162,7 @@ async function run(browser, name, viewport, touch) {
     const A = OMW.App, run = A.run;
     run.wave = 17; run.gold = 99999; run.hp = run.maxHp = 999;
     const list = ['venom', 'frost', 'tesla', 'reactor', 'chronos', 'mortar', 'inferno', 'midas', 'parasite', 'ballista', 'tesla', 'venom', 'inferno'];
-    for (const type of list) { let best, bv = -1; for (let y = 0; y < OMW.MAP.rows; y++) for (let x = 0; x < OMW.MAP.cols; x++) if (OMW.Run.canPlace(run, x, y)) { const v = OMW.MAP.coverage(x, y, 2.4) + run.towers.filter(t => Math.abs(t.x - x) < 2 && Math.abs(t.y - y) < 2).length; if (v > bv) { bv = v; best = [x, y]; } } const t = OMW.Run.buy(run, type, ...best); if (t) { OMW.Run.upgrade(run, t, 0); OMW.Run.upgrade(run, t, 0); OMW.Run.upgrade(run, t, 1); } }
+    for (const type of list) { let best, bv = -1; for (const [x, y] of OMW.MAP.sites) if (OMW.Run.canPlace(run, x, y)) { const v = OMW.MAP.coverage(x, y, 2.4) + run.towers.filter(t => Math.abs(t.x - x) < 2 && Math.abs(t.y - y) < 2).length; if (v > bv) { bv = v; best = [x, y]; } } const t = OMW.Run.buy(run, type, ...best); if (t) { OMW.Run.upgrade(run, t, 0); OMW.Run.upgrade(run, t, 0); OMW.Run.upgrade(run, t, 1); } }
     for (const m of ['contagion', 'necrotic_bloom', 'shatter', 'wildfire', 'static_harvest', 'cold_rot', 'pathogen', 'echo', 'shrapnel']) run.muts[m] = 1;
     A.changed();
   });

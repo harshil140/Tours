@@ -2,7 +2,11 @@
 /* ONE MORE WAVE — core: namespace, seeded RNG, math, battlefield map. */
 const OMW = (typeof globalThis !== 'undefined' ? globalThis : this).OMW = {};
 
-OMW.VERSION = 5;
+OMW.VERSION = 6;
+/* every tower keeps a circle of ground to itself, one tile across; towers whose centres are within LINK are neighbours */
+OMW.SPACE = 1; OMW.LINK = 1.5; OMW.GRID = 4;
+OMW.apart = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+OMW.linked = (a, b) => OMW.apart(a, b) <= OMW.LINK + 1e-6;
 OMW.MAX_NUM = 1e15;
 OMW.clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 /* Every damage / gold number passes through here: no NaN, no Infinity. */
@@ -43,14 +47,14 @@ OMW.fmt = function (n) {
 OMW.PACE = 1.1; /* the maps are larger than the tiles suggest, so everyone marches faster */
 OMW.MAPS = [
   /* a rendered map: the land is sculpted from tools/world/citadel.json, where the same road and river are written down */
-  { id: 'citadel', name: 'Citadel Walk', note: 'A long road over terraces, a river and up the castle hill.', big: true, cols: 32, rows: 16, hp: 0.95, late: 0.5, boss: 0.5, haze: 9, learns: true, grants: [6, 9, 12, 15, 18], plots: [[6,2],[5,4],[6,4],[20,2],[21,2],[24,3],[25,3],[29,3],[25,6],[26,6],[20,6],[21,6],[19,8],[20,8],[5,6],[6,6],[5,8],[6,8],[5,11],[6,12],[10,11],[11,11],[3,13],[4,13],[16,12],[17,12],[20,12],[21,12],[24,13],[23,11]], side: { from: 6, name: 'South rift', way: [[-0.7, 14.6], [1.8, 14.9], [4.4, 14.3], [6.2, 13.3], [7.6, 12.9]] }, grove: [[19, 10], [20, 10], [21, 10], [19, 11], [20, 11], [21, 11], [23, 4], [24, 4], [23, 5], [24, 5], [6, 5], [5, 5], [7, 5]],
+  { id: 'citadel', name: 'Citadel Walk', note: 'A long road over terraces, a river and up the castle hill.', big: true, cols: 32, rows: 16, hp: 0.95, late: 0.5, boss: 0.5, haze: 9, learns: true, grants: [6, 9, 12, 15, 18], zones: [[6.9,1.3,2.0,0.95],[5.2,4.1,1.7,0.75],[4.2,6.05,1.7,0.6],[9.0,6.3,1.5,0.6],[5.7,8.4,1.8,0.85],[6.2,11.2,1.6,0.9],[10.0,11.0,1.3,0.75],[2.4,13.1,1.8,0.9],[20.1,1.5,1.7,0.95],[29.6,2.7,1.2,1.2],[26.2,5.0,1.0,1.1],[20.2,5.3,1.8,0.95],[19.8,8.3,1.9,0.6],[17.2,11.6,1.6,0.9],[22.7,11.0,1.4,1.0],[24.3,13.8,1.6,0.75]], side: { from: 6, name: 'South rift', way: [[-0.7, 14.6], [1.8, 14.9], [4.4, 14.3], [6.2, 13.3], [7.6, 12.9]] }, grove: [[19, 10], [20, 10], [21, 10], [19, 11], [20, 11], [21, 11], [23, 4], [24, 4], [23, 5], [24, 5], [6, 5], [5, 5], [7, 5]],
     river: [[14.6, -6], [14.4, -1], [14.5, 1], [13.8, 3.1], [14.7, 5.2], [13.7, 7.2], [14.2, 9.4], [13.3, 11.9], [12.2, 14.2], [13, 16.6], [13.6, 21]],
     way: [[-0.7, 3.0], [3.2, 2.3], [6.6, 3.3], [10, 3.4], [14, 3.0], [18.2, 3.7], [22, 2.4], [26, 2.5], [28.6, 4.3], [26.8, 6.6], [22.6, 6.6], [18.4, 7.4], [13.6, 7.2], [9.4, 7.9], [5.4, 7.0], [2.4, 8.8], [3.2, 11.8], [7, 12.9], [10.4, 12.0], [13.4, 11.9], [17.2, 13.2], [21.4, 12.9], [24.6, 11.6], [28, 10.4], [31.7, 10.2]] },
   { id: 'serpent', name: 'The Serpent', note: 'Tall coils. Towers between two bends see twice.', hp: 1.12, river: [[9, -1], [8.6, 2], [9.1, 4.5], [8.5, 7], [8.8, 9]], grove: [[4, 3], [4, 4], [13, 2], [13, 3], [17, 4], [17, 3]], way: [[-0.7, 1.22], [1.5, 1.4], [2.6, 3.32], [2.7, 5.25], [4.4, 6.39], [6.2, 5.34], [6.3, 3.15], [7.5, 1.14], [9.7, 0.88], [11.4, 2.27], [11.2, 4.38], [12.6, 6.3], [14.9, 6.12], [16, 4.29], [15.9, 2.27], [17.5, 0.96], [19.3, 2.1], [19.4, 4.2], [21.7, 5.42]] },
   { id: 'march', name: 'The Long March', note: 'A very long road with many places to build.', hp: 1.26, grove: [[7, 2], [8, 2], [14, 2], [4, 5], [5, 5], [8, 7], [9, 7], [17, 7], [18, 7]], way: [[-0.7, 0.6], [6, 0.5], [12, 0.9], [18, 0.5], [20.2, 1.7], [18.5, 3.1], [13, 2.9], [8, 3.4], [3.5, 3], [1.4, 4.4], [2.6, 6.3], [5, 6.6], [7.2, 5.3], [9.6, 5.1], [11.6, 6.4], [14.2, 6.6], [16.4, 5.2], [18.6, 5.2], [21.7, 6.6]] },
   { id: 'crossroads', name: 'Crossroads', note: 'The road loops back across itself.', hp: 1.25, grove: [[8, 2], [9, 2], [11, 5], [12, 5], [19, 1], [20, 1], [19, 6]], way: [[-0.7, 1.49], [4, 0.88], [9, 1.22], [13.5, 0.88], [16.4, 1.93], [16.6, 4.2], [14.8, 6.12], [11, 6.39], [7.4, 6.04], [5.6, 4.9], [6.8, 3.68], [10.5, 3.85], [14, 3.41], [18.5, 3.76], [21.7, 3.15]] },
   /* rendered, see tools/world/gorge.json. `fords`: ice the hero and soldiers can walk over */
-  { id: 'gorge', name: 'The Gorge', note: 'A winter road above a black river. One bridge, two frozen crossings.', big: true, cols: 32, rows: 16, hp: 1.0, late: 0.5, boss: 0.5, haze: 9, learns: true, grants: [6, 9, 12, 15, 18], plots: [[3,2],[4,2],[8,1],[9,1],[4,5],[3,5],[14,3],[15,3],[17,5],[18,5],[23,3],[24,3],[22,1],[29,3],[29,8],[25,9],[24,9],[18,10],[19,10],[6,10],[7,10],[14,11],[15,11],[10,12],[11,12],[6,13],[18,13],[19,13],[23,12],[24,12],[23,14],[14,14]], side: { from: 6, name: 'South rift', way: [[9.0,16.4],[9.3,15.6],[10.4,14.5],[12.4,13.1]] }, grove: [], fords: [[6.8,6.15,0.9],[17.4,6.75,0.9]],
+  { id: 'gorge', name: 'The Gorge', note: 'A winter road above a black river. One bridge, two frozen crossings.', big: true, cols: 32, rows: 16, hp: 1.0, late: 0.5, boss: 0.5, haze: 9, learns: true, grants: [6, 9, 12, 15, 18], zones: [[3.9,1.95,1.8,0.85],[8.7,0.9,1.8,0.75],[3.4,4.9,1.8,0.7],[14.6,2.85,1.5,0.95],[17.2,5.3,1.7,0.7],[21.9,0.8,1.6,0.65],[29.5,2.6,1.1,1.0],[29.7,8.3,1.1,0.8],[24.6,8.6,1.4,0.75],[6.5,11.2,2.0,1.1],[14.6,11.0,1.5,0.65],[18.3,12.7,1.6,0.7],[23.8,11.9,1.9,0.75],[13.8,14.6,1.5,0.65],[23.2,14.4,1.5,0.65]], side: { from: 6, name: 'South rift', way: [[9.0,16.4],[9.3,15.6],[10.4,14.5],[12.4,13.1]] }, grove: [], fords: [[6.8,6.15,0.9],[17.4,6.75,0.9]],
     river: [[-9,6.7],[-6,6.6],[-1,6.4],[3,6.9],[7,6.1],[11,6.6],[15,7.1],[19,6.5],[23,6.3],[27.7,6.5],[31,6.0],[36,6.3],[42,6.2]],
     way: [[-0.7,3.0],[3,3.6],[6.4,2.3],[10,2.5],[13.2,4.2],[16.8,4.3],[20.2,2.6],[24,2.1],[27.2,3.3],[27.7,6.4],[26.8,9.1],[23.6,10.3],[20,9.3],[16.4,9.4],[13,10.5],[9.4,9.6],[5.6,9.2],[2.7,10.8],[3.6,13.2],[7.4,13.9],[11.2,13.1],[15,13.3],[18.6,14.1],[22.4,13.1],[26,13.4],[29,12.3],[31.7,11.9]] },
   { id: 'teeth', name: 'Broken Teeth', note: 'Jagged turns reward short range.', hp: 1.13, river: [[8, 9], [7.7, 6.2], [8, 4], [7.5, 1.8], [7.9, -1]], grove: [[4, 4], [4, 5], [11, 4], [11, 5], [15, 2], [15, 3]], way: [[-0.7, 6.12], [1.5, 5.95], [2.7, 4.02], [3, 1.93], [4.6, 0.88], [6, 2.36], [6.1, 4.64], [7.8, 6.21], [9.6, 4.9], [9.8, 2.62], [11.4, 0.96], [13.2, 2.27], [13.4, 4.38], [15.1, 6.04], [16.9, 4.73], [17.3, 2.62], [19.1, 1.49], [21.7, 2.1]] },
@@ -76,11 +80,13 @@ OMW.curve = function (pts, step) {
 
 /* the one live battlefield; OMW.useMap rebuilds it in place */
 OMW.MAP = {
-  cols: 22, rows: 8, relief: null, big: false, side: null, bridges: [], spots: [], step: 0.05, id: '', def: null, way: null, line: null, river: null, length: 0, _kind: null,
+  cols: 22, rows: 8, relief: null, big: false, side: null, bridges: [], spots: [], sites: [], _site: new Set(), step: 0.05, id: '', def: null, way: null, line: null, river: null, length: 0, _kind: null,
   isPath(x, y) { return this._kind[y * this.cols + x] === 1; },
   /* woods and water, too far from the road to be worth a tower */
   isWild(x, y) { return this._kind[y * this.cols + x] === 2; },
-  isOpen(x, y) { return this.inBounds(x, y) && this._kind[y * this.cols + x] === 0; },
+  /* may the middle of a tower stand here? `sites` lists every such spot, a quarter tile apart; `zone` says which clearing it belongs to */
+  isOpen(x, y) { return this._site.has(y * 4096 + x * 4); },
+  zone(x, y) { const z = this.def.zones; let b = -1, m = 1e9; if (z) z.forEach((q, i) => { const d = Math.hypot((x - q[0]) / q[2], (y - q[1]) / q[3]); if (d <= 1.001 && d < m) { m = d; b = i; } }); return b; },
   inBounds(x, y) { return x >= 0 && y >= 0 && x < this.cols && y < this.rows; },
   /* `lane` 1 follows the side road until it joins; d stays "how far along towards the gate" on both.
      A spot on the side road may also be named by a negative number: minus the distance from its rift */
@@ -151,7 +157,7 @@ OMW.MAP = {
     const goal = { x: bx, y: by }; if (this.clear(ax, ay, bx, by, towers)) return [goal];
     const { w, h, cost } = this._ground(), at = (x, y) => { let b = -1, m = 1e9; for (let j = Math.floor(y * 2) - 2; j <= y * 2 + 3; j++) for (let i = Math.floor(x * 2) - 2; i <= x * 2 + 3; i++) if (i >= 0 && j >= 0 && i < w && j < h && cost[j * w + i]) { const d = Math.hypot(i / 2 - x, j / 2 - y); if (d < m) { m = d; b = j * w + i; } } return b; };
     const from = at(ax, ay), to = at(bx, by); if (from < 0 || to < 0) return [goal];
-    const c = cost.slice(); for (const t of towers) for (let j = t.y * 2 - 1; j <= t.y * 2 + 1; j++) for (let i = t.x * 2 - 1; i <= t.x * 2 + 1; i++) if (i >= 0 && j >= 0 && i < w && j < h && c[j * w + i]) c[j * w + i] += i === t.x * 2 && j === t.y * 2 ? 12 : 1.5;
+    const c = cost.slice(); for (const t of towers) for (let q = Math.round(t.y * 2), j = q - 1; j <= q + 1; j++) for (let r = Math.round(t.x * 2), i = r - 1; i <= r + 1; i++) if (i >= 0 && j >= 0 && i < w && j < h && c[j * w + i]) c[j * w + i] += i === r && j === q ? 12 : 1.5;
     const far = new Array(w * h).fill(1e9), back = new Array(w * h).fill(-1), done = new Uint8Array(w * h), open = [from], tx = to % w, ty = Math.floor(to / w); far[from] = 0;
     while (open.length) {
       let q = 0, m = 1e9; for (let i = 0; i < open.length; i++) { const n = open[i], v = far[n] + Math.hypot(n % w - tx, Math.floor(n / w) - ty); if (v < m) { m = v; q = i; } }
@@ -212,12 +218,20 @@ OMW.useMap = function (id) {
     if (relief) { /* the track is narrow; towers want level ground, away from cliffs, water and the portal */
       let lo = 9, hi = -9, crag = false; for (const a of [-.35, 0, .35]) for (const b of [-.35, 0, .35]) { const z = M.lift(x + a, y + b); lo = Math.min(lo, z); hi = Math.max(hi, z); crag = crag || M.crag(x + a, y + b); }
       const portal = x < 2 && (Math.abs(y - M.way[0][1]) < 1.3 || (M.side && Math.abs(y - M.side.line[0][1]) < 1.4)), gate = x > M.cols - 4 && Math.abs(y - M.way[1][1] + .6) < 2;
-      if (def.plots) { kind.push(d < 0.62 ? 1 : def.plots.some(g => g[0] === x && g[1] === y) ? 0 : 2); continue; } /* a few cleared mounds, each with its sign */
+      if (def.zones) { kind.push(d < 0.62 ? 1 : M.zone(x, y) >= 0 && !portal && !gate && !crag ? 0 : 2); continue; }
       kind.push(d < 0.62 ? 1 : portal || gate || crag || hi - lo > .34 || d > 2.7 || def.grove.some(g => g[0] === x && g[1] === y) || M.away(x, y, river) < 1.15 || y < 1 || y > M.rows - 2 ? 2 : 0); continue;
     }
     kind.push(d < 0.72 ? 1 : door || d > 2.25 || (river && M.away(x, y, river) < 0.8) || (def.grove && def.grove.some(g => g[0] === x && g[1] === y)) ? 2 : 0);
   }
-  M._kind = kind;
+  M._kind = kind; M.sites = []; M._site = new Set();
+  /* where towers may stand: on rendered maps inside the clearings (`zones`), on level ground clear of road, cliffs, water and trees */
+  const solid = (x, y) => { let lo = 9, hi = -9; for (const a of [-.3, 0, .3]) for (const b of [-.3, 0, .3]) { if (M.crag(x + a, y + b)) return true; const z = M.lift(x + a, y + b); lo = Math.min(lo, z); hi = Math.max(hi, z); } return hi - lo > .4 || (relief.trees || []).some(t => (x - t[0]) ** 2 + (y - t[1]) ** 2 < (t[2] + .2) ** 2); };
+  for (let j = 0; j <= (M.rows - 1) * 4; j++) for (let i = 0; i <= (M.cols - 1) * 4; i++) {
+    const x = i / 4, y = j / 4; let ok;
+    if (def.zones) ok = M.zone(x, y) >= 0 && M.away(x, y) >= .86 && M.away(x, y, river) >= 1.15 && !(x < 2 && (Math.abs(y - M.way[0][1]) < 1.3 || (M.side && Math.abs(y - M.side.line[0][1]) < 1.4))) && !(x > M.cols - 4 && Math.abs(y - M.way[1][1] + .6) < 2) && !solid(x, y);
+    else ok = [Math.floor(x), Math.ceil(x)].every(a => [Math.floor(y), Math.ceil(y)].every(b => kind[b * M.cols + a] !== 2 || (a !== Math.round(x) && b !== Math.round(y)))) && kind[Math.round(y) * M.cols + Math.round(x)] === 0 && M.away(x, y) >= .72 && !(river && M.away(x, y, river) < .8);
+    if (ok) { M.sites.push([x, y]); M._site.add(y * 4096 + x * 4); }
+  }
   return M;
 };
 OMW.useMap('citadel');

@@ -100,7 +100,7 @@
     }
     trueNeighbors(t) {
       let l = this._true.get(t.id);
-      if (!l) { l = this.run.towers.filter(o => o.id !== t.id && Math.max(Math.abs(o.x - t.x), Math.abs(o.y - t.y)) <= 1); this._true.set(t.id, l); }
+      if (!l) { l = this.run.towers.filter(o => o.id !== t.id && OMW.linked(o, t)); this._true.set(t.id, l); }
       return l;
     }
     neighbors(t) {
@@ -109,7 +109,7 @@
       if (!l) { l = this.run.towers.filter(o => o.id !== t.id); this._adj.set(t.id, l); }
       return l;
     }
-    isAdjacent(a, b) { return a !== b && (this.mut('ley_lines') > 0 || Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)) <= 1); }
+    isAdjacent(a, b) { return a !== b && (this.mut('ley_lines') > 0 || OMW.linked(a, b)); }
     apex() {
       if (this._apex === undefined) this._apex = this.run.towers.reduce((m, t) => (OMW.TOWERS[t.type].dmg && (!m || t.spent > m.spent) ? t : m), null);
       return this._apex;

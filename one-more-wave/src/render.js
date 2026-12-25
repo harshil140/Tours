@@ -297,18 +297,8 @@
         this.blob('#ffffff', q * q * ax + 2 * q * p * mx + p * p * bx, q * q * ay + 2 * q * p * my + p * p * by, 2.4 * k);
       }
 
-      /* buildable highlight while placing */
-      if (view.showGrid) {
-        for (let y = 0; y < MAP.rows; y++) for (let x = 0; x < MAP.cols; x++) {
-          if (!OMW.Run.canPlace(run, x, y)) continue;
-          if (MAP.def.plots) { const q = 0.5 + 0.5 * Math.sin(T * 4 + x); c.save(); c.globalCompositeOperation = 'lighter'; this.blob(MAP.high(x, y) ? '#7fd0ff' : '#ffd86b', X(x, y), Y(x, y) + s * 0.06, s * 0.75, 0.35 + 0.3 * q); c.restore(); c.beginPath(); c.ellipse(X(x, y), Y(x, y) + s * 0.06, s * 0.5, s * 0.38, 0, 0, TAU); c.strokeStyle = MAP.high(x, y) ? '#c8ecff' : '#fff0b0'; c.lineWidth = 1.5 + q; c.stroke(); continue; }
-          const pulse = 0.5 + 0.5 * Math.sin(T * 4 - (x + y) * 0.5);
-          c.beginPath(); c.ellipse(X(x, y), Y(x, y) + s * 0.08, s * 0.39, s * 0.29, 0, 0, TAU);
-          const high = MAP.high(x, y), tint = high ? '140,226,255' : '255,226,130';
-          c.fillStyle = `rgba(${tint},${0.14 + pulse * 0.12})`; c.fill(); c.strokeStyle = 'rgba(40,24,6,.5)'; c.lineWidth = 3.2; c.stroke(); c.strokeStyle = high ? `rgba(180,238,255,${0.7 + pulse * 0.3})` : `rgba(255,232,150,${0.7 + pulse * 0.3})`; c.lineWidth = 1.6; c.stroke();
-          if (high) { c.lineWidth = Math.max(1.6, s * 0.06); c.strokeStyle = '#e6faff'; c.beginPath(); for (const q of [0.1, -0.03]) { c.moveTo(X(x, y) - s * 0.13, Y(x, y) + s * (q + 0.08)); c.lineTo(X(x, y), Y(x, y) + s * (q - 0.03)); c.lineTo(X(x, y) + s * 0.13, Y(x, y) + s * (q + 0.08)); } c.stroke(); } /* longer reach up here */
-        }
-      }
+      /* where towers may stand, and the ground each one keeps, while placing */
+      this.plan(view, dt, X, Y);
       const rangeRing = (x, y, st, color) => {
         c.beginPath(); c.arc(X(x, y), Y(x, y), st.range * s, 0, TAU);
         c.fillStyle = color + '1c'; c.fill(); c.strokeStyle = 'rgba(10,8,14,.55)'; c.lineWidth = 4; c.stroke(); c.strokeStyle = color + 'cc'; c.lineWidth = 1.5; c.setLineDash([6, 5]); c.stroke(); c.setLineDash([]);
@@ -321,17 +311,15 @@
 
       /* mines lie on the road until someone treads on them */
       if (sim.active) for (const m of sim.mines) { const im = Art.img('item_mine'), z = s * 0.62, px = X(m.x, m.y), py = Y(m.x, m.y) + s * 0.1; if (im) c.drawImage(im, px - z / 2, py - z * 0.6, z, z * im.naturalHeight / im.naturalWidth); if (Math.sin(T * 9) > 0) { c.save(); c.globalCompositeOperation = 'lighter'; this.blob('#ff4a2a', px, py - z * 0.22, s * 0.22, 0.9); c.restore(); } }
-      /* towers, and a sign on every mound still free */
-      if (MAP.def.plots) for (const [x, y] of MAP.def.plots) {
-        const im = Art.img(MAP.high(x, y) ? 'sign_high' : 'sign_plain'); if (!im || !OMW.Run.canPlace(run, x, y) || (view.ghost && view.ghost.x === x && view.ghost.y === y)) continue;
-        c.drawImage(im, X(x, y) - s * 0.46, Y(x, y) - s * 0.86, s * 1.02, s * 1.02);
-      }
+      /* towers, and one sign in every clearing still empty */
+      if (!view.showGrid) for (const [x, y] of this.signs(run)) { const im = Art.img(MAP.high(x, y) ? 'sign_high' : 'sign_plain'); if (im) c.drawImage(im, X(x, y) - s * 0.46, Y(x, y) - s * 0.86, s * 1.02, s * 1.02); }
       const sorted = run.towers.slice().sort((a, b) => Y(a.x, a.y) - Y(b.x, b.y));
       for (const t of sorted) {
         const r = sim.rt(t), px = X(t.x, t.y), py = Y(t.x, t.y);
         if (r.boost > 0) this.blob('#4ac8ff', px, py, s * 0.75, 0.55);
         if (view.selected === t) { c.strokeStyle = '#ffd86b'; c.lineWidth = 2.5; c.beginPath(); c.ellipse(px, py + s * 0.2, s * 0.52, s * 0.32, 0, 0, TAU); c.stroke(); }
-        this.drawTowerAt(t, t.type, this.ang(r.angle), r.anim, T + t.id * 0.7, t.a + t.b);
+        if (view.moving === t) c.globalAlpha = 0.35;
+        this.drawTowerAt(t, t.type, this.ang(r.angle), r.anim, T + t.id * 0.7, t.a + t.b); c.globalAlpha = 1;
         if (t.emp) this.text('+' + t.emp, px + s * 0.34, py - s * 0.34, s * 0.22, '#ffd86b');
         if (t.type === 'reactor' || t.type === 'overload') this.crystal(t, px, py, Math.min(1, r.energy / sim.baseStats(t).ex.capacity), dt, T);
         if (r.charge > 0) this.text('x' + Math.round(r.charge), px - s * 0.34, py - s * 0.34, s * 0.22, '#ff9a8a');
@@ -342,6 +330,8 @@
       for (const m of sim.minions) {
         const px = X(m.x, m.y), py = Y(m.x, m.y) - s * 0.08 + Math.sin(T * 7 + m.d * 9) * s * 0.05, col = m.tower.type === 'plaguecrypt' ? '#8ee04a' : '#a884ff', w = Math.sin(T * 13 + m.d * 7) * s * 0.05;
         this.blob(col, px, py, s * 0.42, 0.75);
+        const spirit = Art.img('a_spirit');
+        if (spirit) { const iw = spirit.naturalWidth / 8, h = s * 0.62, w = h * iw / spirit.naturalHeight, f = Math.floor((T * 1.3 + m.d * 0.3) % 1 * 8), left = m._px !== undefined && Math.abs(m.x - m._px) > 1e-4 ? m.x < m._px : m._left !== false; m._left = left; m._px = m.x; c.save(); c.globalAlpha = 0.9; c.translate(px, py + s * 0.12); c.scale(left ? -1 : 1, 1); c.drawImage(spirit, iw * f, 0, iw, spirit.naturalHeight, -w / 2, -h, w, h); c.restore(); continue; }
         const drop = (r, h, dx) => { c.beginPath(); c.moveTo(px + dx + w, py - h); c.bezierCurveTo(px + r * 1.1, py - r * 0.9, px + r * 1.25, py + r, px, py + r); c.bezierCurveTo(px - r * 1.25, py + r, px - r * 1.1, py - r * 0.9, px + dx + w, py - h); c.closePath(); };
         drop(s * 0.15, s * 0.38, 0); c.fillStyle = col; c.strokeStyle = '#1b0f22'; c.lineWidth = s * 0.05; c.stroke(); c.fill(); drop(s * 0.08, s * 0.18, 0); c.fillStyle = '#ffffff'; c.fill();
       }
@@ -421,17 +411,7 @@
         c.globalAlpha = 1;
       }
       this.nums = this.nums.filter(n => n.t < 0.8);
-      /* placement ghost */
-      const g = view.ghost;
-      if (g) {
-        const st = sim.stats4({ id: -1, type: g.type, x: g.x, y: g.y, a: 0, b: 0, emp: 0, perm: 0, spent: 0, fusion: 0 });
-        sim._true.delete(-1); sim._adj.delete(-1);
-        const px = X(g.x, g.y), py = Y(g.x, g.y);
-        rangeRing(g.x, g.y, st, g.ok ? TOWERS[g.type].color : '#ff4a4a');
-        for (const l of g.links) if (l.tower) { c.strokeStyle = l.kind === 'fusion' ? '#ffd86b' : '#aef0ff'; c.lineWidth = 3; c.setLineDash([5, 4]); c.beginPath(); c.moveTo(px, py); c.lineTo(X(l.tower.x, l.tower.y), Y(l.tower.x, l.tower.y)); c.stroke(); c.setLineDash([]); }
-        c.globalAlpha = 0.8; this.drawTowerAt({ x: g.x, y: g.y }, g.type, this.ang(-Math.PI / 2), 0, T, 0); c.globalAlpha = 1;
-        c.strokeStyle = g.ok ? '#8effa0' : '#ff5a5a'; c.lineWidth = 2; c.strokeRect(px - s * 0.47, py - s * 0.47, s * 0.94, s * 0.94);
-      }
+      if (view.ghost) this.ghost(view, sim, X, Y, T);
     }
     text(str, x, y, size, color) {
       const c = this.c;

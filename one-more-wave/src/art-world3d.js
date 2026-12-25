@@ -60,8 +60,8 @@
   };
   R.tileAt = function (px, py) {
     if (!MAP.big) return tileAt.call(this, px, py);
-    const u = (px - this.ox) / this.scale - .5, v = (py - this.oy) / this.scale - .5, x = Math.round(u); let best = null, bd = .62;
-    for (let y = 0; y < MAP.rows; y++) if (MAP.inBounds(x, y)) { const d = Math.abs(y - MAP.lift(x, y) - v) + (MAP.isOpen(x, y) ? (MAP.def.plots ? -.2 : 0) : .12); if (d < bd) { bd = d; best = { x, y }; } }
+    const u = (px - this.ox) / this.scale - .5, v = (py - this.oy) / this.scale - .5, x = Math.round(u); let best = null, bd = .95;
+    for (let y = 0; y < MAP.rows; y++) if (MAP.inBounds(x, y)) { const d = Math.abs(y - MAP.lift(x, y) - v) + (MAP.isOpen(x, y) ? 0 : .12); if (d < bd) { bd = d; best = { x, y }; } }
     return best;
   };
 

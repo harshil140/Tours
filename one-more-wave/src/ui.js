@@ -66,19 +66,26 @@
         hold = null; if (tap && h && !h.moved) this.onBoard(e); else if (h && h.moved && Math.hypot(h.vx, h.vy) > 90 && performance.now() - h.t < 60) this.r.glide = { x: this.r.cam.x - h.vx * .16 / this.r.scale, y: this.r.cam.y - h.vy * .16 / this.r.scale, scale: this.r.scale };
       };
       board.addEventListener('pointerdown', e => {
+        const q = at(e);
+        if (this.screen === 'game' && !this.modalName && !this.haul && !fingers.size && this.grabs(...q)) { /* the tower in hand is dragged by its own ground, from wherever the finger took hold */
+          const g = this.ghost; this.haul = { id: e.pointerId, from: q, p: q, dx: this.r.sx(g.x, g.y) + this.r.pan.x - q[0], dy: this.r.sy(g.x, g.y) + this.r.pan.y - q[1], moved: false }; this.r.stopCam(); try { board.setPointerCapture(e.pointerId); } catch (_) { /* not a live pointer */ } return;
+        }
+        if (this.haul) return;
         if (!OMW.MAP.big || this.screen !== 'game' || this.modalName || (this.cmd && this.cmd.kind === 'power')) return this.onBoard(e);
         const p = at(e); fingers.set(e.pointerId, p); this.r.stopCam(); try { board.setPointerCapture(e.pointerId); } catch (_) { /* not a live pointer */ }
         if (fingers.size === 1) hold = { p, from: p, moved: false, vx: 0, vy: 0, t: performance.now() };
         else if (fingers.size === 2) { const [a, b] = [...fingers.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, s: this.r.scale, m: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] }; }
       });
       board.addEventListener('pointermove', e => {
+        const w = this.haul; if (w && w.id === e.pointerId) { w.p = at(e); if (!w.moved && Math.hypot(w.p[0] - w.from[0], w.p[1] - w.from[1]) < 7) return; w.moved = true; this.aimGhost(w.p[0] + w.dx, w.p[1] + w.dy); return; }
         if (!fingers.has(e.pointerId)) return; const p = at(e); fingers.set(e.pointerId, p);
         if (pinch && fingers.size >= 2) { const [a, b] = [...fingers.values()], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; this.r.dragCam(m[0] - pinch.m[0], m[1] - pinch.m[1]); pinch.m = m; this.r.zoomTo(pinch.s * Math.hypot(a[0] - b[0], a[1] - b[1]) / pinch.d, m[0], m[1]); return; }
         if (!hold) return;
         if (!hold.moved && Math.hypot(p[0] - hold.from[0], p[1] - hold.from[1]) < 9) return;
         const now = performance.now(), dt = Math.max(4, now - hold.t) / 1000, dx = p[0] - hold.p[0], dy = p[1] - hold.p[1]; hold.vx = hold.vx * .5 + dx / dt * .5; hold.vy = hold.vy * .5 + dy / dt * .5; hold.t = now; hold.p = p; hold.moved = true; this.r.dragCam(dx, dy);
       });
-      board.addEventListener('pointerup', e => lift(e, true)); board.addEventListener('pointercancel', e => lift(e, false));
+      const drop = (e, tap) => { const w = this.haul; if (!w || w.id !== e.pointerId) return lift(e, tap); this.haul = null; if (!tap) return; if (this.moving) { if (w.moved) this.settleMove(); } else if (!w.moved) this.place(); };
+      board.addEventListener('pointerup', e => drop(e, true)); board.addEventListener('pointercancel', e => drop(e, false));
       board.addEventListener('wheel', e => { if (!OMW.MAP.big || this.screen !== 'game') return; e.preventDefault(); this.r.zoomTo(this.r.scale * Math.exp(-e.deltaY * .0014), ...at(e)); clearTimeout(this._wheel); this._wheel = setTimeout(() => this.r.settle(), 160); }, { passive: false });
       /* a power is aimed by holding and dragging, and lands where the finger lifts */
       board.addEventListener('pointermove', e => { if (this.cmd && this.cmd.kind === 'power' && (this.cmd.held || e.pointerType === 'mouse')) this.aimAt(e); });
@@ -127,8 +134,9 @@
       if (!sim.active) OMW.Hero.idle(sim, dt);
       this.r.heroLit = this.cmd && this.cmd.kind === 'move' ? COMMANDERS[this.run.commander].color : null;
       this.r.squadLit = this.cmd && this.cmd.kind === 'rally' ? { t: this.cmd.t, r: sim.reach(this.cmd.t), c: TOWERS[this.cmd.t.type].color } : null;
+      if (this.haul && this.haul.moved) this.edgeScroll(dt);
       this.r.heroAim = this.cmd && this.cmd.at || null; this.r.simActive = sim.active;
-      this.r.draw({ run: this.run, sim, cover: this.cover(), selected: this.sel, ghost: this.ghost, showGrid: !!(this.placing || this.moving) }, dt, simDt);
+      this.r.draw({ run: this.run, sim, cover: this.cover(), selected: this.sel, ghost: this.ghost, moving: this.moving, showGrid: !!(this.placing || this.moving) }, dt, simDt);
       this.hud(); this.bossBar();
     },
     /* boss entrances, boss kills and huge chain reactions */
@@ -438,12 +446,12 @@
     },
     /* a slim strip in place of the footer, so the whole map stays free to tap */
     placingHtml() {
-      const type = this.placing, d = TOWERS[type], run = this.run, g = this.ghost, cost = Run.price(run, type), links = g ? g.links : [], notes = Run.comboNotes(run, type);
-      const high = g && OMW.MAP.high(g.x, g.y) ? '<span class="pro">High ground: +18% range</span> ' : '', fog = g && OMW.MAP.mist(g.x, g.y, d.range || 1) > 2.5 ? '<span class="con">Rift haze: enemies here take half damage</span> ' : '';
-      const text = high + fog + (links.length ? links.slice(0, 3).map(l => `<span class="${l.kind}">${esc(l.text)}</span>`).join(' ') : g ? `<span class="pro">Strong: ${d.good}</span> <span class="con">Weak: ${d.bad}</span>` : OMW.MAP.relief ? 'Tap a glowing mound to preview, tap it again to build. Blue flags are high ground: longer range.' : 'Tap a glowing plot to preview, tap it again to build.');
+      const type = this.placing, d = TOWERS[type], run = this.run, g = this.ghost, cost = Run.price(run, type), links = g && g.ok ? g.links : [], notes = Run.comboNotes(run, type);
+      const high = g && g.ok && OMW.MAP.high(g.x, g.y) ? '<span class="pro">High ground: +18% range</span> ' : '', fog = g && g.ok && OMW.MAP.mist(g.x, g.y, d.range || 1) > 2.5 ? '<span class="con">Rift haze: enemies here take half damage</span> ' : '';
+      const text = g && !g.ok ? `<span class="con">${esc(g.why)}</span> Drag it to free ground on the grid.` : high + fog + (links.length ? links.slice(0, 3).map(l => `<span class="${l.kind}">${esc(l.text)}</span>`).join(' ') : g ? `<span class="pro">Strong: ${d.good}</span> <span class="con">Weak: ${d.bad}</span>` : 'There is no free ground left on the grid.');
       return `<div class="phead" style="--c:${d.color}">${towerImg(type)}<div><h3>${d.name}</h3><small>${d.tags.join(' · ')}</small></div></div>
         <p class="tell">${text}<i>${notes.length ? esc(notes[0]) : d.desc}</i></p>
-        ${g && g.ok ? `<button class="btn primary ${cost > run.gold ? 'poor' : ''}" data-a="place" data-cost="${cost}">Place · ${cost || 'Free'}</button>` : ''}<button class="x" data-a="cancel" aria-label="Close">${UIG.close}</button>`;
+        ${g ? `<button class="btn primary ${cost > run.gold ? 'poor' : ''}" data-a="place" data-cost="${cost}" ${g.ok ? '' : 'disabled'}>Place · ${cost || 'Free'}</button>` : ''}<button class="x" data-a="cancel" aria-label="Close">${UIG.close}</button>`;
     },
     inspectHtml(t) {
       const run = this.run, sim = this.sim, d = TOWERS[t.type], s = sim.stats4(t);
@@ -480,7 +488,7 @@
         <div class="dockfoot actions">
           <button class="btn small danger" data-a="sell">${this.confirmSell ? 'Confirm?' : 'Sell ' + Run.sellValue(run, t)}</button>
           ${d.kind === 'guard' ? '<button class="btn small primary" data-a="troops">Move troops</button>' : d.dmg && d.kind !== 'reactor' ? `<button class="btn small" data-a="target">Aim: ${modes[t.target] || t.target}</button>` : ''}
-          <button class="btn small ${this.moving ? 'lit' : ''}" data-a="move" ${sim.active ? 'disabled' : ''}>${this.moving ? 'Tap tile…' : d.kind === 'guard' ? 'Move tower' : 'Move'}</button>
+          <button class="btn small ${this.moving ? 'lit' : ''}" data-a="move" ${sim.active ? 'disabled' : ''}>${this.moving ? 'Drag or tap' : d.kind === 'guard' ? 'Move tower' : 'Move'}</button>
 </div>`;
     },
 
@@ -498,7 +506,7 @@
       if (this.screen !== 'game' || this.modalName) return;
       const box = $('#board').getBoundingClientRect();
       const tile = this.r.tileAt(e.clientX - box.left, e.clientY - box.top);
-      const run = this.run, px = e.clientX - box.left, py = e.clientY - box.top;
+      const run = this.run, px = e.clientX - box.left, py = e.clientY - box.top, under = this.r.towerAtPx(run, px, py);
       if (this.cmd) {
         if (this.cmd.kind === 'power') { this.cmd.held = true; this.aimAt(e); try { $('#board').setPointerCapture(e.pointerId); } catch (_) { /* not a live pointer */ } return; }
         const at = this.r.worldAt(px, py), squad = this.cmd.kind === 'rally' && this.cmd.t; this.cmd = null;
@@ -510,31 +518,51 @@
       if (!this.moving && !this.placing) {
         const far = (this.r.alerts || []).find(a => Math.hypot(a.x - px, a.y - py) < 26); if (far) { Audio.play('tap'); this.r.look(far.e.x, far.e.y); return; }
       }
-      if (!this.moving && !this.placing && this.r.onHero(px, py) && !(tile && Run.towerAt(run, tile.x, tile.y))) { Audio.play('tap'); this.heroOrder(); return; }
+      if (!this.moving && !this.placing && this.r.onHero(px, py) && !under) { Audio.play('tap'); this.heroOrder(); return; }
       if (!tile) { this.select(null); return; }
-      if (!this.moving && !this.placing && !Run.towerAt(run, tile.x, tile.y)) { const squad = this.r.troopAt(px, py); if (squad) { Audio.play('tap'); this.troopOrder(squad); return; } }
-      const t = Run.towerAt(run, tile.x, tile.y);
+      if (!this.moving && !this.placing && !under) { const squad = this.r.troopAt(px, py); if (squad) { Audio.play('tap'); this.troopOrder(squad); return; } }
+      const t = under;
       if (this.moving) {
-        if (Run.move(run, this.moving, tile.x, tile.y)) { Audio.play('buy'); const m = this.moving; this.moving = null; this.changed(); this.select(m); this.clearBanner(); }
-        else if (t === this.moving) { this.moving = null; this.changed(); }
-        else if (t) this.select(t);
-        else this.banner('Cannot build there');
-        return;
+        if (t && t !== this.moving) { this.select(t); return; }
+        this.aimGhost(px, py); this.settleMove(); return;
       }
-      if (t) { Audio.play('tap'); this.select(t); return; }
+      if (t && !(this.placing && this.ghost)) { Audio.play('tap'); this.select(t); return; }
       if (this.placing) {
-        const ok = Run.canPlace(run, tile.x, tile.y);
-        if (ok && this.ghost && this.ghost.x === tile.x && this.ghost.y === tile.y) { this.place(); return; }
-        this.ghost = ok ? { type: this.placing, x: tile.x, y: tile.y, ok, links: Run.previewLinks(run, this.placing, tile.x, tile.y) } : null;
-        Audio.play('tap'); this.dockHtml = null; this.renderDock();
-        return;
+        this.aimGhost(px, py); Audio.play('tap'); return;
       }
       this.select(null);
-      if (OMW.MAP.def.plots && Run.canPlace(run, tile.x, tile.y)) { Audio.play('tap'); this.wish = { x: tile.x, y: tile.y }; this.dockOpen = true; this.dockHtml = null; this.renderDock(); } /* a tap on a sign: choose a tower for that very spot */
+      const sign = this.r.signs(run).find(([x, y]) => Math.abs(this.r.sx(x, y) - px) < Math.max(20, this.r.scale * .5) && Math.abs(this.r.sy(x, y) - this.r.scale * .3 - py) < Math.max(22, this.r.scale * .6));
+      if (sign) { Audio.play('tap'); this.wish = { x: sign[0], y: sign[1] }; this.dockOpen = true; this.dockHtml = null; this.renderDock(); } /* a tap on a sign: choose a tower for that clearing */
+    },
+    /* ---------- the tower in hand ---------- */
+    grabs(px, py) { const g = this.ghost, r = this.r; if (!g || !(this.placing || this.moving) || this.cmd) return false; const dx = px - r.pan.x - r.sx(g.x, g.y), dy = py - r.pan.y - r.sy(g.x, g.y), q = Math.max(26, r.scale * .7); return Math.abs(dx) < q && dy < q && dy > -Math.max(q, r.scale * 1.05); },
+    setGhost(x, y) {
+      const run = this.run, M = OMW.MAP, m = this.moving, type = m ? m.type : this.placing, near = Run.crowd(run, x, y, m).sort((a, b) => OMW.apart(a, { x, y }) - OMW.apart(b, { x, y }))[0], ok = M.isOpen(x, y) && !near;
+      if (this.ghost && this.ghost.type === type && this.ghost.x === x && this.ghost.y === y) return;
+      this.ghost = { type, x, y, ok, why: near ? 'Too close to the ' + TOWERS[near.type].name + '.' : 'Towers can only stand on the grid.', links: Run.previewLinks(run, type, x, y, m ? m.id : undefined) };
+      if (!m) { this.dockHtml = null; this.renderDock(); }
+    },
+    /* follow a finger: a quarter tile at a time, slipping into a free spot just beside it */
+    aimGhost(px, py) {
+      const M = OMW.MAP, w = this.r.worldAt(px, py), c = (v, n) => Math.max(0, Math.min(n - 1, v)); let x = Math.round(c(w.x, M.cols) * 4) / 4, y = Math.round(c(w.y, M.rows) * 4) / 4;
+      if (!Run.canPlace(this.run, x, y, this.moving)) { const n = Run.nearest(this.run, w.x, w.y, .45, this.moving); if (n) { x = n.x; y = n.y; } }
+      this.setGhost(x, y);
+    },
+    settleMove() {
+      const m = this.moving, g = this.ghost; if (!m || !g) return;
+      if (g.x === m.x && g.y === m.y) { this.moving = this.ghost = null; this.changed(); return; }
+      if (!g.ok) { this.banner(g.why); return; }
+      if (Run.move(this.run, m, g.x, g.y)) { Audio.play('buy'); this.moving = this.ghost = null; this.changed(); this.select(m); this.clearBanner(); }
+    },
+    /* the map slides on when the tower is dragged to its edge */
+    edgeScroll(dt) {
+      const w = this.haul, r = this.r; if (!OMW.MAP.big) return; const push = (v, a, b) => (v < a ? (a - v) / 40 : v > b ? (b - v) / 40 : 0), dx = push(w.p[0], 48, r.W - 48), dy = push(w.p[1], 84, r.H - 96);
+      if (dx || dy) { const k = 420 * dt; r.dragCam(Math.max(-1, Math.min(1, dx)) * k, Math.max(-1, Math.min(1, dy)) * k); this.aimGhost(w.p[0] + w.dx, w.p[1] + w.dy); }
     },
     place() {
       const g = this.ghost;
       if (!g) return;
+      if (!g.ok) { this.banner(g.why); return; }
       const t = Run.buy(this.run, this.placing, g.x, g.y);
       if (!t) { this.banner('Not enough gold'); return; }
       Audio.play('buy');
@@ -678,7 +706,7 @@
     },
     openHelp() {
       this.modal('help', `<header><h2>How to Play</h2><button class="x" data-a="close" aria-label="Close">${UIG.close}</button></header><div class="scroll prose">
-        <p><b>Build.</b> Tap a tower in the shop, tap a mound with a sign to preview it, tap again to place. You can also tap a sign first and then choose the tower. Tap any tower to upgrade, move, fuse or sell it. Moving is free between waves.</p>
+        <p><b>Build.</b> Tap a tower in the shop, then drag it over the grid and press Place. The circle under a tower is the ground it needs: circles may touch but never overlap, so pack towers carefully. Neighbours close enough to help each other are joined by a line. You can also tap a sign first and then choose the tower. Tap any tower to upgrade, move, fuse or sell it. Moving is free between waves.</p>
         <p><b>Battle items.</b> The coins beside the map are used once each: call reinforcements, freeze a group, lay a landmine, drop a meteor or heal the citadel. Every boss you beat brings one more of each.</p>
         <p><b>Use the land.</b> On the Citadel Walk and in The Gorge, towers on high ground (blue flags) reach 18% further. In The Gorge your hero and soldiers can also cross the river on the two sheets of ice. From wave 6 a second rift opens in the south. Enemies hurry where nothing guards the road. Enemies fresh out of a rift are wrapped in purple haze and take half damage, so fight them further along. If one damage type does more than half the work, the rift learns it and resists it next wave. After waves 6, 9, 12, 15 and 18 the crown pays for a tower.</p>
         <p><b>Battlefields.</b> Seven roads, each with its own shape. The Daily Challenge gives everyone the same map, commander and seed for the day.</p>
@@ -758,7 +786,7 @@
         case 'power': this.usePower(+v); break;
         case 'item': this.useItem(v); break;
         case 'more': this.more = !this.more; this.dockHtml = null; this.renderDock(); break;
-        case 'pick': this.cmd = null; this.heroPanel = this.dockOpen = false; this.placing = v; this.ghost = this.sel = this.moving = null; if (this.wish && Run.canPlace(run, this.wish.x, this.wish.y)) this.ghost = { type: v, ...this.wish, ok: true, links: Run.previewLinks(run, v, this.wish.x, this.wish.y) }; this.wish = null; this.dockHtml = null; this.renderDock(); break;
+        case 'pick': this.cmd = null; this.heroPanel = this.dockOpen = false; this.placing = v; this.ghost = this.sel = this.moving = null; { const mid = this.r.worldAt(this.r.W / 2, this.r.H * .5), w = this.wish || mid, free = Run.nearest(run, w.x, w.y); if (free) { this.setGhost(free.x, free.y); if (OMW.MAP.big && OMW.apart(free, mid) > (this.r.H / this.r.scale) * .3) this.r.look(free.x, free.y); } } this.wish = null; this.dockHtml = null; this.renderDock(); break;
         case 'cancel': this.select(null); break;
         case 'place': this.place(); break;
         case 'up': if (Run.upgrade(run, this.sel, v === 'emp' ? 'emp' : +v)) { Audio.play('buy'); this.r.burst(this.sel.x, this.sel.y, '#ffd86b', 16, 2, 0.07); this.changed(); } else this.banner('Not enough gold'); break;
@@ -774,7 +802,7 @@
           this.dockHtml = null; this.renderDock(); this.save(); break;
         }
         case 'troops': this.troopOrder(this.sel); break;
-        case 'move': this.moving = this.moving ? null : this.sel; this.dockHtml = null; this.renderDock(); if (this.moving) this.banner('Tap a free tile'); break;
+        case 'move': this.moving = this.moving ? null : this.sel; this.ghost = null; if (this.moving) this.setGhost(this.sel.x, this.sel.y); this.dockHtml = null; this.renderDock(); if (this.moving) this.banner('Drag the tower, or tap free ground'); break;
         case 'sell':
           if (!this.confirmSell) { this.confirmSell = true; this.dockHtml = null; this.renderDock(); break; }
           this.sim.pending = this.sim.pending.filter(p => p.tower !== this.sel);

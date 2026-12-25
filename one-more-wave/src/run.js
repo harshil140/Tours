@@ -29,14 +29,18 @@
       return { id: run.nextId++, type, x, y, a: 0, b: 0, emp: 0, perm: 0, spent: spent || TOWERS[type].cost, target: TOWERS[type].target, dealt: 0, kills: 0, fusion: 0 };
     },
     towerAt(run, x, y) { return run.towers.find(t => t.x === x && t.y === y) || null; },
-    canPlace(run, x, y) { OMW.useMap(run.map); return MAP.isOpen(x, y) && !Run.towerAt(run, x, y); },
+    /* towers whose ground would overlap a new one at x, y */
+    crowd(run, x, y, self) { return run.towers.filter(t => t !== self && Math.hypot(t.x - x, t.y - y) < OMW.SPACE - 1e-6); },
+    canPlace(run, x, y, self) { OMW.useMap(run.map); return MAP.isOpen(x, y) && !Run.crowd(run, x, y, self).length; },
+    /* the free spot nearest to a point, within `far` tiles */
+    nearest(run, x, y, far = 99, self) { OMW.useMap(run.map); let best = null, bd = far; for (const [a, b] of MAP.sites) { const d = Math.hypot(a - x, b - y); if (d < bd && !Run.crowd(run, a, b, self).length) { bd = d; best = { x: a, y: b }; } } return best; },
     bestSpot(run, type) {
       const d = TOWERS[type];
       OMW.useMap(run.map);
       let best = null, bv = -1e9;
-      for (let y = 0; y < MAP.rows; y++) for (let x = 0; x < MAP.cols; x++) {
+      for (const [x, y] of MAP.sites) {
         if (!Run.canPlace(run, x, y)) continue;
-        const near = run.towers.filter(t => Math.max(Math.abs(t.x - x), Math.abs(t.y - y)) <= 1).length;
+        const near = run.towers.filter(t => OMW.linked(t, { x, y })).length;
         const v = MAP.worth(x, y, d, run.towers, run.wave) + near * 0.6 - Math.abs(x - (MAP.cols - 1) / 2) * 0.01;
         if (v > bv) { bv = v; best = { x, y }; }
       }
@@ -61,7 +65,7 @@
       return t;
     },
     move(run, t, x, y) {
-      if (run.phase === 'combat' || !Run.canPlace(run, x, y)) return false;
+      if (run.phase === 'combat' || !Run.canPlace(run, x, y, t)) return false;
       t.x = x; t.y = y; delete t.post; return true;
     },
     /* Paths: either may reach tier 3, the other then stops at tier 1. */
@@ -93,7 +97,7 @@
       run.gold = safe(run.gold + Run.sellValue(run, t));
       let heir = null;
       if (run.muts.recycling && run.towers.length) {
-        const adj = run.towers.filter(o => Math.max(Math.abs(o.x - t.x), Math.abs(o.y - t.y)) <= 1);
+        const adj = run.towers.filter(o => OMW.linked(o, t));
         heir = (adj.length ? adj : run.towers).reduce((a, b) => (b.spent > a.spent ? b : a));
         heir.perm = Math.min(6, heir.perm + t.perm + 0.25 * (t.a + t.b + t.emp * 2 + t.fusion) * 0.5);
       }
@@ -107,7 +111,7 @@
         if (t.type !== f.a && t.type !== f.b) continue;
         const need = t.type === f.a ? f.b : f.a;
         const partners = run.towers.filter(o => o.type === need);
-        const adjacent = partners.filter(o => Math.max(Math.abs(o.x - t.x), Math.abs(o.y - t.y)) <= 1);
+        const adjacent = partners.filter(o => OMW.linked(o, t));
         const partner = adjacent.sort((a, b) => (b.a + b.b) - (a.a + a.b))[0] || null;
         const selfOk = t.a + t.b >= OMW.FUSION_TIERS;
         const partnerOk = !!partner && partner.a + partner.b >= OMW.FUSION_TIERS;
@@ -136,7 +140,7 @@
     /* ---------- synergy preview ---------- */
     previewLinks(run, type, x, y, ignoreId) {
       const links = [];
-      const adj = run.towers.filter(t => t.id !== ignoreId && Math.max(Math.abs(t.x - x), Math.abs(t.y - y)) <= 1);
+      const adj = run.towers.filter(t => t.id !== ignoreId && OMW.linked(t, { x, y }));
       const me = TOWERS[type];
       const say = (tower, text, kind) => links.push({ tower, text, kind });
       for (const o of adj) {
@@ -286,18 +290,15 @@
         if (!run || !(run.v >= 1 && run.v <= OMW.VERSION) || !COMMANDERS[run.commander] || !Array.isArray(run.towers)) return null;
         run.map = OMW.useMap(run.map).id;
         if (!run.towers.every(t => TOWERS[t.type])) return null;
-        /* older versions played on other boards: each tower moves to the nearest free plot */
-        if (run.v >= 3 && !MAP.big) run.v = OMW.VERSION;
+        /* older versions played on other boards: each tower moves to the nearest free ground */
+        if (run.v >= 3 && !MAP.big && run.towers.every(t => MAP.isOpen(t.x, t.y))) run.v = OMW.VERSION;
         if (run.v < OMW.VERSION) {
-          const wide = [12, 16, 22, 32][run.v - 1], tall = [7, 9, 8, 16][run.v - 1];
-          const taken = new Set();
-          for (const t of run.towers) {
-            let best = null, bd = 1e9;
-            for (let y = 0; y < MAP.rows; y++) for (let x = 0; x < MAP.cols; x++) {
-              const d = Math.hypot(x - t.x * (MAP.cols - 1) / (wide - 1), y - t.y * (MAP.rows - 1) / (tall - 1));
-              if (d < bd && MAP.isOpen(x, y) && !taken.has(x + ',' + y)) { bd = d; best = [x, y]; }
-            }
-            [t.x, t.y] = best; delete t.post; taken.add(best.join());
+          const wide = MAP.big ? [12, 16, 22, 32, 32][run.v - 1] : [12, 16, 22, 22, 22][run.v - 1], tall = MAP.big ? [7, 9, 8, 16, 16][run.v - 1] : [7, 9, 8, 8, 8][run.v - 1];
+          const taken = [], all = run.towers; run.towers = taken;
+          for (const t of all) {
+            const best = Run.nearest(run, t.x * (MAP.cols - 1) / (wide - 1), t.y * (MAP.rows - 1) / (tall - 1));
+            if (!best) { run.gold += t.spent; continue; } /* no room left: its price comes back */
+            t.x = best.x; t.y = best.y; delete t.post; taken.push(t);
           }
           delete run.hero; run.v = OMW.VERSION;
         }

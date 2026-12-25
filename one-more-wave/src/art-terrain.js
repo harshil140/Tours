@@ -155,11 +155,32 @@
     citadel: { n: 14, vx: 9, vy: 11, col: '#e8b85a', leaf: true }, frost: { n: 46, vx: 7, vy: 26, col: '#ffffff' },
     mire: { n: 20, vx: 3, vy: -4, col: '#c8ff6a', glow: true }, ember: { n: 30, vx: 8, vy: -24, col: '#ffa04a', glow: true }
   };
+  /* light snowfall: far, middle and near flakes, each soft and faintly shaded so it reads on white ground; near ones slide faster under the finger */
+  const LAYER = [{ n: 46, r: 1.5, fall: 17, drift: 5, slide: .55, a: .75 }, { n: 30, r: 2.6, fall: 27, drift: 9, slide: 1, a: .85 }, { n: 9, r: 5.2, fall: 44, drift: 16, slide: 1.5, a: .5 }];
+  const flakes = [];
+  function flake(i, px) {
+    const f = flakes[i]; if (f && f.px === px) return f.v;
+    const v = document.createElement('canvas'), q = (v.width = v.height = px * 2, v.getContext('2d')), soft = i === 2 ? .15 : .45;
+    let g = q.createRadialGradient(px * 1.05, px * 1.12, 0, px * 1.05, px * 1.12, px * .88); g.addColorStop(0, 'rgba(70,105,150,.5)'); g.addColorStop(.6, 'rgba(70,105,150,.3)'); g.addColorStop(1, 'rgba(70,105,150,0)'); q.fillStyle = g; q.fillRect(0, 0, px * 2, px * 2);
+    g = q.createRadialGradient(px, px, 0, px, px, px * .74); g.addColorStop(0, '#fff'); g.addColorStop(soft, '#fff'); g.addColorStop(1, 'rgba(240,248,255,0)'); q.fillStyle = g; q.fillRect(0, 0, px * 2, px * 2);
+    flakes[i] = { px, v }; return v;
+  }
+  function snowfall(ox, oy, k, T, wrap) {
+    const c = this.c, u = Math.max(.75, Math.min(1.6, k)) * (this.W / Math.max(1, c.canvas.clientWidth || this.W)), many = Math.min(1.4, Math.max(.7, this.W * this.H / (u * u) / 330000)), wind = T * 1 + Math.sin(T * .23) * 2.2;
+    LAYER.forEach((l, j) => {
+      const v = flake(j, Math.max(3, Math.ceil(l.r * u * 1.6))), n = Math.round(l.n * many), pad = 12 * u, W = this.W + pad * 2, H = this.H + pad * 2; c.globalAlpha = l.a;
+      for (let i = 0; i < n; i++) {
+        const h = (i * .6180339887 + j * .37) % 1, h2 = (i * .7548776662 + j * .21) % 1, s = .75 + h2 * .5, d = l.r * u * (1.3 + h * .7) * 2;
+        c.drawImage(v, wrap(h * W + ox * l.slide + (wind * l.drift * s + Math.sin(T * (.5 + h) + i * 1.9) * 9) * u, W) - pad - d / 2, wrap(h2 * H + oy * l.slide + T * l.fall * s * u, H) - pad - d / 2, d, d);
+      }
+    }); c.globalAlpha = 1;
+  }
   const drawImpacts = R.drawImpacts;
   R.drawImpacts = function (X, Y) {
     drawImpacts.call(this, X, Y);
     const c = this.c, k = this.scale / Art.TILE, a = AIR[nameOf(OMW.themeOf(MAP.id))], T = this.time;
     const wrap = (v, m) => ((v % m) + m) % m;
+    if (MAP.id === 'gorge') return snowfall.call(this, X(0, 0), Y(0, 0), k, T, wrap);
     for (let i = 0; i < a.n; i++) {
       const h = i * 0.6180339887 % 1, h2 = i * 0.7548776662 % 1, speed = .6 + h2 * .8;
       const x = wrap(h * this.W + T * a.vx * speed * k + Math.sin(T * .9 + i) * 14 * k, this.W), y = wrap(h2 * this.H + T * a.vy * speed * k, this.H);

@@ -402,7 +402,8 @@ header.win h2{color:var(--gold);text-shadow:0 0 18px #ffb02e}header.loss h2{colo
 @media (orientation:portrait){.cmd .emblem{grid-row:1/6;width:78px;align-self:start}}
 
 /* === painted interface kit === wood, iron and gold cut by tools/slice_ui.py. Frames stretch only along their plain parts. */
-:root{--stone:#20150f;--stone2:#46301f;--edge:#0c0704;--bronze:#a9844c;--dim:#c3b094;--iron:#1a110bd9}
+:root{--stone:#20150f;--stone2:#46301f;--edge:#0c0704;--bronze:#a9844c;--dim:#c3b094;--iron:#160a06c4;
+  --varnish:linear-gradient(115deg,#ffd9a000 18%,#ffd9a01c 34%,#ffd9a000 50%,#ffd9a012 72%,#ffd9a000 88%)}
 .btn{--art:var(--ui-btn-steel);--artOn:var(--ui-btn-steel-on);background:none;border:1px solid transparent;border-image:var(--art) 49% 16.5% fill/50% 26px/2px;box-shadow:none;color:#ffeabf;text-shadow:0 1px 2px #000,0 0 3px #000c;padding-inline:22px}
 .btn:active:not(:disabled){border-image-source:var(--artOn);filter:none}
 .btn small{color:#dccdb0}
@@ -427,14 +428,14 @@ header.win h2{color:var(--gold);text-shadow:0 0 18px #ffb02e}header.loss h2{colo
 @media (orientation:landscape) and (max-height:480px){.hbtn,.hbtn.lit{width:38px;height:38px}#hud{min-height:42px}}
 
 /* boards */
-#dock{background:linear-gradient(#160d07b8,#0f0805cc),var(--ui-wood) 50% 0/420px;border-color:#6e5128;box-shadow:inset 2px 0 0 #1a100a,-3px 0 10px #000a}
+#dock{background:var(--varnish),radial-gradient(120% 100% at 50% 40%,#12060338,#0c0402b0),var(--ui-wood) 50% 0/520px;border-color:#b98a42;box-shadow:inset 0 0 0 2px #1c0a05,inset 0 1px 0 3px #ffdc9a2e,inset 0 0 26px #0a0301b0,-3px 0 14px #000b}
 .phead{background:linear-gradient(#0000,#0006)}
-.shop,.up:not(.done),.diff,.toggle{--face:linear-gradient(#4b3524,#271a11);border-color:#96713a}
-.shop{--face:linear-gradient(#513a27,#2a1c12)}
-.diff.sel{--face:linear-gradient(#6a4c30,#3a281a)}
+.shop,.up:not(.done),.diff,.toggle{--face:linear-gradient(#ffdca026,#ffdca000 32%,#0a030166),var(--ui-burl) 50%/330px;border-color:#b98a42}
+.shop:nth-child(3n){--face:linear-gradient(#ffdca026,#ffdca000 32%,#0a030166),var(--ui-burl) 12% 70%/330px}.shop:nth-child(3n+1),.up:nth-child(2n):not(.done){--face:linear-gradient(#ffdca026,#ffdca000 32%,#0a030166),var(--ui-burl) 80% 20%/330px}
+.diff.sel{--face:linear-gradient(#ffd98a4d,#ffb84a1f),var(--ui-wood) 50%/420px}
 .stats div,.tiles div,div.fusion,.foe,.mrow{background:var(--iron)}
 #overlay{background:#0a0604d9}#overlay.dim{background:#0a0604c4}
-.sheet{overflow:visible;border:14px solid transparent;border-radius:0;border-image:var(--ui-panel) 17.5%/33px;background:linear-gradient(#1c110ab0,#120a06c4) padding-box,var(--ui-wood) 50%/520px padding-box;box-shadow:0 24px 60px #000d}
+.sheet{overflow:visible;border:14px solid transparent;border-radius:0;border-image:var(--ui-panel) 17.5%/33px;background:var(--varnish) padding-box,radial-gradient(110% 100% at 50% 42%,#0e050240,#0a0301b8) padding-box,var(--ui-wood) 50%/640px padding-box;box-shadow:0 24px 60px #000d}
 .sheet>header{background:linear-gradient(#0000,#0005);border-bottom:1px solid #c99a4e55;padding-inline:10px 4px;min-height:50px}
 .sheet>footer{background:none;border-top-color:#c99a4e44}
 .sheet h2{border:1px solid transparent;border-image:var(--ui-ribbon) 49% 21.5% fill/50% 42px/3px 0;padding:3px 50px 12px;margin-right:auto;font-size:clamp(14px,2.7vmin,21px);line-height:1.25;color:#fff0c8;text-shadow:0 1px 2px #4a0a08,0 0 4px #4a0a08}
@@ -457,8 +458,8 @@ header.win h2,header.loss h2{color:#fff0c8;text-shadow:0 1px 2px #4a0a08}
 
 /* pickers and menu */
 .cmd,.mapcard{border:1px solid #96713a;box-shadow:0 0 0 2px var(--edge),0 0 0 3px #6e5128,0 8px 18px #000a}
-.mapcard{background:linear-gradient(#2a1a10b0,#160d07c8),var(--ui-wood) 50%/300px}
-.cmd{background:linear-gradient(160deg,color-mix(in srgb,var(--c) 26%,#2a1a10e0),#160d07e6 62%),var(--ui-wood) 50%/400px}
+.mapcard{background:var(--varnish),linear-gradient(#12060330,#0c04028c),var(--ui-wood) 50%/420px}.mapcard:nth-child(2n){background-position:0 0,0 0,10% 80%}.mapcard:nth-child(3n){background-position:0 0,0 0,85% 25%}
+.cmd{background:var(--varnish),linear-gradient(160deg,color-mix(in srgb,var(--c) 34%,#1a080390),#0e0502b0 60%),var(--ui-wood) 50%/520px}.cmd:nth-child(2n){background-position:0 0,0 0,15% 75%}.cmd:nth-child(3n){background-position:0 0,0 0,85% 20%}
 .title .logo{display:block;width:min(88vw,520px);height:auto;filter:drop-shadow(0 8px 16px #000c)}
 .title:has(.logo) .sigil{display:none}
 #menu nav{background:linear-gradient(#1c110ab8,#120a06cc) padding-box,var(--ui-wood) 50%/420px padding-box;border:12px solid transparent;border-radius:0;border-image:var(--ui-panel) 17.5%/30px;padding:8px;box-shadow:0 18px 44px #000b}
@@ -476,7 +477,7 @@ header.win h2,header.loss h2{color:#fff0c8;text-shadow:0 1px 2px #4a0a08}
 .sheet>header>span{color:#dccdb0}
 
 .cards:not(.codex) .card em{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#banner{background:linear-gradient(#2a1a10f0,#160d07f0);border-color:#96713a}#feed .note{background:#22150df0}
+#banner{background:linear-gradient(#12060366,#0c0402a0),var(--ui-wood) 50%/420px;border-color:#b98a42}#feed .note{background:linear-gradient(#0c040299,#0c0402a8),var(--ui-burl) 50%/300px}
 @media (orientation:landscape) and (max-width:700px){
   .cards:not(.codex) .card em{font-size:8px;letter-spacing:0;padding-inline:12px}
   .shop .ticon{height:21px;margin:0}.shop span{font-size:9.5px;line-height:1.1}.shop b{font-size:10.5px;line-height:1.1}

@@ -79,7 +79,7 @@ bits = ''.join('%x' % int(rocks[i:i + 4].ljust(4, '0'), 2) for i in range(0, len
 def crowns():                                            # where a tree covers whoever walks behind it: [x, y, radius]
     out = []
     for k, x, y, q in D['trees']:
-        cy, r = y - (.9 if k == 'pine' else 1.) * q, (.5 if k == 'pine' else .75) * q; r = min([r] + [np.hypot(x - a, cy - b) - .5 for a, b in D['plots']])
+        cy, r = y - (.9 if k == 'pine' else 1.) * q, (.5 if k == 'pine' else .75) * q
         if r > .28: out.append([round(x, 2), round(cy, 2), round(float(r), 2)])
     return out
 RELIEF = os.path.join(SRC, 'relief.js'); lines = [l for l in open(RELIEF) if l.startswith('OMW_RELIEF.') and not l.startswith('OMW_RELIEF.%s ' % MAP)]

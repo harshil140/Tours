@@ -32,12 +32,12 @@ const STRATEGIES = {
 function spot(run, type, strat) {
   const d = TOWERS[type];
   let best = null, bv = -1e9;
-  for (let y = 0; y < MAP.rows; y++) for (let x = 0; x < MAP.cols; x++) {
+  for (const [x, y] of MAP.sites) {
     if (!Run.canPlace(run, x, y)) continue;
     const links = Run.previewLinks(run, type, x, y).filter(l => l.kind !== 'warn').length;
     /* a player planning a fusion puts the partners side by side */
     const pairs = !strat ? 0 : OMW.FUSIONS.filter(f => strat.fuse.includes(f.result) && (f.a === type || f.b === type))
-      .filter(f => run.towers.some(t => t.type === (f.a === type ? f.b : f.a) && Math.max(Math.abs(t.x - x), Math.abs(t.y - y)) <= 1)).length;
+      .filter(f => run.towers.some(t => t.type === (f.a === type ? f.b : f.a) && OMW.linked(t, { x, y }))).length;
     const v = pairs * 4 + MAP.worth(x, y, d, run.towers, run.wave) * (d.dmg ? 1 : 0.1) + links * 1.3 + (d.kind === 'reactor' || d.kind === 'pulse' ? links * 3 : 0);
     if (v > bv) { bv = v; best = { x, y }; }
   }

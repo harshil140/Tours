@@ -48,6 +48,11 @@ async function run(browser, name, viewport, touch) {
     const cut = await page.evaluate(() => { const box = document.querySelector('.hall').getBoundingClientRect(), a = document.querySelector('.about'), btn = document.querySelector('.choose').getBoundingClientRect(), last = Math.max(...[...a.querySelectorAll('li')].map(l => l.getBoundingClientRect().bottom)); return a.scrollHeight > a.clientHeight + 1 || last > btn.top + 1 || btn.bottom > box.bottom || document.querySelector('.crests').getBoundingClientRect().bottom > innerHeight; });
     check(!cut, v + ': the whole commander panel is visible');
   }
+  /* the same page inside an app, with bars above and below */
+  { const was = page.viewportSize(); for (const [w, h] of [[360, 643], [360, 580], [412, 700], [800, 330], [740, 300]]) { await page.setViewportSize({ width: w, height: h }); const bad = [];
+    for (const v of ['necromancer', 'sunpriest', 'alchemist']) { await tap(`[data-a=crest][data-v=${v}]`); await page.waitForTimeout(330); const o = await page.evaluate(() => { const r = q => document.querySelector(q).getBoundingClientRect(), hall = r('.hall'), btn = r('.choose'), row = r('.crests'), ul = document.querySelector('.about ul'); return hall.bottom > row.top + 1 || btn.bottom > hall.bottom - 8 || row.bottom > innerHeight || ul.getBoundingClientRect().bottom > btn.top + 1 || ul.scrollHeight > ul.clientHeight + 2; }); if (o) bad.push(v); }
+    check(!bad.length, `commander page fits ${w}x${h} ${bad}`); }
+    await page.setViewportSize(was); await page.waitForTimeout(100); }
   await layout(page, 'commander'); await tap('.choose'); await layout(page, 'maps'); await shot(page, name + '-2maps');
   await tap('[data-a=map][data-v=citadel]');
   check(await page.evaluate(() => OMW.App.run.towers.length === 1 && OMW.App.run.gold === 150 && OMW.App.run.hp === 20), 'run starts with 1 tower, 150 gold, 20 health');

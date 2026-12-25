@@ -112,13 +112,14 @@
     }
     /* does a's range hold b? */
     isAdjacent(a, b) { return a !== b && this.neighbors(a).some(o => o.id === b.id); }
-    /* the links worth drawing: support from its source to all it reaches, pairs that can fuse, and towers standing close by */
+    /* the links worth drawing: support from its source to all it reaches, pairs that can fuse, and towers inside each other's range (`near`: among the three nearest of either; the rest show once one of them is picked) */
     pairs() {
       if (this._pairs) return this._pairs; const l = this._pairs = [], T = this.run.towers, src = t => t.type === 'chronos' || t.type === 'reactor' || t.type === 'overload', holds = (a, b) => src(a) && this.trueNeighbors(a).some(o => o.id === b.id);
       for (let i = 0; i < T.length; i++) for (let j = i + 1; j < T.length; j++) {
-        const a = T[i], b = T[j], fusion = OMW.FUSIONS.some(f => (f.a === a.type && f.b === b.type) || (f.b === a.type && f.a === b.type)) && OMW.Run.paired(this.run, a, b), ab = holds(a, b), ba = holds(b, a), close = OMW.linked(a, b);
-        if (fusion || ab || ba || close) l.push({ a: ba && !ab ? b : a, b: ba && !ab ? a : b, fusion, support: ab || ba ? (ab ? a : b).type : '', close });
+        const a = T[i], b = T[j], fusion = OMW.FUSIONS.some(f => (f.a === a.type && f.b === b.type) || (f.b === a.type && f.a === b.type)) && OMW.Run.paired(this.run, a, b), ab = holds(a, b), ba = holds(b, a), close = OMW.linked(a, b), both = close || (this.trueNeighbors(a).some(o => o.id === b.id) && this.trueNeighbors(b).some(o => o.id === a.id));
+        if (fusion || ab || ba || both) l.push({ a: ba && !ab ? b : a, b: ba && !ab ? a : b, fusion, support: ab || ba ? (ab ? a : b).type : '', close, near: fusion || ab || ba || close, d: OMW.apart(a, b) });
       }
+      const n = {}; for (const p of l.slice().sort((x, y) => x.d - y.d)) { const i = p.a.id, j = p.b.id; if ((n[i] || 0) < 3 || (n[j] || 0) < 3) p.near = true; n[i] = (n[i] || 0) + 1; n[j] = (n[j] || 0) + 1; }
       return l;
     }
     clocks() { return this._clocks || (this._clocks = this.run.towers.filter(t => t.type === 'chronos')); }

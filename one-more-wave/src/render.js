@@ -275,9 +275,10 @@
       const k = s / Art.TILE;
 
       /* energy links: glowing bridges between neighbouring towers, with a travelling pulse */
-      for (const { a: A, b: B, fusion, support, close } of sim.pairs()) {
+      for (const { a: A, b: B, fusion, support, close, near } of sim.pairs()) {
         const col = fusion ? '#ffd86b' : support === 'chronos' ? '#6ef2d0' : support ? '#4ac8ff' : A.type === B.type ? TOWERS[A.type].color : '#c99c58';
         const sel = view.selected && (view.selected.id === A.id || view.selected.id === B.id);
+        if (!near && !sel) continue;
         /* a long link stays a quiet thread until one of its towers is picked */
         const quiet = !close && !sel, strong = !quiet && (sel || col !== '#c99c58');
         const ax = X(A.x, A.y), ay = Y(A.x, A.y) + 7 * k, bx = X(B.x, B.y), by = Y(B.x, B.y) + 7 * k;

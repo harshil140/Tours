@@ -450,6 +450,8 @@ test('the building grid: every tower keeps its own ground, and links with all th
     const near = i < 2; assert.equal(s.trueNeighbors(c).includes(t), near); assert.equal(s.isAdjacent(c, t), near); assert.equal(s.stats4(t).rate > lone(t) + .01, near, 'Chronos hastes exactly what its circle holds');
     assert.equal(Run.previewLinks(run, t.type, t.x, t.y, t.id).some(q => q.kind === 'buff'), near, 'the preview tells the truth');
   });
+  /* any two towers inside each other's circles show a link: Frost and Venom two tiles apart, but not when only one reaches */
+  { const f = at('frost', 0, 0, 920), v = at('venom', 1.2, 1.6, 921), g = at('barracks', -2, 0, 922), q = l => l.map(p => [p.a.type, p.b.type].sort().join()); run.towers = [f, v]; assert.deepEqual(q(sim().pairs()), ['frost,venom']); run.towers = [f, g]; assert.deepEqual(q(sim().pairs()), []); }
   /* a second clock adds half, a third a quarter */
   const h = OMW.TOWERS.chronos.ex.haste; run.towers = [c, at('chronos', 0, 1, 904), at('chronos', 1, 1, 905), l[0]]; assert.ok(Math.abs(sim().stats4(l[0]).rate - lone(l[0]) - h * 1.75) < 1e-9);
   /* a reactor feeds on every shot in its range, however many towers fire */

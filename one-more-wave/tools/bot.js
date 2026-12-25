@@ -93,7 +93,7 @@ function play(name, seed, opts = {}) {
     const sim = new Sim(run);
     run.phase = 'combat';
     sim.startWave(diff);
-    sim.resolve();
+    sim.resolve(OMW.Hero.auto);
     if (sim.active) throw new Error('wave did not terminate: ' + name + ' ' + seed + ' w' + run.wave);
     stats.maxBudgetDrop = Math.max(stats.maxBudgetDrop, sim.bus.dropped);
     log.push({ wave: run.wave, t: Math.round(sim.time), leaks: sim.stats.leaks, hp: run.hp, gold: Math.round(run.gold), towers: run.towers.length, chain: sim.stats.maxChain });

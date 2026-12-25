@@ -66,6 +66,7 @@
       else if (name === 'tap') this.tone(520, 620, 0.05, 'triangle', 0.04);
       else if (name === 'horn') { this.tone(110, 104, 0.9, 'sawtooth', 0.08); this.tone(165, 156, 0.9, 'sawtooth', 0.05); }
       else if (name === 'fell') { this.tone(200, 35, 0.9, 'sawtooth', 0.1); this.tone(880, 220, 0.7, 'triangle', 0.05); }
+      else if (name === 'smite') { this.tone(90, 34, 0.5, 'sawtooth', 0.09); this.tone(700, 140, 0.35, 'triangle', 0.05); }
       else if (name === 'chain') this.tone(440, 1320, 0.25, 'triangle', 0.05);
       else if (name === 'buy') this.tone(330, 660, 0.14, 'triangle', 0.06);
       else if (name === 'reward') { this.tone(440, 880, 0.3, 'triangle', 0.06); this.tone(660, 1320, 0.45, 'sine', 0.035); }

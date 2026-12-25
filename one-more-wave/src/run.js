@@ -182,7 +182,7 @@
       T.dmg = safe(T.dmg + dmg); T.kills += s.kills; T.gold = safe(T.gold + s.gold); T.crits += s.crits; T.leaks += s.leaks; T.syn += syn; T.time += s.duration;
       T.maxChain = Math.max(T.maxChain, s.maxChain);
       const towers = Object.entries(s.dmgByTower).map(([id, r]) => ({ id: +id, type: r.type, dmg: r.dmg })).sort((a, b) => b.dmg - a.dmg);
-      run.report = { wave: sim.wave, diff: sim.diffId, towers, types: s.dmgByType, total: dmg, crits: s.crits, gold: s.gold, syn: s.syn, synTotal: syn, maxChain: s.maxChain, kills: s.kills, leaks: s.leaks, hpLost: s.hpLost, bonus: sim.bonus || 0, duration: s.duration, lost: sim.lost };
+      run.report = { wave: sim.wave, diff: sim.diffId, towers, types: s.dmgByType, total: dmg, crits: s.crits, gold: s.gold, syn: s.syn, synTotal: syn, maxChain: s.maxChain, kills: s.kills, leaks: s.leaks, hpLost: s.hpLost, hero: { dmg: s.heroDmg, kills: s.heroKills }, bonus: sim.bonus || 0, duration: s.duration, lost: sim.lost };
       for (const t of run.towers) delete t._pmax, delete t._bmax;
       if (sim.lost) { run.phase = 'over'; return; }
       if (sim.wave === OMW.WIN_WAVE && !run.endless) { run.phase = 'won'; return; }

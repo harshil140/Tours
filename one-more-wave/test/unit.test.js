@@ -269,6 +269,7 @@ test('the four new towers hold, burn, push and raise', () => {
     const sim = new Sim(setup([[type, 3, 2]]));
     sim.startWave('normal');
     sim.queue = [{ at: 1e9, type: 'grunt' }];
+    sim.hero.dead = true; sim.hero.respawn = 1e9; /* the tower is tested alone */
     return sim;
   };
   const put = (sim, d) => { const e = sim.spawn('grunt', d); e.hp = e.maxHp = 1e6; return e; };
@@ -308,5 +309,30 @@ test('a run saved on the old, smaller boards moves to the new ones with every to
     assert.strictEqual(back.v, OMW.VERSION); assert.strictEqual(back.towers.length, 24);
     assert.ok(back.towers.every(t => MAP.isOpen(t.x, t.y)));
     assert.strictEqual(new Set(back.towers.map(t => t.x + ',' + t.y)).size, 24);
+  }
+});
+
+test('the commander holds the road, falls, returns, obeys orders and uses both powers', () => {
+  const { Hero, HEROES, COMMANDERS } = OMW;
+  for (const id of Object.keys(COMMANDERS)) {
+    assert.strictEqual(HEROES[id].powers.length, 2, id);
+    const run = Run.create(id, 4, 'citadel'); run.towers.length = 1; run.towers[0].x = 0; run.towers[0].y = 8; run.hero = 12;
+    const sim = new Sim(run); sim.startWave('normal'); sim.queue.length = 0; sim.qi = 0;
+    const e = sim.spawn('grunt', 11); e.hp = e.maxHp = 1e6; const go = s => { for (let i = 0; i < s * 30; i++) sim.step(OMW.DT); };
+    go(3); assert.ok(sim.hero.engaged && sim.stats.heroDmg > 0, id + ' fights'); const d = e.d; go(1); assert.ok(e.d - d < 0.1, id + ' blocks');
+    const hp = () => [...sim.enemies].map(q => q.hp + q.poisonN + q.chillT * 100 - q.d).join() + sim.minions.length + sim.run.towers.map(t => sim.rt(t).boost).join() + sim.enemies.map(q => q.holdT > 1).join();
+    for (const i of [0, 1]) { run.towers[0].x = Math.round(sim.hero.x); run.towers[0].y = Math.round(sim.hero.y); const was = hp(); assert.ok(Hero.power(sim, i, e.x, e.y), id); for (let k = 0; k < 2; k++) sim.step(OMW.DT); assert.notStrictEqual(hp(), was); assert.ok(!Hero.power(sim, i, e.x, e.y), 'cooling down'); }
+    for (const q of sim.enemies) q.holdT = 0; Object.assign(e, { d: 11.5, frozen: 0, chillT: 0, chillN: 0, slow: 0, freezes: 99 }); go(1); sim.hero.hp = 0.0001; go(3); assert.ok(sim.hero.dead, id + ' falls'); assert.ok(!Hero.power(sim, 0, e.x, e.y));
+    go(Hero.RESPAWN); assert.ok(!sim.hero.dead, id + ' returns');
+    const p = MAP.pos(20, {}); Hero.order(sim, p.x, p.y); go(6); assert.ok(Math.hypot(sim.hero.x - p.x, sim.hero.y - p.y) < 1.3, id + ' marches');
+    const back = Run.deserialize(Run.serialize(run)); assert.strictEqual(back.hero, run.hero);
+  }
+  const old = Run.create('engineer', 5, 'serpent'); delete old.hero; assert.ok(new Sim(Run.deserialize(Run.serialize(old))).hero.x > 0, 'older saves get a commander');
+});
+
+test('hero powers survive every mutation at once', () => {
+  for (const id of Object.keys(OMW.COMMANDERS)) {
+    const run = Run.create(id, 9, 'gorge'); run.wave = 14; run.hp = run.maxHp = 1e4; for (const m of OMW.MUTATIONS) run.muts[m.id] = 1;
+    const sim = new Sim(run); sim.startWave('elite'); sim.resolve(OMW.Hero.auto); assert.ok(!sim.active && Number.isFinite(sim.stats.heroDmg) && sim.stats.heroDmg > 0);
   }
 });

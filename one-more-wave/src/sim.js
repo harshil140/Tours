@@ -76,9 +76,10 @@
       this.stats = this.emptyStats();
       this.counters = { collapse: 0, explosions: 0 };
       this.wave = run.wave;
+      this.hero = OMW.Hero.make(run);
       this.refresh();
     }
-    emptyStats() { return { dmgByTower: {}, dmgByType: {}, crits: 0, gold: 0, syn: {}, maxChain: 0, kills: 0, leaks: 0, hpLost: 0, duration: 0, explosions: 0, energy: 0 }; }
+    emptyStats() { return { dmgByTower: {}, dmgByType: {}, crits: 0, gold: 0, syn: {}, maxChain: 0, kills: 0, leaks: 0, hpLost: 0, duration: 0, explosions: 0, energy: 0, heroDmg: 0, heroKills: 0 }; }
 
     /* Call whenever towers or mutations change. */
     refresh() {
@@ -167,6 +168,7 @@
       }
       this.queue = queue; this.qi = 0;
       this.total = queue.length;
+      OMW.Hero.muster(this);
       this.bus.emit('onWaveStart', this, { wave: run.wave });
     }
     spawn(type, dist) {
@@ -343,7 +345,7 @@
         if (!this.enemiesNear(m.x, m.y, 0.4).length) continue;
         m.done = true;
         const x = m.ex;
-        this.explode({ x: m.x, y: m.y, radius: x.radius, dmg: m.dmg, tower: m.tower, fromTower: true, delay: 0, color: OMW.TOWERS[m.tower.type].color, poison: x.poison, poisonDps: x.poison ? x.poisonDps + this.wave * 0.2 : 0 });
+        this.explode({ x: m.x, y: m.y, radius: x.radius, dmg: m.dmg, tower: m.hero ? null : m.tower, fromTower: !m.hero, hero: m.hero, delay: 0, color: OMW.TOWERS[m.tower.type].color, poison: x.poison, poisonDps: x.poison ? x.poisonDps + this.wave * 0.2 : 0 });
       }
       this.minions = this.minions.filter(m => !m.done);
     }
@@ -409,7 +411,7 @@
         if (o.infect) this.infect(e, o.infect);
       }
       this.bus.emit('onExplosion', this, { x: o.x, y: o.y, radius, dmg: o.dmg, tower: o.tower, chain: o.chain, hit, echoed: o.echoed, fromTower: o.fromTower, color: o.color });
-      for (const e of hit) if (!e.dead) this.damage(e, dmg, { tower: o.tower, type: 'explosion', chain: o.chain, loot: o.loot });
+      for (const e of hit) if (!e.dead) this.damage(e, dmg, { tower: o.tower, type: 'explosion', chain: o.chain, loot: o.loot, hero: o.hero });
     }
 
     damage(e, amt, info) {
@@ -443,6 +445,7 @@
       }
       e.hp -= rest;
       const dealt = Math.min(amt, before);
+      if (info.hero) this.stats.heroDmg = safe(this.stats.heroDmg + dealt);
       const t = info.tower;
       if (t) {
         const rec = this.stats.dmgByTower[t.id] || (this.stats.dmgByTower[t.id] = { type: t.type, dmg: 0 });
@@ -459,7 +462,7 @@
 
     kill(e, info, excess) {
       e.dead = true;
-      this.stats.kills++;
+      this.stats.kills++; if (info.hero) this.stats.heroKills++;
       const t = info.tower;
       if (t) t.kills = (t.kills || 0) + 1;
       let g = e.def.bounty * this.diff.gold * (1 + 0.025 * (this.wave - 1)) + (e.mark > 0 ? e.markGold : 0);
@@ -702,6 +705,7 @@
       if (!this.active) return;
 
       this.stepSquads(dt);
+      OMW.Hero.step(this, dt);
 
       for (const t of this.run.towers) {
         const r = this.rt(t);
@@ -872,7 +876,7 @@
       this.active = false;
     }
     /* run the current wave to completion without rendering (tests, balance bots) */
-    resolve() { let n = 0; while (this.active && n++ < 30000) this.step(OMW.DT); return this; }
+    resolve(policy) { let n = 0; while (this.active && n++ < 30000) { if (policy && n % 10 === 0) policy(this); this.step(OMW.DT); } return this; }
   }
   OMW.Sim = Sim;
 })();

@@ -76,6 +76,12 @@ async function run(browser, name, viewport, touch) {
   await tap('[data-a=sell]'); await tap('[data-a=sell]');
   check(await page.evaluate(() => OMW.App.run.towers.length === 1), 'sell needs a confirm tap');
 
+  /* between waves: tap the commander, then the road */
+  await tap('[data-a=cancel]').catch(() => 0);
+  const h0 = await page.evaluate(() => [OMW.App.sim.hero.x, OMW.App.sim.hero.y, OMW.App.run.hero]), dest = await page.evaluate(() => OMW.MAP.pos(OMW.App.run.hero > 12 ? OMW.App.run.hero - 5 : OMW.App.run.hero + 5, {}));
+  await page.evaluate(() => OMW.App.select(null)); await page.waitForTimeout(150); await tapTile(page, h0[0], h0[1], touch); await tapTile(page, dest.x, dest.y, touch); await page.waitForTimeout(200);
+  check(await page.evaluate(h => Math.abs(OMW.App.run.hero - h) > 2, h0[2]), 'the commander moves between waves');
+
   /* wave */
   await tap('[data-a=warroom]'); await page.waitForTimeout(450); await layout(page, 'war room'); await shot(page, name + '-5war');
   await tap('[data-a=diff][data-v=elite]'); await tap('[data-a=diff][data-v=normal]');
@@ -102,6 +108,12 @@ async function run(browser, name, viewport, touch) {
 
   /* quit mid-wave, resume at the start of the wave */
   await tap('[data-a=warroom]'); await tap('[data-a=go]'); await page.waitForTimeout(800);
+  check(await page.evaluate(() => { const bar = [...document.querySelectorAll('#herobar button')].map(b => b.getBoundingClientRect()), r = OMW.App.r, b = document.querySelector('#board').getBoundingClientRect(); return bar.length === 3 && bar.every(f => f.width >= 40 && f.height >= 40 && f.bottom <= innerHeight + 1 && (f.right <= b.left + r.ox + 1 || f.top >= b.top + r.sy(OMW.MAP.cols - 1, OMW.MAP.rows - 1) + r.scale / 2 - 1)); }), 'commander controls are finger sized and never over the playable tiles');
+  const at = d => page.evaluate(d => OMW.MAP.pos(d, {}), d), home = await page.evaluate(() => OMW.App.run.hero), to = await at(home > 12 ? home - 6 : home + 6);
+  await tap('[data-a=hero]'); await tapTile(page, to.x, to.y, touch);
+  check(await page.evaluate(h => !OMW.App.cmd && Math.abs(OMW.App.run.hero - h) > 3, home), 'the commander is sent along the road');
+  await tap('[data-a=power][data-v="0"]'); await tapTile(page, to.x, to.y, touch);
+  check(await page.evaluate(() => OMW.App.sim.hero.ready[0] > 10), 'an aimed power is cast where you tap');
   await page.reload(); await tap('[data-a=continue]');
   check(await page.evaluate(() => OMW.App.run.wave === 2 && !OMW.App.sim.active), 'mid-wave reload returns to the start of the wave');
 

@@ -1,7 +1,7 @@
 # Notes for agents and contributors
 
 - Vanilla JS, no runtime dependencies. `index.html` is generated: edit `src/`, then `node build.js` and commit both.
-- Simulation (`core, towers, mutations, content, sim, run`) must stay DOM-free and deterministic: use `sim.rng` or `Run.rnd`, never `Math.random`, there.
+- Simulation (`core, towers, mutations, content, sim, hero, run`) must stay DOM-free and deterministic: use `sim.rng` or `Run.rnd`, never `Math.random`, there.
 - New synergy = new entry in `mutations.js` using events and `sim` helpers. Do not special-case tower pairs in `sim.js`.
 - A new tower needs a definition in `towers.js`, art in `art-towers.js`, and an existing `kind` or a new branch in `Sim.attack`/`Sim.land`.
 - Effects go through `sim.fx` / `sim.synergy` so headless runs stay silent.
@@ -10,6 +10,9 @@
 - Bump `OMW.VERSION` if the saved run format changes (old saves are discarded).
 - Before committing: `node --test test/unit.test.js`, `node tools/balance.js`, and the browser test if UI changed.
 - The React app at the repository root is unrelated; leave it alone.
+
+## The commander
+- `src/hero.js` holds the hero's fighting and both powers of every commander; damage is in units of `Hero.unit(sim)`, which follows enemy health. `Hero.auto` plays the powers for the balance bots. `src/art-hero.js` draws the hero and uses `src/painted/h_<id>.webp` (8 walk frames) and `h_<id>_atk.webp` (8 attack frames) as soon as they exist.
 
 ## Maps and effects
 - Add a map by appending to `OMW.MAPS`; the road is a smooth curve through `way`, left edge to right edge, on a 16x9 board; an optional `river` is bridged where they cross. Tiles are road, wild (woods, water, doors) or open: use `MAP.isOpen`. Tune `hp` with `node tools/maps.js 8 normal id=0.8`. Call `OMW.useMap(run.map)` before reading `OMW.MAP`.

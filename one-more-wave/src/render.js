@@ -23,11 +23,12 @@
       const feed = document.querySelector('.fighting #feed');
       this.rail = !feed ? 0 : this.portrait ? feed.offsetHeight : feed.offsetWidth;
       /* the landscape fills the screen; the board keeps clear of the notices, with half a tile of headroom for tall towers */
+      const bar = this.portrait && document.querySelector('.fighting #herobar'), foot = bar ? bar.offsetHeight : 0;
       const cols = this.portrait ? MAP.rows : MAP.cols, rows = this.portrait ? MAP.cols : MAP.rows, side = this.portrait ? 0 : this.rail || 0, top = this.portrait ? this.rail || 0 : 0;
-      this.scale = Math.min((W - side) / cols, (H - top) / (rows + 0.5));
+      this.scale = Math.min((W - side) / cols, (H - top - foot) / (rows + 0.5));
       const bw = cols * this.scale, bh = rows * this.scale;
       this.ox = Math.max((W - bw) / 2, Math.min(side, W - bw));
-      this.oy = Math.max((H - bh) / 2, Math.min(H - bh, top + this.scale / 2));
+      this.oy = foot ? Math.max(top, H - foot - bh) : Math.max((H - bh) / 2, Math.min(H - bh, top + this.scale / 2));
       this.sprites.clear();
       this.paintBackground();
     }

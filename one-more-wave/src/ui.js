@@ -84,7 +84,7 @@
       let simDt = 0;
       if (sim.active && !this.paused && !this.modalName) {
         if (this.slow > 0) this.slow -= dt;
-        this.acc += dt * this.speed * (this.slow > 0 ? 0.22 : 1);
+        this.acc += dt * this.speed * (this.slow > 0 ? 0.22 : 1) * (this.cmd ? 0.3 : 1); /* time crawls while you aim */
         const max = 4 * this.speed + 2;
         let n = 0; const t0 = performance.now();
         while (this.acc >= OMW.DT && n < max && sim.active) {
@@ -96,6 +96,8 @@
         this.bigMoments();
         if (!sim.active) this.onWaveDone();
       }
+      if (!sim.active) OMW.Hero.idle(sim, dt);
+      this.r.heroLit = this.cmd ? COMMANDERS[this.run.commander].color : null;
       this.r.draw({ run: this.run, sim, cover: this.cover(), selected: this.sel, ghost: this.ghost, showGrid: !!(this.placing || this.moving) }, dt, simDt);
       this.hud();
     },
@@ -197,7 +199,7 @@
       $('#commanders').innerHTML = `<header><button class="btn small" data-a="menu">Back</button><h2>Choose your Commander</h2></header><div class="cmds">` +
         Object.entries(COMMANDERS).map(([id, c]) => `<button class="cmd" data-a="start" data-v="${id}" style="--c:${c.color}">
           <div class="art"><img class="portrait" alt="" src="${Art.portrait(id)}">${towerImg(c.starter)}</div>
-          <h3>${c.name}</h3><em>${c.title}</em><p>${c.passive}</p><p class="dim">${c.style}</p><span class="tag">Starts with ${TOWERS[c.starter].name}</span></button>`).join('') +
+          <h3>${c.name}</h3><em>${c.title}</em><p>${c.passive}</p><p class="powers">${OMW.HEROES[id].powers.map(p => `<b>${p.name}.</b> ${p.desc}`).join('<br>')}</p><p class="dim">${c.style}</p><span class="tag">Starts with ${TOWERS[c.starter].name}</span></button>`).join('') +
         `<button class="cmd${Art.img('p_fate') ? '' : ' fate'}" data-a="start" data-v="random" style="--c:#d9b06a">${Art.img('p_fate') ? `<div class="art"><img class="portrait" alt="" src="${Art.img('p_fate').src}"></div>` : Art.ui('dice')}<h3>Random</h3><em>Let fate choose</em><p>A stranger takes command.</p></button></div>`;
       this.show('commanders');
     },
@@ -216,7 +218,7 @@
       this.closeModal();
       OMW.useMap(this.run.map);
       this.sim = new Sim(this.run, { visual: true });
-      this.sel = this.placing = this.ghost = this.moving = null; this.paused = false; this.dockOpen = false; this.lastHud = '';
+      this.sel = this.placing = this.ghost = this.moving = this.cmd = null; this.heroSig = ''; this.paused = false; this.dockOpen = false; this.lastHud = '';
       this.show('game');
       this.r.clearFx();
       this.r.resize();
@@ -244,6 +246,7 @@
         /* refresh affordability without rebuilding the panel */
         for (const b of document.querySelectorAll('#dock [data-cost]')) b.classList.toggle('poor', +b.dataset.cost > run.gold);
       }
+      this.heroBar();
       const now = performance.now();
       for (const text of this.r.notes.splice(0)) this.note(text, now);
       if (now - (this.feedAt || 0) > 250) {
@@ -251,6 +254,35 @@
         this.renderFeed(now);
         if (this.sel && sim.active && !this.modalName) this.liveInspect();
       }
+    },
+    /* ---------- the commander ---------- portrait to march him, two powers; only during a wave */
+    heroBar() {
+      const sim = this.sim, h = sim.hero, bar = $('#herobar'), id = this.run.commander, ps = OMW.HEROES[id].powers, art = n => (globalThis.OMW_PAINT || {})[n] || '';
+      if (this.heroFor !== id || !bar.firstChild) {
+        this.heroFor = id; bar.style.setProperty('--c', COMMANDERS[id].color);
+        bar.innerHTML = `<button class="hero" data-a="hero" aria-label="Move your commander"><img alt="" src="${Art.portrait(id)}"><u></u><b></b></button>` + ps.map((p, i) => `<button class="power" data-a="power" data-v="${i}" aria-label="${p.name}"><img alt="" src="${art(p.art)}"><i></i><b></b></button>`).join('');
+      }
+      if (!sim.active) return;
+      const sig = [h.dead ? Math.ceil(h.respawn) : 'up' + Math.round(h.hp * 20), ...h.ready.map(v => Math.ceil(v * 4)), this.cmd ? this.cmd.kind + this.cmd.i : ''].join();
+      if (sig === this.heroSig) return; this.heroSig = sig;
+      const [face, ...pw] = bar.children;
+      face.classList.toggle('down', h.dead); face.classList.toggle('lit', !!this.cmd && this.cmd.kind === 'move'); face.children[1].style.width = Math.max(0, h.hp) * 100 + '%'; face.children[2].textContent = h.dead ? Math.ceil(h.respawn) : '';
+      pw.forEach((b, i) => { const wait = h.ready[i]; b.classList.toggle('wait', wait > 0 || h.dead); b.classList.toggle('lit', !!this.cmd && this.cmd.kind === 'power' && this.cmd.i === i); b.children[1].style.height = wait / ps[i].cd * 100 + '%'; b.children[2].textContent = wait > 0 ? Math.ceil(wait) : ''; });
+    },
+    heroOrder() {
+      if (this.sim.hero.dead) return;
+      if (this.cmd && this.cmd.kind === 'move') { this.cmd = null; return; }
+      this.sel = this.placing = this.ghost = this.moving = null; this.cmd = { kind: 'move', i: 0 }; this.renderDock();
+      if (this.sim.active) this.note('Tap the road to send your commander'); else this.banner('Tap the road to send your commander');
+    },
+    usePower(i) {
+      const p = OMW.HEROES[this.run.commander].powers[i], h = this.sim.hero;
+      if (!this.sim.active || h.dead || h.ready[i] > 0) return;
+      if (this.cmd && this.cmd.kind === 'power' && this.cmd.i === i) { this.cmd = null; return; }
+      this.cmd = null;
+      if (!p.aim) { this.paused = false; OMW.Hero.power(this.sim, i); return; }
+      if (this.sel || this.placing) this.select(null);
+      this.cmd = { kind: 'power', i }; this.note(p.name + ': tap a target');
     },
     /* battle notifications live in their own column beside the board */
     note(text, now = performance.now()) {
@@ -370,7 +402,7 @@
       t.innerHTML = this.inspectHtml(this.sel);
       for (const q of ['.phead small', '.stats']) { const a = $('#dock ' + q), b = t.querySelector(q); if (a && b && a.innerHTML !== b.innerHTML) a.innerHTML = b.innerHTML; }
     },
-    select(t) { this.sel = t; this.placing = this.ghost = this.moving = null; this.confirmSell = false; this.dockHtml = null; this.renderDock(); },
+    select(t) { this.sel = t; this.cmd = null; this.placing = this.ghost = this.moving = null; this.confirmSell = false; this.dockHtml = null; this.renderDock(); },
     changed() { this.sim.refresh(); this.dockHtml = null; this.renderDock(); this.save(); },
 
     /* ---------- board input ---------- */
@@ -378,7 +410,14 @@
       if (this.screen !== 'game' || this.modalName) return;
       const box = $('#board').getBoundingClientRect();
       const tile = this.r.tileAt(e.clientX - box.left, e.clientY - box.top);
-      const run = this.run;
+      const run = this.run, px = e.clientX - box.left, py = e.clientY - box.top;
+      if (this.cmd) {
+        const at = this.r.worldAt(px, py), cmd = this.cmd; this.cmd = null;
+        if (cmd.kind === 'power') { if (tile) { this.paused = false; OMW.Hero.power(this.sim, cmd.i, at.x, at.y); } return; }
+        if (tile) { OMW.Hero.order(this.sim, at.x, at.y); Audio.play('tap'); this.clearBanner(); if (!this.sim.active) this.save(); }
+        return;
+      }
+      if (!this.moving && !this.placing && this.r.onHero(px, py) && !(tile && Run.towerAt(run, tile.x, tile.y))) { Audio.play('tap'); this.heroOrder(); return; }
       if (!tile) { this.select(null); return; }
       const t = Run.towerAt(run, tile.x, tile.y);
       if (this.moving) {
@@ -415,7 +454,7 @@
       this.closeModal();
       this.save(); /* reload during combat returns here */
       run.diff = diff; run.phase = 'combat';
-      this.sel = this.placing = this.ghost = this.moving = null; this.dockOpen = false; this.paused = false; this.acc = 0; this.mark = 0; this.slow = 0;
+      this.sel = this.placing = this.ghost = this.moving = this.cmd = null; this.heroSig = ''; this.dockOpen = false; this.paused = false; this.acc = 0; this.mark = 0; this.slow = 0;
       $('#card').className = '';
       this.r.clearFx();
       this.feed.clear(); this.clearBanner();
@@ -436,7 +475,7 @@
       if (run.daily) { st.daily = st.daily || {}; st.daily[run.daily] = Math.max(st.daily[run.daily] || 0, cleared); }
       if (run.phase === 'won') st.wins++;
       store.set(KEY.stats, JSON.stringify(st));
-      this.sel = this.placing = this.ghost = this.moving = null; this.paused = false; this.dockOpen = false;
+      this.sel = this.placing = this.ghost = this.moving = this.cmd = null; this.paused = false; this.dockOpen = false;
       this.dockHtml = null; this.renderDock();
       const lost = run.phase === 'over';
       if (lost) store.del(KEY.run); else this.save();
@@ -469,6 +508,7 @@
       const bars = (rows, max) => rows.map(([label, v, color]) => `<div class="bar"><span>${label}</span><i><u style="width:${Math.max(2, v / max * 100)}%;background:${color}"></u></i><b>${fmt(v)}</b></div>`).join('') || '<p class="dim">No damage dealt.</p>';
       const towers = p.towers.slice(0, 6).map(t => [TOWERS[t.type].name, t.dmg, TOWERS[t.type].color]);
       const types = Object.entries(p.types).sort((a, b) => b[1] - a[1]).map(([k, v]) => [dmgName[k] || k, v, dmgColor[k] || '#ccc']);
+      if (p.hero && p.hero.dmg) { towers.push([COMMANDERS[run.commander].name, p.hero.dmg, COMMANDERS[run.commander].color]); towers.sort((a, b) => b[1] - a[1]); }
       const mvp = p.towers[0];
       const syn = Object.entries(p.syn).sort((a, b) => b[1] - a[1]).slice(0, 8);
       const tile = (k, v) => `<div><b>${v}</b><span>${k}</span></div>`;
@@ -531,6 +571,7 @@
       this.modal('help', `<header><h2>How to Play</h2><button class="x" data-a="close" aria-label="Close">${UIG.close}</button></header><div class="scroll prose">
         <p><b>Build.</b> Tap a tower in the shop, tap a stone tile to preview it, tap again to place. Tap any tower to upgrade, move, fuse or sell it. Moving is free between waves.</p>
         <p><b>Battlefields.</b> Seven roads, each with its own shape. The Daily Challenge gives everyone the same map, commander and seed for the day.</p>
+        <p><b>Your commander.</b> Fights beside your towers and blocks the road. Tap the commander, then tap the road to send them there. During a wave the buttons in the corner use two powers: tap one, then tap a target if it asks for one. A fallen commander returns after 14 seconds.</p>
         <p><b>Call the wave.</b> See who is coming and pick a risk level. Risk grows with the run. Above Normal, burn and poison bite harder, and chilled, frozen or infected enemies take extra damage. Harder waves pay more gold and better rewards.</p>
         <p><b>Choose rewards.</b> Mutations change how towers interact. Poison that spreads, crits that power reactors, frozen enemies that explode. Stack pieces that feed each other.</p>
         <p><b>Adjacency.</b> Towers touching (including diagonally) are linked. Chronos hastes them, Reactors feed on their attacks, and matching pairs can fuse.</p>
@@ -598,7 +639,9 @@
           }
           break;
         }
-        case 'pick': this.placing = v; this.ghost = this.sel = this.moving = null; this.dockHtml = null; this.renderDock(); break;
+        case 'hero': this.heroOrder(); break;
+        case 'power': this.usePower(+v); break;
+        case 'pick': this.cmd = null; this.placing = v; this.ghost = this.sel = this.moving = null; this.dockHtml = null; this.renderDock(); break;
         case 'cancel': this.select(null); break;
         case 'place': this.place(); break;
         case 'up': if (Run.upgrade(run, this.sel, v === 'emp' ? 'emp' : +v)) { Audio.play('buy'); this.r.burst(this.sel.x, this.sel.y, '#ffd86b', 16, 2, 0.07); this.changed(); } else this.banner('Not enough gold'); break;
@@ -650,8 +693,9 @@
     },
     onKey(e) {
       if (this.screen !== 'game') return;
-      if (e.key === 'Escape') { if (this.modalName === 'pause' || this.modalName === 'war' || this.modalName === 'build') this.closeModal(); else if (!this.modalName) { if (this.sel || this.placing) this.select(null); else this.openPause(); } }
+      if (e.key === 'Escape') { if (this.modalName === 'pause' || this.modalName === 'war' || this.modalName === 'build') this.closeModal(); else if (!this.modalName) { if (this.cmd) this.cmd = null; else if (this.sel || this.placing) this.select(null); else this.openPause(); } }
       else if (e.key === ' ' && this.sim.active && !this.modalName) { e.preventDefault(); this.paused = !this.paused; this.feedAt = 0; }
+      else if (!this.modalName && /^[hqw]$/i.test(e.key)) { const q = e.key.toLowerCase(); if (q === 'h') this.heroOrder(); else this.usePower(q === 'q' ? 0 : 1); }
       else if (e.key === '1' || e.key === '2' || e.key === '3') { this.speed = [1, 2, 4][+e.key - 1]; }
     }
   };

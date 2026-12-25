@@ -1,4 +1,4 @@
-"""Cut the realistic tower and enemy pictures: python -I tools/slice_real.py <towers 1 dir> <towers 2 dir> <enemies dir> <second enemies dir> [bosses dir]     (- skips one)
+"""Cut the realistic tower and enemy pictures: python -I tools/slice_real.py <towers 1 dir> <towers 2 dir> <enemies dir> <second enemies dir> [bosses dir|-] [heroes dir]     (- skips one)
        attack_<name>.png and fall_<name>.png beside a walk become x_ and d_<name>.webp at the same scale and ground line
 Towers: <name>_1..3.png become r1_..r3_<name>.webp with the stone foot 190 px wide and centred; weapons become rw_<name>.webp.
 Enemies: walk_<name>.png (4 x 2 cells) become a_<name>.webp, eight frames in a row on one ground line, and <name>.webp, the portrait."""
@@ -6,12 +6,12 @@ import sys, os, numpy as np
 from PIL import Image
 from scipy import ndimage as nd
 A1, A2, E1, E2 = sys.argv[1:5]; OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'painted')
-def clean(im):                                          # keep the figure and whatever large belongs to it; stray marks and dust go
-    a = np.array(im.convert('RGBA')); lab, n = nd.label(a[..., 3] > 70); size = nd.sum(np.ones_like(lab), lab, range(1, n + 1)); keep = np.isin(lab, 1 + np.flatnonzero(size > max(size) * .012))
+def clean(im, loose=False):                                          # keep the figure and whatever large belongs to it; stray marks and dust go
+    a = np.array(im.convert('RGBA')); lab, n = nd.label(a[..., 3] > 70); size = nd.sum(np.ones_like(lab), lab, range(1, n + 1)); keep = np.isin(lab, 1 + np.flatnonzero(size > max(size) * (.002 if loose else .012)))
     # a mark at the lower right corner is never part of the figure
     main = lab == 1 + int(np.argmax(size)); x1 = np.flatnonzero(main.any(0))[-1]
     for i in np.flatnonzero(size > max(size) * .012) + 1:
-        if i != 1 + int(np.argmax(size)) and np.flatnonzero((lab == i).any(0))[0] > x1: keep &= lab != i
+        if not loose and i != 1 + int(np.argmax(size)) and np.flatnonzero((lab == i).any(0))[0] > x1: keep &= lab != i
     a[..., 3] = np.where(nd.binary_dilation(keep, iterations=4), a[..., 3], 0); a[..., 3] = np.clip((a[..., 3].astype(int) - 12) * 255 // 243, 0, 255); return a
 def save(a, name, q=88): Image.fromarray(a).save(os.path.join(OUT, name + '.webp'), quality=q, method=6)
 def shrink(a, w, h):                                    # premultiplied, so no dark or light fringe creeps in
@@ -25,7 +25,7 @@ for A, t in SETS:
     if not os.path.exists(f'{A}/{t}_weapon.png'): continue
     a = clean(Image.open(f'{A}/{t}_weapon.png')); ys, xs = np.nonzero(a[..., 3] > 60); b = a[ys.min():ys.max() + 1, xs.min():xs.max() + 1]; k = 190 / b.shape[1]; b = shrink(b, 190, round(b.shape[0] * k)); save(b, 'rw_' + t); print('weapon', t, b.shape[:2])
 im_path = lambda t: f'{sys.argv[5] if t in BOSS else E2 if t in ("runner", "swarm") else E1}/walk_{t}.png'
-BOSS = ('colossus', 'brood', 'shade', 'devourer') if len(sys.argv) > 5 else ()
+BOSS = ('colossus', 'brood', 'shade', 'devourer') if len(sys.argv) > 5 and sys.argv[5] != '-' else ()
 for t in (('grunt', 'tank', 'regen', 'shield', 'splitter', 'support', 'runner', 'swarm') if E1 != '-' else ()) + BOSS:
     im = Image.open(im_path(t)).convert('RGBA'); fr = [clean(im.crop((x * 512, y * 512, x * 512 + 512, y * 512 + 512))) for y in (0, 1) for x in range(4)]
     if t in BOSS and t != 'shade': fr[7] = fr[3]        # the last cell carries a mark; the fourth holds the same step
@@ -41,3 +41,11 @@ for t in (('grunt', 'tank', 'regen', 'shield', 'splitter', 'support', 'runner', 
         im = Image.open(path).convert('RGBA'); fr = [clean(im.crop((x * 512, y * 512, x * 512 + 512, y * 512 + 512))) for y in (0, 1) for x in range(4)]; fr[7] = fr[0] if what == 'attack' else fr[6]; box = [np.nonzero(f[..., 3] > 60) for f in fr]; bot = [b[0].max() for b in box]; line = int(np.median(bot)); top = min(b[0].min() for b in box); mid = 256; half = max(max(mid - b[1].min(), b[1].max() - mid) for b in box) + 4; mid0 = (l + r) / 2
         cells = [shrink(np.pad(f, ((0, 0), (300, 300), (0, 0)))[top:line + 1, int(300 + mid0 - half - 20):int(300 + mid0 + half + 20)], round((2 * half + 40) * k), round((line + 1 - top) * k)) for f in fr]
         save(np.concatenate(cells, 1), out + t, 86); print(out + t, cells[0].shape[:2], [int(b) for b in bot])
+# commanders: walk_, attack_ and fall_<id>.png become h_<id>, h_<id>_atk and h_<id>_fall at one scale, centred on the middle of the cell, feet on the lower edge
+HD = sys.argv[6] if len(sys.argv) > 6 else None
+for t in sorted(f[5:-4] for f in os.listdir(HD) if f.startswith('walk_') and f.endswith('.png')) if HD else ():
+    k = 0
+    for what, end, last in (('walk', '', 3), ('attack', '_atk', 0), ('fall', '_fall', 6)):
+        im = Image.open(f'{HD}/{what}_{t}.png').convert('RGBA'); fr = [clean(im.crop((x * 512, y * 512, x * 512 + 512, y * 512 + 512)), True) for y in (0, 1) for x in range(4)]; fr[7] = fr[last]        # the last cell carries a mark
+        box = [np.nonzero(f[..., 3] > 60) for f in fr]; bot = [int(b[0].max()) for b in box]; line = int(np.median(bot)); top = max(0, min(b[0].min() for b in box) - 3); half = min(256, max(max(256 - b[1].min(), b[1].max() - 256) for b in box) + 5); k = k or 230 / (line + 1 - top)
+        cells = [shrink(f[top:line + 1, 256 - half:256 + half], round(2 * half * k), round((line + 1 - top) * k)) for f in fr]; save(np.concatenate(cells, 1), f'h_{t}{end}', 86); print(t, what, cells[0].shape[:2], bot)

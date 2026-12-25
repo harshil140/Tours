@@ -89,7 +89,7 @@
       } else if (d.kind === 'ray') {
         const tx = X(d.x2, d.y2) - x, ty = Y(d.x2, d.y2) - y, w = (0.05 + 0.12 * d.w) * s;
         c.globalAlpha = Math.min(1, fade * 2.5); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
-        c.beginPath(); c.moveTo(0, -0.45 * s); c.lineTo(tx, ty);
+        c.beginPath(); c.moveTo(0, d.mz * s / OMW.Art.TILE); c.lineTo(tx, ty);
         c.strokeStyle = d.c; c.lineWidth = w * 2; c.globalAlpha *= 0.45; c.stroke(); c.globalAlpha = Math.min(1, fade * 2.5);
         c.lineWidth = w; c.stroke(); c.strokeStyle = '#ffffff'; c.lineWidth = w * 0.35; c.stroke();
         this.blob(d.c, tx, ty, s * (0.18 + 0.2 * d.w), 0.9);
@@ -120,8 +120,11 @@
   R.drawShots = function (sim, X, Y, T) {
     const c = this.c, s = this.scale;
     for (const p of sim.shots) {
-      const px = X(p.x, p.y), ground = Y(p.x, p.y), py = ground - (p.h || 0) * s;
-      const tx = X(p.tx, p.ty), ty = Y(p.tx, p.ty), a = Math.atan2(ty - py, tx - px), type = p.tower.type;
+      const type = p.tower.type, mz = OMW.Art.muzzle(type) * s / OMW.Art.TILE;
+      /* shots leave from the weapon and settle onto the target */
+      const whole = Math.hypot(p.tx - p.tower.x, p.ty - p.tower.y) || 1, left = Math.min(1, Math.hypot(p.tx - p.x, p.ty - p.y) / whole);
+      const px = X(p.x, p.y), ground = Y(p.x, p.y), py = ground - (p.h || 0) * s + mz * left;
+      const tx = X(p.tx, p.ty), ty = Y(p.tx, p.ty), a = Math.atan2(ty - py, tx - px);
       if (p.kind === 'bolt') {
         c.lineCap = 'round';
         c.beginPath(); c.moveTo(px - Math.cos(a) * s * 0.95, py - Math.sin(a) * s * 0.95); c.lineTo(px, py); c.strokeStyle = 'rgba(255,241,208,.3)'; c.lineWidth = s * 0.05; c.stroke();
@@ -133,7 +136,7 @@
         c.restore();
       } else if (p.kind === 'flame' || p.kind === 'plaguefire') {
         /* a roaring jet from the brazier to the leading gout */
-        const x0 = X(p.tower.x, p.tower.y), y0 = Y(p.tower.x, p.tower.y) - s * 0.35, green = p.kind === 'plaguefire';
+        const x0 = X(p.tower.x, p.tower.y), y0 = Y(p.tower.x, p.tower.y) + mz, green = p.kind === 'plaguefire';
         const cols = green ? ['#3f8a12', '#a8e82a', '#fbffd0'] : ['#d8381a', '#ff8a1f', '#ffe9a0'];
         c.globalCompositeOperation = 'lighter';
         for (let i = 1; i <= 9; i++) {
@@ -151,8 +154,7 @@
         if (Math.random() < 0.5) this.addSpark({ x: p.x + rand(-0.1, 0.1), y: p.y + rand(-0.1, 0.1), life: 0.3, c: '#bfeeff', s: 0.045 });
       } else if (p.kind === 'venom') {
         /* a lobbed, wobbling glob */
-        const left = Math.hypot(p.tx - p.x, p.ty - p.y), whole = Math.hypot(p.tx - p.tower.x, p.ty - p.tower.y) || 1;
-        const lift = Math.sin(Math.PI * Math.min(1, left / whole)) * s * 0.55, w = Math.sin(T * 30 + p.tower.id) * 0.18;
+        const lift = Math.sin(Math.PI * left) * s * 0.55, w = Math.sin(T * 30 + p.tower.id) * 0.18;
         c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(px, ground + 2, s * 0.09, s * 0.05, 0, 0, TAU); c.fill();
         c.fillStyle = '#7ccc2a'; c.strokeStyle = '#1a3008'; c.lineWidth = 1.5; c.beginPath(); c.ellipse(px, py - lift, s * 0.12 * (1 + w), s * 0.12 * (1 - w), 0, 0, TAU); c.fill(); c.stroke();
         c.fillStyle = '#e8ffc0'; c.beginPath(); c.arc(px - s * 0.035, py - lift - s * 0.035, s * 0.03, 0, TAU); c.fill();
@@ -190,7 +192,7 @@
 
   R.strikeFx = function (f) {
     if (f.k === 'impact') this.impact(f);
-    else if (f.k === 'ray') this.addDecal({ kind: 'ray', x: f.x, y: f.y, x2: f.x2, y2: f.y2, w: f.w, c: f.c, life: f.life + 0.05 });
+    else if (f.k === 'ray') this.addDecal({ kind: 'ray', x: f.x, y: f.y, x2: f.x2, y2: f.y2, w: f.w, c: f.c, mz: f.mz === undefined ? -19 : f.mz, life: f.life + 0.05 });
     else if (f.k === 'gust') this.addDecal({ kind: 'gust', x: f.x, y: f.y, r: f.r, c: f.c, life: 0.55 });
     else if (f.k === 'clash') this.addDecal({ kind: 'clash', x: f.x, y: f.y, x2: f.x2, y2: f.y2, c: f.c, life: 0.2 });
     else if (f.k === 'pulse') this.addDecal({ kind: 'clock', x: f.x, y: f.y, r: 1.4, life: 0.6 });

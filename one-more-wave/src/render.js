@@ -180,7 +180,8 @@
           case 'bolt': if (this.arcs.length < 90) this.arcs.push({ f, t: 0, life: 0.14, jag: true }); A.play('bolt'); break;
           case 'impact': case 'pulse': case 'storm': case 'hex': this.strikeFx(f); break;
           case 'zap': A.play('bolt'); break;
-          case 'ray': case 'gust': case 'clash': this.strikeFx(f); break;
+          case 'ray': { const t = sim.run.towers.find(o => o.x === f.x && o.y === f.y); if (t) f.mz = Art.muzzle(t.type); this.strikeFx(f); break; }
+          case 'gust': case 'clash': this.strikeFx(f); break;
           case 'arc': if (this.arcs.length < 90) this.arcs.push({ f, t: 0, life: 0.3 }); break;
           case 'drain': if (this.arcs.length < 90) this.arcs.push({ f, t: 0, life: 0.18, drain: true }); break;
           case 'ring': if (this.booms.length < 40) this.booms.push({ x: f.x, y: f.y, r: f.r, c: f.c, t: 0, ring: true }); break;
@@ -204,7 +205,7 @@
       c.lineCap = 'round'; c.lineJoin = 'round';
       for (const b of latest.values()) {
         const t = b.tower;
-        let x = X(t.x, t.y), y = Y(t.x, t.y) - (b.tower.type === 'overload' ? 15 : 26) * k;
+        let x = X(t.x, t.y), y = Y(t.x, t.y) + Art.muzzle(t.type) * k;
         const pts = [[x, y]], hit = [];
         for (const n of b.nodes) { if (n.e.dead) continue; const px = X(n.e.x, n.e.y), py = Y(n.e.x, n.e.y); pts.push([px, py]); hit.push([px, py, n]); }
         if (!hit.length) continue;
@@ -382,7 +383,9 @@
       /* arcs */
       for (const a of this.arcs) {
         a.t += Math.max(simDt, dt * 0.5);
-        const f = a.f, x1 = X(f.x, f.y), y1 = Y(f.x, f.y) - s * 0.3, x2 = X(f.x2, f.y2), y2 = Y(f.x2, f.y2);
+        const f = a.f, lift = (x, y) => { const t = run.towers.find(o => o.x === x && o.y === y); return t ? Art.muzzle(t.type) * k0 : null; }, k0 = s / Art.TILE;
+        const l1 = lift(f.x, f.y), l2 = lift(f.x2, f.y2);
+        const x1 = X(f.x, f.y), y1 = Y(f.x, f.y) + (l1 === null ? -s * 0.3 : l1), x2 = X(f.x2, f.y2), y2 = Y(f.x2, f.y2) + (l2 === null ? 0 : l2);
         const k = 1 - a.t / a.life;
         if (k <= 0) continue;
         if (a.drain) { this.drawTendril(x1, y1, x2, y2, f.c, k, T); continue; }

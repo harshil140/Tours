@@ -3,6 +3,8 @@
 (function () {
   const { TOWERS, MUT, MUTATIONS, RARITY, COMMANDERS, DIFFICULTIES, ENEMIES, FUSIONS, Run, Sim, Art, Audio, MAP, fmt } = OMW;
   const $ = sel => document.querySelector(sel);
+/* the same note from several neighbours is written once, with a count */
+  const once = links => [...links.reduce((m, l) => m.set(l.text, { kind: l.kind, text: l.text, n: (m.get(l.text) || { n: 0 }).n + 1 }), new Map()).values()].map(l => ({ kind: l.kind, text: l.text + (l.n > 1 ? ' ×' + l.n : '') }));
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const KEY = { run: 'omw.run', settings: 'omw.settings', stats: 'omw.stats' };
   const store = {
@@ -446,7 +448,7 @@
     },
     /* a slim strip in place of the footer, so the whole map stays free to tap */
     placingHtml() {
-      const type = this.placing, d = TOWERS[type], run = this.run, g = this.ghost, cost = Run.price(run, type), links = g && g.ok ? g.links : [], notes = Run.comboNotes(run, type);
+      const type = this.placing, d = TOWERS[type], run = this.run, g = this.ghost, cost = Run.price(run, type), links = g && g.ok ? once(g.links) : [], notes = Run.comboNotes(run, type);
       const high = g && g.ok && OMW.MAP.high(g.x, g.y) ? '<span class="pro">High ground: +18% range</span> ' : '', fog = g && g.ok && OMW.MAP.mist(g.x, g.y, d.range || 1) > 2.5 ? '<span class="con">Rift haze: enemies here take half damage</span> ' : '';
       const text = g && !g.ok ? `<span class="con">${esc(g.why)}</span> Drag it to free ground on the grid.` : high + fog + (links.length ? links.slice(0, 3).map(l => `<span class="${l.kind}">${esc(l.text)}</span>`).join(' ') : g ? `<span class="pro">Strong: ${d.good}</span> <span class="con">Weak: ${d.bad}</span>` : 'There is no free ground left on the grid.');
       return `<div class="phead" style="--c:${d.color}">${towerImg(type)}<div><h3>${d.name}</h3><small>${d.tags.join(' · ')}</small></div></div>
@@ -483,7 +485,7 @@
         <div class="panel-body"><div class="ups">${up(0)}${up(1)}${up('emp')}</div>
         ${ready ? `<button class="btn primary fuse-now" data-a="fuse" data-v="${ready.recipe.result}">Fuse into ${TOWERS[ready.recipe.result].name}</button>` : ''}
         ${this.more ? `<div class="stats">${stats}</div>${fusions}` : ''}
-        ${this.more && links.length ? `<h4>Links</h4><ul>${links.map(l => `<li class="${l.kind}">${esc(l.text)}</li>`).join('')}</ul>` : ''}
+        ${this.more && links.length ? `<h4>Links</h4><ul>${once(links).map(l => `<li class="${l.kind}">${esc(l.text)}</li>`).join('')}</ul>` : ''}
         ${this.more ? `<p class="dim">${d.desc}</p>` : ''}</div>
         <div class="dockfoot actions">
           <button class="btn small danger" data-a="sell">${this.confirmSell ? 'Confirm?' : 'Sell ' + Run.sellValue(run, t)}</button>

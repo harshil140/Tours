@@ -317,7 +317,7 @@
         /* refresh affordability without rebuilding the panel */
         for (const b of document.querySelectorAll('#dock [data-cost]')) b.classList.toggle('poor', +b.dataset.cost > run.gold);
       }
-      Art.hud(); this.earlyBell();
+      Art.hud(); this.newcomers();
       this.heroBar();
       const now = performance.now();
       for (const text of this.r.notes.splice(0)) this.note(text, now);
@@ -482,14 +482,13 @@
         const res = TOWERS[f.recipe.result];
         const check = (ok, text) => `<li class="${ok ? 'ok' : 'no'}">${ok ? '✓' : '✗'} ${text}</li>`;
         return `<div class="fusion ${f.ready ? 'ready' : ''}" style="--c:${res.color}"><div class="fhead">${towerImg(f.recipe.result)}<div><b>${res.name}</b><small>${TOWERS[f.recipe.a].name} + ${TOWERS[f.recipe.b].name}</small></div></div><p>${res.desc}</p>
-          <ul>${check(f.adjacent, TOWERS[f.need].name + ' in range')}${check(f.selfOk, 'This tower has ' + OMW.FUSION_TIERS + '+ upgrades')}${check(f.partnerOk, 'Partner has ' + OMW.FUSION_TIERS + '+ upgrades')}${check(f.gold, OMW.FUSION_COST + ' gold')}</ul>
-          ${f.ready ? `<button class="btn primary" data-a="fuse" data-v="${f.recipe.result}">Fuse</button>` : ''}</div>`;
+          <ul>${check(f.adjacent, TOWERS[f.need].name + ' in range')}${check(f.selfOk, 'This tower has ' + OMW.FUSION_TIERS + '+ upgrades')}${check(f.partnerOk, 'Partner has ' + OMW.FUSION_TIERS + '+ upgrades')}${check(f.gold, OMW.FUSION_COST + ' gold')}</ul></div>`;
       }).join('');
-      const links = Run.previewLinks(run, t.type, t.x, t.y, t.id), ready = Run.fusionOptions(run, t).find(f => f.ready);
-      const modes = { first: 'First', strong: 'Strongest', last: 'Last', close: 'Closest', healthy: 'Unpoisoned', unmarked: 'Unmarked', uninfected: 'Uninfected' };
+      const links = Run.previewLinks(run, t.type, t.x, t.y, t.id), pairs = Run.fusionOptions(run, t).filter(f => f.selfOk && f.partnerOk);
+      const modes = { first: 'First', strong: 'Strongest', last: 'Last', close: 'Closest', healthy: 'Healthy', unmarked: 'Unmarked', uninfected: 'Healthy' };
       return `<div class="phead" style="--c:${d.color}"><img class="ticon" alt="" src="${stageImg(t)}"><div><h3>${d.name}</h3><small>${fmt(t.dealt)} dmg · ${t.kills} kills${t.perm ? ' · grown +' + Math.round(t.perm * 100) + '%' : ''}</small></div><button class="info ${this.more ? 'lit' : ''}" data-a="more" aria-label="Details">i</button><button class="x" data-a="cancel" aria-label="Close">${UIG.close}</button></div>
         <div class="panel-body"><div class="ups">${up(0)}${up(1)}${up('emp')}</div>
-        ${ready ? `<button class="btn primary fuse-now" data-a="fuse" data-v="${ready.recipe.result}">Fuse into ${TOWERS[ready.recipe.result].name}</button>` : ''}
+        ${pairs.map(f => `<button class="btn primary fuse-now${f.gold ? '' : ' poor'}" data-a="fuse" data-v="${f.recipe.result}" data-cost="${OMW.FUSION_COST}">Fuse into ${TOWERS[f.recipe.result].name} · ${OMW.FUSION_COST}</button>`).join('')}
         ${this.more ? `<div class="stats">${stats}</div>${fusions}` : ''}
         ${this.more && links.length ? `<h4>Links</h4><ul>${once(links).map(l => `<li class="${l.kind}">${esc(l.text)}</li>`).join('')}</ul>` : ''}
         ${this.more ? `<p class="dim">${d.desc}</p>` : ''}</div>
@@ -719,7 +718,7 @@
         <p><b>Use the land.</b> On the Citadel Walk and in The Gorge, towers on high ground reach 18% further. In The Gorge your hero and soldiers can also cross the river on the two sheets of ice. Enemies hurry where nothing guards the road. Enemies fresh out of a rift are wrapped in purple haze and take half damage, so fight them further along. If one damage type does more than half the work, the rift learns it and resists it next wave. After waves 6, 9, 12, 15 and 18 the crown pays for a tower.</p>
         <p><b>Battlefields.</b> Seven roads, each with its own shape. The Daily Challenge gives everyone the same map, commander and seed for the day.</p>
         <p><b>Your commander.</b> Fights beside your towers and blocks the road. Tap the commander, then tap anywhere to send them there: they walk straight across country and use the bridges. During a wave the buttons at the bottom left use two powers: tap one, then tap or drag to aim if it asks for a target. Enemies that fall nearby raise the commander's level; each level gives a skill point to spend between waves. A fallen commander returns after a short rest.</p>
-        <p><b>Call the wave.</b> See who is coming and pick a risk level. Risk grows with the run. Above Normal, burn and poison bite harder, and chilled, frozen or infected enemies take extra damage. Harder waves pay more gold and bring better cards to the shop. Once the last enemy of a wave is on the road you can call the next one early, with the horn at the left: that pays gold at once and puts one more card in the shop. You cannot build until both waves are beaten.</p>
+        <p><b>Call the wave.</b> See who is coming and pick a risk level. Risk grows with the run. Above Normal, burn and poison bite harder, and chilled, frozen or infected enemies take extra damage. Harder waves pay more gold and bring better cards to the shop.</p>
         <p><b>The merchant.</b> After every wave the stall at the bottom of the screen has new cards. They change how towers interact: poison that spreads, crits that power reactors, frozen enemies that explode. The rarer the card, the higher its price. A card you leave may come back; one you buy is yours for the run.</p>
         <p><b>Know the enemy.</b> Storm Ravens fly straight to the citadel, over every bend, and mortars and soldiers cannot reach them. Dire Hounds bolt when wounded, so guard the road further along as well. Pavise Bearers hold a golden shield over everyone beside them for a few seconds; explosions crack it sooner.</p>
         <p><b>Links.</b> A tower links with every tower inside its range circle. Chronos hastes them, Reactors feed on their attacks, and matching pairs can fuse.</p>
@@ -795,7 +794,6 @@
         case 'train': if (OMW.Hero.train(run, +v)) { Audio.play('buy'); this.r.burst(this.sim.hero.x, this.sim.hero.y, '#ffd86b', 20, 2.4, 0.08); this.save(); this.dockHtml = null; this.renderDock(); } break;
         case 'power': this.usePower(+v); break;
         case 'item': this.useItem(v); break;
-        case 'early': this.callEarly(); break;
         case 'shop': this.openShop(); break;
         case 'buycard': this.buyWare(+v, b); break;
         case 'more': this.more = !this.more; this.dockHtml = null; this.renderDock(); break;
@@ -804,7 +802,8 @@
         case 'place': this.place(); break;
         case 'up': if (Run.upgrade(run, this.sel, v === 'emp' ? 'emp' : +v)) { Audio.play('buy'); this.r.burst(this.sel.x, this.sel.y, '#ffd86b', 16, 2, 0.07); this.changed(); } else this.banner('Not enough gold'); break;
         case 'fuse': {
-          const n = Run.fuse(run, this.sel, v);
+          const old = this.sel, n = Run.fuse(run, old, v); if (!n) { this.banner('Not enough gold'); break; }
+          this.sim.pending = this.sim.pending.filter(p => run.towers.includes(p.tower) || !p.tower || !p.tower.type);
           if (n) { this.stats.fusions++; store.set(KEY.stats, JSON.stringify(this.stats)); Audio.play('reward'); this.r.burst(n.x, n.y, TOWERS[n.type].color, 60, 3.5, 0.12); this.changed(); this.select(n); this.banner(TOWERS[n.type].name + ' forged'); }
           break;
         }
@@ -842,21 +841,10 @@
       if (!Run.buyCard(run, i)) { b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); if (r.kind === 'temper' && !run.towers.length) this.banner('Build a tower first'); return; }
       Audio.play('reward'); this.changed(); this.openShop(true); const w = $(`#overlay .ware[data-i="${i}"]`); if (w) w.classList.add('bought');
     },
-    /* the bell under the clock: the first tap shows who is coming, the second calls them */
-    earlyBell() {
-      const el = $('#early'), sim = this.sim, run = this.run, can = sim.canCall() && !this.cmd, now = performance.now(), sure = can && this.early > now;
-      for (const e of sim.enemies) if (NEWCOMER[e.type] && !e.dead && !(run.met || (run.met = {}))[e.type]) { run.met[e.type] = 1; this.card('boss', ENEMIES[e.type].name, NEWCOMER[e.type]); Audio.play('horn'); }
-      const sig = can ? [sim.wave, sure, sim.callGold()].join() : ''; if (sig === this.earlySig) return; this.earlySig = sig;
-      el.hidden = !can; el.classList.toggle('sure', sure); if (!can) return;
-      const next = sure ? OMW.wavePlan(run.seed, sim.wave + 1, sim.diffId) : [];
-      el.innerHTML = `<i class="horn"></i><span>${sure ? `<b>Call wave ${sim.wave + 1}</b><small>${next.slice(0, 5).map(g => enemyImg(g.type)).join('')}</small><u>No building in between</u>` : ''}<em>${UIG.coin}+${sim.callGold()}</em></span>`;
-      el.setAttribute('aria-label', 'Call the next wave early for ' + sim.callGold() + ' gold');
-    },
-    callEarly() {
-      const now = performance.now(), sim = this.sim; if (!sim.canCall()) return;
-      if (!(this.early > now)) { this.early = now + 4000; this.earlyBell(); return; }
-      this.early = 0; const got = sim.callNext(); if (!got) return; this.lastHud = ''; this.earlyBell(); Audio.play('horn');
-      const boss = OMW.wavePlan(this.run.seed, sim.wave, sim.diffId).find(g => g.boss); this.banner(`Wave ${sim.wave} called early · +${got} gold${boss ? ' · ' + ENEMIES[boss.type].name + ' approaches' : ''}`);
+    /* the first of a new kind of enemy is announced */
+    newcomers() {
+      const run = this.run;
+      for (const e of this.sim.enemies) if (NEWCOMER[e.type] && !e.dead && !(run.met || (run.met = {}))[e.type]) { run.met[e.type] = 1; this.card('boss', ENEMIES[e.type].name, NEWCOMER[e.type]); Audio.play('horn'); }
     },
     onKey(e) {
       if (this.screen !== 'game') return;

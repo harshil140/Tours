@@ -115,7 +115,7 @@
     for (const e of [lead(e => e.boss), lead(e => e.d > L * .55), lead(e => e.lane)]) {
       if (!e || this.alerts.some(a => a.e === e)) continue;
       const x = this.sx(e.x, e.y), y = this.sy(e.x, e.y); if (x > 4 && x < this.W - 4 && y > 44 && y < this.H - 40) continue;
-      let px = clamp(x, side, this.W - side), py = clamp(y, top, Math.max(top, low)); if (px < 70 && py < 200) py = 200; /* clear of the clock and the horn, and of the battle items */ else if (px > this.W - 76 && py < 350) px = this.W - 76; if (this.alerts.some(a => Math.hypot(a.x - px, a.y - py) < 40)) continue;
+      let px = clamp(x, side, this.W - side), py = clamp(y, top, Math.max(top, low)); if (px < 70 && py < 150) py = 150; /* clear of the clock, and of the battle items */ else if (px > this.W - 76 && py < 350) px = this.W - 76; if (this.alerts.some(a => Math.hypot(a.x - px, a.y - py) < 40)) continue;
       this.alerts.push({ e, x: px, y: py });
       const hot = e.boss || L - e.d < 22, r = 15 + (hot ? Math.sin(this.time * 7) * 1.6 : 0), a = Math.atan2(y - py, x - px);
       c.save(); c.translate(px, py); c.fillStyle = '#0008'; c.beginPath(); c.arc(0, 2, r + 2, 0, TAU); c.fill(); c.fillStyle = hot ? '#d92f22' : '#c97a16'; c.strokeStyle = '#ffe6b0'; c.lineWidth = 2; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fill(); c.stroke();

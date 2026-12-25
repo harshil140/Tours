@@ -200,6 +200,11 @@ async function run(browser, name, viewport, touch) {
   await tap('[data-a=restart]');
   check(await page.evaluate(() => OMW.App.run.wave === 1 && OMW.App.run.hp === 20), 'restart');
 
+  /* fusing in the middle of a wave, from the panel */
+  await page.evaluate(() => { const A = OMW.App, R = OMW.Run, r = A.run; r.towers = []; const n = R.nearest(r, 9, 6); r.towers.push(Object.assign(R.newTower(r, 'venom', n.x, n.y, 60), { a: 2 })); const m = R.nearest(r, n.x + .4, n.y); r.towers.push(Object.assign(R.newTower(r, 'inferno', m.x, m.y, 60), { b: 2 })); r.gold = 500; r.hp = r.maxHp = 1e6; A.speed = 1; A.startWave('normal'); A.select(r.towers[0]); });
+  await page.waitForTimeout(500); await shot(page, name + '-10fuse'); await layout(page, 'fusion panel'); await tap('.fuse-now');
+  check(await page.evaluate(() => { const r = OMW.App.run; return OMW.App.sim.active && r.towers.length === 1 && r.towers[0].type === 'plaguefire' && r.gold < 400; }), 'two towers fuse during a wave');
+
   /* victory and endless */
   await page.evaluate(() => { const A = OMW.App; A.run.wave = 20; A.run.hp = A.run.maxHp = 1e6; A.speed = 24; A.startWave('normal'); const s = A.sim; s.queue = s.queue.slice(0, 1); s.queue[0].at = 0; });
   await page.waitForSelector('#overlay.on [data-a=end-win]', { timeout: 90000 });

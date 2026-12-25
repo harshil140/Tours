@@ -284,7 +284,7 @@ test('the four new towers hold, burn, push and raise', () => {
   const squad = sim.rt(sim.run.towers[0]).squad;
   assert.strictEqual(squad.length, 2, 'two soldiers come out');
   assert.ok(squad.some(m => m.engaged), 'and fight');
-  run(sim, 8);
+  run(sim, 3); assert.ok(e.d < d0 + 0.6, 'and keep holding'); run(sim, 9);
   assert.ok(e.d > d0 + 0.6, 'fallen soldiers let the enemy through');
   e.dead = true; run(sim, 8);
   assert.ok(squad.every(m => !m.dead && m.hp === 1), 'soldiers return and recover');
@@ -364,6 +364,17 @@ test('hero powers survive every mutation at once', () => {
   }
 });
 
+test('soldiers fight where they stand, also when their barracks lies back from the road', () => {
+  for (const map of ['citadel', 'gorge']) {
+    const run = Run.create('engineer', 5, map), M = OMW.MAP; run.towers = []; run.hero = { x: 31, y: 1 }; let n = 0;
+    for (const [x, y] of M.sites) {
+      const a = M.away(x, y); if (a < 1.7 || a > 2.6 || !Run.canPlace(run, x, y) || n > 5) continue; run.towers = [Run.newTower(run, 'barracks', x, y)];
+      const sim = new Sim(run); sim.startWave('normal'); sim.queue = []; const d = sim.rally(run.towers[0]); if (d < 4) { run.towers = []; continue; } n++;
+      const e = sim.spawn('grunt', d - 1.5); e.hp = e.maxHp = 1e6; let held = 0; for (let i = 0; i < 6 / OMW.DT; i++) { sim.step(OMW.DT); if (e.holdT > 0) held += OMW.DT; } assert.ok(held > 3 && e.hp < 1e6, map + ' ' + [x, y, held]); run.towers = [];
+    }
+    assert.ok(n > 2, map);
+  }
+});
 test('a barracks squad can be posted along the road and holds there', () => {
   const run = setup([['barracks', 4, 2]]), sim = new Sim(run), t = run.towers[0];
   const home = sim.rally(t), p = OMW.MAP.pos(home + 2, {});
@@ -422,11 +433,12 @@ test('ravens fly past soldiers and mortars, hounds bolt, a pavise shields and br
   for (const e of sim.enemies) if (e !== dog) e.dead = true; const w = sim.spawn('pavise', 50), near = sim.spawn('grunt', 50), off = sim.spawn('grunt', 56); for (const e of [w, near, off]) { e.hp = e.maxHp = 1e6; e.armor = 0; e.speed = 0; } go(0.1);
   assert.ok(Math.abs(hurt(near) / hurt(off) - OMW.COVERED) < 0.01, 'covered'); go(w.def.wall + 0.2); assert.ok(!(w.wall > 0)); assert.ok(Math.abs(hurt(near) - hurt(off)) < 0.01, 'broken');
 });
-test('the next wave can be called early: gold now, a card for each wave later', () => {
-  const run = Run.create('engineer', 5, 'citadel'); run.wave = 4; run.hp = 1e6; run.maxHp = 1e6; const sim = new Sim(run); sim.startWave('normal'); assert.equal(sim.callNext(), 0, 'not while they still pour out');
-  while (sim.qi < sim.queue.length) sim.step(OMW.DT); const g = run.gold, n = sim.enemies.length, extra = sim.callNext(); assert.ok(extra > 0 && run.gold >= g + extra); assert.equal(run.wave, 5); assert.equal(sim.enemies.length, n, 'the old ones stay'); assert.ok(!sim.canCall());
-  sim.resolve(); assert.ok(!sim.active); Run.finishWave(run, sim); assert.equal(run.items ? run.items.meteor : 2, 2, 'the boss still pays'); assert.equal(run.phase, 'build'); assert.equal(run.wave, 6); assert.equal(run.shop.length, 5, 'one more card in the shop');
-  run.wave = 20; const last = new Sim(run); last.startWave('normal'); while (last.qi < last.queue.length) last.step(OMW.DT); assert.ok(!last.canCall(), 'nothing comes after the last');
+test('two towers can be fused in the middle of a wave', () => {
+  for (const f of OMW.FUSIONS) {
+    const run = setup(ROW2([f.a, f.b]), [], { gold: 5000, wave: 8, hp: 1e9 }); for (const t of run.towers) { t.a = 2; t.x += 0; }
+    const sim = new Sim(run); run.phase = 'combat'; sim.startWave('normal'); for (let i = 0; i < 5 / OMW.DT; i++) sim.step(OMW.DT);
+    const n = Run.fuse(run, run.towers.find(t => t.type === f.a), f.result); assert.ok(n, f.result); sim.refresh(); sim.resolve(); assert.ok(!sim.active && run.towers.includes(n), f.result); Run.finishWave(run, sim); assert.equal(run.phase, 'build');
+  }
 });
 test('each land has its own twenty waves, and seeds vary them', () => {
   const plans = (map, seed) => { OMW.useMap(map); return Array.from({ length: 20 }, (_, i) => OMW.wavePlan(seed, i + 1, 'normal').map(g => g.type).join()); };

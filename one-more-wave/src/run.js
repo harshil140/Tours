@@ -128,7 +128,7 @@
         const partnerOk = !!partner && partner.a + partner.b >= OMW.FUSION_TIERS;
         out.push({
           recipe: f, need, partner, selfOk, partnerOk, adjacent: !!partner, owned: partners.length > 0,
-          gold: run.gold >= OMW.FUSION_COST, ready: selfOk && partnerOk && run.gold >= OMW.FUSION_COST && run.phase !== 'combat'
+          gold: run.gold >= OMW.FUSION_COST, ready: selfOk && partnerOk && run.gold >= OMW.FUSION_COST
         });
       }
       return out;
@@ -200,23 +200,22 @@
       T.maxChain = Math.max(T.maxChain, s.maxChain);
       const towers = Object.entries(s.dmgByTower).map(([id, r]) => ({ id: +id, type: r.type, dmg: r.dmg })).sort((a, b) => b.dmg - a.dmg);
       run.report = { wave: sim.wave, diff: sim.diffId, towers, types: s.dmgByType, total: dmg, crits: s.crits, gold: s.gold, syn: s.syn, synTotal: syn, maxChain: s.maxChain, kills: s.kills, leaks: s.leaks, hpLost: s.hpLost, hero: { dmg: s.heroDmg, kills: s.heroKills }, bonus: sim.bonus || 0, duration: s.duration, lost: sim.lost };
-      const done = sim.done || [sim.wave]; /* more than one when the next wave was called early */
-      if (!sim.lost) { OMW.Hero.learn(run, sim); for (const w of done) if (w % 5 === 0) OMW.Items.refill(run); }
+      if (!sim.lost) { OMW.Hero.learn(run, sim); if (sim.wave % 5 === 0) OMW.Items.refill(run); }
       for (const t of run.towers) delete t._pmax, delete t._bmax;
       /* some lands learn: whatever did more than half the damage works less well next wave. The crown also pays for a new tower now and then */
       const land = OMW.mapDef(run.map), worst = Object.entries(s.dmgByType).sort((a, b) => b[1] - a[1])[0];
       run.learn = land.learns && sim.wave > 2 && worst && worst[1] > dmg / 2 ? worst[0] : null;
-      for (const w of done) if (land.grants && land.grants.includes(w)) run.grants = (run.grants || 0) + 1;
+      if (land.grants && land.grants.includes(sim.wave)) run.grants = (run.grants || 0) + 1;
       if (sim.lost) { run.phase = 'over'; return; }
       if (sim.wave === OMW.WIN_WAVE && !run.endless) { run.phase = 'won'; return; }
       run.diff = sim.diffId;
-      Run.nextWave(run, done.length - 1);
+      Run.nextWave(run);
     },
     /* ---------- the shop ---------- cards for gold, a fresh random choice after every wave; a card once bought never returns */
-    nextWave(run, extra) { run.wave++; run.phase = 'build'; run.rerolls = 0; Run.stock(run, extra); },
-    stock(run, extra) {
+    nextWave(run) { run.wave++; run.phase = 'build'; run.rerolls = 0; Run.stock(run); },
+    stock(run) {
       const boss = (run.wave - 1) % 5 === 0;
-      run.shop = Run.rollCards(run, run.diff, Math.min(6, 4 + (extra || 0) + (run.diff === 'nightmare' ? 1 : 0))); /* waves called early bring one more card each */
+      run.shop = Run.rollCards(run, run.diff, run.diff === 'nightmare' ? 5 : 4);
       for (const c of run.shop) c.price = Run.cardPrice(run, c);
       if (boss && run.diff === 'nightmare' && !run.rerolls) run.shop[0].price = 0;
     },

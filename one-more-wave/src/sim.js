@@ -179,20 +179,6 @@
       for (const q of queue) q.at += from;
       return queue.sort((a, b) => a.at - b.at);
     }
-    /* the next wave may be called as soon as the last enemy of this one has left the rift; gold for the risk, more the more of them still stand */
-    canCall() { return this.active && this.qi >= this.queue.length && this.enemies.length > 0 && this.run.hp > 0 && (this.wave !== OMW.WIN_WAVE || !!this.run.endless); }
-    callGold() { let n = 0; for (const e of this.enemies) if (!e.dead) n++; return Math.round((16 + 3.5 * this.wave) * (0.5 + 0.5 * Math.min(1, n / Math.max(1, this.total)))); }
-    callNext() {
-      if (!this.canCall()) return 0;
-      const extra = this.callGold();
-      this.payWave(); this.gold(extra, null);
-      this.done.push(this.wave);
-      this.wave = ++this.run.wave;
-      this.diff = OMW.diffAt(this.diffId, this.wave);
-      this.queue = this.line(this.time); this.qi = 0; this.total = this.queue.length; this.limit = this.time + 600;
-      this.bus.emit('onWaveStart', this, { wave: this.wave });
-      return extra;
-    }
     startWave(diffId) {
       const run = this.run;
       OMW.useMap(run.map);
@@ -206,7 +192,7 @@
       this.enemies = []; this.shots = []; this.beams = []; this.booms = []; this.pending = []; this.minions = []; this.fxq = [];
       this.rts = new Map(); this.time = 0; this.active = true; this.lost = false; this.nextEnemy = 1; this.goldFrac = 0; this.lastLabel = {};
       this.haze = MAP.def.haze || 0; this.learn = MAP.def.learns && this.run.learn || null; this.camps = []; this.mines = []; this.drops = [];
-      this.done = []; this.limit = 600;
+      this.limit = 600;
       const queue = this.queue = this.line(0); this.qi = 0;
       this.total = queue.length;
       OMW.Hero.muster(this);
@@ -339,7 +325,7 @@
       for (const t of squads) {
         const r = this.rt(t), s = this.stats4(t);
         if (r.rally === undefined) r.rally = this.rally(t);
-        const list = this.inRange(t.post === r.rally ? MAP.pos(r.rally, {}) : t, s).filter(e => e.out >= 0.8); /* a posted squad guards the ground around its post */
+        const list = this.inRange(t.camp ? t : MAP.pos(r.rally, {}), s).filter(e => e.out >= 0.8); /* a squad guards the ground where it stands, however far back its barracks lies */
         while (!t.camp && r.squad.length < s.ex.guards) { r.squad.push({ x: t.x, y: t.y + 0.25, hp: 1, dead: false, respawn: 0, target: null, engaged: false, swing: 0, face: 1, wait: 0.15 * r.squad.length, tough: 1 });
           if (this.time < 0.2) { const m = r.squad[r.squad.length - 1]; this.post(r.rally, r.squad.length - 1, m); m.wait = 0; } } /* already on duty when the wave begins */
         for (let i = 0; i < r.squad.length; i++) {
@@ -360,7 +346,7 @@
             if (next !== m.target) { if (m.target) m.target.claim--; if (next) next.claim++; m.target = next; }
           }
           const e = m.target;
-          if (e) { MAP.pos(Math.min(MAP.length, e.d + 0.26), goal, e.lane); goal.y += (i % 3 - 1) * 0.12; }
+          if (e) { MAP.pos(Math.min(MAP.length, e.d + 0.4), goal, e.lane); goal.y += [0.04, 0.22, -0.12][i % 3]; } /* in its way, shoulder to shoulder */
           else this.post(r.rally, i, goal);
           MAP.stride(m, goal, 2.6 * dt, this.run.towers); /* straight across country */
           if (e && (e.x - m.x) ** 2 + (e.y - m.y) ** 2 <= 0.25) {
@@ -374,8 +360,8 @@
       for (const t of squads) for (const m of this.rt(t).squad) {
         const e = m.target;
         if (m.dead || !m.engaged || e.frozen > 0) continue;
-        m.hp -= (e.boss ? 0.6 : 0.3 + 0.15 * e.def.leak) * dt / (e.engaged * m.tough);
-        if (m.hp <= 0) { m.dead = true; m.respawn = 8; m.target = null; m.engaged = false; this.fx('clash', { x: m.x, y: m.y, x2: t.x, y2: t.y, c: '#ff5a5a' }); }
+        m.hp -= (e.boss ? 0.4 : 0.11 + 0.08 * e.def.leak) * dt / (e.engaged * m.tough);
+        if (m.hp <= 0) { m.dead = true; m.respawn = 6; m.target = null; m.engaged = false; this.fx('clash', { x: m.x, y: m.y, x2: t.x, y2: t.y, c: '#ff5a5a' }); }
       }
     }
 
@@ -951,7 +937,7 @@
     }
     endWave() {
       this.bus.used = 0;
-      this.payWave(); this.done.push(this.wave);
+      this.payWave();
       this.shots = []; this.beams = []; this.pending = []; this.minions = []; this.camps = []; this.mines = []; this.drops = [];
       this.rts = new Map();
       this.active = false;

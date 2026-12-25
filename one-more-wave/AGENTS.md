@@ -76,11 +76,11 @@ Balance knobs in `src/content.js`: `RISK_*` (how each damage type keeps pace on 
 
 ## The hours of the day
 - `src/art-sky.js`: `run.clock` counts seconds while the map is up (building too; a pause holds it) and only drawing reads it. `HOURS` holds the palette per hour, `DIAL` how long each part lasts. `R.daylight` multiplies one small light map over the finished picture, then bars, shots and numbers are drawn on top. Lamps along the road come from `street()`; windows, the fir and lamps already in a picture are listed in `LIVE`. The lantern is rendered with `OMW_SIGN=lamp scene.py <work> 220 48 -0.5 -1.3 0.7 0.3`.
-- Light: each hour in `HOURS` has two colours, `mul` (sun side) and `far` (shadow side), plus `ray` for the beams in the haze. A day is 150 s (`DIAL`), over a third of it night. The haze picture is 96 px and repainted ten times a second; cloud shadows go into the light map.
+- Light: each hour in `HOURS` has two colours, `mul` (sun side) and `far` (shadow side) and no visible light rays (the user had them removed: their edges showed while dragging). A day is 150 s (`DIAL`), over a third of it night. The haze picture is 96 px and repainted only when the light changes; cloud shadows go into the light map.
 
 ## The merchant (shop)
-- `Run.stock` fills `run.shop` after every wave (4 cards, +1 per wave called early, +1 on Nightmare, 6 at most); `Run.buyCard`, `Run.reroll`, `Run.cardPrice`, prices in `OMW.CARD_PRICE`, wave income in `OMW.clearBonus`. There is no `reward` phase any more. `App.openShop` / `App.ware` draw the stall; `tools/world/stall.py` renders its button.
-- Calling early: `sim.canCall`, `sim.callGold`, `sim.callNext`; `App.earlyBell` is the horn under the clock (two taps).
+- `Run.stock` fills `run.shop` after every wave (4 cards, 5 on Nightmare); `Run.buyCard`, `Run.reroll`, `Run.cardPrice`, prices in `OMW.CARD_PRICE`, wave income in `OMW.clearBonus`. There is no `reward` phase any more. `App.openShop` / `App.ware` draw the stall; `tools/world/stall.py` renders its button.
+- There is no early call of the next wave (the user had it removed). Fusing works during a wave too.
 
 ## Enemies that test the whole road
 - `raven` (flies along `MAP.sky`), `hound` (bolts when wounded), `pavise` (shield over its neighbours). Each map has its own list in `OMW.WAVES`. Art: `tools/world/raven.py`, `tools/recolour.py`, `src/art-foes.js`. The first of each kind in a run is announced (`NEWCOMER` in ui.js).
@@ -89,3 +89,4 @@ Balance knobs in `src/content.js`: `RISK_*` (how each damage type keeps pace on 
 - `tools/slice_attacks.py <attacks_1> <attacks_2>` turns black-background sheets into see-through strips: `z_` hits and loops, `q_` shots, `b_` beams. `src/art-light.js` draws beams, flying shots, gusts and storm forks; the older drawings in `fx.js` are only a fallback.
 - A boss carries its health over its own head; off screen it is the ring round the edge marker. No bar across the screen.
 - `dot` in a map's entry (core.js) sets how much poison and fire gain on Elite and Nightmare; it keeps the infection build from being a sure win.
+- Soldiers look for enemies around the spot where they stand (`rally`), not around their barracks.

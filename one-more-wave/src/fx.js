@@ -98,7 +98,6 @@
       } else if (d.kind === 'clash') {
         const cut = OMW.Art.img && !OMW.Art.img('z_sword') && OMW.Art.img('v_slash'); c.globalCompositeOperation = 'lighter'; this.blob('#fff0c0', 0, -s * .2, s * (.2 + k * .2), fade * .8);
         if (cut) { c.save(); c.translate(0, -s * .22); c.rotate(-.7 + k * 1.1); c.drawImage(cut, -s * .4, -s * .17, s * .8, s * .34); c.restore(); } c.globalCompositeOperation = 'source-over';
-        c.strokeStyle = d.c; c.lineWidth = 1.5; c.setLineDash([3, 4]); c.beginPath(); c.moveTo(0, 0); c.lineTo(X(d.x2, d.y2) - x, Y(d.x2, d.y2) - y); c.stroke(); c.setLineDash([]);
       } else if (d.kind === 'storm') {
         c.globalAlpha = Math.min(1, fade * 2);
         c.fillStyle = '#3c4468';

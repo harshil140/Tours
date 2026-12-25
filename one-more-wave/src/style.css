@@ -700,11 +700,4 @@ header.win h2,header.loss h2{color:#fff0c8;text-shadow:0 1px 2px #4a0a08}
   .awning{height:20px;margin-top:-1px}.shelf{padding:15px 5px 0!important}.ware .card .art{aspect-ratio:200/68}.stall .sheet{position:relative}.stall .sheet h2{padding:2px 25px 9px;font-size:12.5px;margin-left:-2px}.stall .mine{min-width:44px;padding-inline:4px}.ware .card h3{font-size:12.5px}.ware .card p{font-size:11.5px;line-height:1.17;padding-bottom:0}.tag{min-height:38px;margin-top:0}
   .wares.w5 .card h3,.wares.w6 .card h3{font-size:11px;letter-spacing:-.02em;padding-inline:0}.wares.w5 .card p,.wares.w6 .card p{font-size:10.5px;line-height:1.12;padding-inline:2px}.wares.w5 .card em i,.wares.w6 .card em i{display:none}.wares.w5 .tag,.wares.w6 .tag{min-width:74px;padding-inline:4px}.wares.w6 .art{aspect-ratio:200/90}}
 @media (max-width:400px){#call{min-width:0;padding-inline:9px!important;gap:3px;font-size:12px}#shop{width:42px}}
-/* ---------- call the next wave early ---------- */
-#early{position:absolute;z-index:6;left:max(12px,env(safe-area-inset-left));top:128px;display:flex;align-items:center;min-height:46px;padding:0;border:0;background:none;filter:drop-shadow(0 2px 4px #000a);touch-action:manipulation;color:#ffe9b8;font-family:var(--head);animation:bell 1.7s ease-in-out 3}
-#early[hidden]{display:none}#early .horn{position:relative;z-index:1;flex:none;width:46px;height:46px;border-radius:50%;background:var(--ui-btn-horn) 50% 46%/68% auto no-repeat,var(--ui-round-blank) 50%/100% no-repeat}
-#early span{display:grid;justify-items:start;gap:1px;margin-left:-14px;padding:4px 10px 4px 18px;border-radius:0 12px 12px 0;background:linear-gradient(90deg,#1c0d05e8,#1c0d05c4);border:1px solid #a8752e;border-left:0;text-align:left}
-#early em{display:flex;align-items:center;gap:3px;font:900 13px/1.2 var(--head);color:#ffd86b}#early em svg,#early em img{width:14px;height:14px}#early b{font-size:12.5px;white-space:nowrap}#early small{display:flex}#early u{text-decoration:none;font:600 11px/1.2 var(--body,inherit);color:#e6cfa6}#early .eicon{width:26px;height:26px;margin-right:-4px}
-#early.sure .horn{box-shadow:0 0 0 2px #ffe9a0,0 0 16px 4px #ffb02e}@keyframes bell{12%{transform:rotate(-5deg)}24%{transform:rotate(4deg)}36%{transform:none}}
-#game.inspecting #early{display:none}
-@media (orientation:landscape) and (max-height:370px){#early{top:116px}}
+.fuse-now.poor{filter:grayscale(.75) brightness(.75)}.actions .btn{white-space:nowrap}

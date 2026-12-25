@@ -909,14 +909,7 @@ header.win h2,header.loss h2{color:#fff0c8;text-shadow:0 1px 2px #4a0a08}
   .awning{height:20px;margin-top:-1px}.shelf{padding:15px 5px 0!important}.ware .card .art{aspect-ratio:200/68}.stall .sheet{position:relative}.stall .sheet h2{padding:2px 25px 9px;font-size:12.5px;margin-left:-2px}.stall .mine{min-width:44px;padding-inline:4px}.ware .card h3{font-size:12.5px}.ware .card p{font-size:11.5px;line-height:1.17;padding-bottom:0}.tag{min-height:38px;margin-top:0}
   .wares.w5 .card h3,.wares.w6 .card h3{font-size:11px;letter-spacing:-.02em;padding-inline:0}.wares.w5 .card p,.wares.w6 .card p{font-size:10.5px;line-height:1.12;padding-inline:2px}.wares.w5 .card em i,.wares.w6 .card em i{display:none}.wares.w5 .tag,.wares.w6 .tag{min-width:74px;padding-inline:4px}.wares.w6 .art{aspect-ratio:200/90}}
 @media (max-width:400px){#call{min-width:0;padding-inline:9px!important;gap:3px;font-size:12px}#shop{width:42px}}
-/* ---------- call the next wave early ---------- */
-#early{position:absolute;z-index:6;left:max(12px,env(safe-area-inset-left));top:128px;display:flex;align-items:center;min-height:46px;padding:0;border:0;background:none;filter:drop-shadow(0 2px 4px #000a);touch-action:manipulation;color:#ffe9b8;font-family:var(--head);animation:bell 1.7s ease-in-out 3}
-#early[hidden]{display:none}#early .horn{position:relative;z-index:1;flex:none;width:46px;height:46px;border-radius:50%;background:var(--ui-btn-horn) 50% 46%/68% auto no-repeat,var(--ui-round-blank) 50%/100% no-repeat}
-#early span{display:grid;justify-items:start;gap:1px;margin-left:-14px;padding:4px 10px 4px 18px;border-radius:0 12px 12px 0;background:linear-gradient(90deg,#1c0d05e8,#1c0d05c4);border:1px solid #a8752e;border-left:0;text-align:left}
-#early em{display:flex;align-items:center;gap:3px;font:900 13px/1.2 var(--head);color:#ffd86b}#early em svg,#early em img{width:14px;height:14px}#early b{font-size:12.5px;white-space:nowrap}#early small{display:flex}#early u{text-decoration:none;font:600 11px/1.2 var(--body,inherit);color:#e6cfa6}#early .eicon{width:26px;height:26px;margin-right:-4px}
-#early.sure .horn{box-shadow:0 0 0 2px #ffe9a0,0 0 16px 4px #ffb02e}@keyframes bell{12%{transform:rotate(-5deg)}24%{transform:rotate(4deg)}36%{transform:none}}
-#game.inspecting #early{display:none}
-@media (orientation:landscape) and (max-height:370px){#early{top:116px}}
+.fuse-now.poor{filter:grayscale(.75) brightness(.75)}.actions .btn{white-space:nowrap}
 
 </style>
 </head>
@@ -933,7 +926,7 @@ header.win h2,header.loss h2{color:#fff0c8;text-shadow:0 1px 2px #4a0a08}
     <button class="hbtn" id="pause" data-a="pause" aria-label="Pause"></button>
     <button class="hbtn cog" data-a="gamemenu" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>
   </header>
-  <main id="stage"><div id="field"><canvas id="board"></canvas></div><div id="clock" aria-hidden="true"><canvas></canvas><span></span></div><button id="early" data-a="early" hidden></button><button id="zoom" data-a="zoom" aria-label="Whole map"></button><div id="items"></div><div id="entry"></div><div id="banner"></div><div id="card" aria-live="polite"></div></main>
+  <main id="stage"><div id="field"><canvas id="board"></canvas></div><div id="clock" aria-hidden="true"><canvas></canvas><span></span></div><button id="zoom" data-a="zoom" aria-label="Whole map"></button><div id="items"></div><div id="entry"></div><div id="banner"></div><div id="card" aria-live="polite"></div></main>
   <footer id="foot">
     <div class="plate" id="plateA"><canvas aria-hidden="true"></canvas><div id="herobar"></div></div>
     <div id="feed"></div>
@@ -1678,8 +1671,8 @@ OMW.useMap('citadel');
 
     barracks: {
       name: 'Barracks', cost: 75, color: '#c9ced8', kind: 'guard', tags: ['physical', 'control'],
-      dmg: 13, cd: 0.9, range: 1.6, crit: 0.05, ex: { guards: 2, holdDur: 0.8, armorPen: 0 },
-      desc: 'Soldiers hold the road and fight. Tap them to post them elsewhere. Fallen ones return after 8s. Bosses cannot be blocked.',
+      dmg: 16, cd: 0.9, range: 1.6, crit: 0.05, ex: { guards: 2, holdDur: 0.8, armorPen: 0 },
+      desc: 'Soldiers hold the road and fight. Tap them to post them elsewhere. Fallen ones return after 6s. Bosses cannot be blocked.',
       good: 'Stalling in your other towers\' range', bad: 'Short reach, bosses', target: 'first',
       paths: [
         { name: 'Steel', tiers: [T('Sharp Blades', '+50% damage', 60, { dmg: 0.5 }), T('War Hammers', 'Ignores 8 armour, +40% damage', 110, { dmg: 0.4, ex: { armorPen: 8 } }), T('Champions', 'Damage x2', 220, { mul: 2 })] },
@@ -2252,20 +2245,6 @@ OMW.useMap('citadel');
       for (const q of queue) q.at += from;
       return queue.sort((a, b) => a.at - b.at);
     }
-    /* the next wave may be called as soon as the last enemy of this one has left the rift; gold for the risk, more the more of them still stand */
-    canCall() { return this.active && this.qi >= this.queue.length && this.enemies.length > 0 && this.run.hp > 0 && (this.wave !== OMW.WIN_WAVE || !!this.run.endless); }
-    callGold() { let n = 0; for (const e of this.enemies) if (!e.dead) n++; return Math.round((16 + 3.5 * this.wave) * (0.5 + 0.5 * Math.min(1, n / Math.max(1, this.total)))); }
-    callNext() {
-      if (!this.canCall()) return 0;
-      const extra = this.callGold();
-      this.payWave(); this.gold(extra, null);
-      this.done.push(this.wave);
-      this.wave = ++this.run.wave;
-      this.diff = OMW.diffAt(this.diffId, this.wave);
-      this.queue = this.line(this.time); this.qi = 0; this.total = this.queue.length; this.limit = this.time + 600;
-      this.bus.emit('onWaveStart', this, { wave: this.wave });
-      return extra;
-    }
     startWave(diffId) {
       const run = this.run;
       OMW.useMap(run.map);
@@ -2279,7 +2258,7 @@ OMW.useMap('citadel');
       this.enemies = []; this.shots = []; this.beams = []; this.booms = []; this.pending = []; this.minions = []; this.fxq = [];
       this.rts = new Map(); this.time = 0; this.active = true; this.lost = false; this.nextEnemy = 1; this.goldFrac = 0; this.lastLabel = {};
       this.haze = MAP.def.haze || 0; this.learn = MAP.def.learns && this.run.learn || null; this.camps = []; this.mines = []; this.drops = [];
-      this.done = []; this.limit = 600;
+      this.limit = 600;
       const queue = this.queue = this.line(0); this.qi = 0;
       this.total = queue.length;
       OMW.Hero.muster(this);
@@ -2412,7 +2391,7 @@ OMW.useMap('citadel');
       for (const t of squads) {
         const r = this.rt(t), s = this.stats4(t);
         if (r.rally === undefined) r.rally = this.rally(t);
-        const list = this.inRange(t.post === r.rally ? MAP.pos(r.rally, {}) : t, s).filter(e => e.out >= 0.8); /* a posted squad guards the ground around its post */
+        const list = this.inRange(t.camp ? t : MAP.pos(r.rally, {}), s).filter(e => e.out >= 0.8); /* a squad guards the ground where it stands, however far back its barracks lies */
         while (!t.camp && r.squad.length < s.ex.guards) { r.squad.push({ x: t.x, y: t.y + 0.25, hp: 1, dead: false, respawn: 0, target: null, engaged: false, swing: 0, face: 1, wait: 0.15 * r.squad.length, tough: 1 });
           if (this.time < 0.2) { const m = r.squad[r.squad.length - 1]; this.post(r.rally, r.squad.length - 1, m); m.wait = 0; } } /* already on duty when the wave begins */
         for (let i = 0; i < r.squad.length; i++) {
@@ -2433,7 +2412,7 @@ OMW.useMap('citadel');
             if (next !== m.target) { if (m.target) m.target.claim--; if (next) next.claim++; m.target = next; }
           }
           const e = m.target;
-          if (e) { MAP.pos(Math.min(MAP.length, e.d + 0.26), goal, e.lane); goal.y += (i % 3 - 1) * 0.12; }
+          if (e) { MAP.pos(Math.min(MAP.length, e.d + 0.4), goal, e.lane); goal.y += [0.04, 0.22, -0.12][i % 3]; } /* in its way, shoulder to shoulder */
           else this.post(r.rally, i, goal);
           MAP.stride(m, goal, 2.6 * dt, this.run.towers); /* straight across country */
           if (e && (e.x - m.x) ** 2 + (e.y - m.y) ** 2 <= 0.25) {
@@ -2447,8 +2426,8 @@ OMW.useMap('citadel');
       for (const t of squads) for (const m of this.rt(t).squad) {
         const e = m.target;
         if (m.dead || !m.engaged || e.frozen > 0) continue;
-        m.hp -= (e.boss ? 0.6 : 0.3 + 0.15 * e.def.leak) * dt / (e.engaged * m.tough);
-        if (m.hp <= 0) { m.dead = true; m.respawn = 8; m.target = null; m.engaged = false; this.fx('clash', { x: m.x, y: m.y, x2: t.x, y2: t.y, c: '#ff5a5a' }); }
+        m.hp -= (e.boss ? 0.4 : 0.11 + 0.08 * e.def.leak) * dt / (e.engaged * m.tough);
+        if (m.hp <= 0) { m.dead = true; m.respawn = 6; m.target = null; m.engaged = false; this.fx('clash', { x: m.x, y: m.y, x2: t.x, y2: t.y, c: '#ff5a5a' }); }
       }
     }
 
@@ -3024,7 +3003,7 @@ OMW.useMap('citadel');
     }
     endWave() {
       this.bus.used = 0;
-      this.payWave(); this.done.push(this.wave);
+      this.payWave();
       this.shots = []; this.beams = []; this.pending = []; this.minions = []; this.camps = []; this.mines = []; this.drops = [];
       this.rts = new Map();
       this.active = false;
@@ -3391,7 +3370,7 @@ OMW.useMap('citadel');
         const partnerOk = !!partner && partner.a + partner.b >= OMW.FUSION_TIERS;
         out.push({
           recipe: f, need, partner, selfOk, partnerOk, adjacent: !!partner, owned: partners.length > 0,
-          gold: run.gold >= OMW.FUSION_COST, ready: selfOk && partnerOk && run.gold >= OMW.FUSION_COST && run.phase !== 'combat'
+          gold: run.gold >= OMW.FUSION_COST, ready: selfOk && partnerOk && run.gold >= OMW.FUSION_COST
         });
       }
       return out;
@@ -3463,23 +3442,22 @@ OMW.useMap('citadel');
       T.maxChain = Math.max(T.maxChain, s.maxChain);
       const towers = Object.entries(s.dmgByTower).map(([id, r]) => ({ id: +id, type: r.type, dmg: r.dmg })).sort((a, b) => b.dmg - a.dmg);
       run.report = { wave: sim.wave, diff: sim.diffId, towers, types: s.dmgByType, total: dmg, crits: s.crits, gold: s.gold, syn: s.syn, synTotal: syn, maxChain: s.maxChain, kills: s.kills, leaks: s.leaks, hpLost: s.hpLost, hero: { dmg: s.heroDmg, kills: s.heroKills }, bonus: sim.bonus || 0, duration: s.duration, lost: sim.lost };
-      const done = sim.done || [sim.wave]; /* more than one when the next wave was called early */
-      if (!sim.lost) { OMW.Hero.learn(run, sim); for (const w of done) if (w % 5 === 0) OMW.Items.refill(run); }
+      if (!sim.lost) { OMW.Hero.learn(run, sim); if (sim.wave % 5 === 0) OMW.Items.refill(run); }
       for (const t of run.towers) delete t._pmax, delete t._bmax;
       /* some lands learn: whatever did more than half the damage works less well next wave. The crown also pays for a new tower now and then */
       const land = OMW.mapDef(run.map), worst = Object.entries(s.dmgByType).sort((a, b) => b[1] - a[1])[0];
       run.learn = land.learns && sim.wave > 2 && worst && worst[1] > dmg / 2 ? worst[0] : null;
-      for (const w of done) if (land.grants && land.grants.includes(w)) run.grants = (run.grants || 0) + 1;
+      if (land.grants && land.grants.includes(sim.wave)) run.grants = (run.grants || 0) + 1;
       if (sim.lost) { run.phase = 'over'; return; }
       if (sim.wave === OMW.WIN_WAVE && !run.endless) { run.phase = 'won'; return; }
       run.diff = sim.diffId;
-      Run.nextWave(run, done.length - 1);
+      Run.nextWave(run);
     },
     /* ---------- the shop ---------- cards for gold, a fresh random choice after every wave; a card once bought never returns */
-    nextWave(run, extra) { run.wave++; run.phase = 'build'; run.rerolls = 0; Run.stock(run, extra); },
-    stock(run, extra) {
+    nextWave(run) { run.wave++; run.phase = 'build'; run.rerolls = 0; Run.stock(run); },
+    stock(run) {
       const boss = (run.wave - 1) % 5 === 0;
-      run.shop = Run.rollCards(run, run.diff, Math.min(6, 4 + (extra || 0) + (run.diff === 'nightmare' ? 1 : 0))); /* waves called early bring one more card each */
+      run.shop = Run.rollCards(run, run.diff, run.diff === 'nightmare' ? 5 : 4);
       for (const c of run.shop) c.price = Run.cardPrice(run, c);
       if (boss && run.diff === 'nightmare' && !run.rerolls) run.shop[0].price = 0;
     },
@@ -4261,7 +4239,6 @@ OMW.useMap('citadel');
       } else if (d.kind === 'clash') {
         const cut = OMW.Art.img && !OMW.Art.img('z_sword') && OMW.Art.img('v_slash'); c.globalCompositeOperation = 'lighter'; this.blob('#fff0c0', 0, -s * .2, s * (.2 + k * .2), fade * .8);
         if (cut) { c.save(); c.translate(0, -s * .22); c.rotate(-.7 + k * 1.1); c.drawImage(cut, -s * .4, -s * .17, s * .8, s * .34); c.restore(); } c.globalCompositeOperation = 'source-over';
-        c.strokeStyle = d.c; c.lineWidth = 1.5; c.setLineDash([3, 4]); c.beginPath(); c.moveTo(0, 0); c.lineTo(X(d.x2, d.y2) - x, Y(d.x2, d.y2) - y); c.stroke(); c.setLineDash([]);
       } else if (d.kind === 'storm') {
         c.globalAlpha = Math.min(1, fade * 2);
         c.fillStyle = '#3c4468';
@@ -7672,7 +7649,7 @@ Art.endScene = function (win) {
     for (const e of [lead(e => e.boss), lead(e => e.d > L * .55), lead(e => e.lane)]) {
       if (!e || this.alerts.some(a => a.e === e)) continue;
       const x = this.sx(e.x, e.y), y = this.sy(e.x, e.y); if (x > 4 && x < this.W - 4 && y > 44 && y < this.H - 40) continue;
-      let px = clamp(x, side, this.W - side), py = clamp(y, top, Math.max(top, low)); if (px < 70 && py < 200) py = 200; /* clear of the clock and the horn, and of the battle items */ else if (px > this.W - 76 && py < 350) px = this.W - 76; if (this.alerts.some(a => Math.hypot(a.x - px, a.y - py) < 40)) continue;
+      let px = clamp(x, side, this.W - side), py = clamp(y, top, Math.max(top, low)); if (px < 70 && py < 150) py = 150; /* clear of the clock, and of the battle items */ else if (px > this.W - 76 && py < 350) px = this.W - 76; if (this.alerts.some(a => Math.hypot(a.x - px, a.y - py) < 40)) continue;
       this.alerts.push({ e, x: px, y: py });
       const hot = e.boss || L - e.d < 22, r = 15 + (hot ? Math.sin(this.time * 7) * 1.6 : 0), a = Math.atan2(y - py, x - px);
       c.save(); c.translate(px, py); c.fillStyle = '#0008'; c.beginPath(); c.arc(0, 2, r + 2, 0, TAU); c.fill(); c.fillStyle = hot ? '#d92f22' : '#c97a16'; c.strokeStyle = '#ffe6b0'; c.lineWidth = 2; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fill(); c.stroke();
@@ -8317,28 +8294,28 @@ Art.endScene = function (win) {
   /* seconds on the map -> hour of the day; one day takes two and a half minutes, and more than a third of it is night */
   const DIAL = [[0, 6.4], [20, 10], [36, 15], [62, 18.2], [78, 19.8], [89, 21.2], [139, 28.2], [150, 30.4]], DAY = 150;
   /* what each hour looks like. mul: the light on the side of the sun; far: the light on the side away from it, always cooler; air: colour
-     and strength of the haze from the sun's corner; ray: how clearly beams of light stand in that haze; lamp: how bright the lamps burn;
+     and strength of the haze from the sun's corner; lamp: how bright the lamps burn;
      shade: how dark the long shadows are */
   const HOURS = [
-    { h: 0, mul: [104, 134, 204], far: [50, 62, 130], air: [120, 166, 255, .15], ray: .5, lamp: 1, shade: .45 },
-    { h: 3.6, mul: [104, 130, 204], far: [54, 62, 132], air: [120, 160, 255, .15], ray: .5, lamp: 1, shade: .4 },
-    { h: 5, mul: [196, 158, 196], far: [92, 92, 164], air: [255, 160, 190, .18], ray: .5, lamp: .8, shade: .4 },
-    { h: 6.3, mul: [255, 214, 184], far: [214, 184, 222], air: [255, 160, 110, .17], ray: 1, lamp: .2, shade: .7 },
-    { h: 8, mul: [255, 244, 212], far: [232, 232, 248], air: [255, 206, 120, .11], ray: 1, lamp: 0, shade: .95 },
-    { h: 10.5, mul: [255, 254, 240], far: [240, 244, 253], air: [255, 230, 170, .06], ray: .8, lamp: 0, shade: 1 },
-    { h: 14, mul: [255, 252, 234], far: [242, 242, 250], air: [255, 226, 150, .06], ray: .8, lamp: 0, shade: 1 },
-    { h: 16, mul: [255, 238, 188], far: [246, 220, 208], air: [255, 190, 80, .12], ray: 1.1, lamp: 0, shade: 1 },
-    { h: 17.4, mul: [255, 220, 138], far: [242, 178, 172], air: [255, 158, 46, .19], ray: 1.2, lamp: .1, shade: 1 },
-    { h: 18.6, mul: [255, 186, 112], far: [206, 124, 168], air: [255, 112, 44, .24], ray: 1.2, lamp: .45, shade: .9 },
-    { h: 19.6, mul: [255, 146, 130], far: [138, 88, 172], air: [255, 84, 96, .24], ray: .9, lamp: .8, shade: .65 },
-    { h: 20.5, mul: [164, 124, 198], far: [74, 74, 154], air: [190, 110, 230, .2], ray: .45, lamp: 1, shade: .5 },
-    { h: 21.6, mul: [106, 132, 206], far: [52, 62, 134], air: [120, 160, 255, .16], ray: .5, lamp: 1, shade: .45 },
-    { h: 24, mul: [104, 134, 204], far: [50, 62, 130], air: [120, 166, 255, .15], ray: .5, lamp: 1, shade: .45 }
+    { h: 0, mul: [104, 134, 204], far: [50, 62, 130], air: [120, 166, 255, .15], lamp: 1, shade: .45 },
+    { h: 3.6, mul: [104, 130, 204], far: [54, 62, 132], air: [120, 160, 255, .15], lamp: 1, shade: .4 },
+    { h: 5, mul: [196, 158, 196], far: [92, 92, 164], air: [255, 160, 190, .18], lamp: .8, shade: .4 },
+    { h: 6.3, mul: [255, 214, 184], far: [214, 184, 222], air: [255, 160, 110, .17], lamp: .2, shade: .7 },
+    { h: 8, mul: [255, 244, 212], far: [232, 232, 248], air: [255, 206, 120, .11], lamp: 0, shade: .95 },
+    { h: 10.5, mul: [255, 254, 240], far: [240, 244, 253], air: [255, 230, 170, .06], lamp: 0, shade: 1 },
+    { h: 14, mul: [255, 252, 234], far: [242, 242, 250], air: [255, 226, 150, .06], lamp: 0, shade: 1 },
+    { h: 16, mul: [255, 238, 188], far: [246, 220, 208], air: [255, 190, 80, .12], lamp: 0, shade: 1 },
+    { h: 17.4, mul: [255, 220, 138], far: [242, 178, 172], air: [255, 158, 46, .19], lamp: .1, shade: 1 },
+    { h: 18.6, mul: [255, 186, 112], far: [206, 124, 168], air: [255, 112, 44, .24], lamp: .45, shade: .9 },
+    { h: 19.6, mul: [255, 146, 130], far: [138, 88, 172], air: [255, 84, 96, .24], lamp: .8, shade: .65 },
+    { h: 20.5, mul: [164, 124, 198], far: [74, 74, 154], air: [190, 110, 230, .2], lamp: 1, shade: .5 },
+    { h: 21.6, mul: [106, 132, 206], far: [52, 62, 134], air: [120, 160, 255, .16], lamp: 1, shade: .45 },
+    { h: 24, mul: [104, 134, 204], far: [50, 62, 130], air: [120, 166, 255, .15], lamp: 1, shade: .45 }
   ];
   const Sky = OMW.Sky = {
     DAY,
     hour(clock) { const s = ((clock || 0) % DAY + DAY) % DAY; let i = 0; while (i < DIAL.length - 2 && s >= DIAL[i + 1][0]) i++; const [a, x] = DIAL[i], [b, y] = DIAL[i + 1]; return (x + (y - x) * (s - a) / (b - a)) % 24; },
-    at(h) { let i = 0; while (i < HOURS.length - 2 && h >= HOURS[i + 1].h) i++; const a = HOURS[i], b = HOURS[i + 1], t0 = Math.max(0, Math.min(1, (h - a.h) / (b.h - a.h))), t = t0 * t0 * (3 - 2 * t0); return { mul: a.mul.map((v, j) => mix(v, b.mul[j], t)), far: a.far.map((v, j) => mix(v, b.far[j], t)), ray: mix(a.ray, b.ray, t), air: a.air.map((v, j) => mix(v, b.air[j], t)), lamp: mix(a.lamp, b.lamp, t), shade: mix(a.shade, b.shade, t) }; },
+    at(h) { let i = 0; while (i < HOURS.length - 2 && h >= HOURS[i + 1].h) i++; const a = HOURS[i], b = HOURS[i + 1], t0 = Math.max(0, Math.min(1, (h - a.h) / (b.h - a.h))), t = t0 * t0 * (3 - 2 * t0); return { mul: a.mul.map((v, j) => mix(v, b.mul[j], t)), far: a.far.map((v, j) => mix(v, b.far[j], t)), air: a.air.map((v, j) => mix(v, b.air[j], t)), lamp: mix(a.lamp, b.lamp, t), shade: mix(a.shade, b.shade, t) }; },
     name: h => (h < 5 || h >= 21 ? 'Night' : h < 7 ? 'Dawn' : h < 11 ? 'Morning' : h < 15.5 ? 'Noon' : h < 19 ? 'Evening' : 'Dusk')
   };
 
@@ -8402,14 +8379,12 @@ Art.endScene = function (win) {
       }
       c.globalCompositeOperation = 'multiply'; c.imageSmoothingQuality = 'low'; c.drawImage(map, -M, -M, w * Z, h * Z);
     }
-    /* the air: haze from the corner the sun or the moon stands in, and slow beams of light through it (a tiny picture, repainted ten times a second) */
+    /* the air: haze from the corner the sun or the moon stands in (a tiny picture, repainted only when the light has changed) */
     if (k.air[3] > .03) {
-      const beat = Math.floor(T * 10); if (beat !== hazeKey) {
-        hazeKey = beat; if (!haze) { haze = document.createElement('canvas'); haze.width = haze.height = 96; }
+      const key = k.air.map((v, i) => Math.round(i < 3 ? v / 2 : v * 250)).join(); if (key !== hazeKey) {
+        hazeKey = key; if (!haze) { haze = document.createElement('canvas'); haze.width = haze.height = 96; }
         const g = haze.getContext('2d'), rgb = k.air.slice(0, 3).map(Math.round).join(), a = k.air[3], q = g.createRadialGradient(4, -4, 0, 4, -4, 124); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, 96, 96);
         q.addColorStop(0, `rgba(${rgb},${a * 1.7})`); q.addColorStop(.32, `rgba(${rgb},${a * .95})`); q.addColorStop(.7, `rgba(${rgb},${a * .4})`); q.addColorStop(1, `rgba(${rgb},${a * .12})`); g.fillStyle = q; g.fillRect(0, 0, 96, 96);
-        if (k.ray > .02 && !this.calm) { g.globalCompositeOperation = 'lighter'; const beam = g.createRadialGradient(-14, -22, 20, -14, -22, 128), e = a * k.ray; beam.addColorStop(0, `rgba(${rgb},${e * .85})`); beam.addColorStop(.55, `rgba(${rgb},${e * .5})`); beam.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = beam;
-          for (let i = 0; i < 6; i++) { const m = .3 + i * .17 + Math.sin(T * .07 + i * 1.9) * .05, d = .022 + hash(i + 5) * .03, f = .4 + .6 * Math.sin(T * .16 + i * 2.4) ** 2; for (let z = 3; z > 0; z--) { g.globalAlpha = f / 3; g.beginPath(); g.moveTo(-14, -22); g.lineTo(-14 + Math.cos(m - d * z * .6) * 160, -22 + Math.sin(m - d * z * .6) * 160); g.lineTo(-14 + Math.cos(m + d * z * .6) * 160, -22 + Math.sin(m + d * z * .6) * 160); g.fill(); } } g.globalAlpha = 1; }
       }
       c.globalCompositeOperation = 'screen'; c.drawImage(haze, -M, -M, W + M * 2, H + M * 2);
     }
@@ -8767,7 +8742,7 @@ Art.endScene = function (win) {
         /* refresh affordability without rebuilding the panel */
         for (const b of document.querySelectorAll('#dock [data-cost]')) b.classList.toggle('poor', +b.dataset.cost > run.gold);
       }
-      Art.hud(); this.earlyBell();
+      Art.hud(); this.newcomers();
       this.heroBar();
       const now = performance.now();
       for (const text of this.r.notes.splice(0)) this.note(text, now);
@@ -8932,14 +8907,13 @@ Art.endScene = function (win) {
         const res = TOWERS[f.recipe.result];
         const check = (ok, text) => `<li class="${ok ? 'ok' : 'no'}">${ok ? '✓' : '✗'} ${text}</li>`;
         return `<div class="fusion ${f.ready ? 'ready' : ''}" style="--c:${res.color}"><div class="fhead">${towerImg(f.recipe.result)}<div><b>${res.name}</b><small>${TOWERS[f.recipe.a].name} + ${TOWERS[f.recipe.b].name}</small></div></div><p>${res.desc}</p>
-          <ul>${check(f.adjacent, TOWERS[f.need].name + ' in range')}${check(f.selfOk, 'This tower has ' + OMW.FUSION_TIERS + '+ upgrades')}${check(f.partnerOk, 'Partner has ' + OMW.FUSION_TIERS + '+ upgrades')}${check(f.gold, OMW.FUSION_COST + ' gold')}</ul>
-          ${f.ready ? `<button class="btn primary" data-a="fuse" data-v="${f.recipe.result}">Fuse</button>` : ''}</div>`;
+          <ul>${check(f.adjacent, TOWERS[f.need].name + ' in range')}${check(f.selfOk, 'This tower has ' + OMW.FUSION_TIERS + '+ upgrades')}${check(f.partnerOk, 'Partner has ' + OMW.FUSION_TIERS + '+ upgrades')}${check(f.gold, OMW.FUSION_COST + ' gold')}</ul></div>`;
       }).join('');
-      const links = Run.previewLinks(run, t.type, t.x, t.y, t.id), ready = Run.fusionOptions(run, t).find(f => f.ready);
-      const modes = { first: 'First', strong: 'Strongest', last: 'Last', close: 'Closest', healthy: 'Unpoisoned', unmarked: 'Unmarked', uninfected: 'Uninfected' };
+      const links = Run.previewLinks(run, t.type, t.x, t.y, t.id), pairs = Run.fusionOptions(run, t).filter(f => f.selfOk && f.partnerOk);
+      const modes = { first: 'First', strong: 'Strongest', last: 'Last', close: 'Closest', healthy: 'Healthy', unmarked: 'Unmarked', uninfected: 'Healthy' };
       return `<div class="phead" style="--c:${d.color}"><img class="ticon" alt="" src="${stageImg(t)}"><div><h3>${d.name}</h3><small>${fmt(t.dealt)} dmg · ${t.kills} kills${t.perm ? ' · grown +' + Math.round(t.perm * 100) + '%' : ''}</small></div><button class="info ${this.more ? 'lit' : ''}" data-a="more" aria-label="Details">i</button><button class="x" data-a="cancel" aria-label="Close">${UIG.close}</button></div>
         <div class="panel-body"><div class="ups">${up(0)}${up(1)}${up('emp')}</div>
-        ${ready ? `<button class="btn primary fuse-now" data-a="fuse" data-v="${ready.recipe.result}">Fuse into ${TOWERS[ready.recipe.result].name}</button>` : ''}
+        ${pairs.map(f => `<button class="btn primary fuse-now${f.gold ? '' : ' poor'}" data-a="fuse" data-v="${f.recipe.result}" data-cost="${OMW.FUSION_COST}">Fuse into ${TOWERS[f.recipe.result].name} · ${OMW.FUSION_COST}</button>`).join('')}
         ${this.more ? `<div class="stats">${stats}</div>${fusions}` : ''}
         ${this.more && links.length ? `<h4>Links</h4><ul>${once(links).map(l => `<li class="${l.kind}">${esc(l.text)}</li>`).join('')}</ul>` : ''}
         ${this.more ? `<p class="dim">${d.desc}</p>` : ''}</div>
@@ -9169,7 +9143,7 @@ Art.endScene = function (win) {
         <p><b>Use the land.</b> On the Citadel Walk and in The Gorge, towers on high ground reach 18% further. In The Gorge your hero and soldiers can also cross the river on the two sheets of ice. Enemies hurry where nothing guards the road. Enemies fresh out of a rift are wrapped in purple haze and take half damage, so fight them further along. If one damage type does more than half the work, the rift learns it and resists it next wave. After waves 6, 9, 12, 15 and 18 the crown pays for a tower.</p>
         <p><b>Battlefields.</b> Seven roads, each with its own shape. The Daily Challenge gives everyone the same map, commander and seed for the day.</p>
         <p><b>Your commander.</b> Fights beside your towers and blocks the road. Tap the commander, then tap anywhere to send them there: they walk straight across country and use the bridges. During a wave the buttons at the bottom left use two powers: tap one, then tap or drag to aim if it asks for a target. Enemies that fall nearby raise the commander's level; each level gives a skill point to spend between waves. A fallen commander returns after a short rest.</p>
-        <p><b>Call the wave.</b> See who is coming and pick a risk level. Risk grows with the run. Above Normal, burn and poison bite harder, and chilled, frozen or infected enemies take extra damage. Harder waves pay more gold and bring better cards to the shop. Once the last enemy of a wave is on the road you can call the next one early, with the horn at the left: that pays gold at once and puts one more card in the shop. You cannot build until both waves are beaten.</p>
+        <p><b>Call the wave.</b> See who is coming and pick a risk level. Risk grows with the run. Above Normal, burn and poison bite harder, and chilled, frozen or infected enemies take extra damage. Harder waves pay more gold and bring better cards to the shop.</p>
         <p><b>The merchant.</b> After every wave the stall at the bottom of the screen has new cards. They change how towers interact: poison that spreads, crits that power reactors, frozen enemies that explode. The rarer the card, the higher its price. A card you leave may come back; one you buy is yours for the run.</p>
         <p><b>Know the enemy.</b> Storm Ravens fly straight to the citadel, over every bend, and mortars and soldiers cannot reach them. Dire Hounds bolt when wounded, so guard the road further along as well. Pavise Bearers hold a golden shield over everyone beside them for a few seconds; explosions crack it sooner.</p>
         <p><b>Links.</b> A tower links with every tower inside its range circle. Chronos hastes them, Reactors feed on their attacks, and matching pairs can fuse.</p>
@@ -9245,7 +9219,6 @@ Art.endScene = function (win) {
         case 'train': if (OMW.Hero.train(run, +v)) { Audio.play('buy'); this.r.burst(this.sim.hero.x, this.sim.hero.y, '#ffd86b', 20, 2.4, 0.08); this.save(); this.dockHtml = null; this.renderDock(); } break;
         case 'power': this.usePower(+v); break;
         case 'item': this.useItem(v); break;
-        case 'early': this.callEarly(); break;
         case 'shop': this.openShop(); break;
         case 'buycard': this.buyWare(+v, b); break;
         case 'more': this.more = !this.more; this.dockHtml = null; this.renderDock(); break;
@@ -9254,7 +9227,8 @@ Art.endScene = function (win) {
         case 'place': this.place(); break;
         case 'up': if (Run.upgrade(run, this.sel, v === 'emp' ? 'emp' : +v)) { Audio.play('buy'); this.r.burst(this.sel.x, this.sel.y, '#ffd86b', 16, 2, 0.07); this.changed(); } else this.banner('Not enough gold'); break;
         case 'fuse': {
-          const n = Run.fuse(run, this.sel, v);
+          const old = this.sel, n = Run.fuse(run, old, v); if (!n) { this.banner('Not enough gold'); break; }
+          this.sim.pending = this.sim.pending.filter(p => run.towers.includes(p.tower) || !p.tower || !p.tower.type);
           if (n) { this.stats.fusions++; store.set(KEY.stats, JSON.stringify(this.stats)); Audio.play('reward'); this.r.burst(n.x, n.y, TOWERS[n.type].color, 60, 3.5, 0.12); this.changed(); this.select(n); this.banner(TOWERS[n.type].name + ' forged'); }
           break;
         }
@@ -9292,21 +9266,10 @@ Art.endScene = function (win) {
       if (!Run.buyCard(run, i)) { b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); if (r.kind === 'temper' && !run.towers.length) this.banner('Build a tower first'); return; }
       Audio.play('reward'); this.changed(); this.openShop(true); const w = $(`#overlay .ware[data-i="${i}"]`); if (w) w.classList.add('bought');
     },
-    /* the bell under the clock: the first tap shows who is coming, the second calls them */
-    earlyBell() {
-      const el = $('#early'), sim = this.sim, run = this.run, can = sim.canCall() && !this.cmd, now = performance.now(), sure = can && this.early > now;
-      for (const e of sim.enemies) if (NEWCOMER[e.type] && !e.dead && !(run.met || (run.met = {}))[e.type]) { run.met[e.type] = 1; this.card('boss', ENEMIES[e.type].name, NEWCOMER[e.type]); Audio.play('horn'); }
-      const sig = can ? [sim.wave, sure, sim.callGold()].join() : ''; if (sig === this.earlySig) return; this.earlySig = sig;
-      el.hidden = !can; el.classList.toggle('sure', sure); if (!can) return;
-      const next = sure ? OMW.wavePlan(run.seed, sim.wave + 1, sim.diffId) : [];
-      el.innerHTML = `<i class="horn"></i><span>${sure ? `<b>Call wave ${sim.wave + 1}</b><small>${next.slice(0, 5).map(g => enemyImg(g.type)).join('')}</small><u>No building in between</u>` : ''}<em>${UIG.coin}+${sim.callGold()}</em></span>`;
-      el.setAttribute('aria-label', 'Call the next wave early for ' + sim.callGold() + ' gold');
-    },
-    callEarly() {
-      const now = performance.now(), sim = this.sim; if (!sim.canCall()) return;
-      if (!(this.early > now)) { this.early = now + 4000; this.earlyBell(); return; }
-      this.early = 0; const got = sim.callNext(); if (!got) return; this.lastHud = ''; this.earlyBell(); Audio.play('horn');
-      const boss = OMW.wavePlan(this.run.seed, sim.wave, sim.diffId).find(g => g.boss); this.banner(`Wave ${sim.wave} called early · +${got} gold${boss ? ' · ' + ENEMIES[boss.type].name + ' approaches' : ''}`);
+    /* the first of a new kind of enemy is announced */
+    newcomers() {
+      const run = this.run;
+      for (const e of this.sim.enemies) if (NEWCOMER[e.type] && !e.dead && !(run.met || (run.met = {}))[e.type]) { run.met[e.type] = 1; this.card('boss', ENEMIES[e.type].name, NEWCOMER[e.type]); Audio.play('horn'); }
     },
     onKey(e) {
       if (this.screen !== 'game') return;

@@ -10,28 +10,28 @@
   /* seconds on the map -> hour of the day; one day takes two and a half minutes, and more than a third of it is night */
   const DIAL = [[0, 6.4], [20, 10], [36, 15], [62, 18.2], [78, 19.8], [89, 21.2], [139, 28.2], [150, 30.4]], DAY = 150;
   /* what each hour looks like. mul: the light on the side of the sun; far: the light on the side away from it, always cooler; air: colour
-     and strength of the haze from the sun's corner; ray: how clearly beams of light stand in that haze; lamp: how bright the lamps burn;
+     and strength of the haze from the sun's corner; lamp: how bright the lamps burn;
      shade: how dark the long shadows are */
   const HOURS = [
-    { h: 0, mul: [104, 134, 204], far: [50, 62, 130], air: [120, 166, 255, .15], ray: .5, lamp: 1, shade: .45 },
-    { h: 3.6, mul: [104, 130, 204], far: [54, 62, 132], air: [120, 160, 255, .15], ray: .5, lamp: 1, shade: .4 },
-    { h: 5, mul: [196, 158, 196], far: [92, 92, 164], air: [255, 160, 190, .18], ray: .5, lamp: .8, shade: .4 },
-    { h: 6.3, mul: [255, 214, 184], far: [214, 184, 222], air: [255, 160, 110, .17], ray: 1, lamp: .2, shade: .7 },
-    { h: 8, mul: [255, 244, 212], far: [232, 232, 248], air: [255, 206, 120, .11], ray: 1, lamp: 0, shade: .95 },
-    { h: 10.5, mul: [255, 254, 240], far: [240, 244, 253], air: [255, 230, 170, .06], ray: .8, lamp: 0, shade: 1 },
-    { h: 14, mul: [255, 252, 234], far: [242, 242, 250], air: [255, 226, 150, .06], ray: .8, lamp: 0, shade: 1 },
-    { h: 16, mul: [255, 238, 188], far: [246, 220, 208], air: [255, 190, 80, .12], ray: 1.1, lamp: 0, shade: 1 },
-    { h: 17.4, mul: [255, 220, 138], far: [242, 178, 172], air: [255, 158, 46, .19], ray: 1.2, lamp: .1, shade: 1 },
-    { h: 18.6, mul: [255, 186, 112], far: [206, 124, 168], air: [255, 112, 44, .24], ray: 1.2, lamp: .45, shade: .9 },
-    { h: 19.6, mul: [255, 146, 130], far: [138, 88, 172], air: [255, 84, 96, .24], ray: .9, lamp: .8, shade: .65 },
-    { h: 20.5, mul: [164, 124, 198], far: [74, 74, 154], air: [190, 110, 230, .2], ray: .45, lamp: 1, shade: .5 },
-    { h: 21.6, mul: [106, 132, 206], far: [52, 62, 134], air: [120, 160, 255, .16], ray: .5, lamp: 1, shade: .45 },
-    { h: 24, mul: [104, 134, 204], far: [50, 62, 130], air: [120, 166, 255, .15], ray: .5, lamp: 1, shade: .45 }
+    { h: 0, mul: [104, 134, 204], far: [50, 62, 130], air: [120, 166, 255, .15], lamp: 1, shade: .45 },
+    { h: 3.6, mul: [104, 130, 204], far: [54, 62, 132], air: [120, 160, 255, .15], lamp: 1, shade: .4 },
+    { h: 5, mul: [196, 158, 196], far: [92, 92, 164], air: [255, 160, 190, .18], lamp: .8, shade: .4 },
+    { h: 6.3, mul: [255, 214, 184], far: [214, 184, 222], air: [255, 160, 110, .17], lamp: .2, shade: .7 },
+    { h: 8, mul: [255, 244, 212], far: [232, 232, 248], air: [255, 206, 120, .11], lamp: 0, shade: .95 },
+    { h: 10.5, mul: [255, 254, 240], far: [240, 244, 253], air: [255, 230, 170, .06], lamp: 0, shade: 1 },
+    { h: 14, mul: [255, 252, 234], far: [242, 242, 250], air: [255, 226, 150, .06], lamp: 0, shade: 1 },
+    { h: 16, mul: [255, 238, 188], far: [246, 220, 208], air: [255, 190, 80, .12], lamp: 0, shade: 1 },
+    { h: 17.4, mul: [255, 220, 138], far: [242, 178, 172], air: [255, 158, 46, .19], lamp: .1, shade: 1 },
+    { h: 18.6, mul: [255, 186, 112], far: [206, 124, 168], air: [255, 112, 44, .24], lamp: .45, shade: .9 },
+    { h: 19.6, mul: [255, 146, 130], far: [138, 88, 172], air: [255, 84, 96, .24], lamp: .8, shade: .65 },
+    { h: 20.5, mul: [164, 124, 198], far: [74, 74, 154], air: [190, 110, 230, .2], lamp: 1, shade: .5 },
+    { h: 21.6, mul: [106, 132, 206], far: [52, 62, 134], air: [120, 160, 255, .16], lamp: 1, shade: .45 },
+    { h: 24, mul: [104, 134, 204], far: [50, 62, 130], air: [120, 166, 255, .15], lamp: 1, shade: .45 }
   ];
   const Sky = OMW.Sky = {
     DAY,
     hour(clock) { const s = ((clock || 0) % DAY + DAY) % DAY; let i = 0; while (i < DIAL.length - 2 && s >= DIAL[i + 1][0]) i++; const [a, x] = DIAL[i], [b, y] = DIAL[i + 1]; return (x + (y - x) * (s - a) / (b - a)) % 24; },
-    at(h) { let i = 0; while (i < HOURS.length - 2 && h >= HOURS[i + 1].h) i++; const a = HOURS[i], b = HOURS[i + 1], t0 = Math.max(0, Math.min(1, (h - a.h) / (b.h - a.h))), t = t0 * t0 * (3 - 2 * t0); return { mul: a.mul.map((v, j) => mix(v, b.mul[j], t)), far: a.far.map((v, j) => mix(v, b.far[j], t)), ray: mix(a.ray, b.ray, t), air: a.air.map((v, j) => mix(v, b.air[j], t)), lamp: mix(a.lamp, b.lamp, t), shade: mix(a.shade, b.shade, t) }; },
+    at(h) { let i = 0; while (i < HOURS.length - 2 && h >= HOURS[i + 1].h) i++; const a = HOURS[i], b = HOURS[i + 1], t0 = Math.max(0, Math.min(1, (h - a.h) / (b.h - a.h))), t = t0 * t0 * (3 - 2 * t0); return { mul: a.mul.map((v, j) => mix(v, b.mul[j], t)), far: a.far.map((v, j) => mix(v, b.far[j], t)), air: a.air.map((v, j) => mix(v, b.air[j], t)), lamp: mix(a.lamp, b.lamp, t), shade: mix(a.shade, b.shade, t) }; },
     name: h => (h < 5 || h >= 21 ? 'Night' : h < 7 ? 'Dawn' : h < 11 ? 'Morning' : h < 15.5 ? 'Noon' : h < 19 ? 'Evening' : 'Dusk')
   };
 
@@ -95,14 +95,12 @@
       }
       c.globalCompositeOperation = 'multiply'; c.imageSmoothingQuality = 'low'; c.drawImage(map, -M, -M, w * Z, h * Z);
     }
-    /* the air: haze from the corner the sun or the moon stands in, and slow beams of light through it (a tiny picture, repainted ten times a second) */
+    /* the air: haze from the corner the sun or the moon stands in (a tiny picture, repainted only when the light has changed) */
     if (k.air[3] > .03) {
-      const beat = Math.floor(T * 10); if (beat !== hazeKey) {
-        hazeKey = beat; if (!haze) { haze = document.createElement('canvas'); haze.width = haze.height = 96; }
+      const key = k.air.map((v, i) => Math.round(i < 3 ? v / 2 : v * 250)).join(); if (key !== hazeKey) {
+        hazeKey = key; if (!haze) { haze = document.createElement('canvas'); haze.width = haze.height = 96; }
         const g = haze.getContext('2d'), rgb = k.air.slice(0, 3).map(Math.round).join(), a = k.air[3], q = g.createRadialGradient(4, -4, 0, 4, -4, 124); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, 96, 96);
         q.addColorStop(0, `rgba(${rgb},${a * 1.7})`); q.addColorStop(.32, `rgba(${rgb},${a * .95})`); q.addColorStop(.7, `rgba(${rgb},${a * .4})`); q.addColorStop(1, `rgba(${rgb},${a * .12})`); g.fillStyle = q; g.fillRect(0, 0, 96, 96);
-        if (k.ray > .02 && !this.calm) { g.globalCompositeOperation = 'lighter'; const beam = g.createRadialGradient(-14, -22, 20, -14, -22, 128), e = a * k.ray; beam.addColorStop(0, `rgba(${rgb},${e * .85})`); beam.addColorStop(.55, `rgba(${rgb},${e * .5})`); beam.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = beam;
-          for (let i = 0; i < 6; i++) { const m = .3 + i * .17 + Math.sin(T * .07 + i * 1.9) * .05, d = .022 + hash(i + 5) * .03, f = .4 + .6 * Math.sin(T * .16 + i * 2.4) ** 2; for (let z = 3; z > 0; z--) { g.globalAlpha = f / 3; g.beginPath(); g.moveTo(-14, -22); g.lineTo(-14 + Math.cos(m - d * z * .6) * 160, -22 + Math.sin(m - d * z * .6) * 160); g.lineTo(-14 + Math.cos(m + d * z * .6) * 160, -22 + Math.sin(m + d * z * .6) * 160); g.fill(); } } g.globalAlpha = 1; }
       }
       c.globalCompositeOperation = 'screen'; c.drawImage(haze, -M, -M, W + M * 2, H + M * 2);
     }

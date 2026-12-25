@@ -910,6 +910,17 @@ header.win h2,header.loss h2{color:#fff0c8;text-shadow:0 1px 2px #4a0a08}
   .wares.w5 .card h3,.wares.w6 .card h3{font-size:11px;letter-spacing:-.02em;padding-inline:0}.wares.w5 .card p,.wares.w6 .card p{font-size:10.5px;line-height:1.12;padding-inline:2px}.wares.w5 .card em i,.wares.w6 .card em i{display:none}.wares.w5 .tag,.wares.w6 .tag{min-width:74px;padding-inline:4px}.wares.w6 .art{aspect-ratio:200/90}}
 @media (max-width:400px){#call{min-width:0;padding-inline:9px!important;gap:3px;font-size:12px}#shop{width:42px}}
 .fuse-now.poor{filter:grayscale(.75) brightness(.75)}.actions .btn{white-space:nowrap}
+/* cards on one side of the stall, one-time skills on the other */
+.stalltabs{display:flex;margin:0 auto;padding:3px;gap:2px;border-radius:22px;background:#140803d0;border:1px solid #a8752e;box-shadow:inset 0 2px 5px #000}
+.stalltabs button{min-width:72px;min-height:38px;padding:0 12px;border:0;border-radius:19px;background:none;color:#d8b888;font:800 14px/1 var(--head);letter-spacing:.03em;touch-action:manipulation}
+.stalltabs .on{background:linear-gradient(#f3cf7a,#b8792a);color:#331704;text-shadow:0 1px 0 #ffe9b0;box-shadow:0 1px 4px #000}
+.wares.skills{grid-template-columns:repeat(auto-fit,minmax(0,1fr));grid-template-columns:repeat(5,minmax(0,1fr))}
+.skillbox{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 9px 14px;text-align:center;border:1px solid #a8752e;border-radius:12px;background:linear-gradient(#ffdca01f,#0a030170),var(--ui-burl) 50%/330px;box-shadow:inset 0 0 0 2px #1a0a03,0 4px 8px #0008}
+.skillbox .coinart{flex:none;display:grid;place-items:center;width:72px;height:72px;border-radius:50%;background:var(--ui-round-blank) 50%/100% no-repeat}.skillbox .coinart>*{width:54%;height:54%;object-fit:contain}
+.skillbox h3{font-size:15px;line-height:1.1;color:#ffe2a0}.skillbox p{font-size:12.5px;line-height:1.24;margin:3px 0}.skillbox small{color:#d8b27a;font-size:11.5px}
+.skill.gone .skillbox{filter:grayscale(.4) brightness(.7)}.skill.gone .tag{filter:grayscale(1) brightness(.75);font-size:13px}
+@media (max-width:560px){.stalltabs button{min-width:62px;padding:0 8px;font-size:13.5px}.wares.skills{grid-template-columns:minmax(0,1fr);gap:6px}.skill{flex-direction:row;align-items:stretch}.skillbox{flex-direction:row;text-align:left;gap:9px;padding:4px 8px}.skillbox .coinart{width:52px;height:52px}.skill .tag{align-self:center;flex:none;width:94px;min-width:0;padding-inline:0;margin:0 0 0 2px}.skill .tag::before{display:none}.skillbox p{font-size:12px;line-height:1.18;margin:1px 0}}
+@media (orientation:landscape) and (max-height:480px){.stalltabs{margin:0 0 0 2px;padding:2px}.stalltabs button{min-width:52px;min-height:38px;padding:0 7px;font-size:12.5px}.wares.skills{gap:6px}.skillbox{padding:7px 6px 11px;gap:3px}.skillbox .coinart{width:46px;height:46px}.skillbox h3{font-size:11.5px;letter-spacing:-.02em}.skillbox p{font-size:11.5px;line-height:1.17}.skillbox small{font-size:11px}}
 
 </style>
 </head>
@@ -1333,7 +1344,7 @@ var OMW = (typeof globalThis !== 'undefined' ? globalThis : this).OMW = {};
 OMW.VERSION = 6;
 /* every tower keeps a circle of ground to itself, one tile across; towers whose centres are within LINK stand
    close by; what a tower links with is everything inside its own range (Run.reach) */
-OMW.SPACE = 1; OMW.LINK = 1.5; OMW.GRID = 4;
+OMW.SPACE = 1; OMW.LINK = 1.5; OMW.GRID = 4; /* GROW: how much each upgrade widens a tower's circle */ OMW.GROW = 0.05;
 OMW.apart = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 OMW.linked = (a, b) => OMW.apart(a, b) <= OMW.LINK + 1e-6;
 OMW.MAX_NUM = 1e15;
@@ -1376,11 +1387,11 @@ OMW.fmt = function (n) {
 OMW.PACE = 1.1; /* the maps are larger than the tiles suggest, so everyone marches faster */
 OMW.MAPS = [
   /* a rendered map: the land is sculpted from tools/world/citadel.json, where the same road and river are written down */
-  { id: 'citadel', name: 'Citadel Walk', note: 'A long road over terraces, a river and up the castle hill.', big: true, cols: 32, rows: 16, hp: 1.25, late: 1.05, dot: .46, boss: 0.5, haze: 9, learns: true, grants: [6, 9, 12, 15, 18], zones: [[6.9,1.3,2.0,0.95],[5.2,4.1,1.7,0.75],[4.2,6.05,1.7,0.6],[9.0,6.3,1.5,0.6],[5.7,8.4,1.8,0.85],[6.2,11.2,1.6,0.9],[10.0,11.0,1.3,0.75],[2.4,13.1,1.8,0.9],[20.1,1.5,1.7,0.95],[29.6,2.7,1.2,1.2],[26.2,5.0,1.0,1.1],[20.2,5.3,1.8,0.95],[19.8,8.3,1.9,0.6],[17.2,11.6,1.6,0.9],[22.7,11.0,1.4,1.0],[24.3,13.8,1.6,0.75]], grove: [[19, 10], [20, 10], [21, 10], [19, 11], [20, 11], [21, 11], [23, 4], [24, 4], [23, 5], [24, 5], [6, 5], [5, 5], [7, 5]],
+  { id: 'citadel', name: 'Citadel Walk', note: 'A long road over terraces, a river and up the castle hill.', big: true, cols: 32, rows: 16, hp: 1.3, late: 1.05, dot: .44, boss: 0.5, haze: 9, learns: true, grants: [6, 9, 12, 15, 18], zones: [[6.9,1.3,2.0,0.95],[5.2,4.1,1.7,0.75],[4.2,6.05,1.7,0.6],[9.0,6.3,1.5,0.6],[5.7,8.4,1.8,0.85],[6.2,11.2,1.6,0.9],[10.0,11.0,1.3,0.75],[2.4,13.1,1.8,0.9],[20.1,1.5,1.7,0.95],[29.6,2.7,1.2,1.2],[26.2,5.0,1.0,1.1],[20.2,5.3,1.8,0.95],[19.8,8.3,1.9,0.6],[17.2,11.6,1.6,0.9],[22.7,11.0,1.4,1.0],[24.3,13.8,1.6,0.75]], grove: [[19, 10], [20, 10], [21, 10], [19, 11], [20, 11], [21, 11], [23, 4], [24, 4], [23, 5], [24, 5], [6, 5], [5, 5], [7, 5]],
     river: [[14.6, -6], [14.4, -1], [14.5, 1], [13.8, 3.1], [14.7, 5.2], [13.7, 7.2], [14.2, 9.4], [13.3, 11.9], [12.2, 14.2], [13, 16.6], [13.6, 21]],
     way: [[-0.7, 3.0], [3.2, 2.3], [6.6, 3.3], [10, 3.4], [14, 3.0], [18.2, 3.7], [22, 2.4], [26, 2.5], [28.6, 4.3], [26.8, 6.6], [22.6, 6.6], [18.4, 7.4], [13.6, 7.2], [9.4, 7.9], [5.4, 7.0], [2.4, 8.8], [3.2, 11.8], [7, 12.9], [10.4, 12.0], [13.4, 11.9], [17.2, 13.2], [21.4, 12.9], [24.6, 11.6], [28, 10.4], [31.7, 10.2]] },
   /* rendered, see tools/world/gorge.json. `fords`: ice the hero and soldiers can walk over */
-  { id: 'gorge', name: 'The Gorge', note: 'A winter road above a black river. One bridge, two frozen crossings.', big: true, cols: 32, rows: 16, hp: 1.18, late: .85, dot: .5, boss: 0.5, haze: 9, learns: true, grants: [6, 9, 12, 15, 18], zones: [[3.9,1.95,1.8,0.85],[8.7,0.9,1.8,0.75],[3.4,4.9,1.8,0.7],[14.6,2.85,1.5,0.95],[17.2,5.3,1.7,0.7],[21.9,0.8,1.6,0.65],[29.5,2.6,1.1,1.0],[29.7,8.3,1.1,0.8],[24.6,8.6,1.4,0.75],[6.5,11.2,2.0,1.1],[14.6,11.0,1.5,0.65],[18.3,12.7,1.6,0.7],[23.8,11.9,1.9,0.75],[13.8,14.6,1.5,0.65],[23.2,14.4,1.5,0.65]], grove: [], fords: [[6.8,6.15,0.9],[17.4,6.75,0.9]],
+  { id: 'gorge', name: 'The Gorge', note: 'A winter road above a black river. One bridge, two frozen crossings.', big: true, cols: 32, rows: 16, hp: 1.24, late: .85, dot: .5, boss: 0.5, haze: 9, learns: true, grants: [6, 9, 12, 15, 18], zones: [[3.9,1.95,1.8,0.85],[8.7,0.9,1.8,0.75],[3.4,4.9,1.8,0.7],[14.6,2.85,1.5,0.95],[17.2,5.3,1.7,0.7],[21.9,0.8,1.6,0.65],[29.5,2.6,1.1,1.0],[29.7,8.3,1.1,0.8],[24.6,8.6,1.4,0.75],[6.5,11.2,2.0,1.1],[14.6,11.0,1.5,0.65],[18.3,12.7,1.6,0.7],[23.8,11.9,1.9,0.75],[13.8,14.6,1.5,0.65],[23.2,14.4,1.5,0.65]], grove: [], fords: [[6.8,6.15,0.9],[17.4,6.75,0.9]],
     river: [[-9,6.7],[-6,6.6],[-1,6.4],[3,6.9],[7,6.1],[11,6.6],[15,7.1],[19,6.5],[23,6.3],[27.7,6.5],[31,6.0],[36,6.3],[42,6.2]],
     way: [[-0.7,3.0],[3,3.6],[6.4,2.3],[10,2.5],[13.2,4.2],[16.8,4.3],[20.2,2.6],[24,2.1],[27.2,3.3],[27.7,6.4],[26.8,9.1],[23.6,10.3],[20,9.3],[16.4,9.4],[13,10.5],[9.4,9.6],[5.6,9.2],[2.7,10.8],[3.6,13.2],[7.4,13.9],[11.2,13.1],[15,13.3],[18.6,14.1],[22.4,13.1],[26,13.4],[29,12.3],[31.7,11.9]] }
 ];
@@ -1807,7 +1818,7 @@ OMW.useMap('citadel');
   add('kinship', 'common', 'Elemental Kinship', ['adjacency'], '+5% damage for each different tower type in range.', { max: 2, mod(s, c) { const k = new Set(c.sim.neighbors(c.tower).map(t => t.type)); k.delete(c.tower.type); s.add += 0.05 * c.n * k.size; } });
   add('ambush', 'common', 'Opening Salvo', ['tempo'], 'For the first 10s of each wave, towers attack 50% faster.', { max: 2, mod(s, c) { if (c.sim.active && c.sim.time < 10) s.rate += 0.5 * c.n; } });
   add('salvage', 'common', 'Salvage Crews', ['economy'], 'Every 8th kill pays 6 gold.', { max: 3, on: { onKill(sim, ev, n) { if (sim.stats.kills % 8 === 0) sim.gold(6 * n, ev.tower); } } });
-  add('recycling', 'common', 'Recycling', ['economy'], 'Selling a tower refunds 90% and passes its grown power and 25% of its upgrades to the strongest tower in its range (or your strongest).', {});
+  add('recycling', 'common', 'Recycling', ['economy'], 'Selling refunds 90%. A strong tower nearby inherits its grown power and 25% of its upgrades.', {});
   add('frostbite', 'common', 'Frostbite', ['frost'], 'Chilled or frozen enemies take +20% damage from non-frost sources.', { max: 2, taken(sim, e, info, n) { return slowed(e) && info.type !== 'frost' ? 1 + 0.2 * n : 1; } });
   add('rampart', 'common', 'Old Ramparts', ['health'], '+6 maximum health and heal 6.', { max: 3, take(run) { run.maxHp += 6; run.hp = Math.min(run.maxHp, run.hp + 6); } });
   add('lens', 'common', 'Seer\'s Lens', ['crit'], 'All towers gain +8% critical chance.', { max: 3, mod(s, c) { s.crit += 0.08 * c.n; } });
@@ -2224,6 +2235,7 @@ OMW.useMap('citadel');
       if (r && r.boost > 0) { s.rate += r.boostRate; s.add += r.boostDmg; }
       if (s.ex.freezeNeed) s.ex.freezeNeed = Math.max(2, s.ex.freezeNeed);
       if (s.ex.souls !== undefined) s.ex.souls = Math.max(2, s.ex.souls);
+      s.range *= OMW.Run ? OMW.Run.widen(t) : 1;
       if (s.range && MAP.high(t.x, t.y)) s.range *= 1 + MAP.HIGH;
       s.damage = safe(s.dmg * (1 + s.add) * s.mul);
       s.cooldown = Math.max(0.1, s.cd / (1 + Math.min(s.rate, 4)));
@@ -3193,30 +3205,30 @@ OMW.useMap('citadel');
 (function () {
   const MAP = OMW.MAP, MAX = 3;
   const near = (x, y) => { let d = 1, bd = 1e9; for (const [q, a, b] of MAP.spots) { const v = (a - x) ** 2 + (b - y) ** 2; if (v < bd - 1e-9) { bd = v; d = q; } } return d; };
-  /* art: picture on the button; aim: the player taps a spot; r: what it covers; road: it always lands on the road */
+  /* price: gold at the merchant's; shelf: how many he has each visit; art: picture on the button; aim: the player taps a spot; r: what it covers; road: it always lands on the road */
   OMW.ITEMS = {
-    reinforce: { name: 'Reinforcements', art: 'k_spear', aim: true, road: true, r: 0.9, desc: 'Three soldiers hold the road where you tap for 20 seconds.',
+    reinforce: { price: 20, shelf: 2, name: 'Reinforcements', art: 'k_spear', aim: true, road: true, r: 0.9, desc: 'Three soldiers hold the road where you tap for 20 seconds.',
       use(sim, x, y, u) {
         const post = near(x, y), t = { id: -100 - sim.camps.length, type: 'barracks', x, y, a: 0, b: 0, emp: 0, perm: 0, spent: 0, fusion: 0, dealt: 0, kills: 0, target: 'first', post, camp: true, left: 20, u };
         sim.camps.push(t); const r = sim.rt(t); r.rally = post;
         for (let i = 0; i < 3; i++) { const m = { x, y, hp: 1, dead: false, respawn: 0, target: null, engaged: false, swing: 0, face: 1, wait: 0, tough: 1, beat: 0.2 * i }; sim.post(post, i, m); r.squad.push(m); sim.fx('impact', { x: m.x, y: m.y, kind: 'bolt' }); }
         sim.fx('ring', { x, y, r: 1, c: '#ffd86b' });
       } },
-    freeze: { name: 'Frost Bomb', art: 'o_ice', r: 0, stock: 5, desc: 'Every enemy on the map is locked in ice for 5 seconds. Bosses for 2.',
+    freeze: { price: 25, shelf: 2, name: 'Frost Bomb', art: 'o_ice', r: 0, stock: 5, desc: 'Every enemy on the map is locked in ice for 5 seconds. Bosses for 2.',
       use(sim) {
         let n = 0; sim.fx('frostbomb', { left: 5 });
         for (const e of [...sim.enemies]) { if (e.dead) continue; sim.applyChill(e, 0.6, null, 1, 1); if (e.dead) continue; e.frozen = Math.max(e.frozen, e.boss ? 2 : 5); if (n++ < 12) sim.fx('freeze', { x: e.x, y: e.y }); }
       } },
-    mine: { name: 'Landmine', art: 'item_mine', aim: true, road: true, r: 1.3, desc: 'Lies in wait on the road and blows up under the first enemy to step on it.',
+    mine: { price: 15, shelf: 2, name: 'Landmine', art: 'item_mine', aim: true, road: true, r: 1.3, desc: 'Lies in wait on the road and blows up under the first enemy to step on it.',
       use(sim, x, y, u) { const p = MAP.pos(near(x, y), {}); sim.mines.push({ x: p.x, y: p.y, arm: 0.5, dmg: u * 9, r: this.r }); } },
-    meteor: { name: 'Meteor', art: 'i_catapult_strike', aim: true, r: 1.7, show: ['marshal', 0], desc: 'A burning rock falls from the sky.',
+    meteor: { price: 25, shelf: 1, name: 'Meteor', art: 'i_catapult_strike', aim: true, r: 1.7, show: ['marshal', 0], desc: 'A burning rock falls from the sky.',
       use(sim, x, y, u) { sim.explode({ x, y, radius: this.r, dmg: u * 7, delay: 0, hero: true, color: '#ff8a3a' }); for (const e of sim.enemiesNear(x, y, this.r)) sim.applyBurn(e, 5, u * 0.12, null, true); sim.fx('shake', { a: 9 }); } },
-    heal: { name: 'Healing Draught', art: 'u_heart', r: 0, desc: 'The citadel recovers 5 health at once.',
+    heal: { price: 35, shelf: 1, name: 'Healing Draught', art: 'u_heart', r: 0, desc: 'The citadel recovers 5 health at once.',
       ready: run => run.hp < run.maxHp, use(sim) { sim.run.hp = Math.min(sim.run.maxHp, sim.run.hp + 5); sim.fx('ring', { x: MAP.cols - 1, y: MAP.way[MAP.way.length - 1][1], r: 1.6, c: '#8effa0' }); } }
   };
   const FALL = 0.45;
   OMW.Items = {
-    MAX,
+    MAX, most: id => OMW.ITEMS[id].stock || MAX,
     stock(run) { if (!run.items || typeof run.items !== 'object') run.items = {}; for (const k in OMW.ITEMS) if (!(run.items[k] >= 0 && run.items[k] <= (OMW.ITEMS[k].stock || MAX))) run.items[k] = OMW.ITEMS[k].stock || 1; return run.items; },
     refill(run) { const s = OMW.Items.stock(run); for (const k in s) if (OMW.ITEMS[k]) s[k] = Math.min(OMW.ITEMS[k].stock || MAX, s[k] + 1); },
     can(sim, id) { const d = OMW.ITEMS[id]; return !!d && sim.active && OMW.Items.stock(sim.run)[id] > 0 && (!d.ready || d.ready(sim.run)); },
@@ -3353,10 +3365,12 @@ OMW.useMap('citadel');
 
     /* ---------- links ---------- */
     /* the range circle a tower is drawn with, from what it is, its upgrades, its ground and the few things that lengthen it */
+    /* every upgrade widens the circle by 5%; a fused tower keeps what its two halves had */
+    widen(t) { return 1 + OMW.GROW * ((t.a || 0) + (t.b || 0) + (t.emp || 0) + (TOWERS[t.type].fused ? 2 : 0)); },
     reach(run, t) {
       const d = TOWERS[t.type]; let r = d.range; [t.a || 0, t.b || 0].forEach((n, p) => { for (let i = 0; i < n; i++) r += d.paths[p].tiers[i].mod.range || 0; });
       r += OMW.COMMANDERS[run.commander].far || 0; if (run.muts.isolation && !run.towers.some(o => o.id !== t.id && OMW.linked(o, t))) r += .5;
-      return r * (r && MAP.high(t.x, t.y) ? 1 + MAP.HIGH : 1);
+      return r * Run.widen(t) * (r && MAP.high(t.x, t.y) ? 1 + MAP.HIGH : 1);
     },
     inReach(run, t) { const r = Math.max(OMW.LINK, Run.reach(run, t)) + 1e-6; return run.towers.filter(o => o.id !== t.id && OMW.apart(o, t) <= r); },
     /* a pair can fuse when either one's range holds the other */
@@ -3459,7 +3473,7 @@ OMW.useMap('citadel');
       Run.nextWave(run);
     },
     /* ---------- the shop ---------- cards for gold, a fresh random choice after every wave; a card once bought never returns */
-    nextWave(run) { run.wave++; run.phase = 'build'; run.rerolls = 0; Run.stock(run); },
+    nextWave(run) { run.wave++; run.phase = 'build'; run.rerolls = 0; run.taken = {}; Run.stock(run); },
     stock(run) {
       const boss = (run.wave - 1) % 5 === 0;
       run.shop = Run.rollCards(run, run.diff, run.diff === 'nightmare' ? 5 : 4);
@@ -3479,6 +3493,15 @@ OMW.useMap('citadel');
       else if (r.kind === 'token') run.tokens.push(r.type);
       else { const t = run.towers.reduce((a, b) => (b.spent > a.spent ? b : a)); t.perm = Math.min(6, t.perm + 0.35); }
       return true;
+    },
+    /* one-time skills over the same counter: cheap, but only a few of each per visit, and the bag holds only so many */
+    itemPrice(run, id) { return Math.round(OMW.ITEMS[id].price * (1 + 0.04 * (run.wave - 2)) / 5) * 5; },
+    itemLeft(run, id) { return Math.max(0, OMW.ITEMS[id].shelf - ((run.taken || {})[id] || 0)); },
+    itemFull(run, id) { return OMW.Items.stock(run)[id] >= OMW.Items.most(id); },
+    canBuyItem(run, id) { return !!OMW.ITEMS[id] && run.phase === 'build' && !!run.shop && Run.itemLeft(run, id) > 0 && !Run.itemFull(run, id) && run.gold >= Run.itemPrice(run, id); },
+    buyItem(run, id) {
+      if (!Run.canBuyItem(run, id)) return false;
+      run.gold -= Run.itemPrice(run, id); OMW.Items.stock(run)[id]++; run.taken = Object.assign({}, run.taken, { [id]: ((run.taken || {})[id] || 0) + 1 }); return true;
     },
     rollCards(run, diffId, count) {
       const d = DIFFICULTIES[diffId].rarity, w = run.wave;
@@ -8901,7 +8924,7 @@ Art.endScene = function (win) {
       box.innerHTML = on ? Object.entries(OMW.ITEMS).map(([k, d]) => `<button data-a="item" data-v="${k}" class="${OMW.Items.can(this.sim, k) ? '' : 'out'} ${this.cmd && this.cmd.item === k ? 'lit' : ''}" aria-label="${d.name}"><img alt="" src="${(globalThis.OMW_PAINT || {})[d.art] || ''}"><b>${s[k]}</b></button>`).join('') : '';
     },
     useItem(id) {
-      const d = OMW.ITEMS[id]; if (!OMW.Items.can(this.sim, id)) { this.note(!(OMW.Items.stock(this.run)[id] > 0) ? d.name + ': used up. A boss brings more' : 'The citadel is unharmed'); return; }
+      const d = OMW.ITEMS[id]; if (!OMW.Items.can(this.sim, id)) { this.note(!(OMW.Items.stock(this.run)[id] > 0) ? d.name + ': used up. The merchant sells more' : 'The citadel is unharmed'); return; }
       if (this.cmd && this.cmd.item === id) { this.cmd = null; return; }
       this.cmd = null; if (this.sel || this.placing) this.select(null);
       if (!d.aim) { OMW.Items.use(this.sim, id); this.itemBar(); Audio.play('reward'); return; }
@@ -8997,7 +9020,7 @@ Art.endScene = function (win) {
       }).join('');
       const links = Run.previewLinks(run, t.type, t.x, t.y, t.id), pairs = Run.fusionOptions(run, t).filter(f => f.selfOk && f.partnerOk);
       const modes = { first: 'First', strong: 'Strongest', last: 'Last', close: 'Closest', healthy: 'Healthy', unmarked: 'Unmarked', uninfected: 'Healthy' };
-      return `<div class="phead" style="--c:${d.color}"><img class="ticon" alt="" src="${stageImg(t)}"><div><h3>${d.name}</h3><small>${fmt(t.dealt)} dmg · ${t.kills} kills${t.perm ? ' · grown +' + Math.round(t.perm * 100) + '%' : ''}</small></div><button class="info ${this.more ? 'lit' : ''}" data-a="more" aria-label="Details">i</button><button class="x" data-a="cancel" aria-label="Close">${UIG.close}</button></div>
+      return `<div class="phead" style="--c:${d.color}"><img class="ticon" alt="" src="${stageImg(t)}"><div><h3>${d.name}</h3><small>${fmt(t.dealt)} dmg · ${t.kills} kills${sim.stats4(t).range ? ' · range ' + sim.stats4(t).range.toFixed(1) : ''}${t.perm ? ' · grown +' + Math.round(t.perm * 100) + '%' : ''}</small></div><button class="info ${this.more ? 'lit' : ''}" data-a="more" aria-label="Details">i</button><button class="x" data-a="cancel" aria-label="Close">${UIG.close}</button></div>
         <div class="panel-body"><div class="ups">${up(0)}${up(1)}${up('emp')}</div>
         ${pairs.map(f => `<button class="btn primary fuse-now${f.gold ? '' : ' poor'}" data-a="fuse" data-v="${f.recipe.result}" data-cost="${OMW.FUSION_COST}">Fuse into ${TOWERS[f.recipe.result].name} · ${OMW.FUSION_COST}</button>`).join('')}
         ${this.more ? `<div class="stats">${stats}</div>${fusions}` : ''}
@@ -9191,12 +9214,19 @@ Art.endScene = function (win) {
       return `<div class="ware ${rarity}${r.sold ? ' sold' : ok ? '' : ' poor'}${still ? ' still' : ''}" data-i="${i}" style="--c:${R.color};--n:${i}"><div class="flip"><div class="card ${rarity}"><div class="art">${w.art}</div><em>${R.name}<i> · ${w.sub}</i></em><h3>${w.title}</h3><p>${w.desc}</p></div><div class="cardback"></div></div>${r.sold ? '<strong>Yours</strong>' : ''}
         <button class="tag" data-a="buycard" data-v="${i}" ${r.sold ? 'disabled' : ''} aria-label="Buy ${w.title}">${r.sold ? 'Sold' : r.price ? `${UIG.coin}<b>${r.price}</b>` : '<b>Free</b>'}</button></div>`;
     },
-    openShop(still) {
+    /* the other half of the stall: battle items for a little gold */
+    skillWare(id, d, i, still) {
+      const run = this.run, have = OMW.Items.stock(run)[id], left = Run.itemLeft(run, id), full = Run.itemFull(run, id), no = full ? 'Full' : left ? '' : 'Sold out';
+      return `<div class="ware skill${no ? ' gone' : Run.canBuyItem(run, id) ? '' : ' poor'}${still ? ' still' : ''}" data-id="${id}" style="--n:${i}"><div class="skillbox"><span class="coinart"><img alt="" src="${(globalThis.OMW_PAINT || {})[d.art] || ''}"></span><div><h3>${d.name}</h3><p>${d.desc}</p><small>You have ${have} of ${OMW.Items.most(id)}</small></div></div>
+        <button class="tag" data-a="buyitem" data-v="${id}" ${no ? 'disabled' : ''} aria-label="Buy ${d.name}">${no || `${UIG.coin}<b>${Run.itemPrice(run, id)}</b>`}</button></div>`;
+    },
+    openShop(still, skills) {
       const run = this.run, shop = run.shop; if (!shop || run.phase !== 'build') { this.openBuild(); return; }
+      this.shopSkills = !!skills;
       this.shopSeen = run.seed + '/' + run.wave; const cost = Run.rerollCost(run), own = Object.keys(run.muts), old = $('#overlay .shelf'), at = still && old ? old.scrollTop : 0;
-      this.modal('shop', `<header><button class="btn small mine" data-a="build-info" aria-label="Your cards"><i></i>${own.length}</button><h2>The Merchant</h2><span class="purse">${UIG.coin}<b>${fmt(run.gold)}</b></span></header><div class="awning"></div>
-        <div class="scroll shelf"><div class="wares w${shop.length}">${shop.map((r, i) => this.ware(r, i, still)).join('')}</div></div>
-        <footer><button class="btn small" data-a="reroll" ${run.gold < cost ? 'disabled' : ''}>New cards · ${cost}</button><button class="btn primary" data-a="close">To the map</button></footer>`, 'dim stall');
+      this.modal('shop', `<header><button class="btn small mine" data-a="build-info" aria-label="Your cards"><i></i>${own.length}</button><nav class="stalltabs"><button data-a="shop" class="${skills ? '' : 'on'}">Cards</button><button data-a="shopskills" class="${skills ? 'on' : ''}">Skills</button></nav><span class="purse">${UIG.coin}<b>${fmt(run.gold)}</b></span></header><div class="awning"></div>
+        <div class="scroll shelf">${skills ? `<div class="wares skills">${Object.entries(OMW.ITEMS).map(([id, d], i) => this.skillWare(id, d, i, still)).join('')}</div>` : `<div class="wares w${shop.length}">${shop.map((r, i) => this.ware(r, i, still)).join('')}</div>`}</div>
+        <footer>${skills ? '' : `<button class="btn small" data-a="reroll" ${run.gold < cost ? 'disabled' : ''}>New cards · ${cost}</button>`}<button class="btn primary" data-a="close">To the map</button></footer>`, 'dim stall');
       if (at) $('#overlay .shelf').scrollTop = at; this.footer();
     },
     openBuild() {
@@ -9224,8 +9254,8 @@ Art.endScene = function (win) {
     },
     openHelp() {
       this.modal('help', `<header><h2>How to Play</h2><button class="x" data-a="close" aria-label="Close">${UIG.close}</button></header><div class="scroll prose">
-        <p><b>Build.</b> Tap a tower in the shop, then drag it over the grid and press Place. The circle under a tower is the ground it needs: circles may touch but never overlap, so pack towers carefully. Neighbours close enough to help each other are joined by a line. Tap any tower to upgrade, move, fuse or sell it. Moving is free between waves.</p>
-        <p><b>Battle items.</b> The coins beside the map help in a fight: freeze every enemy for 5 seconds (you start with five), call reinforcements, lay a landmine, drop a meteor or heal the citadel. Every boss you beat brings one more of each.</p>
+        <p><b>Build.</b> Tap a tower in the shop, then drag it over the grid and press Place. The circle under a tower is the ground it needs: circles may touch but never overlap, so pack towers carefully. Neighbours close enough to help each other are joined by a line. Tap any tower to upgrade, move, fuse or sell it. Every upgrade also widens its circle by 5%. Moving is free between waves.</p>
+        <p><b>Battle items.</b> The coins beside the map help in a fight: freeze every enemy for 5 seconds (you start with five), call reinforcements, lay a landmine, drop a meteor or heal the citadel. Every boss you beat brings one more of each, and the merchant sells them cheaply under Skills.</p>
         <p><b>Use the land.</b> On the Citadel Walk and in The Gorge, towers on high ground reach 18% further. In The Gorge your hero and soldiers can also cross the river on the two sheets of ice. Enemies hurry where nothing guards the road. Enemies fresh out of a rift are wrapped in purple haze and take half damage, so fight them further along. If one damage type does more than half the work, the rift learns it and resists it next wave. After waves 6, 9, 12, 15 and 18 the crown pays for a tower.</p>
         <p><b>Battlefields.</b> Seven roads, each with its own shape. The Daily Challenge gives everyone the same map, commander and seed for the day.</p>
         <p><b>Your commander.</b> Fights beside your towers and blocks the road. Tap the commander, then tap anywhere to send them there: they walk straight across country and use the bridges. During a wave the buttons at the bottom left use two powers: tap one, then tap or drag to aim if it asks for a target. Enemies that fall nearby raise the commander's level; each level gives a skill point to spend between waves. A fallen commander returns after a short rest.</p>
@@ -9306,6 +9336,8 @@ Art.endScene = function (win) {
         case 'power': this.usePower(+v); break;
         case 'item': this.useItem(v); break;
         case 'shop': this.openShop(); break;
+        case 'shopskills': this.openShop(false, true); break;
+        case 'buyitem': if (Run.buyItem(this.run, v)) { Audio.play('reward'); this.changed(); this.openShop(true, true); const w = $(`#overlay .ware[data-id="${v}"]`); if (w) w.classList.add('bought'); } else { b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); } break;
         case 'buycard': this.buyWare(+v, b); break;
         case 'more': this.more = !this.more; this.dockHtml = null; this.renderDock(); break;
         case 'pick': this.cmd = null; this.heroPanel = this.dockOpen = false; this.placing = v; this.ghost = this.sel = this.moving = null; { const mid = this.r.worldAt(this.r.W / 2, this.r.H * .5), free = Run.nearest(run, mid.x, mid.y); if (free) { this.setGhost(free.x, free.y); if (OMW.MAP.big && OMW.apart(free, mid) > (this.r.H / this.r.scale) * .3) this.r.look(free.x, free.y); } } this.dockHtml = null; this.renderDock(); break;

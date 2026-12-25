@@ -91,3 +91,5 @@ Balance knobs in `src/content.js`: `RISK_*` (how each damage type keeps pace on 
 - `dot` in a map's entry (core.js) sets how much poison and fire gain on Elite and Nightmare; it keeps the infection build from being a sure win.
 - Soldiers look for enemies around the spot where they stand (`rally`), not around their barracks.
 - `src/art-wind.js`: the Gale Spire's sails are a separate picture (`k1..k3_gale`, cut by `tools/slice_sails.py`) turned by `R.sailTurn`; the gust is fine threads, dust and leaves, never solid shapes. Pushes go through `sim.shove(e, n)`: the enemy slides back over about half a second and `drawUnit` leans it.
+- The stall has two sides: Cards and Skills (`openShop(still, skills)`). Skills are the battle items: `price` and `shelf` (how many per visit) in `OMW.ITEMS`, `Run.buyItem`, `run.taken` counts this visit. Keep them cheaper than any card.
+- Every upgrade widens a tower's circle by `OMW.GROW` (5%): `Run.widen`, used by both `sim.stats4` and `Run.reach`.

@@ -149,6 +149,10 @@ async function run(browser, name, viewport, touch) {
   await tap('#overlay [data-a=shop]'); await page.waitForTimeout(1500); await shot(page, name + '-8shop'); await layout(page, 'shop');
   check(await page.evaluate(() => { const b = document.querySelector('.shelf').getBoundingClientRect(), w = [...document.querySelectorAll('.ware')]; return w.length === 4 && w.every(e => { const r = e.getBoundingClientRect(); return r.top >= b.top - 1 && r.bottom <= b.bottom + 1; }); }), 'every card in the shop is visible without scrolling');
 
+  /* the other side of the stall: one-time skills */
+  await page.evaluate(() => { OMW.App.run.gold += 30; }); await tap('[data-a=shopskills]'); await page.waitForTimeout(900); await shot(page, name + '-8skills'); await layout(page, 'skills');
+  await tap('[data-a=buyitem][data-v=mine]'); check(await page.evaluate(() => { const b = document.querySelector('.shelf'), w = [...document.querySelectorAll('.skill .tag')]; return OMW.App.run.items.mine === 2 && w.length === 5 && b.scrollHeight - b.clientHeight < 3 && w.every(e => e.getBoundingClientRect().height >= 36); }), 'a skill is bought, and all five are in view');
+  await page.evaluate(() => { OMW.App.save(); });
   /* reload restores the same shop */
   const before = await page.evaluate(() => JSON.stringify([OMW.App.run.gold, OMW.App.run.shop, OMW.App.run.towers.length]));
   await page.reload(); await tap('[data-a=continue]'); await tap('#shop'); await page.waitForTimeout(1200);

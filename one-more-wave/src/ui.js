@@ -390,7 +390,7 @@
       box.innerHTML = on ? Object.entries(OMW.ITEMS).map(([k, d]) => `<button data-a="item" data-v="${k}" class="${OMW.Items.can(this.sim, k) ? '' : 'out'} ${this.cmd && this.cmd.item === k ? 'lit' : ''}" aria-label="${d.name}"><img alt="" src="${(globalThis.OMW_PAINT || {})[d.art] || ''}"><b>${s[k]}</b></button>`).join('') : '';
     },
     useItem(id) {
-      const d = OMW.ITEMS[id]; if (!OMW.Items.can(this.sim, id)) { this.note(!(OMW.Items.stock(this.run)[id] > 0) ? d.name + ': used up. A boss brings more' : 'The citadel is unharmed'); return; }
+      const d = OMW.ITEMS[id]; if (!OMW.Items.can(this.sim, id)) { this.note(!(OMW.Items.stock(this.run)[id] > 0) ? d.name + ': used up. The merchant sells more' : 'The citadel is unharmed'); return; }
       if (this.cmd && this.cmd.item === id) { this.cmd = null; return; }
       this.cmd = null; if (this.sel || this.placing) this.select(null);
       if (!d.aim) { OMW.Items.use(this.sim, id); this.itemBar(); Audio.play('reward'); return; }
@@ -486,7 +486,7 @@
       }).join('');
       const links = Run.previewLinks(run, t.type, t.x, t.y, t.id), pairs = Run.fusionOptions(run, t).filter(f => f.selfOk && f.partnerOk);
       const modes = { first: 'First', strong: 'Strongest', last: 'Last', close: 'Closest', healthy: 'Healthy', unmarked: 'Unmarked', uninfected: 'Healthy' };
-      return `<div class="phead" style="--c:${d.color}"><img class="ticon" alt="" src="${stageImg(t)}"><div><h3>${d.name}</h3><small>${fmt(t.dealt)} dmg · ${t.kills} kills${t.perm ? ' · grown +' + Math.round(t.perm * 100) + '%' : ''}</small></div><button class="info ${this.more ? 'lit' : ''}" data-a="more" aria-label="Details">i</button><button class="x" data-a="cancel" aria-label="Close">${UIG.close}</button></div>
+      return `<div class="phead" style="--c:${d.color}"><img class="ticon" alt="" src="${stageImg(t)}"><div><h3>${d.name}</h3><small>${fmt(t.dealt)} dmg · ${t.kills} kills${sim.stats4(t).range ? ' · range ' + sim.stats4(t).range.toFixed(1) : ''}${t.perm ? ' · grown +' + Math.round(t.perm * 100) + '%' : ''}</small></div><button class="info ${this.more ? 'lit' : ''}" data-a="more" aria-label="Details">i</button><button class="x" data-a="cancel" aria-label="Close">${UIG.close}</button></div>
         <div class="panel-body"><div class="ups">${up(0)}${up(1)}${up('emp')}</div>
         ${pairs.map(f => `<button class="btn primary fuse-now${f.gold ? '' : ' poor'}" data-a="fuse" data-v="${f.recipe.result}" data-cost="${OMW.FUSION_COST}">Fuse into ${TOWERS[f.recipe.result].name} · ${OMW.FUSION_COST}</button>`).join('')}
         ${this.more ? `<div class="stats">${stats}</div>${fusions}` : ''}
@@ -680,12 +680,19 @@
       return `<div class="ware ${rarity}${r.sold ? ' sold' : ok ? '' : ' poor'}${still ? ' still' : ''}" data-i="${i}" style="--c:${R.color};--n:${i}"><div class="flip"><div class="card ${rarity}"><div class="art">${w.art}</div><em>${R.name}<i> · ${w.sub}</i></em><h3>${w.title}</h3><p>${w.desc}</p></div><div class="cardback"></div></div>${r.sold ? '<strong>Yours</strong>' : ''}
         <button class="tag" data-a="buycard" data-v="${i}" ${r.sold ? 'disabled' : ''} aria-label="Buy ${w.title}">${r.sold ? 'Sold' : r.price ? `${UIG.coin}<b>${r.price}</b>` : '<b>Free</b>'}</button></div>`;
     },
-    openShop(still) {
+    /* the other half of the stall: battle items for a little gold */
+    skillWare(id, d, i, still) {
+      const run = this.run, have = OMW.Items.stock(run)[id], left = Run.itemLeft(run, id), full = Run.itemFull(run, id), no = full ? 'Full' : left ? '' : 'Sold out';
+      return `<div class="ware skill${no ? ' gone' : Run.canBuyItem(run, id) ? '' : ' poor'}${still ? ' still' : ''}" data-id="${id}" style="--n:${i}"><div class="skillbox"><span class="coinart"><img alt="" src="${(globalThis.OMW_PAINT || {})[d.art] || ''}"></span><div><h3>${d.name}</h3><p>${d.desc}</p><small>You have ${have} of ${OMW.Items.most(id)}</small></div></div>
+        <button class="tag" data-a="buyitem" data-v="${id}" ${no ? 'disabled' : ''} aria-label="Buy ${d.name}">${no || `${UIG.coin}<b>${Run.itemPrice(run, id)}</b>`}</button></div>`;
+    },
+    openShop(still, skills) {
       const run = this.run, shop = run.shop; if (!shop || run.phase !== 'build') { this.openBuild(); return; }
+      this.shopSkills = !!skills;
       this.shopSeen = run.seed + '/' + run.wave; const cost = Run.rerollCost(run), own = Object.keys(run.muts), old = $('#overlay .shelf'), at = still && old ? old.scrollTop : 0;
-      this.modal('shop', `<header><button class="btn small mine" data-a="build-info" aria-label="Your cards"><i></i>${own.length}</button><h2>The Merchant</h2><span class="purse">${UIG.coin}<b>${fmt(run.gold)}</b></span></header><div class="awning"></div>
-        <div class="scroll shelf"><div class="wares w${shop.length}">${shop.map((r, i) => this.ware(r, i, still)).join('')}</div></div>
-        <footer><button class="btn small" data-a="reroll" ${run.gold < cost ? 'disabled' : ''}>New cards · ${cost}</button><button class="btn primary" data-a="close">To the map</button></footer>`, 'dim stall');
+      this.modal('shop', `<header><button class="btn small mine" data-a="build-info" aria-label="Your cards"><i></i>${own.length}</button><nav class="stalltabs"><button data-a="shop" class="${skills ? '' : 'on'}">Cards</button><button data-a="shopskills" class="${skills ? 'on' : ''}">Skills</button></nav><span class="purse">${UIG.coin}<b>${fmt(run.gold)}</b></span></header><div class="awning"></div>
+        <div class="scroll shelf">${skills ? `<div class="wares skills">${Object.entries(OMW.ITEMS).map(([id, d], i) => this.skillWare(id, d, i, still)).join('')}</div>` : `<div class="wares w${shop.length}">${shop.map((r, i) => this.ware(r, i, still)).join('')}</div>`}</div>
+        <footer>${skills ? '' : `<button class="btn small" data-a="reroll" ${run.gold < cost ? 'disabled' : ''}>New cards · ${cost}</button>`}<button class="btn primary" data-a="close">To the map</button></footer>`, 'dim stall');
       if (at) $('#overlay .shelf').scrollTop = at; this.footer();
     },
     openBuild() {
@@ -713,8 +720,8 @@
     },
     openHelp() {
       this.modal('help', `<header><h2>How to Play</h2><button class="x" data-a="close" aria-label="Close">${UIG.close}</button></header><div class="scroll prose">
-        <p><b>Build.</b> Tap a tower in the shop, then drag it over the grid and press Place. The circle under a tower is the ground it needs: circles may touch but never overlap, so pack towers carefully. Neighbours close enough to help each other are joined by a line. Tap any tower to upgrade, move, fuse or sell it. Moving is free between waves.</p>
-        <p><b>Battle items.</b> The coins beside the map help in a fight: freeze every enemy for 5 seconds (you start with five), call reinforcements, lay a landmine, drop a meteor or heal the citadel. Every boss you beat brings one more of each.</p>
+        <p><b>Build.</b> Tap a tower in the shop, then drag it over the grid and press Place. The circle under a tower is the ground it needs: circles may touch but never overlap, so pack towers carefully. Neighbours close enough to help each other are joined by a line. Tap any tower to upgrade, move, fuse or sell it. Every upgrade also widens its circle by 5%. Moving is free between waves.</p>
+        <p><b>Battle items.</b> The coins beside the map help in a fight: freeze every enemy for 5 seconds (you start with five), call reinforcements, lay a landmine, drop a meteor or heal the citadel. Every boss you beat brings one more of each, and the merchant sells them cheaply under Skills.</p>
         <p><b>Use the land.</b> On the Citadel Walk and in The Gorge, towers on high ground reach 18% further. In The Gorge your hero and soldiers can also cross the river on the two sheets of ice. Enemies hurry where nothing guards the road. Enemies fresh out of a rift are wrapped in purple haze and take half damage, so fight them further along. If one damage type does more than half the work, the rift learns it and resists it next wave. After waves 6, 9, 12, 15 and 18 the crown pays for a tower.</p>
         <p><b>Battlefields.</b> Seven roads, each with its own shape. The Daily Challenge gives everyone the same map, commander and seed for the day.</p>
         <p><b>Your commander.</b> Fights beside your towers and blocks the road. Tap the commander, then tap anywhere to send them there: they walk straight across country and use the bridges. During a wave the buttons at the bottom left use two powers: tap one, then tap or drag to aim if it asks for a target. Enemies that fall nearby raise the commander's level; each level gives a skill point to spend between waves. A fallen commander returns after a short rest.</p>
@@ -795,6 +802,8 @@
         case 'power': this.usePower(+v); break;
         case 'item': this.useItem(v); break;
         case 'shop': this.openShop(); break;
+        case 'shopskills': this.openShop(false, true); break;
+        case 'buyitem': if (Run.buyItem(this.run, v)) { Audio.play('reward'); this.changed(); this.openShop(true, true); const w = $(`#overlay .ware[data-id="${v}"]`); if (w) w.classList.add('bought'); } else { b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); } break;
         case 'buycard': this.buyWare(+v, b); break;
         case 'more': this.more = !this.more; this.dockHtml = null; this.renderDock(); break;
         case 'pick': this.cmd = null; this.heroPanel = this.dockOpen = false; this.placing = v; this.ghost = this.sel = this.moving = null; { const mid = this.r.worldAt(this.r.W / 2, this.r.H * .5), free = Run.nearest(run, mid.x, mid.y); if (free) { this.setGhost(free.x, free.y); if (OMW.MAP.big && OMW.apart(free, mid) > (this.r.H / this.r.scale) * .3) this.r.look(free.x, free.y); } } this.dockHtml = null; this.renderDock(); break;

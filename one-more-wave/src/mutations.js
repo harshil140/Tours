@@ -24,7 +24,7 @@
   add('kinship', 'common', 'Elemental Kinship', ['adjacency'], '+5% damage for each different tower type in range.', { max: 2, mod(s, c) { const k = new Set(c.sim.neighbors(c.tower).map(t => t.type)); k.delete(c.tower.type); s.add += 0.05 * c.n * k.size; } });
   add('ambush', 'common', 'Opening Salvo', ['tempo'], 'For the first 10s of each wave, towers attack 50% faster.', { max: 2, mod(s, c) { if (c.sim.active && c.sim.time < 10) s.rate += 0.5 * c.n; } });
   add('salvage', 'common', 'Salvage Crews', ['economy'], 'Every 8th kill pays 6 gold.', { max: 3, on: { onKill(sim, ev, n) { if (sim.stats.kills % 8 === 0) sim.gold(6 * n, ev.tower); } } });
-  add('recycling', 'common', 'Recycling', ['economy'], 'Selling a tower refunds 90% and passes its grown power and 25% of its upgrades to the strongest tower in its range (or your strongest).', {});
+  add('recycling', 'common', 'Recycling', ['economy'], 'Selling refunds 90%. A strong tower nearby inherits its grown power and 25% of its upgrades.', {});
   add('frostbite', 'common', 'Frostbite', ['frost'], 'Chilled or frozen enemies take +20% damage from non-frost sources.', { max: 2, taken(sim, e, info, n) { return slowed(e) && info.type !== 'frost' ? 1 + 0.2 * n : 1; } });
   add('rampart', 'common', 'Old Ramparts', ['health'], '+6 maximum health and heal 6.', { max: 3, take(run) { run.maxHp += 6; run.hp = Math.min(run.maxHp, run.hp + 6); } });
   add('lens', 'common', 'Seer\'s Lens', ['crit'], 'All towers gain +8% critical chance.', { max: 3, mod(s, c) { s.crit += 0.08 * c.n; } });

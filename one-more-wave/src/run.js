@@ -106,10 +106,12 @@
 
     /* ---------- links ---------- */
     /* the range circle a tower is drawn with, from what it is, its upgrades, its ground and the few things that lengthen it */
+    /* every upgrade widens the circle by 5%; a fused tower keeps what its two halves had */
+    widen(t) { return 1 + OMW.GROW * ((t.a || 0) + (t.b || 0) + (t.emp || 0) + (TOWERS[t.type].fused ? 2 : 0)); },
     reach(run, t) {
       const d = TOWERS[t.type]; let r = d.range; [t.a || 0, t.b || 0].forEach((n, p) => { for (let i = 0; i < n; i++) r += d.paths[p].tiers[i].mod.range || 0; });
       r += OMW.COMMANDERS[run.commander].far || 0; if (run.muts.isolation && !run.towers.some(o => o.id !== t.id && OMW.linked(o, t))) r += .5;
-      return r * (r && MAP.high(t.x, t.y) ? 1 + MAP.HIGH : 1);
+      return r * Run.widen(t) * (r && MAP.high(t.x, t.y) ? 1 + MAP.HIGH : 1);
     },
     inReach(run, t) { const r = Math.max(OMW.LINK, Run.reach(run, t)) + 1e-6; return run.towers.filter(o => o.id !== t.id && OMW.apart(o, t) <= r); },
     /* a pair can fuse when either one's range holds the other */
@@ -212,7 +214,7 @@
       Run.nextWave(run);
     },
     /* ---------- the shop ---------- cards for gold, a fresh random choice after every wave; a card once bought never returns */
-    nextWave(run) { run.wave++; run.phase = 'build'; run.rerolls = 0; Run.stock(run); },
+    nextWave(run) { run.wave++; run.phase = 'build'; run.rerolls = 0; run.taken = {}; Run.stock(run); },
     stock(run) {
       const boss = (run.wave - 1) % 5 === 0;
       run.shop = Run.rollCards(run, run.diff, run.diff === 'nightmare' ? 5 : 4);
@@ -232,6 +234,15 @@
       else if (r.kind === 'token') run.tokens.push(r.type);
       else { const t = run.towers.reduce((a, b) => (b.spent > a.spent ? b : a)); t.perm = Math.min(6, t.perm + 0.35); }
       return true;
+    },
+    /* one-time skills over the same counter: cheap, but only a few of each per visit, and the bag holds only so many */
+    itemPrice(run, id) { return Math.round(OMW.ITEMS[id].price * (1 + 0.04 * (run.wave - 2)) / 5) * 5; },
+    itemLeft(run, id) { return Math.max(0, OMW.ITEMS[id].shelf - ((run.taken || {})[id] || 0)); },
+    itemFull(run, id) { return OMW.Items.stock(run)[id] >= OMW.Items.most(id); },
+    canBuyItem(run, id) { return !!OMW.ITEMS[id] && run.phase === 'build' && !!run.shop && Run.itemLeft(run, id) > 0 && !Run.itemFull(run, id) && run.gold >= Run.itemPrice(run, id); },
+    buyItem(run, id) {
+      if (!Run.canBuyItem(run, id)) return false;
+      run.gold -= Run.itemPrice(run, id); OMW.Items.stock(run)[id]++; run.taken = Object.assign({}, run.taken, { [id]: ((run.taken || {})[id] || 0) + 1 }); return true;
     },
     rollCards(run, diffId, count) {
       const d = DIFFICULTIES[diffId].rarity, w = run.wave;

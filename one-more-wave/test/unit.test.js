@@ -434,6 +434,18 @@ test('ravens fly past soldiers and mortars, hounds bolt, a pavise shields and br
   for (const e of sim.enemies) if (e !== dog) e.dead = true; const w = sim.spawn('pavise', 50), near = sim.spawn('grunt', 50), off = sim.spawn('grunt', 56); for (const e of [w, near, off]) { e.hp = e.maxHp = 1e6; e.armor = 0; e.speed = 0; } go(0.1);
   assert.ok(Math.abs(hurt(near) / hurt(off) - OMW.COVERED) < 0.01, 'covered'); go(w.def.wall + 0.2); assert.ok(!(w.wall > 0)); assert.ok(Math.abs(hurt(near) - hurt(off)) < 0.01, 'broken');
 });
+test('every upgrade widens the circle, and fusing never narrows it', () => {
+  for (const [id, d] of Object.entries(TOWERS)) {
+    if (!d.range) continue; const run = setup([[id, 5, 3]], [], {}), t = run.towers[0], sim = new Sim(run), r = () => { sim.refresh(); const v = sim.stats4(t).range; assert.ok(Math.abs(v - Run.reach(run, t)) < 1e-6 || run.commander === 'sunpriest', id + ' ' + v + ' ' + Run.reach(run, t)); return v; };
+    let was = r(); for (const k of d.fused ? ['emp', 'emp'] : ['a', 'a', 'a', 'b', 'b', 'emp']) { t[k]++; const now = r(); assert.ok(now > was * 1.03, id + ' ' + k); was = now; }
+  }
+  for (const f of OMW.FUSIONS) for (const h of [f.a, f.b]) if (TOWERS[f.result].kind !== 'guard') assert.ok(Run.widen({ type: f.result }) * TOWERS[f.result].range >= TOWERS[h].range, f.result);
+});
+test('one-time skills are cheap at the shop, a few per visit', () => {
+  const run = Run.create('engineer', 5, 'citadel'); run.gold = 1000; OMW.Items.stock(run); assert.equal(Run.buyItem(run, 'mine'), false, 'no stall before the first wave'); Run.nextWave(run);
+  for (const id in OMW.ITEMS) { const p = Run.itemPrice(run, id); assert.ok(p > 0 && p < OMW.CARD_PRICE.common, id); run.items[id] = 0; let n = 0; const g = run.gold; while (Run.buyItem(run, id)) n++; assert.equal(n, OMW.ITEMS[id].shelf); assert.equal(run.items[id], n); assert.equal(run.gold, g - n * p); }
+  Run.nextWave(run); assert.ok(Run.buyItem(run, 'mine')); assert.equal(Run.buyItem(run, 'mine'), false, 'the bag is full'); run.gold = 0; run.items.meteor = 0; assert.equal(Run.buyItem(run, 'meteor'), false);
+});
 test('two towers can be fused in the middle of a wave', () => {
   for (const f of OMW.FUSIONS) {
     const run = setup(ROW2([f.a, f.b]), [], { gold: 5000, wave: 8, hp: 1e9 }); for (const t of run.towers) { t.a = 2; t.x += 0; }

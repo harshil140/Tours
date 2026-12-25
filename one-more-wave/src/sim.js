@@ -155,6 +155,7 @@
       if (r && r.boost > 0) { s.rate += r.boostRate; s.add += r.boostDmg; }
       if (s.ex.freezeNeed) s.ex.freezeNeed = Math.max(2, s.ex.freezeNeed);
       if (s.ex.souls !== undefined) s.ex.souls = Math.max(2, s.ex.souls);
+      s.range *= OMW.Run ? OMW.Run.widen(t) : 1;
       if (s.range && MAP.high(t.x, t.y)) s.range *= 1 + MAP.HIGH;
       s.damage = safe(s.dmg * (1 + s.add) * s.mul);
       s.cooldown = Math.max(0.1, s.cd / (1 + Math.min(s.rate, 4)));

@@ -204,6 +204,12 @@ async function run(browser, name, viewport, touch) {
   await tap('[data-a=restart]');
   check(await page.evaluate(() => OMW.App.run.wave === 1 && OMW.App.run.hp === 20), 'restart');
 
+  /* music and every effect, at every hour, really make a sound */
+  check(await page.evaluate(async () => {
+    const A = OMW.Audio, loud = async (level, hour, name) => { const c = new OfflineAudioContext(2, 8000 * (name ? 2 : 8), 8000), b = await A.sketch(c, 8, level, hour, name); let p = 0; for (const v of b.getChannelData(0)) { if (!(v === v)) return 9; p = Math.max(p, Math.abs(v)); } return p; }, out = [];
+    for (const h of ['morning', 'noon', 'evening', 'night']) out.push(await loud(1, h)); out.push(await loud(4, 'evening')); for (const n of A.names) out.push(await loud(1, 'noon', n));
+    return out.every(v => v > .01 && v <= 1.05);
+  }), 'music and effects sound at every hour');
   /* fusing in the middle of a wave, from the panel */
   await page.evaluate(() => { const A = OMW.App, R = OMW.Run, r = A.run; r.towers = []; const n = R.nearest(r, 9, 6); r.towers.push(Object.assign(R.newTower(r, 'venom', n.x, n.y, 60), { a: 2 })); const m = R.nearest(r, n.x + .4, n.y); r.towers.push(Object.assign(R.newTower(r, 'inferno', m.x, m.y, 60), { b: 2 })); r.gold = 500; r.hp = r.maxHp = 1e6; A.speed = 1; A.startWave('normal'); A.select(r.towers[0]); });
   await page.waitForTimeout(500); await shot(page, name + '-10fuse'); await layout(page, 'fusion panel'); await tap('.fuse-now');

@@ -177,7 +177,8 @@
           case 'impact': case 'pulse': case 'storm': case 'hex': this.strikeFx(f); break;
           case 'zap': A.play('bolt'); break;
           case 'ray': { const t = sim.run.towers.find(o => o.x === f.x && o.y === f.y); if (t) f.mz = Art.muzzle(t.type); this.strikeFx(f); break; }
-          case 'gust': case 'clash': this.strikeFx(f); break;
+          case 'gust': this.strikeFx(f); A.play('gust'); break;
+          case 'clash': this.strikeFx(f); break;
           case 'arc': if (this.arcs.length < 90) this.arcs.push({ f, t: 0, life: 0.3 }); break;
           case 'drain': if (this.arcs.length < 90) this.arcs.push({ f, t: 0, life: 0.18, drain: true }); break;
           case 'ring': if (this.booms.length < 40) this.booms.push({ x: f.x, y: f.y, r: f.r, c: f.c, t: 0, ring: true }); break;

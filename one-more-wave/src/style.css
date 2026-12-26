@@ -739,8 +739,8 @@ header.win h2,header.loss h2{color:#fff0c8;text-shadow:0 1px 2px #4a0a08}
 .diff b{color:color-mix(in srgb,var(--c) 72%,#fff);text-shadow:0 1px 2px #000,0 0 4px #000}
 /* the three buttons under a tower share the width by their words, so none spills over */
 .dockfoot.actions .btn{flex:1 1 auto}@media (orientation:landscape){.dockfoot.actions .btn{font-size:11.5px;letter-spacing:-.01em}}
-/* a very low screen: the item coins stand two by two, clear of the footer */
-@media (orientation:landscape) and (max-height:335px){#items{display:grid;grid-template-columns:auto auto;direction:rtl;gap:2px}}
+/* a low screen: the item coins stand two by two, clear of the footer */
+@media (orientation:landscape) and (max-height:430px){#items{display:grid;grid-template-columns:auto auto;direction:rtl;gap:2px}}
 
 /* full screen on a phone with a camera hole: the land runs beneath it, only the controls keep clear */
 #game,#game.screen{padding:0 0 var(--sab)}#plateL{padding-left:calc(8px + var(--sal))}#plateR{padding-right:calc(8px + var(--sar))}
@@ -749,3 +749,4 @@ header.win h2,header.loss h2{color:#fff0c8;text-shadow:0 1px 2px #4a0a08}
 @media (orientation:portrait){#game{--hudh:calc(50px + var(--sat))}#hud .plate{padding-top:var(--sat)}#clock{top:calc(60px + var(--sat))}#zoom{top:calc(62px + var(--sat))}#items{top:calc(114px + var(--sat))}}
 @media (max-width:460px){#plateL{padding-left:4px}#plateR{padding-right:4px}}
 .toggle.pick span{text-align:left}.toggle.pick small{display:block;font-weight:500;font-size:11.5px;color:var(--dim)}.toggle.pick b{font-family:var(--head);color:var(--gold);font-size:15px}
+.gain{position:absolute;z-index:9;left:calc(110px + var(--sal));top:calc(46px + var(--sat));font:900 24px var(--head);color:#ffd95e;text-shadow:0 2px 3px #000,0 0 10px #ffb02e;pointer-events:none;animation:gain 1.3s ease-out forwards}@keyframes gain{0%{opacity:0;transform:translateY(22px) scale(.7)}20%{opacity:1;transform:none}70%{opacity:1}100%{opacity:0;transform:translateY(-14px)}}

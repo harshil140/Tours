@@ -294,7 +294,7 @@
         this.lastHud = sig;
         $('#htitle').innerHTML = `<span>${OMW.mapDef(run.map).name}</span>`;
         $('#hp').innerHTML = `${UIG.heart}<b>${Math.max(0, Math.ceil(run.hp))}</b><i>/${run.maxHp}</i>`;
-        $('#gold').innerHTML = `${UIG.coin}<b>${fmt(run.gold)}</b>`;
+        $('#gold').innerHTML = `${UIG.coin}<b>${run.gold < 1e4 ? Math.floor(run.gold) : fmt(run.gold)}</b>`;
         $('#wave').innerHTML = `${UIG.wave}<b>${run.wave}</b><i>${run.endless ? ' ∞' : '/' + OMW.WIN_WAVE}</i>${sim.active ? `<i class="left">${left} left</i>` : ''}`;
         $('#speed').textContent = this.speed + 'x'; $('#speed').classList.toggle('quick', this.speed > 1);
         $('#pause').innerHTML = this.paused ? UIG.play : UIG.pause; $('#pause').classList.toggle('go', this.paused);
@@ -373,14 +373,14 @@
     },
     /* single-use items: a column of coins beside the map while a wave runs */
     itemBar() {
-      const box = $('#items'), on = this.sim.active, s = OMW.Items.stock(this.run), sig = on ? Object.keys(OMW.ITEMS).map(k => k + s[k] + OMW.Items.can(this.sim, k)).join() + (this.cmd && this.cmd.item || '') : ''; if (sig === this.itemSig) return; this.itemSig = sig;
-      box.innerHTML = on ? Object.entries(OMW.ITEMS).map(([k, d]) => `<button data-a="item" data-v="${k}" class="${OMW.Items.can(this.sim, k) ? '' : 'out'} ${this.cmd && this.cmd.item === k ? 'lit' : ''}" aria-label="${d.name}"><img alt="" src="${(globalThis.OMW_PAINT || {})[d.art] || ''}"><b>${s[k]}</b></button>`).join('') : '';
+      const box = $('#items'), s = OMW.Items.stock(this.run), l = Object.entries(OMW.ITEMS).filter(([, d]) => this.sim.active || d.calm && this.run.phase === 'build'), sig = l.map(([k]) => k + s[k] + OMW.Items.can(this.sim, k)).join() + (this.cmd && this.cmd.item || ''); if (sig === this.itemSig) return; this.itemSig = sig;
+      box.innerHTML = l.map(([k, d]) => `<button data-a="item" data-v="${k}" class="${OMW.Items.can(this.sim, k) ? '' : 'out'} ${this.cmd && this.cmd.item === k ? 'lit' : ''}" aria-label="${d.name}"><img alt="" src="${(globalThis.OMW_PAINT || {})[d.art] || ''}"><b>${s[k]}</b></button>`).join('');
     },
     useItem(id) {
-      const d = OMW.ITEMS[id]; if (!OMW.Items.can(this.sim, id)) { this.note(!(OMW.Items.stock(this.run)[id] > 0) ? d.name + ': used up. The merchant sells more' : 'The citadel is unharmed'); return; }
+      const d = OMW.ITEMS[id]; if (!OMW.Items.can(this.sim, id)) { this.note(!(OMW.Items.stock(this.run)[id] > 0) ? d.name + (d.price ? ': used up. The merchant sells more' : ': used up') : 'The citadel is unharmed'); return; }
       if (this.cmd && this.cmd.item === id) { this.cmd = null; return; }
       this.cmd = null; if (this.sel || this.placing) this.select(null);
-      if (!d.aim) { OMW.Items.use(this.sim, id); this.itemBar(); Audio.play('reward'); return; }
+      if (!d.aim) { OMW.Items.use(this.sim, id); this.itemBar(); Audio.play('reward'); if (d.gold) { const p = document.createElement('i'); p.className = 'gain'; p.textContent = '+' + d.gold; p.onanimationend = () => p.remove(); $('#game').append(p); if (!this.sim.active) this.changed(); } return; }
       this.cmd = { kind: 'power', i: -1, item: id }; this.note(d.name + ': tap or drag to aim');
     },
     /* battle notifications live in their own column beside the board */
@@ -678,7 +678,7 @@
       this.shopSkills = !!skills;
       this.shopSeen = run.seed + '/' + run.wave; const cost = Run.rerollCost(run), own = Object.keys(run.muts), old = $('#overlay .shelf'), at = still && old ? old.scrollTop : 0;
       this.modal('shop', `<header><button class="btn small mine" data-a="build-info" aria-label="Your cards"><i></i>${own.length}</button><nav class="stalltabs"><button data-a="shop" class="${skills ? '' : 'on'}">Cards</button><button data-a="shopskills" class="${skills ? 'on' : ''}">Skills</button></nav><span class="purse">${UIG.coin}<b>${fmt(run.gold)}</b></span></header><div class="awning"></div>
-        <div class="scroll shelf">${skills ? `<div class="wares skills">${Object.entries(OMW.ITEMS).map(([id, d], i) => this.skillWare(id, d, i, still)).join('')}</div>` : `<div class="wares w${shop.length}">${shop.map((r, i) => this.ware(r, i, still)).join('')}</div>`}</div>
+        <div class="scroll shelf">${skills ? `<div class="wares skills">${Object.entries(OMW.ITEMS).filter(([, d]) => d.price).map(([id, d], i) => this.skillWare(id, d, i, still)).join('')}</div>` : `<div class="wares w${shop.length}">${shop.map((r, i) => this.ware(r, i, still)).join('')}</div>`}</div>
         <footer>${skills ? '' : `<button class="btn small" data-a="reroll" ${run.gold < cost ? 'disabled' : ''}>New cards · ${cost}</button>`}<button class="btn primary" data-a="close">To the map</button></footer>`, 'dim stall');
       if (at) $('#overlay .shelf').scrollTop = at; this.footer();
     },
@@ -712,7 +712,7 @@
     openHelp() {
       this.modal('help', `<header><h2>How to Play</h2><button class="x" data-a="close" aria-label="Close">${UIG.close}</button></header><div class="scroll prose">
         <p><b>Build.</b> Tap a tower in the shop, then drag it over the grid and press Place. The circle under a tower is the ground it needs: circles may touch but never overlap, so pack towers carefully. Neighbours close enough to help each other are joined by a line. Tap any tower to upgrade, move, fuse or sell it. Every upgrade also widens its circle by 5%. Moving is free between waves.</p>
-        <p><b>Battle items.</b> The coins beside the map help in a fight: freeze every enemy for 5 seconds (you start with five), call reinforcements, lay a landmine, drop a meteor or heal the citadel. Every boss you beat brings one more of each, and the merchant sells them cheaply under Skills.</p>
+        <p><b>Battle items.</b> The coins beside the map help in a fight: freeze every enemy for 5 seconds (you start with fifteen), call reinforcements, lay a landmine, drop a meteor or heal the citadel. The Royal Purse gives 500 gold at once, also between waves; you start with ten. Every boss you beat brings one more of each, and the merchant sells all but the purse cheaply under Skills.</p>
         <p><b>Use the land.</b> On the Citadel Walk and in The Gorge, towers on high ground reach 18% further. In The Gorge your hero and soldiers can also cross the river on the two sheets of ice. Enemies hurry where nothing guards the road. Enemies fresh out of a rift are wrapped in purple haze and take half damage, so fight them further along. If one damage type does more than half the work, the rift learns it and resists it next wave. After waves 6, 9, 12, 15 and 18 the crown pays for a tower.</p>
         <p><b>Bosses.</b> One comes every fifth wave, and you are warned a wave ahead. The more you wear it down, the less it costs if it reaches the citadel. The Hollow Shade stops to gather power before it shrugs off your fire and poison: freeze it in that moment to break the spell.</p>
         <p><b>Fused towers</b> inspire the plain towers inside their circle, which then hit much harder. Build around them.</p>

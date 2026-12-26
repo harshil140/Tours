@@ -241,7 +241,7 @@
     itemPrice(run, id) { return Math.round(OMW.ITEMS[id].price * (1 + 0.04 * (run.wave - 2)) / 5) * 5; },
     itemLeft(run, id) { return Math.max(0, OMW.ITEMS[id].shelf - ((run.taken || {})[id] || 0)); },
     itemFull(run, id) { return OMW.Items.stock(run)[id] >= OMW.Items.most(id); },
-    canBuyItem(run, id) { return !!OMW.ITEMS[id] && run.phase === 'build' && !!run.shop && Run.itemLeft(run, id) > 0 && !Run.itemFull(run, id) && run.gold >= Run.itemPrice(run, id); },
+    canBuyItem(run, id) { return !!OMW.ITEMS[id] && OMW.ITEMS[id].price > 0 && run.phase === 'build' && !!run.shop && Run.itemLeft(run, id) > 0 && !Run.itemFull(run, id) && run.gold >= Run.itemPrice(run, id); },
     buyItem(run, id) {
       if (!Run.canBuyItem(run, id)) return false;
       run.gold -= Run.itemPrice(run, id); OMW.Items.stock(run)[id]++; run.taken = Object.assign({}, run.taken, { [id]: ((run.taken || {})[id] || 0) + 1 }); return true;

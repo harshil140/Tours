@@ -948,8 +948,8 @@ header.win h2,header.loss h2{color:#fff0c8;text-shadow:0 1px 2px #4a0a08}
 .diff b{color:color-mix(in srgb,var(--c) 72%,#fff);text-shadow:0 1px 2px #000,0 0 4px #000}
 /* the three buttons under a tower share the width by their words, so none spills over */
 .dockfoot.actions .btn{flex:1 1 auto}@media (orientation:landscape){.dockfoot.actions .btn{font-size:11.5px;letter-spacing:-.01em}}
-/* a very low screen: the item coins stand two by two, clear of the footer */
-@media (orientation:landscape) and (max-height:335px){#items{display:grid;grid-template-columns:auto auto;direction:rtl;gap:2px}}
+/* a low screen: the item coins stand two by two, clear of the footer */
+@media (orientation:landscape) and (max-height:430px){#items{display:grid;grid-template-columns:auto auto;direction:rtl;gap:2px}}
 
 /* full screen on a phone with a camera hole: the land runs beneath it, only the controls keep clear */
 #game,#game.screen{padding:0 0 var(--sab)}#plateL{padding-left:calc(8px + var(--sal))}#plateR{padding-right:calc(8px + var(--sar))}
@@ -958,6 +958,7 @@ header.win h2,header.loss h2{color:#fff0c8;text-shadow:0 1px 2px #4a0a08}
 @media (orientation:portrait){#game{--hudh:calc(50px + var(--sat))}#hud .plate{padding-top:var(--sat)}#clock{top:calc(60px + var(--sat))}#zoom{top:calc(62px + var(--sat))}#items{top:calc(114px + var(--sat))}}
 @media (max-width:460px){#plateL{padding-left:4px}#plateR{padding-right:4px}}
 .toggle.pick span{text-align:left}.toggle.pick small{display:block;font-weight:500;font-size:11.5px;color:var(--dim)}.toggle.pick b{font-family:var(--head);color:var(--gold);font-size:15px}
+.gain{position:absolute;z-index:9;left:calc(110px + var(--sal));top:calc(46px + var(--sat));font:900 24px var(--head);color:#ffd95e;text-shadow:0 2px 3px #000,0 0 10px #ffb02e;pointer-events:none;animation:gain 1.3s ease-out forwards}@keyframes gain{0%{opacity:0;transform:translateY(22px) scale(.7)}20%{opacity:1;transform:none}70%{opacity:1}100%{opacity:0;transform:translateY(-14px)}}
 
 </style>
 </head>
@@ -2902,7 +2903,7 @@ OMW.useMap('citadel');
         for (let i = 0; i < 3; i++) { const m = { x, y, hp: 1, dead: false, respawn: 0, target: null, engaged: false, swing: 0, face: 1, wait: 0, tough: 1, beat: 0.2 * i }; sim.post(post, i, m); r.squad.push(m); sim.fx('impact', { x: m.x, y: m.y, kind: 'bolt' }); }
         sim.fx('ring', { x, y, r: 1, c: '#ffd86b' });
       } },
-    freeze: { price: 25, shelf: 2, name: 'Frost Bomb', art: 'o_ice', r: 0, stock: 5, desc: 'Every enemy on the map is locked in ice for 5 seconds. Bosses for 2.',
+    freeze: { price: 25, shelf: 2, name: 'Frost Bomb', art: 'o_ice', r: 0, stock: 15, desc: 'Every enemy on the map is locked in ice for 5 seconds. Bosses for 2.',
       use(sim) {
         let n = 0; sim.fx('frostbomb', { left: 5 });
         for (const e of [...sim.enemies]) { if (e.dead) continue; sim.applyChill(e, 0.6, null, 1, 1); if (e.dead) continue; e.frozen = Math.max(e.frozen, e.boss ? 2 : 5); if (n++ < 12) sim.fx('freeze', { x: e.x, y: e.y }); }
@@ -2912,14 +2913,16 @@ OMW.useMap('citadel');
     meteor: { price: 25, shelf: 1, name: 'Meteor', art: 'i_catapult_strike', aim: true, r: 1.7, show: ['marshal', 0], desc: 'A burning rock falls from the sky.',
       use(sim, x, y, u) { sim.explode({ x, y, radius: this.r, dmg: u * 7, delay: 0, hero: true, color: '#ff8a3a' }); for (const e of sim.enemiesNear(x, y, this.r)) sim.applyBurn(e, 5, u * 0.12, null, true); sim.fx('shake', { a: 9 }); } },
     heal: { price: 35, shelf: 1, name: 'Healing Draught', art: 'u_heart', r: 0, desc: 'The citadel recovers 5 health at once.',
-      ready: run => run.hp < run.maxHp, use(sim) { sim.run.hp = Math.min(sim.run.maxHp, sim.run.hp + 5); sim.fx('ring', { x: MAP.cols - 1, y: MAP.way[MAP.way.length - 1][1], r: 1.6, c: '#8effa0' }); } }
+      ready: run => run.hp < run.maxHp, use(sim) { sim.run.hp = Math.min(sim.run.maxHp, sim.run.hp + 5); sim.fx('ring', { x: MAP.cols - 1, y: MAP.way[MAP.way.length - 1][1], r: 1.6, c: '#8effa0' }); } },
+    /* a gift, not for sale; `calm`: may also be used between waves, when gold is spent */
+    coins: { name: 'Royal Purse', art: 'u_coins', r: 0, stock: 10, calm: true, gold: 500, desc: '500 gold at once, in a fight or between waves.', use(sim) { sim.run.gold += this.gold; } }
   };
   const FALL = 0.45;
   OMW.Items = {
     MAX, most: id => OMW.ITEMS[id].stock || MAX,
-    stock(run) { if (!run.items || typeof run.items !== 'object') run.items = {}; for (const k in OMW.ITEMS) if (!(run.items[k] >= 0 && run.items[k] <= (OMW.ITEMS[k].stock || MAX))) run.items[k] = OMW.ITEMS[k].stock || 1; return run.items; },
+    stock(run) { if (!run.items || typeof run.items !== 'object') run.items = {}; if (run.items.freeze >= 0 && run.items.coins === undefined) run.items.freeze = OMW.ITEMS.freeze.stock; /* begun before the purse came: the new gifts are handed over */ for (const k in OMW.ITEMS) if (!(run.items[k] >= 0 && run.items[k] <= (OMW.ITEMS[k].stock || MAX))) run.items[k] = OMW.ITEMS[k].stock || 1; return run.items; },
     refill(run) { const s = OMW.Items.stock(run); for (const k in s) if (OMW.ITEMS[k]) s[k] = Math.min(OMW.ITEMS[k].stock || MAX, s[k] + 1); },
-    can(sim, id) { const d = OMW.ITEMS[id]; return !!d && sim.active && OMW.Items.stock(sim.run)[id] > 0 && (!d.ready || d.ready(sim.run)); },
+    can(sim, id) { const d = OMW.ITEMS[id]; return !!d && (sim.active || !!d.calm && sim.run.phase === 'build') && OMW.Items.stock(sim.run)[id] > 0 && (!d.ready || d.ready(sim.run)); },
     use(sim, id, x, y) {
       if (!OMW.Items.can(sim, id)) return false; const d = OMW.ITEMS[id];
       if (d.road) { const p = MAP.pos(near(x, y), {}); x = p.x; y = p.y; }
@@ -3188,7 +3191,7 @@ OMW.useMap('citadel');
     itemPrice(run, id) { return Math.round(OMW.ITEMS[id].price * (1 + 0.04 * (run.wave - 2)) / 5) * 5; },
     itemLeft(run, id) { return Math.max(0, OMW.ITEMS[id].shelf - ((run.taken || {})[id] || 0)); },
     itemFull(run, id) { return OMW.Items.stock(run)[id] >= OMW.Items.most(id); },
-    canBuyItem(run, id) { return !!OMW.ITEMS[id] && run.phase === 'build' && !!run.shop && Run.itemLeft(run, id) > 0 && !Run.itemFull(run, id) && run.gold >= Run.itemPrice(run, id); },
+    canBuyItem(run, id) { return !!OMW.ITEMS[id] && OMW.ITEMS[id].price > 0 && run.phase === 'build' && !!run.shop && Run.itemLeft(run, id) > 0 && !Run.itemFull(run, id) && run.gold >= Run.itemPrice(run, id); },
     buyItem(run, id) {
       if (!Run.canBuyItem(run, id)) return false;
       run.gold -= Run.itemPrice(run, id); OMW.Items.stock(run)[id]++; run.taken = Object.assign({}, run.taken, { [id]: ((run.taken || {})[id] || 0) + 1 }); return true;
@@ -7389,7 +7392,7 @@ Art.endScene = function (win) {
     for (const e of [lead(e => e.boss), lead(e => e.d > L * .55), lead(e => e.lane)]) {
       if (!e || this.alerts.some(a => a.e === e)) continue;
       const x = this.sx(e.x, e.y), y = this.sy(e.x, e.y); if (x > 4 && x < this.W - 4 && y > 44 && y < this.H - 40) continue;
-      let px = clamp(x, side, this.W - side), py = clamp(y, top, Math.max(top, low)); if (px < 70 && py < 150) py = 150; /* clear of the clock, and of the battle items */ else if (px > this.W - 76 && py < 350) px = this.W - 76; if (this.alerts.some(a => Math.hypot(a.x - px, a.y - py) < 40)) continue;
+      let px = clamp(x, side, this.W - side), py = clamp(y, top, Math.max(top, low)); if (px < 70 && py < 150) py = 150; /* clear of the clock, and of the battle items */ else if (px > this.W - 76 && py < 392) px = this.W - 76; if (this.alerts.some(a => Math.hypot(a.x - px, a.y - py) < 40)) continue;
       this.alerts.push({ e, x: px, y: py });
       const hot = e.boss || L - e.d < 22, r = 15 + (hot ? Math.sin(this.time * 7) * 1.6 : 0), a = Math.atan2(y - py, x - px);
       /* a medallion with the face of whoever is coming */
@@ -9065,7 +9068,7 @@ Art.endScene = function (win) {
         this.lastHud = sig;
         $('#htitle').innerHTML = `<span>${OMW.mapDef(run.map).name}</span>`;
         $('#hp').innerHTML = `${UIG.heart}<b>${Math.max(0, Math.ceil(run.hp))}</b><i>/${run.maxHp}</i>`;
-        $('#gold').innerHTML = `${UIG.coin}<b>${fmt(run.gold)}</b>`;
+        $('#gold').innerHTML = `${UIG.coin}<b>${run.gold < 1e4 ? Math.floor(run.gold) : fmt(run.gold)}</b>`;
         $('#wave').innerHTML = `${UIG.wave}<b>${run.wave}</b><i>${run.endless ? ' ∞' : '/' + OMW.WIN_WAVE}</i>${sim.active ? `<i class="left">${left} left</i>` : ''}`;
         $('#speed').textContent = this.speed + 'x'; $('#speed').classList.toggle('quick', this.speed > 1);
         $('#pause').innerHTML = this.paused ? UIG.play : UIG.pause; $('#pause').classList.toggle('go', this.paused);
@@ -9144,14 +9147,14 @@ Art.endScene = function (win) {
     },
     /* single-use items: a column of coins beside the map while a wave runs */
     itemBar() {
-      const box = $('#items'), on = this.sim.active, s = OMW.Items.stock(this.run), sig = on ? Object.keys(OMW.ITEMS).map(k => k + s[k] + OMW.Items.can(this.sim, k)).join() + (this.cmd && this.cmd.item || '') : ''; if (sig === this.itemSig) return; this.itemSig = sig;
-      box.innerHTML = on ? Object.entries(OMW.ITEMS).map(([k, d]) => `<button data-a="item" data-v="${k}" class="${OMW.Items.can(this.sim, k) ? '' : 'out'} ${this.cmd && this.cmd.item === k ? 'lit' : ''}" aria-label="${d.name}"><img alt="" src="${(globalThis.OMW_PAINT || {})[d.art] || ''}"><b>${s[k]}</b></button>`).join('') : '';
+      const box = $('#items'), s = OMW.Items.stock(this.run), l = Object.entries(OMW.ITEMS).filter(([, d]) => this.sim.active || d.calm && this.run.phase === 'build'), sig = l.map(([k]) => k + s[k] + OMW.Items.can(this.sim, k)).join() + (this.cmd && this.cmd.item || ''); if (sig === this.itemSig) return; this.itemSig = sig;
+      box.innerHTML = l.map(([k, d]) => `<button data-a="item" data-v="${k}" class="${OMW.Items.can(this.sim, k) ? '' : 'out'} ${this.cmd && this.cmd.item === k ? 'lit' : ''}" aria-label="${d.name}"><img alt="" src="${(globalThis.OMW_PAINT || {})[d.art] || ''}"><b>${s[k]}</b></button>`).join('');
     },
     useItem(id) {
-      const d = OMW.ITEMS[id]; if (!OMW.Items.can(this.sim, id)) { this.note(!(OMW.Items.stock(this.run)[id] > 0) ? d.name + ': used up. The merchant sells more' : 'The citadel is unharmed'); return; }
+      const d = OMW.ITEMS[id]; if (!OMW.Items.can(this.sim, id)) { this.note(!(OMW.Items.stock(this.run)[id] > 0) ? d.name + (d.price ? ': used up. The merchant sells more' : ': used up') : 'The citadel is unharmed'); return; }
       if (this.cmd && this.cmd.item === id) { this.cmd = null; return; }
       this.cmd = null; if (this.sel || this.placing) this.select(null);
-      if (!d.aim) { OMW.Items.use(this.sim, id); this.itemBar(); Audio.play('reward'); return; }
+      if (!d.aim) { OMW.Items.use(this.sim, id); this.itemBar(); Audio.play('reward'); if (d.gold) { const p = document.createElement('i'); p.className = 'gain'; p.textContent = '+' + d.gold; p.onanimationend = () => p.remove(); $('#game').append(p); if (!this.sim.active) this.changed(); } return; }
       this.cmd = { kind: 'power', i: -1, item: id }; this.note(d.name + ': tap or drag to aim');
     },
     /* battle notifications live in their own column beside the board */
@@ -9449,7 +9452,7 @@ Art.endScene = function (win) {
       this.shopSkills = !!skills;
       this.shopSeen = run.seed + '/' + run.wave; const cost = Run.rerollCost(run), own = Object.keys(run.muts), old = $('#overlay .shelf'), at = still && old ? old.scrollTop : 0;
       this.modal('shop', `<header><button class="btn small mine" data-a="build-info" aria-label="Your cards"><i></i>${own.length}</button><nav class="stalltabs"><button data-a="shop" class="${skills ? '' : 'on'}">Cards</button><button data-a="shopskills" class="${skills ? 'on' : ''}">Skills</button></nav><span class="purse">${UIG.coin}<b>${fmt(run.gold)}</b></span></header><div class="awning"></div>
-        <div class="scroll shelf">${skills ? `<div class="wares skills">${Object.entries(OMW.ITEMS).map(([id, d], i) => this.skillWare(id, d, i, still)).join('')}</div>` : `<div class="wares w${shop.length}">${shop.map((r, i) => this.ware(r, i, still)).join('')}</div>`}</div>
+        <div class="scroll shelf">${skills ? `<div class="wares skills">${Object.entries(OMW.ITEMS).filter(([, d]) => d.price).map(([id, d], i) => this.skillWare(id, d, i, still)).join('')}</div>` : `<div class="wares w${shop.length}">${shop.map((r, i) => this.ware(r, i, still)).join('')}</div>`}</div>
         <footer>${skills ? '' : `<button class="btn small" data-a="reroll" ${run.gold < cost ? 'disabled' : ''}>New cards · ${cost}</button>`}<button class="btn primary" data-a="close">To the map</button></footer>`, 'dim stall');
       if (at) $('#overlay .shelf').scrollTop = at; this.footer();
     },
@@ -9483,7 +9486,7 @@ Art.endScene = function (win) {
     openHelp() {
       this.modal('help', `<header><h2>How to Play</h2><button class="x" data-a="close" aria-label="Close">${UIG.close}</button></header><div class="scroll prose">
         <p><b>Build.</b> Tap a tower in the shop, then drag it over the grid and press Place. The circle under a tower is the ground it needs: circles may touch but never overlap, so pack towers carefully. Neighbours close enough to help each other are joined by a line. Tap any tower to upgrade, move, fuse or sell it. Every upgrade also widens its circle by 5%. Moving is free between waves.</p>
-        <p><b>Battle items.</b> The coins beside the map help in a fight: freeze every enemy for 5 seconds (you start with five), call reinforcements, lay a landmine, drop a meteor or heal the citadel. Every boss you beat brings one more of each, and the merchant sells them cheaply under Skills.</p>
+        <p><b>Battle items.</b> The coins beside the map help in a fight: freeze every enemy for 5 seconds (you start with fifteen), call reinforcements, lay a landmine, drop a meteor or heal the citadel. The Royal Purse gives 500 gold at once, also between waves; you start with ten. Every boss you beat brings one more of each, and the merchant sells all but the purse cheaply under Skills.</p>
         <p><b>Use the land.</b> On the Citadel Walk and in The Gorge, towers on high ground reach 18% further. In The Gorge your hero and soldiers can also cross the river on the two sheets of ice. Enemies hurry where nothing guards the road. Enemies fresh out of a rift are wrapped in purple haze and take half damage, so fight them further along. If one damage type does more than half the work, the rift learns it and resists it next wave. After waves 6, 9, 12, 15 and 18 the crown pays for a tower.</p>
         <p><b>Bosses.</b> One comes every fifth wave, and you are warned a wave ahead. The more you wear it down, the less it costs if it reaches the citadel. The Hollow Shade stops to gather power before it shrugs off your fire and poison: freeze it in that moment to break the spell.</p>
         <p><b>Fused towers</b> inspire the plain towers inside their circle, which then hit much harder. Build around them.</p>

@@ -443,7 +443,8 @@ test('every upgrade widens the circle, and fusing never narrows it', () => {
 });
 test('one-time skills are cheap at the shop, a few per visit', () => {
   const run = Run.create('engineer', 5, 'citadel'); run.gold = 1000; OMW.Items.stock(run); assert.equal(Run.buyItem(run, 'mine'), false, 'no stall before the first wave'); Run.nextWave(run);
-  for (const id in OMW.ITEMS) { const p = Run.itemPrice(run, id); assert.ok(p > 0 && p < OMW.CARD_PRICE.common, id); run.items[id] = 0; let n = 0; const g = run.gold; while (Run.buyItem(run, id)) n++; assert.equal(n, OMW.ITEMS[id].shelf); assert.equal(run.items[id], n); assert.equal(run.gold, g - n * p); }
+  assert.equal(Run.buyItem(run, 'coins'), false, 'the purse is a gift');
+  for (const id in OMW.ITEMS) { if (!OMW.ITEMS[id].price) continue; const p = Run.itemPrice(run, id); assert.ok(p > 0 && p < OMW.CARD_PRICE.common, id); run.items[id] = 0; let n = 0; const g = run.gold; while (Run.buyItem(run, id)) n++; assert.equal(n, OMW.ITEMS[id].shelf); assert.equal(run.items[id], n); assert.equal(run.gold, g - n * p); }
   Run.nextWave(run); assert.ok(Run.buyItem(run, 'mine')); assert.equal(Run.buyItem(run, 'mine'), false, 'the bag is full'); run.gold = 0; run.items.meteor = 0; assert.equal(Run.buyItem(run, 'meteor'), false);
 });
 test('two towers can be fused in the middle of a wave', () => {
@@ -458,6 +459,12 @@ test('each land has its own twenty waves, and seeds vary them', () => {
   for (const m of ['citadel', 'gorge']) { assert.equal(OMW.WAVES[m].length, 20); for (const w of OMW.WAVES[m]) for (const p of w) for (const [type, n] of p) assert.ok(ENEMIES[type] && n > 0, type); for (const w of [5, 10, 15, 20]) assert.ok(OMW.WAVES[m][w - 1].every(p => p.some(g => ENEMIES[g[0]].boss))); }
   const a = plans('citadel', 1), b = plans('gorge', 1); assert.ok(a.filter((p, i) => p === b[i]).length <= 2); assert.deepEqual(plans('citadel', 1), a); assert.ok([2, 3, 4, 5].some(s => plans('citadel', s).join('|') !== a.join('|')));
 });
+test('the royal purse: ten times 500 gold, in a fight or between waves; older saves receive the gifts', () => {
+  const { Run, Sim, Items } = OMW, run = Run.create('engineer', 5, 'citadel'), sim = new Sim(run); Items.stock(run); assert.deepEqual([run.items.coins, run.items.freeze], [10, 15]);
+  const g = run.gold; assert.ok(Items.use(sim, 'coins')); assert.equal(run.gold, g + 500); assert.equal(Items.use(sim, 'freeze'), false);
+  sim.startWave('normal'); let n = 1; while (Items.use(sim, 'coins')) n++; assert.equal(n, 10); assert.equal(run.gold, g + 5000);
+  const old = { items: { freeze: 2, mine: 1 } }; Items.stock(old); assert.deepEqual([old.items.freeze, old.items.coins], [15, 10]); old.items.freeze = 3; Items.stock(old); assert.equal(old.items.freeze, 3);
+});
 test('battle items: used once, refilled by a boss, and each does its job', () => {
   const { Run, Sim, Items, MAP } = OMW;
   for (const map of ['citadel', 'gorge']) {
@@ -470,7 +477,7 @@ test('battle items: used once, refilled by a boss, and each does its job', () =>
     assert.ok(Items.use(sim, 'mine', p.x, p.y + 0.2)); assert.equal(sim.mines.length, 1); for (let i = 0; i < 12 / OMW.DT && sim.mines.length; i++) sim.step(OMW.DT); sim.step(OMW.DT); sim.step(OMW.DT); assert.ok(!sim.mines.length && dmg() > d0, 'the mine goes off');
     e = lead(); if (!e) continue; const q = MAP.pos(e.d + 1, {}, e.lane), d1 = dmg(); assert.ok(Items.use(sim, 'reinforce', q.x, q.y)); assert.equal(sim.camps.length, 1);
     for (let i = 0; i < 6 / OMW.DT; i++) sim.step(OMW.DT); assert.ok(dmg() > d1, 'the soldiers fight'); for (let i = 0; i < 16 / OMW.DT && sim.active; i++) sim.step(OMW.DT); assert.equal(sim.camps.length, 0, 'and leave');
-    assert.deepEqual([run.items.reinforce, run.items.freeze, run.items.mine, run.items.meteor], [0, 4, 0, 1]); Items.refill(run); assert.equal(run.items.meteor, 2);
+    assert.deepEqual([run.items.reinforce, run.items.freeze, run.items.mine, run.items.meteor], [0, 14, 0, 1]); Items.refill(run); assert.equal(run.items.meteor, 2);
     const back = Run.deserialize(JSON.stringify(run)); assert.deepEqual(back.items, run.items);
   }
 });

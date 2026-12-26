@@ -181,6 +181,7 @@
     const c = this.c, k = this.scale / Art.TILE, a = AIR[nameOf(OMW.themeOf(MAP.id))], T = this.time;
     const wrap = (v, m) => ((v % m) + m) % m;
     if (MAP.id === 'gorge') return snowfall.call(this, X(0, 0), Y(0, 0), k, T, wrap);
+    if (MAP.id === 'temple') return Art.jungleAir(this, X(0, 0), Y(0, 0), T);
     for (let i = 0; i < a.n; i++) {
       const h = i * 0.6180339887 % 1, h2 = i * 0.7548776662 % 1, speed = .6 + h2 * .8;
       const x = wrap(h * this.W + T * a.vx * speed * k + Math.sin(T * .9 + i) * 14 * k, this.W), y = wrap(h2 * this.H + T * a.vy * speed * k, this.H);

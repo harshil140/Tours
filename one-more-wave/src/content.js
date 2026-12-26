@@ -116,6 +116,13 @@
       v('regen7 grunt8'), v('hound7 swarm18', 'hound6 tank3 grunt6'), v('splitter8 regen5'), v('raven9 shield8'), v('regen6 grunt8 colossus1'),
       v('pavise3 swarm24 grunt12'), v('raven9 regen10'), v('hound13 splitter7', 'runner18 shield11'), v('pavise3 support3 regen9'), v('raven7 tank4 shade1'),
       v('pavise3 raven10 swarm34'), v('splitter12 hound12', 'tank12 support4 swarm20'), v('raven12 regen13 support4'), v('pavise4 shield13 splitter10 swarm20'), v('raven7 regen6 support3 devourer1')
+    ],
+    /* the jungle: packs of hounds, swarms and things that grow back */
+    temple: [
+      v('grunt7'), v('swarm14 grunt4', 'runner6 grunt4'), v('hound4 grunt6'), v('regen4 grunt7'), v('grunt7 colossus1'),
+      v('splitter4 swarm14'), v('raven7 regen5', 'raven6 hound6'), v('shield7 runner11'), v('regen7 support3 swarm12'), v('hound8 brood1'),
+      v('splitter9 grunt12'), v('pavise3 hound12'), v('regen11 raven8', 'tank8 swarm24'), v('swarm40 support3 grunt8'), v('tank5 regen6 shade1'),
+      v('raven14 hound10 splitter6'), v('pavise3 regen12 runner14'), v('tank11 splitter10 support4', 'shield14 hound16'), v('pavise4 raven11 swarm30 regen6'), v('hound12 splitter5 support3 devourer1')
     ]
   };
   const BOSSES = ['colossus', 'brood', 'shade', 'devourer'];

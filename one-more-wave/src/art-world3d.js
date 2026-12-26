@@ -5,7 +5,7 @@
   const OMW = globalThis.OMW, Art = OMW.Art, R = OMW.Renderer.prototype, TAU = Math.PI * 2, { MAP } = OMW;
   /* the picture's edges in tile-centre coordinates: VIEW in tools/world/scene.py */
   const V = { x0: -3.7, y0: -3.1, x1: 34.7, y1: 17.9 }, VW = V.x1 - V.x0, VH = V.y1 - V.y0;
-  const LIVE = { gorge: { fires: [[12.2, 15.9], [29.6, 9.7], [1.2, 4.9]] }, citadel: { fires: [[10.7, 17.1], [3.6, 1.05], [24.4, 15.2], [30.6, 14]], fall: { x: 14.42, y: -.62, w: .74, h: 3.4 } } };
+  const LIVE = { gorge: { fires: [[12.2, 15.9], [29.6, 9.7], [1.2, 4.9]] }, citadel: { fires: [[10.7, 17.1], [3.6, 1.05], [24.4, 15.2], [30.6, 14]], fall: { x: 14.42, y: -.62, w: .74, h: 3.4 } }, temple: { fires: [] } };
   const pic = () => MAP.big && Art.img('world_' + MAP.id);
   const clamp = (v, a, b) => (a > b ? (a + b) / 2 : Math.max(a, Math.min(b, v)));
 
@@ -174,6 +174,7 @@
   Art.mapThumb = function (id) {
     const p = OMW.mapDef(id).big && Art.img('world_' + id); if (!p) return thumb(id); if (thumbs[id]) return thumbs[id];
     const v = document.createElement('canvas'); v.width = 402; v.height = 234; const c = v.getContext('2d'), w = p.naturalWidth, h = w * 234 / 402; c.imageSmoothingQuality = 'high'; c.drawImage(p, 0, Math.min(p.naturalHeight - h, h * .02) < 0 ? 0 : 0, w, Math.min(h, p.naturalHeight), 0, 0, 402, 234);
+    { const g = Art.img('gate_' + id), e = { citadel: [31.75, 7.65], gorge: [31.7, 10.35], temple: [31.6, 10.1] }[id], z = 402 / VW; if (g && e) { const gw = 2.9 * z, gh = gw * g.naturalHeight / g.naturalWidth; c.drawImage(g, (e[0] - V.x0) * z - gw / 2, (e[1] - V.y0 + 1.1) * z - gh, gw, gh); } } /* the castle, which the game draws over the land */
     return (thumbs[id] = v.toDataURL('image/jpeg', .88));
   };
 })();

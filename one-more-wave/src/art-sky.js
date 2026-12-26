@@ -38,12 +38,14 @@
   /* ---------- lamps ---------- the snow map's picture already holds ten: [foot x, y in tiles, lantern x, y in the picture]; `glow`: windows and doors [x, y, reach, bulb]; `fir`: the great winter fir */
   const LIVE = {
     gorge: { lamps: [[5.4, 3.6, 5.6, 3.24], [11.4, 2.2, 11.6, 1.86], [20.6, 3.75, 20.8, 1.5], [26.75, 5.05, 26.94, 4.2], [28.05, 8.6, 28.25, 8.12], [21.9, 9.3, 22.1, 8.09], [11.6, 10.75, 11.8, 9.45], [2, 12.1, 2.2, 11.79], [16.8, 13, 16.99, 12.57], [27.6, 14, 27.8, 13.38]], fir: [7.76, 4.65], glow: [[15.78, .72, 1.1, .2], [15.78, 1.02, .8, .2], [.85, 1.55, 1.2, 0], [12.4, 1.45, 1.2, 0], [4.25, 16.55, 1.2, 0], [15, 16.4, 1.2, 0], [20.4, 16.3, 1.2, 0], [27, 16.2, 1.2, 0]] },
+    /* a glow with a fifth value shines in that colour: the signs of the old temple */
+    temple: { lamps: [], glow: [[9.45, 5.6, .9, .1, '#4affdc'], [9.45, 4.95, .7, .08, '#4affdc'], [6.6, 8.75, .7, .07, '#4affdc'], [12.1, 8.75, .7, .07, '#4affdc'], [12.6, 15.1, 1, 0], [16.3, 15.6, 1, 0], [29.4, 14, 1, 0]] },
     citadel: { lamps: [], glow: [[19.98, 10.7, 1.3, .2], [6.15, 4.4, .8, 0]] }
   };
   let posts = null, of = '';
   /* street lamps line the road, now left, now right, wherever there is dry level ground beside it */
   const street = () => {
-    if (of === MAP.id && posts) return posts; of = MAP.id; const out = (LIVE[MAP.id] || { lamps: [] }).lamps.map(([x, y, u, v]) => ({ x, y, u, v, own: true })), p = {}, q = {};
+    if (of === MAP.id && posts) return posts; of = MAP.id; const out = (LIVE[MAP.id] || { lamps: [] }).lamps.map(([x, y, u, v]) => ({ x, y, u, v, own: true })).concat(Art.torches(MAP.id).map(([x, y]) => ({ x, y, u: x, v: y - MAP.lift(x, y) - .62, own: true, fire: true }))), p = {}, q = {};
     for (const lane of MAP.side ? [0, 1] : [0]) for (let d = MAP.start(lane) + 3, side = 1; d < (lane ? MAP.side.join : MAP.length - 2); d += .5) {
       MAP.pos(d, p, lane); MAP.pos(d + .1, q, lane); const l = Math.hypot(q.x - p.x, q.y - p.y) || 1, nx = -(q.y - p.y) / l, ny = (q.x - p.x) / l;
       for (const k of [side, -side]) {
@@ -85,7 +87,7 @@
       if (n > .02) {
         const L = LIVE[MAP.id] || {};
         if (MAP.big) street().forEach((o, i) => { if (!o.own && run.towers.some(t => Math.hypot(t.x - o.x, t.y - o.y) < .6)) return; const x = o.own ? this.ox + (o.u + .5) * s : X(o.x, o.y) + o.bx * s, y = o.own ? this.oy + (o.v + .92) * s : Y(o.x, o.y), f = n * (.94 + .06 * Math.sin(T * 1.7 + i * 2.3)); lit(x, y + s * .12, s * 2.9, warm, f * .8); lit(x, y, s * 1.5, '#ff9a30', f * .45); bulbs.push([x, o.own ? y - .42 * s : y - o.by * s, .13, f]); });
-        for (const [x, y, r, b] of L.glow || []) { const u = this.ox + (x + .5) * s, v = this.oy + (y + .5) * s; lit(u, v, s * r * 1.5, warm, n * .75); if (b) bulbs.push([u, v, b * .8, n * .75]); }
+        for (const [x, y, r, b, tone] of L.glow || []) { const u = this.ox + (x + .5) * s, v = this.oy + (y + .5) * s; lit(u, v, s * r * 1.5, tone || warm, n * .75); if (b) bulbs.push([u, v, b * .8, n * .75, tone]); }
         if (L.fir) { const u = this.ox + (L.fir[0] + .5) * s, v = this.oy + (L.fir[1] + .5) * s; lit(u, v - s * 1.4, s * 2.7, '#ff9c3c', n * .6); lit(u, v, s * 2.6, warm, n * .55); }
         for (const [x, y] of this.fires || []) lit(x, y, s * 3.2, '#ff9a4a', n * (.72 + .08 * Math.sin(T * 9 + x) + .05 * Math.sin(T * 23 + y)));
         for (const t of run.towers) lit(X(t.x, t.y), Y(t.x, t.y) - s * .25, s * 1.35, TONE[t.type] || '#ff9c40', n * (this.view.selected === t ? .8 : .5));
@@ -107,7 +109,7 @@
     }
     c.restore(); if (n < .02) return;
     c.save(); c.globalCompositeOperation = 'lighter';
-    for (const [x, y, r, f] of bulbs) if (x > -s && y > -s && x < W + s && y < H + s) { c.globalAlpha = .5 * f; c.drawImage(pool(warm), x - s * r * 4.4, y - s * r * 4.4, s * r * 8.8, s * r * 8.8); c.globalAlpha = f; c.drawImage(pool('#ffe2a0'), x - s * r, y - s * r, s * r * 2, s * r * 2); }
+    for (const [x, y, r, f, tone] of bulbs) if (x > -s && y > -s && x < W + s && y < H + s) { c.globalAlpha = .5 * f; c.drawImage(pool(tone || warm), x - s * r * 4.4, y - s * r * 4.4, s * r * 8.8, s * r * 8.8); c.globalAlpha = f; c.drawImage(pool(tone ? '#d8fff4' : '#ffe2a0'), x - s * r, y - s * r, s * r * 2, s * r * 2); }
     const fir = LIVE[MAP.id] && LIVE[MAP.id].fir;
     if (fir) for (let i = 0; i < 46; i++) { const z = hash(i), a = hash(i + 50) * TAU, w = (1 - z) ** .85 * .95, x = this.ox + (fir[0] + .64 + Math.cos(a) * w) * s, y = this.oy + (fir[1] + .4 - z * 2.1 + Math.sin(a) * w * .3) * s; if (x < 0 || y < 0 || x > W || y > H) continue; c.globalAlpha = n * (.35 + .65 * Math.sin(T * (.7 + hash(i + 9)) + i * 1.9) ** 2); const r = s * .085; c.drawImage(pool(['#ffd27a', '#ffd27a', '#ff7a5a', '#7ab8ff'][i % 4]), x - r, y - r, r * 2, r * 2); }
     if (fir) { const x = this.ox + (fir[0] + .7) * s, y = this.oy + (fir[1] - 2.02) * s; c.globalAlpha = n * (.55 + .1 * Math.sin(T * 1.6)); c.drawImage(pool('#ffc45a'), x - s * .62, y - s * .62, s * 1.24, s * 1.24); }

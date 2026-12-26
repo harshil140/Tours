@@ -77,8 +77,8 @@
     const { sim, run } = this.view, c = this.c, s = this.scale, k = this.sky, n = k.lamp, W = this.W, H = this.H, X = (x, y) => this.sx(x, y), Y = (x, y) => this.sy(x, y), bulbs = [];
     const px = this.pan.x, py = this.pan.y; c.save(); c.translate(-px, -py);
     {
-      const w = Math.ceil((W + M * 2) / Z), h = Math.ceil((H + M * 2) / Z); if (!map) map = document.createElement('canvas'); if (map.width !== w || map.height !== h) { map.width = w; map.height = h; }
-      const g = map.getContext('2d'); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; const slope = g.createLinearGradient(0, 0, w * .9, h), rgb = q => `rgb(${k.mul.map((v, i) => Math.round(mix(v, k.far[i], q))).join()})`; for (const q of [0, .3, .65, 1]) slope.addColorStop(q, rgb(q * q * .4 + q * .6)); g.fillStyle = slope; g.fillRect(0, 0, w, h);
+      const w = Math.ceil((W + M * 2) / Z), h = Math.ceil((H + M * 2) / Z); if (!map) { map = document.createElement('canvas'); map.width = map.height = 256; } if (map.width < w + 1 || map.height < h + 1) { map.width = Math.max(map.width, w + 1); map.height = Math.max(map.height, h + 1); } /* larger than needed on purpose: see Android in AGENTS.md */
+      const g = map.getContext('2d'); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; const slope = g.createLinearGradient(0, 0, w * .9, h), rgb = q => `rgb(${k.mul.map((v, i) => Math.round(mix(v, k.far[i], q))).join()})`; for (const q of [0, .3, .65, 1]) slope.addColorStop(q, rgb(q * q * .4 + q * .6)); g.fillStyle = slope; g.fillRect(0, 0, w + 1, h + 1);
       /* the shadows of clouds drift over the land */
       if (!this.calm) for (let i = 0; i < 7; i++) { const u = ((hash(i + 11) * 44 + T * (.22 + hash(i) * .1)) % 44) - 6, v = hash(i + 31) * 17, x = this.ox + u * s + px, y = this.oy + v * s + py; for (const [a, b, z] of [[0, 0, 3.4], [2.1, .5, 2.6], [-1.9, .7, 2.3]]) { const r = s * z; g.globalAlpha = .24 * k.shade; g.drawImage(pool('#141a3c'), (x + a * s - r + M) / Z, (y + b * s - r * .55 + M) / Z, r * 2 / Z, r * 1.1 / Z); } }
       g.globalAlpha = 1; /* a lamp pulls the ground towards its own colour; adding it to the evening or the night turned the rim green and pink */
@@ -96,12 +96,12 @@
         const ex = MAP.cols - .5, ey = MAP.way[MAP.way.length - 1][1]; lit(X(ex, ey), Y(ex, ey) - s * .4, s * 3.4, warm, n * .85);
         let m = 0; for (const e of sim.enemies) if (!e.dead && e.out > .6 && m++ < 40) { const fire = e.burnN > 0; lit(X(e.x, e.y), Y(e.x, e.y) - s * .2, s * (fire ? 1.3 : e.boss ? 1.9 : .8), fire ? '#ff8a3a' : e.boss ? '#ff9a80' : '#c8ccff', n * (fire ? .6 : .34)); }
       }
-      c.globalCompositeOperation = 'multiply'; c.imageSmoothingQuality = 'low'; c.drawImage(map, -M, -M, w * Z, h * Z);
+      c.globalCompositeOperation = 'multiply'; c.imageSmoothingQuality = 'low'; c.drawImage(map, 0, 0, w, h, -M, -M, w * Z, h * Z);
     }
     /* the air: haze from the corner the sun or the moon stands in (a tiny picture, repainted only when the light has changed) */
     if (k.air[3] > .03) {
       const key = k.air.map((v, i) => Math.round(i < 3 ? v / 2 : v * 250)).join(); if (key !== hazeKey) {
-        hazeKey = key; if (!haze) { haze = document.createElement('canvas'); haze.width = haze.height = 96; }
+        hazeKey = key; if (!haze) { haze = document.createElement('canvas'); haze.width = haze.height = 144; haze.getContext('2d').scale(1.5, 1.5); }
         const g = haze.getContext('2d'), rgb = k.air.slice(0, 3).map(Math.round).join(), a = k.air[3], q = g.createRadialGradient(4, -4, 0, 4, -4, 124); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, 96, 96);
         q.addColorStop(0, `rgba(${rgb},${a * 1.7})`); q.addColorStop(.32, `rgba(${rgb},${a * .95})`); q.addColorStop(.7, `rgba(${rgb},${a * .4})`); q.addColorStop(1, `rgba(${rgb},${a * .12})`); g.fillStyle = q; g.fillRect(0, 0, 96, 96);
       }

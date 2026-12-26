@@ -39,12 +39,13 @@
     for (let i = 0; i < n; i++) { const d = Math.max(0, Math.min(1, (v[i] - .5) * 2)), p = i * 4, near = d < .4; src.data[p] = near ? shoal[0] : 4; src.data[p + 1] = near ? shoal[1] : 46; src.data[p + 2] = near ? shoal[2] : 62; src.data[p + 3] = (own[i] > .02 ? 1 : 0) * (near ? (.4 - d) * .8 : (d - .4) * .8) * 255; }
     g.putImageData(src, 0, 0); const out = canvas(w >> 1, h >> 1), t = out.getContext('2d'); t.imageSmoothingQuality = 'high'; t.drawImage(a, 0, 0, w >> 1, h >> 1); t.globalCompositeOperation = 'destination-in'; t.drawImage(wet, 0, 0, w >> 1, h >> 1); return out;
   };
-  const work = [canvas(8, 8), canvas(8, 8)], shine = canvas(8, 8);
+  /* never small, however little water is in sight: Android's web view keeps small canvases off the graphics chip, and then every picture is copied back and forth (AGENTS.md) */
+  const work = [canvas(256, 256), canvas(256, 256)], shine = canvas(256, 256);
   const fill = (g, tex, z, x, y, w, h, period) => { const p = g.createPattern(tex, 'repeat'), k = period * z / tex.width; p.setTransform(new DOMMatrix([k, 0, 0, k, x * z, y * z])); g.fillStyle = p; g.fillRect(0, 0, w, h); };
   Art.flows = () => MAP.big && RIVER[MAP.id] && !!Art.img('water_' + MAP.id);
   const ground = R.drawGround;
   R.drawGround = function () {
-    ground.call(this); const L = Art.flows() && RIVER[MAP.id], M = L && mask(MAP.id); if (!M || !this.cam) return; if (!net) paint();
+    ground.call(this); const L = Art.flows() && RIVER[MAP.id], M = L && mask(MAP.id); if (!M || !this.cam || this.opts.water === false) return; /* Settings, Moving water: without it the river stays as the land's picture shows it */ if (!net) paint();
     const c = this.c, s = this.scale, T = this.time, X = x => this.ox + (x + .5) * s, Y = y => this.oy + (y + .5) * s, z = Math.min(64, s * Math.min(2, this.dpr) * .7), night = this.sky ? 1 - this.sky.lamp : 1;
     if (!this.calm) for (const [bx0, by0, bx1, by1] of L.box) {
       /* only the part on the screen */
@@ -63,7 +64,7 @@
     M.spots.forEach(([x, y], i) => { const q = Math.sin(T * (1.1 + i % 5 * .23) + i * 2.4); if (q < .86) return; const px = X(x), py = Y(y); if (px < 0 || py < 0 || px > this.W || py > this.H) return; const a = (q - .86) / .14, r = s * (.03 + .05 * a); c.globalAlpha = a * .85; c.fillStyle = '#f4fffb'; c.beginPath(); c.moveTo(px - r, py); c.quadraticCurveTo(px, py, px, py - r * .6); c.quadraticCurveTo(px, py, px + r, py); c.quadraticCurveTo(px, py, px, py + r * .6); c.quadraticCurveTo(px, py, px - r, py); c.fill(); c.globalAlpha = 1; });
     /* the fall */
     if (L.fall) { const [fx, fw, top, foot] = L.fall, x = X(fx), y = Y(top), w = fw * s, h = (foot - top) * s;
-      if (y + h > 0 && x + w > 0 && x < this.W) { c.save(); if (L.clip) { c.beginPath(); for (const [px, py] of L.clip) c.lineTo(X(px - .5) + .5 * s, Y(py - .5) + .5 * s); c.clip(); } for (const [sp, al, wide] of [[.95, .55, 1], [1.5, .4, 1.7]]) { const p = c.createPattern(veil, 'repeat'); const kx = w / 64 / wide, ky = s * 1.9 / 256; p.setTransform(new DOMMatrix([kx, 0, 0, ky, x, y + T * sp * s % (s * 1.9)])); c.globalAlpha = al * (.5 + .5 * night); c.fillStyle = p; c.fillRect(x, y, w, h); } c.restore();
+      if (y + h > 0 && x + w > 0 && x < this.W && y < this.H) { c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); if (L.clip) { c.beginPath(); for (const [px, py] of L.clip) c.lineTo(X(px - .5) + .5 * s, Y(py - .5) + .5 * s); c.clip(); } for (const [sp, al, wide] of [[.95, .55, 1], [1.5, .4, 1.7]]) { /* tiles, never a pattern: see Android in AGENTS.md */ const tw = w / wide, th = s * 1.9; c.globalAlpha = al * (.5 + .5 * night); for (let v = y + T * sp * s % th - th; v < y + h; v += th) for (let u = x; u < x + w - .01; u += tw) c.drawImage(veil, u, v, tw, th); } c.restore();
         c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; for (let i = 0; i < 9; i++) { const q = (T * .42 + i / 9) % 1; this.blob('#eef8fb', x + w * (.02 + (i * .37 % 1) * .96) + Math.sin(i * 5 + q * 3) * s * .1, Y(foot + .16) - q * s * .34 + (i % 3) * s * .1, s * (.26 + q * .36), .5 * Math.sin(q * Math.PI)); } }
     }
     c.restore();

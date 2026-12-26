@@ -3762,7 +3762,7 @@ OMW.useMap('citadel');
 
   class Renderer {
     constructor(canvas) {
-      this.cv = canvas; this.c = canvas.getContext('2d', { alpha: false });
+      this.cv = canvas; this.c = canvas.getContext('2d', { alpha: false, willReadFrequently: false });
       this.parts = []; this.nums = []; this.arcs = []; this.notes = []; this.booms = []; this.clouds = []; this.decals = [];
       this.shake = 0; this.punch = 0; this.events = []; this.time = 0; this.pan = { x: 0, y: 0 }; this.portrait = false; this.scale = 40; this.ox = 0; this.oy = 0; this.dpr = 1;
       this.glows = {}; this.sprites = new Map();
@@ -7965,12 +7965,13 @@ Art.endScene = function (win) {
     for (let i = 0; i < n; i++) { const d = Math.max(0, Math.min(1, (v[i] - .5) * 2)), p = i * 4, near = d < .4; src.data[p] = near ? shoal[0] : 4; src.data[p + 1] = near ? shoal[1] : 46; src.data[p + 2] = near ? shoal[2] : 62; src.data[p + 3] = (own[i] > .02 ? 1 : 0) * (near ? (.4 - d) * .8 : (d - .4) * .8) * 255; }
     g.putImageData(src, 0, 0); const out = canvas(w >> 1, h >> 1), t = out.getContext('2d'); t.imageSmoothingQuality = 'high'; t.drawImage(a, 0, 0, w >> 1, h >> 1); t.globalCompositeOperation = 'destination-in'; t.drawImage(wet, 0, 0, w >> 1, h >> 1); return out;
   };
-  const work = [canvas(8, 8), canvas(8, 8)], shine = canvas(8, 8);
+  /* never small, however little water is in sight: Android's web view keeps small canvases off the graphics chip, and then every picture is copied back and forth (AGENTS.md) */
+  const work = [canvas(256, 256), canvas(256, 256)], shine = canvas(256, 256);
   const fill = (g, tex, z, x, y, w, h, period) => { const p = g.createPattern(tex, 'repeat'), k = period * z / tex.width; p.setTransform(new DOMMatrix([k, 0, 0, k, x * z, y * z])); g.fillStyle = p; g.fillRect(0, 0, w, h); };
   Art.flows = () => MAP.big && RIVER[MAP.id] && !!Art.img('water_' + MAP.id);
   const ground = R.drawGround;
   R.drawGround = function () {
-    ground.call(this); const L = Art.flows() && RIVER[MAP.id], M = L && mask(MAP.id); if (!M || !this.cam) return; if (!net) paint();
+    ground.call(this); const L = Art.flows() && RIVER[MAP.id], M = L && mask(MAP.id); if (!M || !this.cam || this.opts.water === false) return; /* Settings, Moving water: without it the river stays as the land's picture shows it */ if (!net) paint();
     const c = this.c, s = this.scale, T = this.time, X = x => this.ox + (x + .5) * s, Y = y => this.oy + (y + .5) * s, z = Math.min(64, s * Math.min(2, this.dpr) * .7), night = this.sky ? 1 - this.sky.lamp : 1;
     if (!this.calm) for (const [bx0, by0, bx1, by1] of L.box) {
       /* only the part on the screen */
@@ -7989,7 +7990,7 @@ Art.endScene = function (win) {
     M.spots.forEach(([x, y], i) => { const q = Math.sin(T * (1.1 + i % 5 * .23) + i * 2.4); if (q < .86) return; const px = X(x), py = Y(y); if (px < 0 || py < 0 || px > this.W || py > this.H) return; const a = (q - .86) / .14, r = s * (.03 + .05 * a); c.globalAlpha = a * .85; c.fillStyle = '#f4fffb'; c.beginPath(); c.moveTo(px - r, py); c.quadraticCurveTo(px, py, px, py - r * .6); c.quadraticCurveTo(px, py, px + r, py); c.quadraticCurveTo(px, py, px, py + r * .6); c.quadraticCurveTo(px, py, px - r, py); c.fill(); c.globalAlpha = 1; });
     /* the fall */
     if (L.fall) { const [fx, fw, top, foot] = L.fall, x = X(fx), y = Y(top), w = fw * s, h = (foot - top) * s;
-      if (y + h > 0 && x + w > 0 && x < this.W) { c.save(); if (L.clip) { c.beginPath(); for (const [px, py] of L.clip) c.lineTo(X(px - .5) + .5 * s, Y(py - .5) + .5 * s); c.clip(); } for (const [sp, al, wide] of [[.95, .55, 1], [1.5, .4, 1.7]]) { const p = c.createPattern(veil, 'repeat'); const kx = w / 64 / wide, ky = s * 1.9 / 256; p.setTransform(new DOMMatrix([kx, 0, 0, ky, x, y + T * sp * s % (s * 1.9)])); c.globalAlpha = al * (.5 + .5 * night); c.fillStyle = p; c.fillRect(x, y, w, h); } c.restore();
+      if (y + h > 0 && x + w > 0 && x < this.W && y < this.H) { c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); if (L.clip) { c.beginPath(); for (const [px, py] of L.clip) c.lineTo(X(px - .5) + .5 * s, Y(py - .5) + .5 * s); c.clip(); } for (const [sp, al, wide] of [[.95, .55, 1], [1.5, .4, 1.7]]) { /* tiles, never a pattern: see Android in AGENTS.md */ const tw = w / wide, th = s * 1.9; c.globalAlpha = al * (.5 + .5 * night); for (let v = y + T * sp * s % th - th; v < y + h; v += th) for (let u = x; u < x + w - .01; u += tw) c.drawImage(veil, u, v, tw, th); } c.restore();
         c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; for (let i = 0; i < 9; i++) { const q = (T * .42 + i / 9) % 1; this.blob('#eef8fb', x + w * (.02 + (i * .37 % 1) * .96) + Math.sin(i * 5 + q * 3) * s * .1, Y(foot + .16) - q * s * .34 + (i % 3) * s * .1, s * (.26 + q * .36), .5 * Math.sin(q * Math.PI)); } }
     }
     c.restore();
@@ -9047,8 +9048,8 @@ Art.endScene = function (win) {
     const { sim, run } = this.view, c = this.c, s = this.scale, k = this.sky, n = k.lamp, W = this.W, H = this.H, X = (x, y) => this.sx(x, y), Y = (x, y) => this.sy(x, y), bulbs = [];
     const px = this.pan.x, py = this.pan.y; c.save(); c.translate(-px, -py);
     {
-      const w = Math.ceil((W + M * 2) / Z), h = Math.ceil((H + M * 2) / Z); if (!map) map = document.createElement('canvas'); if (map.width !== w || map.height !== h) { map.width = w; map.height = h; }
-      const g = map.getContext('2d'); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; const slope = g.createLinearGradient(0, 0, w * .9, h), rgb = q => `rgb(${k.mul.map((v, i) => Math.round(mix(v, k.far[i], q))).join()})`; for (const q of [0, .3, .65, 1]) slope.addColorStop(q, rgb(q * q * .4 + q * .6)); g.fillStyle = slope; g.fillRect(0, 0, w, h);
+      const w = Math.ceil((W + M * 2) / Z), h = Math.ceil((H + M * 2) / Z); if (!map) { map = document.createElement('canvas'); map.width = map.height = 256; } if (map.width < w + 1 || map.height < h + 1) { map.width = Math.max(map.width, w + 1); map.height = Math.max(map.height, h + 1); } /* larger than needed on purpose: see Android in AGENTS.md */
+      const g = map.getContext('2d'); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; const slope = g.createLinearGradient(0, 0, w * .9, h), rgb = q => `rgb(${k.mul.map((v, i) => Math.round(mix(v, k.far[i], q))).join()})`; for (const q of [0, .3, .65, 1]) slope.addColorStop(q, rgb(q * q * .4 + q * .6)); g.fillStyle = slope; g.fillRect(0, 0, w + 1, h + 1);
       /* the shadows of clouds drift over the land */
       if (!this.calm) for (let i = 0; i < 7; i++) { const u = ((hash(i + 11) * 44 + T * (.22 + hash(i) * .1)) % 44) - 6, v = hash(i + 31) * 17, x = this.ox + u * s + px, y = this.oy + v * s + py; for (const [a, b, z] of [[0, 0, 3.4], [2.1, .5, 2.6], [-1.9, .7, 2.3]]) { const r = s * z; g.globalAlpha = .24 * k.shade; g.drawImage(pool('#141a3c'), (x + a * s - r + M) / Z, (y + b * s - r * .55 + M) / Z, r * 2 / Z, r * 1.1 / Z); } }
       g.globalAlpha = 1; /* a lamp pulls the ground towards its own colour; adding it to the evening or the night turned the rim green and pink */
@@ -9066,12 +9067,12 @@ Art.endScene = function (win) {
         const ex = MAP.cols - .5, ey = MAP.way[MAP.way.length - 1][1]; lit(X(ex, ey), Y(ex, ey) - s * .4, s * 3.4, warm, n * .85);
         let m = 0; for (const e of sim.enemies) if (!e.dead && e.out > .6 && m++ < 40) { const fire = e.burnN > 0; lit(X(e.x, e.y), Y(e.x, e.y) - s * .2, s * (fire ? 1.3 : e.boss ? 1.9 : .8), fire ? '#ff8a3a' : e.boss ? '#ff9a80' : '#c8ccff', n * (fire ? .6 : .34)); }
       }
-      c.globalCompositeOperation = 'multiply'; c.imageSmoothingQuality = 'low'; c.drawImage(map, -M, -M, w * Z, h * Z);
+      c.globalCompositeOperation = 'multiply'; c.imageSmoothingQuality = 'low'; c.drawImage(map, 0, 0, w, h, -M, -M, w * Z, h * Z);
     }
     /* the air: haze from the corner the sun or the moon stands in (a tiny picture, repainted only when the light has changed) */
     if (k.air[3] > .03) {
       const key = k.air.map((v, i) => Math.round(i < 3 ? v / 2 : v * 250)).join(); if (key !== hazeKey) {
-        hazeKey = key; if (!haze) { haze = document.createElement('canvas'); haze.width = haze.height = 96; }
+        hazeKey = key; if (!haze) { haze = document.createElement('canvas'); haze.width = haze.height = 144; haze.getContext('2d').scale(1.5, 1.5); }
         const g = haze.getContext('2d'), rgb = k.air.slice(0, 3).map(Math.round).join(), a = k.air[3], q = g.createRadialGradient(4, -4, 0, 4, -4, 124); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, 96, 96);
         q.addColorStop(0, `rgba(${rgb},${a * 1.7})`); q.addColorStop(.32, `rgba(${rgb},${a * .95})`); q.addColorStop(.7, `rgba(${rgb},${a * .4})`); q.addColorStop(1, `rgba(${rgb},${a * .12})`); g.fillStyle = q; g.fillRect(0, 0, 96, 96);
       }
@@ -9237,7 +9238,7 @@ Art.endScene = function (win) {
   const App = {
     run: null, sim: null, r: null, sel: null, placing: null, ghost: null, moving: null,
     speed: 1, paused: false, feed: new Map(), screen: 'menu', dockOpen: false, acc: 0, lastHud: '', modalName: null, confirmSell: false,
-    settings: json(KEY.settings, { numbers: true, fx: true, speed: 1 }),
+    settings: json(KEY.settings, { numbers: true, fx: true, water: true, speed: 1 }),
     stats: json(KEY.stats, { runs: 0, wins: 0, bestWave: 0, kills: 0, damage: 0, maxChain: 0, fusions: 0, byCommander: {} }),
     perks: null, branch: 'arms', perk: 'edge',
 
@@ -9303,7 +9304,7 @@ Art.endScene = function (win) {
     applySettings() {
       /* older saves only knew on and off */
       for (const k of ['sound', 'music']) { const s = this.settings, v = k + 'Vol'; if (!(s[v] >= 0 && s[v] <= 100)) s[v] = s[k] === false ? 0 : 50; else if (!s.half) s[v] = Math.round(s[v] * 2 / 15) * 5; delete s[k]; Audio.setVolume(k, s[v]); } this.settings.half = true; /* the bars were once drawn so that 75 was normal; now 50 is */
-      this.r.opts.numbers = this.settings.numbers; this.r.opts.fx = this.settings.fx;
+      this.r.opts.numbers = this.settings.numbers; this.r.opts.fx = this.settings.fx; if (this.settings.water === undefined) this.settings.water = true; this.r.opts.water = this.settings.water;
       /* the installed app begins at the best picture, a browser finds its own level */
       if (!QUALITY[this.settings.quality]) this.settings.quality = location.hostname.endsWith('.invalid') ? 'best' : 'auto'; if (this.r.quality !== this.settings.quality) { this.r.quality = this.settings.quality; this.r.setQuality(this.settings.quality); }
       store.set(KEY.settings, JSON.stringify(this.settings));
@@ -9915,7 +9916,7 @@ Art.endScene = function (win) {
       const s = this.settings, row = (k, label) => `<button class="toggle ${s[k] ? 'on' : ''}" data-a="toggle" data-v="${k}"><span>${label}</span><i></i></button>`,
         bar = (k, label) => { const v = s[k + 'Vol']; return `<label class="vol" style="--v:${v / 100}"><span>${label}</span><output>${v ? v + '%' : 'Off'}</output><input type="range" min="0" max="100" step="5" value="${v}" data-vol="${k}" aria-label="${label} volume"></label>`; };
       this.modal('settings', `<header><h2>Settings</h2><button class="x" data-a="close" aria-label="Close">${UIG.close}</button></header><div class="scroll menuCol">
-        ${bar('music', 'Music')}${bar('sound', 'Sound effects')}${row('numbers', 'Damage numbers')}${row('fx', 'Big effects')}
+        ${bar('music', 'Music')}${bar('sound', 'Sound effects')}${row('numbers', 'Damage numbers')}${row('fx', 'Big effects')}${row('water', 'Moving water')}
         <button class="toggle pick" data-a="quality"><span>Picture<small id="pace"></small></span><b>${QUALITY[s.quality]}</b></button></div>`);
       /* how the phone is doing, for whoever wants to choose */
       const tell = () => { const e = $('#pace'), r = this.r; if (!e) return clearInterval(this.paceAt); e.textContent = this.run && r.pace && r.warm > 60 ? `${Math.min(120, Math.round(1 / r.pace))} frames a second, ${Math.round(100 * r.dpr / Math.min(OMW.SHARP, window.devicePixelRatio || 1))}% sharp, ${(this.work || 0).toFixed(1)} ms` : 'Best, Auto or Smooth'; }; clearInterval(this.paceAt); this.paceAt = setInterval(tell, 500); tell();

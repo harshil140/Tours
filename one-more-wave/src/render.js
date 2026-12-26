@@ -6,7 +6,7 @@
 
   class Renderer {
     constructor(canvas) {
-      this.cv = canvas; this.c = canvas.getContext('2d', { alpha: false });
+      this.cv = canvas; this.c = canvas.getContext('2d', { alpha: false, willReadFrequently: false });
       this.parts = []; this.nums = []; this.arcs = []; this.notes = []; this.booms = []; this.clouds = []; this.decals = [];
       this.shake = 0; this.punch = 0; this.events = []; this.time = 0; this.pan = { x: 0, y: 0 }; this.portrait = false; this.scale = 40; this.ox = 0; this.oy = 0; this.dpr = 1;
       this.glows = {}; this.sprites = new Map();

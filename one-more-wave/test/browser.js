@@ -264,6 +264,15 @@ async function run(browser, name, viewport, touch) {
     R.look(16, 7, R.zoomRange().mid, true); const x = b.left + b.width / 2, y = b.top + b.height / 2, ev = (t, dx) => el.dispatchEvent(new PointerEvent(t, { pointerId: 77, pointerType: 'touch', isPrimary: true, bubbles: true, clientX: x + dx, clientY: y })), at = () => R.cam.x * R.scale;
     let c = at(), even = true; ev('pointerdown', 0); for (const d of [2, 5, 9, 14, 30]) { ev('pointermove', d); if (Math.abs(at() - (c - d)) > .01) even = false; } ev('pointerup', 30); const drag = taps; ev('pointerdown', 0); ev('pointermove', 2); ev('pointerup', 2); A.onBoard = was; R.stopCam(); return even && drag === 0 && taps === 1;
   }), 'the map follows the finger from the first pixel, and a tap is still a tap');
+  /* Android's web view keeps canvases below 128 x 129 pixels off the graphics chip. A pattern from one of them drags the whole board off it, and one that is mixed anew
+     in every picture is copied back and forth: the waterfall once ran at 20 pictures a second in the app and at 60 in the browser */
+  check(await page.evaluate(() => {
+    const A = OMW.App, R = A.r, was = A.tick; if (!OMW.MAP.big || A.screen !== 'game') return true; const P = CanvasRenderingContext2D.prototype, d = P.drawImage, p = P.createPattern, small = v => v instanceof HTMLCanvasElement && v.width * v.height < 128 * 129, v = { run: A.run, sim: A.sim }, home = OMW.MAP.id, bad = new Map(); let n = 0;
+    A.tick = () => {}; P.createPattern = function (im) { if (n > 30 && (this.canvas === R.cv || small(this.canvas) || small(im))) bad.set('pattern', (bad.get('pattern') || 0) + 1); return p.apply(this, arguments); };
+    P.drawImage = function (im) { if (n > 30 && small(this.canvas) && im instanceof HTMLCanvasElement && !small(im)) { const k = 'copy to ' + this.canvas.width + 'x' + this.canvas.height; bad.set(k, (bad.get(k) || 0) + 1); } return d.apply(this, arguments); };
+    try { for (const id of ['temple', 'citadel']) { OMW.useMap(id); n = 0; const f = id === 'temple' ? [18.8, 2] : [14.4, 2]; for (; n < 120; n++) { R.look(f[0] + 7 * Math.sin(n / 12), f[1] + 4 * Math.sin(n / 19), null, true); R.time += 1 / 60; R.draw(v, 1 / 60, 0); } } } finally { P.drawImage = d; P.createPattern = p; A.tick = was; OMW.useMap(home); }
+    const often = [...bad].filter(q => q[0] === 'pattern' || q[1] > 40); if (often.length) console.log('small canvases ' + JSON.stringify(often)); return !often.length;
+  }), 'the water is mixed on canvases that Android keeps on the graphics chip');
   /* dragging must not make new pictures: thrown-away map pieces once filled the phone's memory */
   check(await page.evaluate(async () => {
     const A = OMW.App, R = A.r, was = A.tick; if (!OMW.MAP.big || A.screen !== 'game' || !R.hasSharp()) return true; const wait = ms => new Promise(r => setTimeout(r, ms)), v = { run: A.run, sim: A.sim };

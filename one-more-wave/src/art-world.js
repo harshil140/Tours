@@ -103,7 +103,7 @@ R.squads = function (sim, run) {
     for (let i = 0; i < n; i++) {
       const key = run.seed + ':' + t.id + ':' + i, goal = sim.post(d, i, {});
       let m = walk.get(key); if (!m) walk.set(key, m = { x: goal.x, y: goal.y, face: 1 });
-      MAP.stride(m, goal, 2.6 * dt, run.towers);
+      MAP.stride(m, goal, 2.1 * dt, run.towers);
       out.push({ x: m.x, y: m.y, face: m.face, moving: m.moving, gold, hp: 1, id: i, t, src: m });
     }
   }

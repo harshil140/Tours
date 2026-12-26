@@ -118,7 +118,8 @@
     if (top && type !== 'frost') this.aura(px, py + 11 * k, d.w * .62 * k, TOWERS[type].color, time);
     const img = this.budget('pt:' + look, 'pt:' + look + ':' + frame, 84, 100, 42, 75, g => { towerBody(g, type, frame / 10, st, true); pips(g, type, lv); });
     c.drawImage(img, px - 42 * k, py - 75 * k, 84 * k, 100 * k);
-    if (type === 'venom' && st.b > 1 && has('a_slime')) { const im = IMG.a_slime, w = im.naturalWidth / 8, h = 9 * k; c.drawImage(im, w * (Math.floor(time * 7) % 8), 0, w, im.naturalHeight, px - h * w / im.naturalHeight / 2, py + 11 * k, h * w / im.naturalHeight, h); }
+    if (type === 'venom' && st.b > 1 && has('a_slime')) { const im = IMG.a_slime, w = im.naturalWidth / 8, h = 11 * k; c.drawImage(im, w * (Math.floor(time * 7) % 8), 0, w, im.naturalHeight, px + 15 * k - h * w / im.naturalHeight / 2, py + 10 * k, h * w / im.naturalHeight, h); }
+    if (type === 'ballista' && st.b > 0 && has('a_archer')) this.bowmen(t, angle, time, st.b, px, py, k);
     if (type === 'gale') { const { w, h } = house(type, st), s = t.id === undefined || t === this._ghost ? { a: time * 1.1, v: 1 } : this.sailTurn(t); Art.sails(c, [1, 2, 2, 3][st.stage], px - w * k / 2, py + (FOOT - h) * k, w * k, h * k, s.a, Math.min(1, Math.max(0, s.v - 2) / 9)); }
     const up = lip(type, st);
     if (d.gun) {
@@ -136,6 +137,17 @@
     }
   };
 
+  /* the ballista's second path posts archers at its foot; they loose together with the tower.
+     cells of a_archer: stand, three draws, release, follow through, lower, stand */
+  const loosed = new WeakMap();
+  R.bowmen = function (t, angle, time, n, px, py, k) {
+    const im = IMG.a_archer, w = im.naturalWidth / 8, h = 21 * k, W = h * w / im.naturalHeight, left = Math.cos(angle) < 0, c = this.c; if ((this._kick || 0) > .6) loosed.set(t, time);
+    for (let i = 0; i < Math.min(2, n); i++) {
+      const q = time - (loosed.has(t) ? loosed.get(t) : -9) - i * .07, f = q < 0 ? 3 : q < .1 ? 4 : q < .24 ? 5 : q < .4 ? 6 : q < .6 ? 0 : q < .75 ? 1 : q < .9 ? 2 : q < 2 ? 3 : 0;
+      c.save(); c.translate(px + (i ? 17 : -17) * k, py + 20 * k); c.fillStyle = '#0005'; c.beginPath(); c.ellipse(0, 0, 6 * k, 2.2 * k, 0, 0, TAU); c.fill(); if (left) c.scale(-1, 1); c.drawImage(im, w * f, 0, w, im.naturalHeight, -W / 2, -h, W, h); c.restore();
+    }
+  };
+
   /* a finished tower stands in a slow ring of its own light, with motes climbing round it */
   R.aura = function (x, y, r, col, time) {
     const c = this.c; c.save(); c.globalCompositeOperation = 'lighter'; c.translate(x, y); this.blob(col, 0, 0, r * 1.5, .3); c.scale(1, .42);
@@ -149,7 +161,7 @@
   const U = {
     grunt: { h: 33, legs: [.62, 1.1], lift: .1 }, runner: { h: 25, legs: [.5, 1.7], lift: .2 }, tank: { h: 36, legs: [.66, 1], lift: .08 },
     swarm: { h: 18, legs: [.45, 2.4], lift: .22 }, regen: { h: 38, legs: [.68, 1.1], lift: .09 }, shield: { h: 36, legs: [.66, 1.1], lift: .09 },
-    splitter: { h: 36, legs: [.72, 1], lift: .08 }, shard: { h: 18, legs: [.45, 2.4], lift: .22 }, support: { h: 41, robe: .62 }, raven: { h: 32, robe: .5 }, hound: { h: 28, legs: [.5, 1.7], lift: .2 }, pavise: { h: 41, legs: [.66, 1.1], lift: .09 },
+    splitter: { h: 36, legs: [.72, 1], lift: .08 }, shard: { h: 18, legs: [.45, 2.4], lift: .22 }, support: { h: 41, robe: .62 }, raven: { h: 39, robe: .5 }, hound: { h: 28, legs: [.5, 1.7], lift: .2 }, pavise: { h: 41, legs: [.66, 1.1], lift: .09 },
     colossus: { h: 74, legs: [.66, 1], lift: .06 }, brood: { h: 64, legs: [.5, 2.4], lift: .12 }, shade: { h: 82, robe: .45 }, devourer: { h: 70, robe: .8 }
   };
   const oldEnemy = Art.drawEnemy, oldEnemyIcon = Art.enemyIcon, oldScale = Art.unitScale, oldHeight = Art.unitHeight;
@@ -162,8 +174,8 @@
   Art.walkPace = type => (walk(type) ? PACE[type] : 0);
   /* size of one frame when the monster itself is H tall */
   /* strips from the sixteen-frame sheets (tools/slice_smooth.py): n pictures of the walk (six: one step, played twice), x of a blow with the hit on the eighth, drawn at xb and db px for the height of a walk strip */
-  const BOSS = { n: 8, x: 15, d: 15 }, CUT = { colossus: BOSS, brood: BOSS, devourer: BOSS, shade: BOSS, grunt: { n: 6, x: 15, xb: 300, db: 246 }, shield: { n: 6, x: 12, xb: 300, db: 246 }, support: { n: 6, x: 15, xb: 300, db: 246 }, tank: { n: 8, x: 15, xb: 300, db: 246 }, regen: { n: 6, x: 15, xb: 300, db: 246 }, splitter: { n: 12, x: 15, xb: 300, db: 246 }, runner: { n: 12, x: 15, xb: 220, db: 170 }, swarm: { n: 12, x: 15, xb: 220, db: 126 } };
-  const steps = type => (CUT[type] ? CUT[type].n : 8), acts = (kind, type) => (CUT[type] && CUT[type][kind[0]]) || 8; Art.fallN = type => acts('d_', type);
+  const BOSS = { n: 8, x: 15, d: 15 }, CUT = { colossus: BOSS, brood: BOSS, devourer: BOSS, shade: BOSS, grunt: { n: 6, x: 15, xb: 300, db: 246 }, shield: { n: 6, x: 12, xb: 300, db: 246 }, support: { n: 6, x: 15, xb: 300, db: 246 }, tank: { n: 12, x: 15, xb: 300, db: 246 }, hound: { n: 12, x: 15, xb: 220, db: 192 }, raven: { n: 12, x: 15 }, pavise: { n: 6, x: 15, xb: 300, db: 270 }, regen: { n: 6, x: 15, xb: 300, db: 246 }, splitter: { n: 12, x: 15, xb: 300, db: 246 }, runner: { n: 12, x: 15, xb: 220, db: 170 }, swarm: { n: 12, x: 15, xb: 220, db: 126 } };
+  const steps = type => (CUT[type] ? CUT[type].n : 8), acts = (kind, type) => (CUT[type] && CUT[type][kind[0]]) || 8; Art.fallN = type => acts('d_', type); Art.stepN = type => steps(type);
   const cell = (type, H) => { const im = walk(type), h = H * 1.06; return [h * im.naturalWidth / steps(type) / im.naturalHeight, h]; };
   /* attack (x_) and death (d_) strips share the scale of the walk strip and stand on their bottom edge */
   Art.actCell = (kind, type, H) => { const im = IMG[kind + type], base = walk(type); if (!im || !base || !has(kind + type)) return null; const q = CUT[type], k = H * 1.06 / ((q && (kind === 'x_' ? q.xb : q.db)) || base.naturalHeight); return [im.naturalWidth / acts(kind, type) * k, im.naturalHeight * k, im]; };

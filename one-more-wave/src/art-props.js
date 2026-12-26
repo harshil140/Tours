@@ -123,7 +123,7 @@
       const px = X(o.x, o.y), foot = Y(o.x, o.y) + (o.type === 'guard' ? 10.5 : 11 + o.off) * k; let w, h, paint;
       /* no painted death: the figure buckles, topples backwards and sinks into the ground */
       if (Art.real(o.type) && !Art.actCell('d_', o.type, 1)) {
-        const im = img('a_' + o.type), H = Art.unitHeight(o.type) * 1.06, iw = im.naturalWidth / 8, W = H * iw / im.naturalHeight, q = Math.min(1, o.t / down), z = q * q * (3 - 2 * q), low = ['swarm', 'runner', 'hound', 'raven', 'shard', 'brood', 'devourer', 'shade'].includes(o.type); c.save(); c.globalAlpha = a; c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(px, foot - k, W * .45 * k, W * .13 * k, 0, 0, TAU); c.fill();
+        const im = img('a_' + o.type), H = Art.unitHeight(o.type) * 1.06, iw = im.naturalWidth / Art.stepN(o.type), W = H * iw / im.naturalHeight, q = Math.min(1, o.t / down), z = q * q * (3 - 2 * q), low = ['swarm', 'runner', 'hound', 'raven', 'shard', 'brood', 'devourer', 'shade'].includes(o.type); c.save(); c.globalAlpha = a; c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(px, foot - k, W * .45 * k, W * .13 * k, 0, 0, TAU); c.fill();
         c.translate(px, foot); c.scale(o.face * k, k); if (low) { c.scale(1, 1 - z * .55); c.rotate(-z * .18); } else { c.translate(-z * H * .18, -Math.sin(q * Math.PI) * 4); c.rotate(-z * 1.42); c.scale(1 - z * .12, 1); }
         c.drawImage(im, iw * 2, 0, iw, im.naturalHeight, -W / 2, -H + (low ? 0 : z * W * .22), W, H); if (o.ice) this.blob('#9fe6ff', 0, -H * .3, H * .5, .5 * a); c.restore(); continue;
       }

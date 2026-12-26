@@ -32,77 +32,35 @@
     return (thumbs[id] = R.bg.toDataURL('image/jpeg', .86));
   };
 
-  /* under the rampart an endless warband marches, and the towers above shoot at it */
-  const MARCH = ['grunt', 'runner', 'grunt', 'tank', 'swarm', 'shield', 'regen', 'support', 'splitter', 'colossus', 'runner', 'grunt'];
-  Art.siege = function (c, W, H, k, t, towers, painted) {
-    const road = H - 17 * k, span = W + 160 * k;
-    if (towers && !painted) { c.fillStyle = '#120d12d8'; c.fillRect(0, H - 30 * k, W, 30 * k); c.fillStyle = '#6e54386a'; c.fillRect(0, H - 25 * k, W, 19 * k); }
-    const at = i => ((t * 26 * k + i * span / MARCH.length) % span) - 80 * k;
-    MARCH.forEach((type, i) => {
-      const x = at(i), boss = type === 'colossus', sc = k * (boss ? .62 : .95), w = (t * (type === 'runner' ? 2.4 : 1.5) + i * .37) % 1;
-      c.save(); c.translate(x, road - (boss ? 7 : 3) * k - Math.abs(Math.sin(w * TAU)) * 2 * k); c.scale(sc, sc); Art.drawEnemy(c, type, w, {}); c.restore();
-    });
-    /* each tower looses a bolt at whatever is passing below */
-    if (towers) towers.forEach(([tx, ty, col], i) => {
-      const q = (t * .9 + i * .23) % 1; if (q > .5) return;
-      let best = 1e9, x = tx;
-      for (let j = 0; j < MARCH.length; j++) { const d = Math.abs(at(j) - tx); if (d < best) { best = d; x = at(j); } }
-      if (best > 120 * k) return;
-      const p = q / .5, at2 = f => [tx + (x - tx) * f, ty + (road - 8 * k - ty) * f * f];
-      const [ax, ay] = at2(Math.max(0, p - .18)), [bx, by] = at2(p);
-      c.strokeStyle = col; c.lineCap = 'round'; c.lineWidth = 3 * k; c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.stroke();
-      if (p > .8) { c.globalAlpha = (1 - p) * 5; c.lineWidth = 2 * k; c.beginPath(); c.arc(bx, by, (p - .8) * 60 * k, 0, TAU); c.stroke(); c.globalAlpha = 1; }
-    });
-  };
-
   /* ---------- relic pictures ---------- */
   Art.relic = id => { const src = (globalThis.OMW_PAINT || {})['r_' + id]; return src ? `<img class="relicon" alt="" src="${src}">` : ''; };
   const drawnCard = Art.card;
   Art.card = (id, tags) => { const pic = Art.relic(id); return pic ? `<div class="niche" style="--a:${Art.TAGCOL[tags[0]] || '#e8c070'}">${pic}</div>` : drawnCard.call(Art, id, tags); };
 
-  /* ---------- the start page ---------- the castle at dawn: turning sunbeams, birds and petals, and in front of it
-     a strip of real battlefield where the towers keep a warband at bay */
-  const set = {};
-  function build(W, H, z) {
-    const sky = Art.img('end_win'), tall = H > W, k = Math.max(.8, Math.min(1.7, tall ? W / 390 : H / 390)), v = () => { const q = document.createElement('canvas'); q.width = Math.round(W * z); q.height = Math.round(H * z); const g = q.getContext('2d'); g.scale(z, z); g.imageSmoothingQuality = 'high'; return g; };
-    const iw = sky.naturalWidth, ih = sky.naturalHeight, base = H - 62 * k, back = v(), front = v();
-    /* the scene stands on the hill, upright screens look at the castle on the left */
-    const s = tall ? (H * .9) / ih : Math.max(W / iw, H * 1.06 / ih), x = tall ? Math.min(0, W / 2 - iw * s * .32) : (W - iw * s) / 2, y = tall ? 0 : (H - ih * s) * .3; back.drawImage(sky, x, y, iw * s, ih * s);
-    const sun = [x + iw * s * .5, y + ih * s * .475], veil = back.createLinearGradient(0, 0, 0, H); veil.addColorStop(0, '#2a103866'); veil.addColorStop(.3, '#2a103800'); veil.addColorStop(.7, '#1a0c2000'); veil.addColorStop(1, '#1a0c2099'); back.fillStyle = veil; back.fillRect(0, 0, W, H);
-    /* the hill */
-    const g = front, hill = q => base + 9 * k + Math.sin(q / W * Math.PI) * -9 * k + Math.sin(q * .021 / k) * 2.4 * k, over = (a, b) => { g.beginPath(); g.moveTo(0, H); for (let q = 0; q <= W + 8; q += 8) g.lineTo(q, hill(q) + a); if (b === undefined) g.lineTo(W, H); else for (let q = W + 8; q >= 0; q -= 8) g.lineTo(q, hill(q) + b); g.closePath(); };
-    const fill = (name, size, dye) => { const im = Art.img(name); if (!im) return dye; const p = g.createPattern(im, 'repeat'); p.setTransform(new DOMMatrix().scale(size * k / im.naturalWidth)); return p; };
-    g.save(); g.shadowColor = '#160a1ccc'; g.shadowBlur = 16 * k * z; over(0); g.fillStyle = '#3a5a1a'; g.fill(); g.restore();
-    over(0); g.fillStyle = fill('m_meadow_ground', 300, '#5a8a2a'); g.fill();
-    g.lineWidth = 2.4 * k; g.strokeStyle = '#d8f07a90'; g.beginPath(); for (let q = 0; q <= W + 8; q += 8) g[q ? 'lineTo' : 'moveTo'](q, hill(q) + k); g.stroke();
-    over(23 * k, 52 * k); g.fillStyle = '#4a2f18'; g.fill(); over(25 * k, 49 * k); g.fillStyle = fill('m_meadow_road', 120, '#cfa46a'); g.fill();
-    const dusk = g.createLinearGradient(0, base, 0, H); dusk.addColorStop(0, '#1a0c2000'); dusk.addColorStop(1, '#1a0c2070'); over(0); g.fillStyle = dusk; g.fill();
-    const prop = (n, h, px, dy) => Art.prop(g, 'm_meadow_' + n, 'citadel', h * k, px, hill(px) + dy * k), R = q => W - q * k, L = q => q * k;
-    if (Art.img('m_meadow_1')) {
-      prop(4, 92, L(6), 8); prop(1, 84, L(62), 13); prop(7, 26, L(104), 15); prop(5, 86, R(66), 10); prop(3, 98, R(12), 12); prop(6, 26, R(98), 15);
-      if (!tall) { prop(9, 24, L(196), 15); prop(8, 20, R(190), 15); prop(10, 17, W * .5, 14); }
-    }
-    const posts = (tall ? [[.36, 'ballista'], [.64, 'tesla']] : [[.16, 'inferno'], [.265, 'ballista'], [.735, 'frost'], [.84, 'tesla']]).map(([q, t]) => ({ x: W * q, y: hill(W * q) + 5 * k, t }));
-    return { key: [W, H, z].join(), back: back.canvas, front: front.canvas, sun, k, posts, hill };
+  /* ---------- the start page ---------- a snowbound citadel seen from afar and the army marching up to it (rendered by
+     tools/world/vista.py, one picture upright and one sideways). The eye drifts slowly, torches flicker, snow falls. */
+  const set = {}, flakes = Array.from({ length: 130 }, (_, i) => ({ x: i * .618 % 1, y: i * .377 % 1, d: i % 13 === 0 ? 2 : i % 3 === 0 ? 1 : 0, p: i * 1.7 }));
+  const disc = (col, soft) => { const v = document.createElement('canvas'); v.width = v.height = 64; const g = v.getContext('2d'), q = g.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, col); q.addColorStop(soft, col + '70'); q.addColorStop(1, col + '00'); g.fillStyle = q; g.fillRect(0, 0, 64, 64); return v; };
+  /* where the picture burns: the brightest warm spots, kept apart from each other */
+  function torches(im) {
+    const w = 260, h = Math.round(w * im.naturalHeight / im.naturalWidth), v = document.createElement('canvas'); v.width = w; v.height = h; const g = v.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, w, h);
+    const d = g.getImageData(0, 0, w, h).data, all = [], out = [];
+    for (let i = 0; i < d.length; i += 4) { const hot = d[i] - d[i + 2] * 1.25; if (d[i] > 215 && hot > 40) all.push([hot + d[i], i / 4 % w, Math.floor(i / 4 / w)]); }
+    all.sort((a, b) => b[0] - a[0]); for (const [, x, y] of all) { if (out.length > 60) break; if (out.every(o => Math.abs(o[0] * w - x) + Math.abs(o[1] * h - y) > 7)) out.push([(x + .5) / w, (y + .5) / h]); }
+    return out;
   }
-  const beams = () => { if (set.beams) return set.beams; const v = set.beams = document.createElement('canvas'); v.width = v.height = 512; const g = v.getContext('2d'), n = 9; g.translate(256, 256); for (let i = 0; i < n; i++) { const a = i * TAU / n + Math.sin(i * 5) * .2, w = .07 + (i * 7 % 5) * .022, q = g.createRadialGradient(0, 0, 20, 0, 0, 256); q.addColorStop(0, '#fff2b8a0'); q.addColorStop(1, '#ffd87000'); g.fillStyle = q; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 256, a - w, a + w); g.closePath(); g.fill(); } return v; };
-  const petals = Array.from({ length: 34 }, (_, i) => ({ x: i * .618 % 1, y: i * .377 % 1, r: 1.6 + i % 5 * .5, v: .025 + i % 7 * .006, gold: i % 3 === 0 }));
-  Art.dawn = function (cv, t, home) {
-    const W = window.innerWidth, H = window.innerHeight, z = Math.min(3, window.devicePixelRatio || 1), c = cv.getContext('2d'), ready = Art.img('end_win') && Art.img('m_meadow_ground') && Art.img('m_meadow_1') && Art.img('m_meadow_road');
+  Art.dawn = function (cv, t) {
+    const W = window.innerWidth, H = window.innerHeight, z = Math.min(3, window.devicePixelRatio || 1), c = cv.getContext('2d'), name = H > W ? 'vista_tall' : 'vista_wide', im = Art.img(name);
     if (cv.width !== Math.round(W * z) || cv.height !== Math.round(H * z)) { cv.width = Math.round(W * z); cv.height = Math.round(H * z); cv.style.width = W + 'px'; cv.style.height = H + 'px'; }
-    if (!ready) { c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#5a4048'; c.fillRect(0, 0, cv.width, cv.height); return; }
-    if (!set.s || set.s.key !== [W, H, z].join()) set.s = build(W, H, z);
-    const { back, front, sun, k, posts } = set.s;
-    c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.drawImage(back, 0, 0); c.setTransform(z, 0, 0, z, 0, 0);
-    c.globalCompositeOperation = 'lighter'; const r = Math.max(W, H) * .95;
-    for (const d of [1, -1]) { c.save(); c.translate(...sun); c.rotate(t * .03 * d); c.globalAlpha = .2 + Math.sin(t * .7 * d) * .05; c.drawImage(beams(), -r, -r, r * 2, r * 2); c.restore(); }
-    c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
-    /* birds over the valley */
-    c.lineCap = 'round'; c.strokeStyle = '#5a3a40c0'; c.lineWidth = 1.5 * k;
-    for (let i = 0; i < 5; i++) { const q = (t * .018 + .1) % 1, x = (q * 1.3 - .15) * W - i * 15 * k, y = H * .3 + Math.abs(i - 2) * 9 * k + Math.sin(t * .8 + i) * 5 * k, f = Math.sin(t * 8 + i * 1.4) * 3 * k, w = 5.5 * k; c.beginPath(); c.moveTo(x - w, y - f); c.quadraticCurveTo(x - w * .4, y - f * .4 - 2 * k, x, y); c.quadraticCurveTo(x + w * .4, y - f * .4 - 2 * k, x + w, y - f); c.stroke(); }
-    c.drawImage(front, 0, 0, W, H);
-    for (const p of posts) { c.fillStyle = '#0006'; c.beginPath(); c.ellipse(p.x, p.y + 11 * k, 20 * k, 5 * k, 0, 0, TAU); c.fill(); c.save(); c.translate(p.x, p.y - 7 * k); c.scale(k * 1.12, k * 1.12); Art.drawTower(c, p.t, Math.PI / 2, t * .5 % 1, 2); c.restore(); }
-    c.save(); c.translate(0, -7 * k); Art.siege(c, W, H, k * .82, t, posts.map(p => [p.x, p.y - 34 * k, OMW.TOWERS[p.t].color]), true); c.restore();
-    for (const p of petals) { const y = (p.y + t * p.v) % 1.1 - .05, x = (p.x + t * p.v * .7 + Math.sin(t * .6 + p.y * 20) * .012) % 1; c.save(); c.translate(x * W, y * H); c.rotate(t * .8 + p.x * 20); c.globalAlpha = .8; c.fillStyle = p.gold ? '#ffe9a0' : '#ffd0d8'; c.beginPath(); c.ellipse(0, 0, p.r * k * 1.2, p.r * k * (.35 + Math.abs(Math.sin(t * 1.4 + p.x * 9)) * .5), 0, 0, TAU); c.fill(); c.restore(); }
+    c.setTransform(z, 0, 0, z, 0, 0); c.globalAlpha = 1; c.imageSmoothingQuality = 'high';
+    if (!im) { c.fillStyle = '#2b3350'; c.fillRect(0, 0, W, H); return; }
+    if (set.name !== name) { set.name = name; set.fire = torches(im); set.glow = set.glow || disc('#ffb050', .35); set.snow = set.snow || disc('#ffffff', .3); }
+    const iw = im.naturalWidth, ih = im.naturalHeight, near = 1.035 + .035 * Math.sin(t * .05 - 1.5), s = Math.max(W / iw, H / ih) * near, w = iw * s, h = ih * s, x = (W - w) * (.5 + .4 * Math.sin(t * .037)), y = (H - h) * .42; c.drawImage(im, x, y, w, h);
+    c.globalCompositeOperation = 'lighter';
+    set.fire.forEach(([fx, fy], i) => { const f = .5 + .3 * Math.sin(t * 7.3 + i * 2.1) + .2 * Math.sin(t * 12.7 + i * 5.3), r = w * (.011 + .003 * f); c.globalAlpha = .12 + .3 * f; c.drawImage(set.glow, x + fx * w - r, y + fy * h - r, r * 2, r * 2); });
+    c.globalCompositeOperation = 'source-over';
+    const k = Math.max(.8, Math.min(1.6, Math.min(W, H) / 390));
+    for (const f of flakes) { const v = [.045, .075, .13][f.d], q = (f.y + t * v) % 1.08 - .04, px = (((f.x + t * v * .35 + Math.sin(t * .5 + f.p) * .012) % 1) + 1) % 1, r = [1.5, 2.6, 6][f.d] * k; c.globalAlpha = [.55, .7, .26][f.d]; c.drawImage(set.snow, px * W - r, q * H - r, r * 2, r * 2); }
+    c.globalAlpha = 1;
   };
 })();

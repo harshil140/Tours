@@ -46,7 +46,7 @@ OMW.fmt = function (n) {
 /* ---------- Battlefields ----------
    22x8 tiles, wide like a phone held sideways. The road is a smooth curve through the `way` points, from the left edge to the right edge.
    `river` (optional) is water the road bridges; `grove` lists tiles taken by woods or crags; `hp` scales enemy health so short roads stay winnable. */
-OMW.PACE = 1.1; /* the maps are larger than the tiles suggest, so everyone marches faster */
+OMW.PACE = 0.94; /* how fast the enemy marches; OMW.STAND in content.js pays back the longer time under fire */
 OMW.MAPS = [
   /* a rendered map: the land is sculpted from tools/world/citadel.json, where the same road and river are written down */
   { id: 'citadel', name: 'Citadel Walk', note: 'A long road over terraces, a river and up the castle hill.', big: true, cols: 32, rows: 16, hp: 1.3, late: 1.05, dot: .44, boss: 0.5, herald: 1.5, haze: 9, learns: true, grants: [6, 9, 12, 15, 18], zones: [[6.9,1.3,2.0,0.95],[5.2,4.1,1.7,0.75],[4.2,6.05,1.7,0.6],[9.0,6.3,1.5,0.6],[5.7,8.4,1.8,0.85],[6.2,11.2,1.6,0.9],[10.0,11.0,1.3,0.75],[2.4,13.1,1.8,0.9],[20.1,1.5,1.7,0.95],[29.6,2.7,1.2,1.2],[26.2,5.0,1.0,1.1],[20.2,5.3,1.8,0.95],[19.8,8.3,1.9,0.6],[17.2,11.6,1.6,0.9],[22.7,11.0,1.4,1.0],[24.3,13.8,1.6,0.75]], grove: [[19, 10], [20, 10], [21, 10], [19, 11], [20, 11], [21, 11], [23, 4], [24, 4], [23, 5], [24, 5], [6, 5], [5, 5], [7, 5]],

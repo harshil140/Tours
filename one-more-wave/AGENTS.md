@@ -46,7 +46,7 @@ Balance knobs in `src/content.js`: `RISK_*` (how each damage type keeps pace on 
 `tools/slice_maps.py` cuts a maps pack into `m_<land>_ground|road|water|1..16` and `m_bridge_0..7`. `Art.land(kind)` switches a land to its own kit once those files exist (all four lands have one; props are chosen in `OWN` and `LANDMARKS` in `art-props.js`). The board runs behind the header: `Renderer.resize` keeps tiles below `#hud`. `art-hud.js` paints the two header plates to fit their contents, dressed per land.
 
 ## Start page and relics
-`Art.dawn` (art-menu.js) paints the start page: the `end_win` castle, sunbeams, and a hill strip with live towers and `Art.siege`. `tools/slice_relics.py` cuts one icon per mutation (`r_<id>`); a new mutation without an icon falls back to the drawn emblem.
+`Art.dawn` (art-menu.js) paints the start page and the ground behind every menu: `vista_tall` or `vista_wide`, a snowbound citadel rendered by `tools/world/vista.py`, with a slow drift, flickering torches found in the picture, and snow. No towers, enemies or sunbeams there (the user's wish). `tools/slice_relics.py` cuts one icon per mutation (`r_<id>`); a new mutation without an icon falls back to the drawn emblem.
 
 ## Animated effects
 `tools/slice_fx.py` cuts the 8-cell effect sheets into `z_<name>` strips and writes their frame sizes into `src/art-sheets.js`, which plays them (`playSheet` for bursts, `drawUnit` for status loops). Older effects check for the matching `z_` image and step aside.
@@ -109,3 +109,12 @@ Balance knobs in `src/content.js`: `RISK_*` (how each damage type keeps pace on 
 - Bosses (`BOSS` in `src/art-painted.js` and in the slicer): 8 steps picked and ordered by foot position (`STEP`), 15 cells for blow and fall, at the size of the picture. `R.brace` draws a big body half a step back from whoever holds it.
 - `e.holdT` of .1 is only the grip of the fighter in front; stun stars show above .11.
 - Fighters at one enemy each take their own place beside it (`e.near` in `stepSquads`), so nobody stands inside another.
+
+## Small things and light (latest rules)
+- `src/art-bits.js` draws coins, splinters and leaves (`Art.coin`, `Art.chip`, `Art.leaf`); effects use these, not plain dots.
+- A lamp pulls the ground towards a pale lamp colour with source-over (`pale` in art-sky.js). Adding light turned the rims green and pink.
+- The river mirrors the sky (art-water.js). `tools/world/foam.py` repaints the foam under the Citadel fall and needs the untouched pictures as input.
+- Strips differ in length: read `CUT` and `Art.stepN(type)` in art-painted.js, never assume 8 cells. `db`/`xb` keep old fall and blow strips at the right scale. The raven is lined up by its eye, everything else by its feet.
+- `a_archer` holds 8 poses for the archers of the Ballista's second path (`R.bowmen`), `a_slime` the slime at the Venom's foot.
+- Walking pace: `OMW.PACE` (enemies), `SPEED` in hero.js, the stride in sim.js/art-world.js (soldiers). The user wants a calm march. A slower enemy stays longer under fire, so `OMW.STAND` (health) moves with `OMW.PACE`.
+- Interface wood is weathered ash grey with moss, never red-brown (the user's wish). `tools/old_wood.py` made the present one from the older pictures; painted replacements (frames, buttons, plants) are expected from the user.

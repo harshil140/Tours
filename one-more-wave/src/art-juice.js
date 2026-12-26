@@ -64,7 +64,7 @@
         stain(this, f.x, f.y, .22 * big, OMW.shade(f.c, -.55), 5);
         if (f.boss) {
           for (let i = 0; i < 5; i++) explode(this, f.x + rand(-.6, .6), f.y + rand(-.4, .4), rand(.7, 1.4), i % 2 ? f.c : '#ffd27a');
-          ring(this, f.x, f.y, 5, '#ffe9a0', .9, .22); flash(this, '#fff4d0', .4);
+          ring(this, f.x, f.y, 4, '#ffe9a0', .8, .035); flash(this, '#fff4d0', .4);
           spray(this, 40, f.x, f.y, .4, 'coin', ['#ffd24a'], 3.5, 6, .11, 1.3, 13);
         }
       } else if (f.k === 'coin') { spray(this, 4, f.x, f.y, .3, 'coin', ['#ffd24a'], 1.1, 4, .085, .75, 13); light(this, f.x, f.y, .6, '#ffd24a', .5, .3); }
@@ -188,12 +188,8 @@
       else if (p.kind === 'drop') { c.globalAlpha = Math.min(1, fade * 2.5); c.fillStyle = p.c; c.beginPath(); c.arc(x, y, size, 0, TAU); c.fill(); c.fillStyle = '#ffffffb0'; c.beginPath(); c.arc(x - size * .3, y - size * .3, size * .32, 0, TAU); c.fill(); }
       else if (p.kind === 'chunk' || p.kind === 'shard') {
         const a = p.spin + p.t * 11, shard = p.kind === 'shard';
-        c.globalAlpha = Math.min(1, fade * 2.5); c.fillStyle = p.c; c.strokeStyle = shard ? '#3b86b8' : '#0009'; c.lineWidth = 1;
-        c.beginPath(); c.moveTo(x + Math.cos(a) * size * (shard ? 1.5 : 1), y + Math.sin(a) * size * (shard ? 1.5 : 1)); c.lineTo(x + Math.cos(a + 2.2) * size * (shard ? .5 : 1), y + Math.sin(a + 2.2) * size * (shard ? .5 : 1)); c.lineTo(x + Math.cos(a + 4.2) * size * (shard ? .5 : .8), y + Math.sin(a + 4.2) * size * (shard ? .5 : .8)); c.closePath(); c.fill(); c.stroke();
-      } else if (p.kind === 'coin') {
-        c.globalAlpha = Math.min(1, fade * 3); c.fillStyle = '#ffd24a'; c.strokeStyle = '#6a4604'; c.lineWidth = 1;
-        c.beginPath(); c.ellipse(x, y, size * (.25 + .75 * Math.abs(Math.cos(p.spin + p.t * 14))), size, 0, 0, TAU); c.fill(); c.stroke();
-        halo(x, y, size * 2.4, '#ffd24a', fade * .5);
+        c.globalAlpha = Math.min(1, fade * 2.5); Art.chip(c, x, y, size * (shard ? 1.25 : 1), p.c, a, shard);
+      } else if (p.kind === 'coin') { c.globalAlpha = Math.min(1, fade * 3); Art.coin(c, x, y, size, p.spin + p.t * 14); halo(x, y, size * 2.2, '#ffd24a', fade * .3);
       } else if (p.kind === 'flare') {
         const rr = size * (.6 + k * .8);
         c.globalCompositeOperation = 'lighter'; c.globalAlpha = fade; c.fillStyle = '#ffffff'; c.beginPath();

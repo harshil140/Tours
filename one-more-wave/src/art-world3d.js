@@ -118,10 +118,14 @@
       let px = clamp(x, side, this.W - side), py = clamp(y, top, Math.max(top, low)); if (px < 70 && py < 150) py = 150; /* clear of the clock, and of the battle items */ else if (px > this.W - 76 && py < 350) px = this.W - 76; if (this.alerts.some(a => Math.hypot(a.x - px, a.y - py) < 40)) continue;
       this.alerts.push({ e, x: px, y: py });
       const hot = e.boss || L - e.d < 22, r = 15 + (hot ? Math.sin(this.time * 7) * 1.6 : 0), a = Math.atan2(y - py, x - px);
-      c.save(); c.translate(px, py); c.fillStyle = '#0008'; c.beginPath(); c.arc(0, 2, r + 2, 0, TAU); c.fill(); c.fillStyle = hot ? '#d92f22' : '#c97a16'; c.strokeStyle = '#ffe6b0'; c.lineWidth = 2; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fill(); c.stroke();
-      c.fillStyle = '#fff'; c.font = '900 17px "OMW Head", Georgia, serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('!', 0, 1);
+      /* a medallion with the face of whoever is coming */
+      c.save(); c.translate(px, py); this.blob(hot ? '#ff3a1a' : '#ff9a2a', 0, 0, r * 2.1, hot ? .55 + .2 * Math.sin(this.time * 7) : .35);
+      let q = c.createLinearGradient(-r, -r, r, r); q.addColorStop(0, '#fff0bc'); q.addColorStop(.4, '#c08a34'); q.addColorStop(1, '#5c3a12'); c.fillStyle = '#120a06'; c.beginPath(); c.arc(0, 0, r + 3.4, 0, TAU); c.fill(); c.fillStyle = q; c.beginPath(); c.arc(0, 0, r + 2.2, 0, TAU); c.fill();
+      q = c.createRadialGradient(-r * .3, -r * .4, 0, 0, 0, r); q.addColorStop(0, hot ? '#8a2a1c' : '#7a5420'); q.addColorStop(1, hot ? '#2a0a08' : '#2a1808'); c.fillStyle = q; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fill();
+      const face = Art.img(e.type); if (face) { const w = r * 2.5, h = w * face.naturalHeight / face.naturalWidth; c.save(); c.clip(); c.imageSmoothingQuality = 'high'; c.drawImage(face, -w / 2, -r * .92, w, h); c.restore(); }
+      else { c.fillStyle = '#ffe6b0'; c.font = '900 17px "OMW Head", Georgia, serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('!', 0, 1); }
       if (e.boss) { /* its health runs round the rim */ c.lineWidth = 4; c.strokeStyle = '#1a0608'; c.beginPath(); c.arc(0, 0, r + 3, 0, TAU); c.stroke(); c.lineWidth = 3; c.strokeStyle = '#ff8a70'; c.beginPath(); c.arc(0, 0, r + 3, -Math.PI / 2, -Math.PI / 2 + TAU * Math.max(0, e.hp / e.maxHp)); c.stroke(); }
-      c.rotate(a); c.fillStyle = hot ? '#ff5a40' : '#ffb23a'; c.strokeStyle = '#2a0e06'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(r + 14, 0); c.lineTo(r + 5, -7); c.lineTo(r + 5, 7); c.closePath(); c.fill(); c.stroke(); c.restore();
+      c.rotate(a); c.fillStyle = hot ? '#e8583a' : '#e0a040'; c.strokeStyle = '#1a0a04'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(r + 14, 0); c.quadraticCurveTo(r + 8, -3, r + 5, -7); c.quadraticCurveTo(r + 7.5, 0, r + 5, 7); c.quadraticCurveTo(r + 8, 3, r + 14, 0); c.closePath(); c.fill(); c.stroke(); c.restore();
     }
   };
   /* the picture is cut once into small canvases: phones redraw those far faster than a corner of one huge image.

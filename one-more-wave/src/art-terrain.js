@@ -186,8 +186,9 @@
       const x = wrap(h * this.W + T * a.vx * speed * k + Math.sin(T * .9 + i) * 14 * k, this.W), y = wrap(h2 * this.H + T * a.vy * speed * k, this.H);
       const size = (.9 + (i % 3) * .55) * k, blink = a.glow ? .45 + .55 * Math.abs(Math.sin(T * 1.7 + i * 2)) : .75;
       if (a.glow) this.blob(a.col, x, y, size * 4, blink * .6);
+      if (a.leaf) { c.globalAlpha = .95; Art.leaf(c, x, y, size * 2.3, i, T * speed * 1.6); c.globalAlpha = 1; continue; }
       c.globalAlpha = blink; c.fillStyle = a.col; c.beginPath();
-      if (a.leaf) c.ellipse(x, y, size * 2.2, size, T * 2 * speed + i, 0, TAU); else c.arc(x, y, size, 0, TAU);
+      c.arc(x, y, size, 0, TAU);
       c.fill(); c.globalAlpha = 1;
     }
   };

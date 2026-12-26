@@ -6,7 +6,7 @@
   const near = (x, y) => { let d = 1, bd = 1e9; for (const [q, a, b] of MAP.spots) { const v = (a - x) ** 2 + (b - y) ** 2; if (v < bd - 1e-9) { bd = v; d = q; } } return d; };
   /* price: gold at the merchant's; shelf: how many he has each visit; art: picture on the button; aim: the player taps a spot; r: what it covers; road: it always lands on the road */
   OMW.ITEMS = {
-    reinforce: { price: 20, shelf: 2, name: 'Reinforcements', art: 'k_spear', aim: true, road: true, r: 0.9, desc: 'Three soldiers hold the road where you tap for 20 seconds.',
+    reinforce: { price: 20, shelf: 2, name: 'Reinforcements', art: 'i_guard', aim: true, road: true, r: 0.9, desc: 'Three soldiers hold the road where you tap for 20 seconds.',
       use(sim, x, y, u) {
         const post = near(x, y), t = { id: -100 - sim.camps.length, type: 'barracks', x, y, a: 0, b: 0, emp: 0, perm: 0, spent: 0, fusion: 0, dealt: 0, kills: 0, target: 'first', post, camp: true, left: 20, u };
         sim.camps.push(t); const r = sim.rt(t); r.rally = post;

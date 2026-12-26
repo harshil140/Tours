@@ -68,6 +68,7 @@
   /* ---------- the light map ---------- */
   const soft = {}; /* one round pool of light per colour */
   const pool = col => { let v = soft[col]; if (v) return v; v = document.createElement('canvas'); v.width = v.height = 96; const g = v.getContext('2d'), q = g.createRadialGradient(48, 48, 0, 48, 48, 48); q.addColorStop(0, col); q.addColorStop(.3, col + 'c0'); q.addColorStop(.62, col + '48'); q.addColorStop(1, col + '00'); g.fillStyle = q; g.fillRect(0, 0, 96, 96); return (soft[col] = v); };
+  const pales = {}, pale = col => pales[col] || (pales[col] = '#' + [1, 3, 5].map(i => Math.round(parseInt(col.substr(i, 2), 16) * .52 + 255 * .48).toString(16).padStart(2, '0')).join(''));
   const M = 24, Z = 6, warm = '#ff8426'; let map = null, haze = null, hazeKey = '';
   const TONE = { frost: '#6fc4ff', tesla: '#a08cff', chronos: '#63e0c4', venom: '#8fdc5a', bone: '#a88cff', thunderstorm: '#8cb4ff', reactor: '#5ac0ff', overload: '#5ac0ff' };
   R.daylight = function (T) {
@@ -78,9 +79,9 @@
       const g = map.getContext('2d'); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; const slope = g.createLinearGradient(0, 0, w * .9, h), rgb = q => `rgb(${k.mul.map((v, i) => Math.round(mix(v, k.far[i], q))).join()})`; for (const q of [0, .3, .65, 1]) slope.addColorStop(q, rgb(q * q * .4 + q * .6)); g.fillStyle = slope; g.fillRect(0, 0, w, h);
       /* the shadows of clouds drift over the land */
       if (!this.calm) for (let i = 0; i < 7; i++) { const u = ((hash(i + 11) * 44 + T * (.22 + hash(i) * .1)) % 44) - 6, v = hash(i + 31) * 17, x = this.ox + u * s + px, y = this.oy + v * s + py; for (const [a, b, z] of [[0, 0, 3.4], [2.1, .5, 2.6], [-1.9, .7, 2.3]]) { const r = s * z; g.globalAlpha = .24 * k.shade; g.drawImage(pool('#141a3c'), (x + a * s - r + M) / Z, (y + b * s - r * .55 + M) / Z, r * 2 / Z, r * 1.1 / Z); } }
-      g.globalAlpha = 1; g.globalCompositeOperation = 'lighter';
+      g.globalAlpha = 1; /* a lamp pulls the ground towards its own colour; adding it to the evening or the night turned the rim green and pink */
       const dim = Math.min(1, (1 - Math.min(...k.mul.map((v, i) => (v + k.far[i]) / 2)) / 255) * 1.45); /* the darker it is, the more a lamp shows */
-      const lit = (x, y, r, col, a) => { x += px; y += py; if (x < -r || y < -r || x > W + r || y > H + r) return; g.globalAlpha = Math.max(0, Math.min(1, a * dim)); g.drawImage(pool(col), (x - r + M) / Z, (y - r * .86 + M) / Z, r * 2 / Z, r * 1.72 / Z); };
+      const lit = (x, y, r, col, a) => { x += px; y += py; if (x < -r || y < -r || x > W + r || y > H + r) return; g.globalAlpha = Math.max(0, Math.min(1, a * dim)); g.drawImage(pool(pale(col)), (x - r + M) / Z, (y - r * .86 + M) / Z, r * 2 / Z, r * 1.72 / Z); };
       if (n > .02) {
         const L = LIVE[MAP.id] || {};
         if (MAP.big) street().forEach((o, i) => { if (!o.own && run.towers.some(t => Math.hypot(t.x - o.x, t.y - o.y) < .6)) return; const x = X(o.x, o.y) + o.bx * s, y = Y(o.x, o.y), f = n * (.94 + .06 * Math.sin(T * 1.7 + i * 2.3)); lit(x, y + s * .12, s * 2.9, warm, f * .8); lit(x, y, s * 1.5, '#ff9a30', f * .45); bulbs.push([x, y - o.by * s, .13, f]); });
@@ -108,7 +109,8 @@
     c.save(); c.globalCompositeOperation = 'lighter';
     for (const [x, y, r, f] of bulbs) if (x > -s && y > -s && x < W + s && y < H + s) { c.globalAlpha = .5 * f; c.drawImage(pool(warm), x - s * r * 4.4, y - s * r * 4.4, s * r * 8.8, s * r * 8.8); c.globalAlpha = f; c.drawImage(pool('#ffe2a0'), x - s * r, y - s * r, s * r * 2, s * r * 2); }
     const fir = LIVE[MAP.id] && LIVE[MAP.id].fir;
-    if (fir) for (let i = 0; i < 46; i++) { const z = hash(i), a = hash(i + 50) * TAU, w = (1 - z) ** .85 * .95, x = this.ox + (fir[0] + .5 + Math.cos(a) * w) * s, y = this.oy + (fir[1] + .4 - z * 2.75 + Math.sin(a) * w * .3) * s; if (x < 0 || y < 0 || x > W || y > H) continue; c.globalAlpha = n * (.35 + .65 * Math.sin(T * (.7 + hash(i + 9)) + i * 1.9) ** 2); const r = s * .085; c.drawImage(pool(['#ffd27a', '#ffd27a', '#ff7a5a', '#7ab8ff'][i % 4]), x - r, y - r, r * 2, r * 2); }
+    if (fir) for (let i = 0; i < 46; i++) { const z = hash(i), a = hash(i + 50) * TAU, w = (1 - z) ** .85 * .95, x = this.ox + (fir[0] + .64 + Math.cos(a) * w) * s, y = this.oy + (fir[1] + .4 - z * 2.1 + Math.sin(a) * w * .3) * s; if (x < 0 || y < 0 || x > W || y > H) continue; c.globalAlpha = n * (.35 + .65 * Math.sin(T * (.7 + hash(i + 9)) + i * 1.9) ** 2); const r = s * .085; c.drawImage(pool(['#ffd27a', '#ffd27a', '#ff7a5a', '#7ab8ff'][i % 4]), x - r, y - r, r * 2, r * 2); }
+    if (fir) { const x = this.ox + (fir[0] + .7) * s, y = this.oy + (fir[1] - 2.02) * s; c.globalAlpha = n * (.55 + .1 * Math.sin(T * 1.6)); c.drawImage(pool('#ffc45a'), x - s * .62, y - s * .62, s * 1.24, s * 1.24); }
     /* fireflies over the grass, on the green maps only */
     if (OMW.themeOf(MAP.id) !== OMW.THEMES.frost && !this.calm) for (let i = 0; i < 46; i++) {
       const x = this.ox + (hash(i + 3) * 31 + Math.sin(T * .21 + i * 2.7) * .9) * s, y = this.oy + (hash(i + 77) * 15.4 + Math.sin(T * .29 + i * 1.3) * .6) * s; if (x < 0 || y < 0 || x > W || y > H) continue;

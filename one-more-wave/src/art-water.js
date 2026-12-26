@@ -30,7 +30,7 @@
     for (let i = 0; i < w * h; i++) { const q = i * 4; a.data[q + 3] = d.data[q] < 26 ? 0 : d.data[q]; b.data[q] = b.data[q + 1] = b.data[q + 2] = 255; b.data[q + 3] = d.data[q + 1] < 30 ? 0 : d.data[q + 1]; if (d.data[q] > 240 && (i * 7919) % 97 === 0) spots.push([i % w / w * (V.x1 - V.x0) + V.x0, Math.floor(i / w) / h * (V.y1 - V.y0) + V.y0]); }
     wet.getContext('2d').putImageData(a, 0, 0); bank.getContext('2d').putImageData(b, 0, 0); return masks[id] = { wet, bank, spots, w, h };
   };
-  const work = [canvas(8, 8), canvas(8, 8)];
+  const work = [canvas(8, 8), canvas(8, 8)], shine = canvas(8, 8);
   const fill = (g, tex, z, x, y, w, h, period) => { const p = g.createPattern(tex, 'repeat'), k = period * z / tex.width; p.setTransform(new DOMMatrix([k, 0, 0, k, x * z, y * z])); g.fillStyle = p; g.fillRect(0, 0, w, h); };
   Art.flows = () => MAP.big && RIVER[MAP.id] && !!Art.img('water_' + MAP.id);
   const ground = R.drawGround;
@@ -44,6 +44,8 @@
       work.forEach((v, i) => { if (v.width < w || v.height < h) { v.width = Math.max(v.width, w); v.height = Math.max(v.height, h); } const g = v.getContext('2d'); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, v.width, v.height);
         if (!i) { fill(g, net, z, T * rx - x0, T * ry - y0, w, h, 2.7); g.globalCompositeOperation = 'destination-in'; fill(g, mist, z, T * rx * .35 - x0 + Math.sin(T * .3) * .2, T * ry * .4 - y0, w, h, 3.9); g.drawImage(M.wet, ...cut); }
         else { g.drawImage(M.bank, ...cut); g.globalCompositeOperation = 'destination-in'; fill(g, mist, z, T * rx * .7 - x0, T * ry * .7 - y0 + Math.sin(T * .9) * .07, w, h, 1.5); } });
+      /* it gives back the colour of the sky: gold and rose towards evening, the moon at night */
+      if (this.sky) { const m = this.sky.mul, warm = Math.max(0, (m[0] - m[2]) / 255), cold = Math.max(0, (m[2] - m[0]) / 255), v = Math.min(1, warm * 1.9 + cold * .9); if (v > .05) { const g = shine.getContext('2d'), gold = warm > cold; if (shine.width !== w || shine.height !== h) { shine.width = w; shine.height = h; } g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, h); const q = g.createLinearGradient(0, 0, w * .5, h); q.addColorStop(0, gold ? '#ffd08a' : '#9ab8ff'); q.addColorStop(.55, gold ? '#ffb070' : '#5a78d0'); q.addColorStop(1, gold ? '#f0907c' : '#3a4e9a'); g.fillStyle = q; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'destination-in'; g.drawImage(M.wet, ...cut); g.globalAlpha = 1; fill(g, mist, z, T * rx * .5 - x0, T * ry * .5 - y0, w, h, 4.6); /* broken into streaks that lie across the stream */ g.globalAlpha = .8; g.globalCompositeOperation = 'destination-out'; { const p = g.createPattern(mist, 'repeat'), k = z / mist.width; p.setTransform(new DOMMatrix([k * 2.6, 0, 0, k * .55, (Math.sin(T * .4) * .15 - x0) * z, (T * .12 - y0) * z])); g.fillStyle = p; g.fillRect(0, 0, w, h); } g.globalAlpha = 1; c.save(); c.globalCompositeOperation = 'screen'; c.globalAlpha = .5 * v; c.drawImage(shine, 0, 0, w, h, X(x0), Y(y0), (x1 - x0) * s, (y1 - y0) * s); c.restore(); } }
       c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = .34 + .16 * night; c.drawImage(work[0], 0, 0, w, h, X(x0), Y(y0), (x1 - x0) * s, (y1 - y0) * s); c.globalCompositeOperation = 'source-over'; c.globalAlpha = .4; c.drawImage(work[1], 0, 0, w, h, X(x0), Y(y0), (x1 - x0) * s, (y1 - y0) * s); c.restore();
     }
     /* the sun, or the moon, flashes on a ripple for a moment */

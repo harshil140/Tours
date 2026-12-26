@@ -192,35 +192,10 @@
       const d = $('#dock').getBoundingClientRect(), f = $('#field').getBoundingClientRect();
       return { w: Math.max(0, f.right - d.left), h: Math.max(0, f.bottom - d.top) };
     },
-    /* the citadel behind the menus: rampart, braziers and arcane towers standing watch */
+    /* the grand picture behind the menus */
     menuTick(dt) {
-      const cv = $('#menuBg');
-      if (!cv || this.screen === 'game') return;
-      if ((globalThis.OMW_PAINT || {}).end_win) { this.mt = (this.mt || 0) + dt; return Art.dawn(cv, this.mt, this.screen === 'menu'); }
-      const W = window.innerWidth, H = window.innerHeight, k = Math.max(0.7, Math.min(W / 700, H / 480, 1.6));
-      if (cv.width !== W || cv.height !== H) {
-        cv.width = W; cv.height = H;
-        this.embers = Array.from({ length: 45 }, () => ({ x: Math.random(), y: Math.random(), s: 1 + Math.random() * 2, v: 0.02 + Math.random() * 0.06 }));
-        const wall = this.wall = document.createElement('canvas'); wall.width = W; wall.height = H;
-        const c = wall.getContext('2d'), rng = new OMW.Rng(5), top = H - 62 * k;
-        Art.keyart(c, W, H); /*legacy*/ if (0) { const sky = c.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#0b0a14'); sky.addColorStop(.7, '#211a2c'); sky.addColorStop(1, '#3a2420'); c.fillStyle = sky; c.fillRect(0, 0, W, H);
-        for (let i = 0; i < 90; i++) { c.fillStyle = `rgba(230,220,255,${rng.next() * .5})`; c.fillRect(rng.next() * W, rng.next() * H * .6, 1.5, 1.5); }
-        c.fillStyle = '#12101a';
-        for (let x = -20; x < W; x += 56) { const h = 24 + rng.next() * 90; c.fillRect(x, top - h, 34, h); c.beginPath(); c.moveTo(x - 4, top - h); c.lineTo(x + 17, top - h - 26); c.lineTo(x + 38, top - h); c.fill(); if (rng.chance(.5)) { c.fillStyle = '#ffb45a66'; c.fillRect(x + 14, top - h + 10, 4, 8); c.fillStyle = '#12101a'; } }
-        for (let row = 0, y = top; y < H; row++, y += 16 * k) for (let x = -(row % 2) * 22 * k; x < W; x += 44 * k) { c.fillStyle = `hsl(245 10% ${14 + rng.next() * 8}%)`; c.fillRect(x + 1, y + 1, 44 * k - 2, 16 * k - 2); c.fillStyle = '#ffffff14'; c.fillRect(x + 1, y + 1, 44 * k - 2, 1.5); }
-        for (let x = 6; x < W; x += 34 * k) { c.fillStyle = '#3a3846'; c.fillRect(x, top - 9 * k, 20 * k, 10 * k); c.fillStyle = '#8d806a66'; c.fillRect(x, top - 9 * k, 20 * k, 2); } }
-      }
-      const c = cv.getContext('2d');
-      this.mt = (this.mt || 0) + dt;
-      c.drawImage(this.wall, 0, 0);
-      const row = ['inferno', 'tesla', 'frost', 'reactor', 'venom'];
-      const step = Math.min(96 * k, W / 5.4);
-      const scene = !!Art.img('menu');
-      if (!scene) row.forEach((t, i) => { c.save(); c.translate(W / 2 + (i - 2) * step, H - 86 * k - (i === 2 ? 8 * k : 0)); c.scale(k * 1.45, k * 1.45); Art.drawTower(c, t, -Math.PI / 2 + Math.sin(this.mt * .6 + i) * .4, this.mt * .5 + i * .2, 2); c.restore(); });
-      if (!scene) for (const x of [0.07, 0.93]) { c.save(); c.translate(W * x, H - 68 * k); c.scale(k * 1.4, k * 1.4); Art.brazier(c, 0, 0, Math.sin(this.mt * 9 + x * 10)); c.restore(); }
-      if (!scene) for (let i = 0; i < 3; i++) { const q = (this.mt * .16 + i * .37) % 1, fx = W * (1.05 - q * (.5 + i * .12)), fy = H * (.5 - Math.sin(q * Math.PI) * (.36 - i * .05)); for (let j = 8; j >= 0; j--) { c.fillStyle = `rgba(255,${120 + (8 - j) * 14},40,${(9 - j) / 11 * (1 - q * .5)})`; c.beginPath(); c.arc(fx + j * 7 * k, fy + j * (q < .5 ? 3.4 : -3.4) * k * Math.abs(.5 - q) * 2, (4.5 - j * .4) * k, 0, 7); c.fill(); } }
-      Art.siege(c, W, H, k, this.mt, scene ? null : row.map((t, i) => [W / 2 + (i - 2) * step, H - 100 * k, TOWERS[t].color]));
-      for (const e of this.embers) { e.y -= e.v * dt; if (e.y < 0) { e.y = 1; e.x = Math.random(); } c.fillStyle = `rgba(255,${130 + e.s * 40 | 0},60,${0.15 + e.y * 0.5})`; c.beginPath(); c.arc(e.x * W + Math.sin(this.mt + e.y * 20) * 10, e.y * H, e.s, 0, 7); c.fill(); }
+      const cv = $('#menuBg'); if (!cv || this.screen === 'game') return;
+      this.mt = (this.mt || 0) + dt; Art.dawn(cv, this.mt, this.screen === 'menu');
     },
 
     /* ---------- screens ---------- */

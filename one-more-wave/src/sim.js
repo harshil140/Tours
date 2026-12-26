@@ -358,7 +358,7 @@
           const e = m.target;
           if (e) { const n = e.near = (e.near || 0) + 1; MAP.pos(Math.min(MAP.length, e.d + [0.36, 0.54, 0.4][n % 3] * (e.boss ? 1.4 : 1)), goal, e.lane); goal.y += [-0.26, 0.04, 0.32][n % 3] * (e.boss ? 1.25 : 1); } /* in its way, each with room for the blade */
           else this.post(r.rally, i, goal);
-          MAP.stride(m, goal, 2.6 * dt, this.run.towers); /* straight across country */
+          MAP.stride(m, goal, 2.1 * dt, this.run.towers); /* straight across country */
           if (e && (e.x - m.x) ** 2 + (e.y - m.y) ** 2 <= (e.boss ? 0.8 : 0.45)) {
             m.engaged = true; e.engaged++;
             if (Math.abs(e.x - m.x) > 0.02) m.face = e.x < m.x ? -1 : 1;

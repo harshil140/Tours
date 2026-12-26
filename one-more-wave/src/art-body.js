@@ -6,7 +6,7 @@
   const OMW = globalThis.OMW, Art = OMW.Art, R = OMW.Renderer.prototype, TAU = Math.PI * 2, { MAP } = OMW, rnd = (a, b) => a + Math.random() * (b - a);
   /* how much of a shove a body feels */
   const GIVE = { swarm: 1.5, shard: 1.4, runner: 1.25, raven: .6, hound: 1.05, grunt: 1, support: .9, shield: .7, pavise: .5, splitter: .65, regen: .5, tank: .35, colossus: .1, brood: .12, shade: .2, devourer: .08 };
-  const BIG = { tank: .2, regen: .14, splitter: .12 };
+  const BIG = { tank: .2, regen: .14, splitter: .12, hound: .26, pavise: .12 };
   const LOW = new Set(['swarm', 'runner', 'hound', 'shard', 'brood', 'devourer', 'raven', 'shade']), SOFT = new Set(['runner', 'hound', 'swarm', 'regen', 'splitter', 'shard', 'brood', 'devourer', 'raven', 'shade', 'support']);
 
   /* ---------- springs ---------- x, y: pushed aside (board units), a: tilt to the right (radians), s: pressed flat. `go`: walking speed to the right, -1..1 */

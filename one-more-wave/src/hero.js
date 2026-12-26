@@ -46,7 +46,7 @@
   };
   for (const id in SPECIAL) OMW.HEROES[id].special = SPECIAL[id];
 
-  const BEAT = 0.8, WIND = 0.2, FLY = 0.32, SPEED = 3.6, REACH = 1.1, RESPAWN = 14, TOUGH = 5, MAXR = 3;
+  const BEAT = 0.8, WIND = 0.2, FLY = 0.32, SPEED = 2.9, REACH = 1.1, RESPAWN = 14, TOUGH = 5, MAXR = 3;
   const rank = (sim, i) => sim.run.heroSk[i];
 
   const Hero = {

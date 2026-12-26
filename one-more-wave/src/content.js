@@ -66,6 +66,9 @@
     raven: E('Storm Raven', 28, 0.8, 5, { color: '#5a6a8c', fly: true, size: 0.26, note: 'Flies straight to the citadel. Mortars and soldiers cannot reach it' }),
     hound: E('Crystal Urchin', 46, 1.25, 6, { color: '#4a68e0', bolt: 3, size: 0.25, note: 'Rolls off at speed when wounded, right past your first towers. Chill slows it' }),
     pavise: E('Pavise Bearer', 100, 0.92, 11, { color: '#d8a84a', armor: 2, leak: 2, wall: 8, cover: 1.5, size: 0.34, note: 'Its shield stops most damage to all beside it, then breaks. Explosions crack it sooner' }),
+    /* drift: floats over the road. free: nobody on foot can stop it. lend: tiles around it in which everyone wears a shield, as long as it lives */
+    jelly: E('Lantern Jelly', 46, 0.85, 6, { color: '#ff9d3a', drift: true, free: true, size: 0.27, note: 'Drifts over the road. Soldiers and your commander cannot stop it' }),
+    watcher: E('Watcher', 95, 0.85, 11, { color: '#8f6be0', drift: true, lend: 1.7, leak: 2, size: 0.3, note: 'Gives everyone around it a shield that grows back. Defeat it and all of them vanish' }),
     colossus: E('Iron Colossus', 1080, 0.5, 90, { boss: 'colossus', color: '#9aa4b8', armor: 5, leak: 7, size: 0.55, note: 'Heavy plating that explosions crack. Wounded, it calls guards and charges.' }),
     brood: E('The Broodmother', 1600, 0.48, 120, { boss: 'brood', color: '#a4447e', leak: 7, size: 0.6, note: 'Births Mites without end, faster once wounded. Area damage matters.' }),
     shade: E('Hollow Shade', 1000, 0.52, 150, { boss: 'shade', color: '#6b5bd6', shield: 0.4, leak: 10, size: 0.52, note: 'Stops to gather power, then sheds ailments, mends its shield and surges. Freeze it in that moment and the spell breaks.' }),
@@ -103,31 +106,31 @@
   };
 
   /* twenty waves per land. A wave with more than one line-up picks one by the run's seed, so runs differ.
-     Ravens, hounds and pavises are there to carry the fight beyond the first bend */
+     Ravens, hounds, pavises, jellies and watchers are there to carry the fight beyond the first bend */
   const v = (...plans) => plans.map(p => p.split(' ').map(g => { const m = g.match(/^([a-z]+)(\d+)$/); return [m[1], +m[2]]; }));
   OMW.WAVES = {
     citadel: [
       v('grunt8'), v('grunt8 runner5'), v('swarm22', 'grunt7 runner8'), v('grunt8 hound4'), v('grunt8 colossus1'),
-      v('raven6 grunt10'), v('shield9 grunt10', 'tank4 runner11 grunt6'), v('pavise2 grunt11 hound5'), v('raven6 support3 tank5 grunt6'), v('swarm14 brood1'),
-      v('hound12 shield7'), v('pavise3 raven7 tank7'), v('swarm44 splitter7', 'regen10 hound9 grunt8'), v('raven13 shield9 grunt8'), v('runner12 shade1 shield6'),
-      v('pavise4 regen9 hound10'), v('raven12 tank12 support4'), v('pavise3 hound18 shield11', 'raven14 splitter12 regen7'), v('pavise3 raven10 support4 swarm26'), v('tank6 support3 devourer1 hound8')
+      v('raven6 grunt10'), v('shield9 grunt7 jelly3', 'tank4 runner11 jelly5'), v('pavise2 grunt11 hound5'), v('raven6 support3 tank5 grunt6'), v('swarm14 brood1'),
+      v('hound11 shield6 watcher2'), v('pavise3 raven7 tank7'), v('swarm38 splitter6 jelly6', 'regen10 hound8 jelly7'), v('raven13 shield9 grunt8'), v('runner12 shade1 shield6'),
+      v('watcher3 regen9 hound10'), v('raven8 jelly6 tank11 support4'), v('pavise3 hound18 shield11', 'raven14 splitter12 regen7'), v('pavise3 watcher2 raven8 jelly6 swarm26'), v('tank6 support3 devourer1 hound8')
     ],
     gorge: [
       v('grunt8'), v('swarm16', 'runner8'), v('regen3 grunt6'), v('runner10 grunt6'), v('swarm12 brood1'),
-      v('regen7 grunt8'), v('hound7 swarm18', 'hound6 tank3 grunt6'), v('splitter8 regen5'), v('raven9 shield8'), v('regen6 grunt8 colossus1'),
-      v('pavise3 swarm24 grunt12'), v('raven9 regen10'), v('hound13 splitter7', 'runner18 shield11'), v('pavise3 support3 regen9'), v('raven7 tank4 shade1'),
-      v('pavise3 raven10 swarm34'), v('splitter12 hound12', 'tank12 support4 swarm20'), v('raven12 regen13 support4'), v('pavise4 shield13 splitter10 swarm20'), v('raven7 regen6 support3 devourer1')
+      v('regen6 grunt6 jelly3'), v('hound7 swarm18', 'hound6 tank3 grunt6'), v('splitter8 regen5'), v('raven9 shield8'), v('regen6 grunt8 colossus1'),
+      v('watcher3 swarm24 grunt12'), v('raven5 jelly7 regen9'), v('hound13 splitter7', 'runner18 shield11'), v('pavise3 jelly8 regen9'), v('raven7 tank4 shade1'),
+      v('pavise3 raven10 swarm34'), v('splitter11 hound9 watcher3', 'tank12 support4 swarm20'), v('raven12 regen13 support4'), v('watcher4 shield12 splitter10 swarm20'), v('raven7 regen6 support3 devourer1')
     ],
     /* the jungle: packs of hounds, swarms and things that grow back */
     temple: [
       v('grunt7'), v('swarm14 grunt4', 'runner6 grunt4'), v('hound4 grunt6'), v('regen4 grunt7'), v('grunt7 colossus1'),
-      v('splitter4 swarm14'), v('raven7 regen5', 'raven6 hound6'), v('shield7 runner11'), v('regen7 support3 swarm12'), v('hound8 brood1'),
-      v('splitter9 grunt12'), v('pavise3 hound12'), v('regen11 raven8', 'tank8 swarm24'), v('swarm40 support3 grunt8'), v('tank5 regen6 shade1'),
-      v('raven14 hound10 splitter6'), v('pavise3 regen12 runner14'), v('tank11 splitter10 support4', 'shield14 hound16'), v('pavise4 raven11 swarm30 regen6'), v('hound12 splitter5 support3 devourer1')
+      v('splitter4 swarm14'), v('raven7 regen5', 'raven6 hound6'), v('jelly4 shield6 runner8'), v('regen7 support3 swarm12'), v('hound8 brood1'),
+      v('splitter8 grunt10 watcher2'), v('pavise3 hound12'), v('regen10 raven4 jelly7', 'tank8 swarm20 jelly5'), v('swarm40 support3 grunt8'), v('tank5 regen6 shade1'),
+      v('raven9 jelly8 hound9 splitter6'), v('watcher3 regen11 runner14'), v('tank11 splitter10 support4', 'shield14 hound16'), v('pavise2 watcher2 raven10 swarm28 regen6'), v('hound12 splitter5 support3 devourer1')
     ]
   };
   const BOSSES = ['colossus', 'brood', 'shade', 'devourer'];
-  const POOL = ['grunt', 'runner', 'tank', 'swarm', 'regen', 'shield', 'splitter', 'support', 'raven', 'hound', 'pavise'];
+  const POOL = ['grunt', 'runner', 'tank', 'swarm', 'regen', 'shield', 'splitter', 'support', 'raven', 'hound', 'pavise', 'jelly', 'watcher'];
 
   OMW.WIN_WAVE = 20;
   OMW.CARD_PRICE = { common: 45, rare: 75, epic: 120, legendary: 190 };
@@ -137,6 +140,7 @@
   /* every plain tower in the circle of a fused one fights harder; a second and third fused tower add half as much again each */
   OMW.INSPIRE = 0.8;
   OMW.BOUNTY = 1.25;
+  OMW.LENT = { most: 0.3, grow: 0.07 }; /* a watcher's shield: share of the wearer's health, and how much of that health grows back a second */
   OMW.LEARNT = 0.2; OMW.COVERED = 0.25; /* what still gets through a pavise */
   OMW.STAND = 1.7; /* more health for a calmer march: change it together with OMW.PACE */
   OMW.hpScale = function (w) {
@@ -167,7 +171,7 @@
       const n = 3 + rng.int(2), grow = 1 + (wave - 20) * 0.07;
       for (let i = 0; i < n; i++) {
         const t = rng.pick(POOL);
-        base.push([t, Math.round((t === 'swarm' ? 30 : t === 'support' || t === 'pavise' ? 3 : 10) * Math.min(3, grow))]);
+        base.push([t, Math.round((t === 'swarm' ? 30 : t === 'support' || t === 'pavise' || t === 'watcher' ? 3 : 10) * Math.min(3, grow))]);
       }
       if (wave % 5 === 0) base.push([BOSSES[(wave / 5 - 1) % 4], 1]);
     }

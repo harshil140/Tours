@@ -153,7 +153,8 @@
     /* the busier the fight, the gentler each light, so monsters never vanish in the glare */
     let busy = j.parts.length / 90 + j.lights.length / 8; for (const b of sim.beams) busy += b.nodes.length / 5;
     const calm = 1 / (1 + Math.max(0, busy - 1) * .55); j.calm = calm;
-    const halo = (x, y, r, col, a) => { if (!j.bloom) return; g.globalAlpha = a * calm; g.drawImage(this.glow(col), (x - r) / 4, (y - r) / 4, r / 2, r / 2); };
+    let hx0 = 1e9, hy0 = 1e9, hx1 = -1e9, hy1 = -1e9; const spot = (x, y, r) => { hx0 = Math.min(hx0, x - r); hy0 = Math.min(hy0, y - r); hx1 = Math.max(hx1, x + r); hy1 = Math.max(hy1, y + r); }; /* where anything glows at all */
+    const halo = (x, y, r, col, a) => { if (!j.bloom || x + r < 0 || y + r < 0 || x - r > this.W || y - r > this.H) return; spot(x, y, r); g.globalAlpha = a * calm; g.drawImage(this.glow(col), (x - r) / 4, (y - r) / 4, r / 2, r / 2); };
 
     for (const b of sim.beams) for (const n of b.nodes) if (!n.e.dead) {
       halo(X(n.e.x, n.e.y), Y(n.e.x, n.e.y), s * .55, b.c, .3);
@@ -173,7 +174,7 @@
       c.globalCompositeOperation = 'lighter';
       c.globalAlpha = (1 - k) * .5 * (.35 + calm * .65); c.strokeStyle = w.c; c.lineWidth = Math.max(1, w.w * s * (1 - k) * 1.3);
       c.beginPath(); c.ellipse(x, y, rr, rr * .72, 0, 0, TAU); c.stroke();
-      g.globalAlpha = (1 - k) * .35 * calm; g.strokeStyle = w.c; g.lineWidth = Math.max(1, w.w * s * (1 - k)); g.beginPath(); g.ellipse(x / 4, y / 4, rr / 4, rr * .18, 0, 0, TAU); g.stroke();
+      spot(x, y, rr + 6 + w.w * s); g.globalAlpha = (1 - k) * .35 * calm; g.strokeStyle = w.c; g.lineWidth = Math.max(1, w.w * s * (1 - k)); g.beginPath(); g.ellipse(x / 4, y / 4, rr / 4, rr * .18, 0, 0, TAU); g.stroke();
       c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
     }
     j.rings = j.rings.filter(w => w.t < w.life);
@@ -210,9 +211,10 @@
     j.parts = j.parts.filter(p => p.t < p.life);
 
     g.globalAlpha = 1;
-    if (!j.bloom) return;
+    /* only the part of the screen that glows is laid on, usually a small one */
+    const bw = this.bloomCv.width, bh = this.bloomCv.height, x0 = Math.max(0, Math.floor(hx0 / 4) - 1), y0 = Math.max(0, Math.floor(hy0 / 4) - 1), x1 = Math.min(bw, Math.ceil(hx1 / 4) + 1), y1 = Math.min(bh, Math.ceil(hy1 / 4) + 1); if (!j.bloom || x1 <= x0 || y1 <= y0) return;
     c.globalCompositeOperation = 'lighter'; c.globalAlpha = OMW.MAP.id === 'gorge' ? .16 + .34 * (this.sky ? this.sky.lamp : 0) : .52; /* snow in daylight is bright enough */ c.imageSmoothingEnabled = true;
-    c.drawImage(this.bloomCv, 0, 0, this.W, this.H);
+    { const kx = this.W / bw, ky = this.H / bh; c.drawImage(this.bloomCv, x0, y0, x1 - x0, y1 - y0, x0 * kx, y0 * ky, (x1 - x0) * kx, (y1 - y0) * ky); }
     c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
   };
 

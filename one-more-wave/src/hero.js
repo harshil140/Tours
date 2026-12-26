@@ -116,7 +116,7 @@
       if (h.dead) { if ((h.respawn -= dt) > 0) return; Object.assign(h, { dead: false, hp: 1, x: home.x, y: home.y, _way: null, beat: 0.4 }); Hero.act(h, 'rise'); sim.fx('herorise', { x: h.x, y: h.y, c: sim.commander.color }); }
       /* an order to move is carried out before anything else */
       if (h.march) { if (!Hero.walk(sim, h, home, dt, 1.35)) return; h.march = false; }
-      const close = e => !e.dead && !e.def.fly && e.out >= 0.8 && (e.x - home.x) ** 2 + (e.y - home.y) ** 2 <= REACH * REACH;
+      const close = e => !e.dead && !e.def.fly && !e.def.free && e.out >= 0.8 && (e.x - home.x) ** 2 + (e.y - home.y) ** 2 <= REACH * REACH;
       if (h.target && !close(h.target)) h.target = null;
       /* one each (see stepSquads): first whoever nobody fights, a boss before the rest; a boss once taken is never left to the soldiers */
       if (!h.target || (!h.target.boss && h.target.claim > 1)) {

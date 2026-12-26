@@ -36,19 +36,14 @@
   };
   Art.waiting = () => jobs.length + [...held.values()].filter(v => !v).length;
 
-  /* ---------- an even pace ---------- a screen of 90 or 120 pictures a second looks restless when every third one comes late: then every second one, always on time, is smoother.
-     Tried again after a while, more rarely each time. */
+  /* ---------- an even pace ---------- sixty pictures a second, always. A screen of 120 or 144 gets one for every second beat: twice the pictures cost the phone
+     twice the work without a rest, it grows hot, slows itself down, and then map, fight and music all stumble. */
   const Pace = OMW.Pace = {
-    gaps: [], every: 1, last: 0, done: 0, hold: 0, wait: 40, base: 1 / 60, bad: 0, busy: false,
+    gaps: [], every: 1, last: 0, done: 0, base: 1 / 60,
     /* told of every beat of the screen (seconds); answers whether to draw on this one */
     beat(now) {
       const gap = now - this.last; this.last = now; if (gap > .25) { this.gaps.length = 0; this.done = now; return true; }
-      this.gaps.push(gap);
-      if (this.gaps.length >= 60) {
-        const l = this.gaps.sort((a, b) => a - b), base = l[6], late = l.filter(g => g > base * 1.5).length / l.length; this.gaps = []; if (this.every === 1) this.base = base;
-        if (this.every === 1 && base < .0125) { this.bad = late > .12 ? this.bad + 1 : 0; if (this.bad >= 2 || late > .25) { this.every = 2; this.bad = 0; this.hold = now + this.wait; this.wait = Math.min(600, this.wait * 2); } }
-        else if (this.every === 2 && now > this.hold && !this.busy) this.every = 1; /* never in the middle of a fight */
-      }
+      this.gaps.push(gap); if (this.gaps.length >= 60) { this.base = this.gaps.sort((a, b) => a - b)[6]; this.gaps = []; this.every = this.base < .0095 ? 2 : 1; }
       if (this.every === 1 || now - this.done > this.base * 1.5) { this.done = now; return true; } return false;
     }
   };

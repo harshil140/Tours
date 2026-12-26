@@ -11,5 +11,5 @@ To bring one back in place of an enemy `<type>`: copy the four files to `src/pai
 | runeback | not used yet | ROUND | 30 | 1.2 | 1, 6, claw |
 | bronze_dome | not used yet | ROUND | 35 | 1 | 1.1, 6, claw |
 | thorn_star | not used yet | n 12, x 15, xb 220, db 220 | 24 | 1 | .9, 7, bite |
-| lantern_jelly | not used yet, floats | ROUND | 38 | .8 | 1, 6, spell |
-| watcher | not used yet, floats | ROUND | 38 | .6 | 1.1, 6, spell |
+
+`lantern_jelly` and `watcher` are in the game now; only the jelly's blow (`x.webp`) stays here, as nobody can fight it.

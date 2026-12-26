@@ -74,7 +74,7 @@ Seven roads on the same 12×7 board (`OMW.MAPS` in `src/core.js`): Citadel Walk,
 **Daily challenge:** the date picks seed, commander and map; the best wave per date is kept in records.
 
 ## Enemies
-Puffcap (`grunt`), Ember Ball (`runner`), Bulwark (armour), Mite (swarm), Troll (regen), Warden (`shield`), Crystal Urchin (`hound`, bolts), Pavise Bearer (shelters others), Mitosis (splits), Hierophant (support aura). Bosses: Iron Colossus (armour, guards), Broodmother (spawns), Hollow Shade (cleanses, reshields), Aeon Devourer (40% resistance to your top damage type, stuns). No immunities.
+Puffcap (`grunt`), Ember Ball (`runner`), Bulwark (armour), Mite (swarm), Troll (regen), Warden (`shield`), Crystal Urchin (`hound`, bolts), Pavise Bearer (shelters others), Mitosis (splits), Lantern Jelly (`jelly`: `free`, no soldier or commander can stop it), Watcher (`watcher`: `lend`, everyone around it wears a regrowing shield, `OMW.LENT`, until it falls; lightning breaks it fastest), Hierophant (support aura). Bosses: Iron Colossus (armour, guards), Broodmother (spawns), Hollow Shade (cleanses, reshields), Aeon Devourer (40% resistance to your top damage type, stuns). No immunities.
 
 ## Balance
 Health scale: `1.1^(w-1) · (1+0.16(w-1)) · 1.11^max(0,w-10)` (×1.12 per wave past 20). Gentle while the engine is assembled, steep once it should be running. Tower price rises 22% per copy owned.

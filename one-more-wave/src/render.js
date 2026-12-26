@@ -6,7 +6,7 @@
 
   class Renderer {
     constructor(canvas) {
-      this.cv = canvas; this.c = canvas.getContext('2d');
+      this.cv = canvas; this.c = canvas.getContext('2d', { alpha: false });
       this.parts = []; this.nums = []; this.arcs = []; this.notes = []; this.booms = []; this.clouds = []; this.decals = [];
       this.shake = 0; this.punch = 0; this.events = []; this.time = 0; this.pan = { x: 0, y: 0 }; this.portrait = false; this.scale = 40; this.ox = 0; this.oy = 0; this.dpr = 1;
       this.glows = {}; this.sprites = new Map();
@@ -278,7 +278,7 @@
       }
       const ease = Math.min(1, dt * 14);
       this.pan.x += (tx - this.pan.x) * ease; this.pan.y += (ty - this.pan.y) * ease;
-      c.fillStyle = '#090a10'; c.fillRect(0, 0, this.W, this.H);
+      if (!MAP.big) { c.fillStyle = '#090a10'; c.fillRect(0, 0, this.W, this.H); } /* a big land covers every corner anyway */
       c.translate(this.pan.x, this.pan.y);
       /* camera punch for big moments */
       if (this.punch > 0.02) { const z = 1 + this.punch * 0.045; c.translate(this.W / 2, this.H / 2); c.scale(z, z); c.translate(-this.W / 2, -this.H / 2); this.punch *= Math.pow(0.008, dt); }
@@ -332,9 +332,9 @@
       if (sim.active) for (const m of sim.mines) { const im = Art.img('item_mine'), z = s * 0.62, px = X(m.x, m.y), py = Y(m.x, m.y) + s * 0.1; if (im) c.drawImage(im, px - z / 2, py - z * 0.6, z, z * im.naturalHeight / im.naturalWidth); if (Math.sin(T * 9) > 0) { c.save(); c.globalCompositeOperation = 'lighter'; this.blob('#ff4a2a', px, py - z * 0.22, s * 0.22, 0.9); c.restore(); } }
       const sorted = run.towers.slice().sort((a, b) => Y(a.x, a.y) - Y(b.x, b.y));
       /* while the map rests, towers out of sight are painted ahead one after the other, so that a drag finds them ready */
-      this._ahead = (this._ahead || 0) + 1; const ahead = this._ahead % 3 || !this.roams || this.roams() ? null : sorted[this._ahead / 3 % sorted.length];
+      this._ahead = (this._ahead || 0) + 1; const looks = t => this.scale + t.type + t.a + t.b + t.emp, ahead = this._ahead % 20 || !this.roams || this.roams() ? null : sorted.find(t => t._ahead !== looks(t)); /* each once, and again only when it has changed */
       for (const t of sorted) {
-        const r = sim.rt(t), px = X(t.x, t.y), py = Y(t.x, t.y); if (!this.seen(px, py, s * 2.4)) { if (t === ahead) this.drawTowerAt(t, t.type, this.ang(r.angle), r.anim, T + t.id * 0.7, t.a + t.b); continue; }
+        const r = sim.rt(t), px = X(t.x, t.y), py = Y(t.x, t.y); if (!this.seen(px, py, s * 2.4)) { if (t === ahead) { t._ahead = looks(t); this.drawTowerAt(t, t.type, this.ang(r.angle), r.anim, T + t.id * 0.7, t.a + t.b); } continue; }
         if (r.boost > 0) this.blob('#4ac8ff', px, py, s * 0.75, 0.55);
         if (view.selected === t) { c.strokeStyle = '#ffd86b'; c.lineWidth = 2.5; c.beginPath(); c.ellipse(px, py + s * 0.2, s * 0.52, s * 0.32, 0, 0, TAU); c.stroke(); }
         if (view.moving === t) c.globalAlpha = 0.35;
@@ -363,8 +363,9 @@
         march(e.def.fly ? Infinity : Y(e.x, e.y));
         /* nothing shows until it steps out of the rift */
         if (e.dead || e.out < 0.6) continue;
-        const px = X(e.x, e.y) + (this.brace ? this.brace(e, T) * s : 0), py = Y(e.x, e.y), r = e.def.size * s * (Art.SMALL ? Art.SMALL(e.type) : 1); if (!this.seen(px, py, s * (e.boss ? 4 : 2.2) + (e.def.aura || 0) * s)) continue;
+        const px = X(e.x, e.y) + (this.brace ? this.brace(e, T) * s : 0), py = Y(e.x, e.y), r = e.def.size * s * (Art.SMALL ? Art.SMALL(e.type) : 1); if (!this.seen(px, py, s * (e.boss ? 4 : 2.2) + (e.def.aura || e.def.lend || 0) * s)) continue;
         if (e.def.aura) { const q = e.def.aura * s, g = c.createRadialGradient(0, 0, q * .5, 0, 0, q); g.addColorStop(0, '#ffd86b00'); g.addColorStop(.9, '#ffd86b2c'); g.addColorStop(1, '#ffd86b00'); c.save(); c.translate(px, py); c.scale(1, .8); c.fillStyle = g; c.beginPath(); c.arc(0, 0, q, 0, TAU); c.fill(); c.restore(); }
+        if (e.def.lend) { const q = e.def.lend * s, g = c.createRadialGradient(0, 0, q * .5, 0, 0, q); g.addColorStop(0, '#9a7cff00'); g.addColorStop(.9, '#9a7cff30'); g.addColorStop(1, '#9a7cff00'); c.save(); c.translate(px, py); c.scale(1, .8); c.fillStyle = g; c.beginPath(); c.arc(0, 0, q, 0, TAU); c.fill(); c.restore(); }
         if (e.burnN > 0) this.blob('#ff6a1f', px, py, r * 1.9, 0.65 + Math.sin(T * 20 + e.id) * 0.15);
         if (e.poisonN > 0) this.blob('#5cc41e', px, py, r * (1.5 + Math.min(1, e.poisonN / 40)), 0.7);
         if (e.infectT > 0) this.blob('#e0489c', px, py, r * 1.5, 0.55);
@@ -374,11 +375,11 @@
         if (e.frozen > 0 && Art.img && Art.img(e.type)) { /* the painted unit wears its own ice */ }
         else if (e.frozen > 0) { c.fillStyle = 'rgba(170,230,255,.55)'; c.strokeStyle = '#e8fbff'; c.lineWidth = 1.5; c.beginPath(); for (let i = 0; i < 6; i++) { const a = i * TAU / 6 + 0.3; const rr = r * (i % 2 ? 1.15 : 1.45); c[i ? 'lineTo' : 'moveTo'](px + Math.cos(a) * rr, py + Math.sin(a) * rr); } c.closePath(); c.fill(); c.stroke(); }
         else if (e.chillT > 0) this.blob('#7fd8ff', px, py + r * 0.6, r, 0.6);
-        if (e.shield > 0) { if (e._ward > e.shield + .01) e._wardT = T; e._ward = e.shield; const h = Art.unitHeight(e.type) * k; Art.ward(c, px, py + 11 * k - h * .46, Math.max(r * 1.1, h * .58), Math.min(1, e.shield / e.maxShield), T + e.id, Math.max(0, 1 - (T - (e._wardT === undefined ? -9 : e._wardT)) / .3)); }
+        if (e.shield > 0) { if (e._ward !== undefined && e.soaks !== e._ward) e._wardT = T; e._ward = e.soaks; const h = Art.unitHeight(e.type) * k; Art.ward(c, px, py + (11 - (e._lift || 0)) * k - h * .46, Math.max(r * 1.1, h * .58), Math.min(1, e.shield / e.maxShield), T + e.id, Math.max(0, 1 - (T - (e._wardT === undefined ? -9 : e._wardT)) / .3)); }
         if (e.guard) this.blob('#ffd98a', px, py + r * .8, s * .34, .3); /* a Hierophant's blessing: soft gold at the feet */
         if (e.mark > 0) { c.fillStyle = '#ffd24a'; c.beginPath(); c.moveTo(px, py - r * 1.9); c.lineTo(px + s * 0.07, py - r * 1.9 + s * 0.08); c.lineTo(px, py - r * 1.9 + s * 0.16); c.lineTo(px - s * 0.07, py - r * 1.9 + s * 0.08); c.fill(); }
         if (e.hp < e.maxHp || e.boss) {
-          const w = e.boss ? s * 1.3 : Math.max(16, r * 1.9), by = py - (Art.unitHeight(e.type) - 8) * k - 4;
+          const w = e.boss ? s * 1.3 : Math.max(16, r * 1.9), by = py - (Art.unitHeight(e.type) - 8 + (e.def.drift ? 9 : 0)) * k - 4;
           this.bar(px, by, w, (e.boss ? 5 : 2.4) * Math.max(1, k * .9), e.hp / e.maxHp, e.boss ? 'boss' : '', e);
           if (e.boss && e.adapt) this.text('resists ' + e.adapt, px, by - 8 * Math.max(1, k * .8), Math.max(10, 9 * k), '#ffd8cc');
         }

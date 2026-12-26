@@ -24,7 +24,7 @@
   /* one attack: [seconds, lunge in board units, kind of blow] */
   const ATTACK = {
     grunt: [.9, 7, 'slam'], runner: [.8, 9, 'bite'], tank: [1.1, 6, 'slam'], swarm: [.35, 8, 'sting'], regen: [.9, 7, 'slam'], shield: [.8, 6, 'slash'],
-    splitter: [.7, 8, 'bite'], shard: [.5, 9, 'bite'], support: [.9, 2, 'spell'], raven: [.6, 6, 'claw'], hound: [.9, 9, 'bite'], pavise: [.9, 6, 'slash'], colossus: [1.4, 9, 'slam'], brood: [.8, 10, 'claw'], shade: [1, 8, 'spell'], devourer: [1.2, 11, 'bite']
+    splitter: [.7, 8, 'bite'], shard: [.5, 9, 'bite'], support: [.9, 2, 'spell'], raven: [.6, 6, 'claw'], jelly: [1, 6, 'spell'], watcher: [1.1, 4, 'spell'], hound: [.9, 9, 'bite'], pavise: [.9, 6, 'slash'], colossus: [1.4, 9, 'slam'], brood: [.8, 10, 'claw'], shade: [1, 8, 'spell'], devourer: [1.2, 11, 'bite']
   };
 
   /* who is fighting whom, rebuilt every frame from the soldiers on the field */
@@ -60,7 +60,7 @@
   R.drawUnit = function (e, px, py, T) {
     const c = this.c, k = this.scale / Art.TILE, t = this.simT === undefined ? T : this.simT, frozen = e.frozen > 0;
     const foe = !frozen && this.foes && this.foes.get(e);
-    const flying = e.type === 'shade' || !!e.def.fly;
+    const flying = e.type === 'shade' || !!e.def.fly || !!e.def.drift;
     let lean = 0, lift = 0, sx = 1, sy = 1, dx = 0, dy = 0, hit = -1, tx = 0, ty = 0;
     if (foe) {
       const [, reach, kind] = ATTACK[e.type], q = this.strikePhase(e);
@@ -90,6 +90,8 @@
         if (land < .35) { const big = e.boss ? 1.8 : 1; c.fillStyle = `rgba(190,170,140,${.45 * (1 - land / .35)})`; for (const s of [-1, 1]) { c.beginPath(); c.ellipse(px + s * (7 + land * 22) * k * big, py + 8 * k * big, (2 + land * 7) * k * big, (1.4 + land * 3) * k * big, 0, 0, TAU); c.fill(); } }
       }
     }
+    /* those who float hang in the air at all times, rising and sinking slowly; ice holds them where they are */
+    if (e.def.drift) { if (!frozen || e._lift === undefined) e._lift = 7 + sin(t * 1.5 + e.id) * 2.5; lift = e._lift; lean = 0; }
     /* the body's own weight: shoved by blows, leaning into its walk (art-body.js) */
     const went = e._bd === undefined ? 0 : e.d - e._bd, step = Math.max(.001, T - (e._bt || 0)); e._bd = e.d; e._bt = T; if (this.flinch && !frozen) this.flinch(e, T);
     const b = Art.body(e, frozen ? e._bz || T : T, e._face || 1, !foe && Art.upright(e.type) ? Math.max(-1, Math.min(1, went / step)) * (e._face || 1) * .8 : 0); if (frozen) b.at = T; e._bz = T;

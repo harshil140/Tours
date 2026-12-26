@@ -174,9 +174,9 @@
       const queue = [], plan = OMW.lanes(OMW.wavePlan(this.run.seed, this.wave, this.diffId, this.run.mode), this.wave);
       let at = 0.6, at2 = 1.6;
       for (const g of plan) {
-        const beat = { swarm: 0.17, runner: 0.38, hound: 0.6, tank: 1.0, raven: 0.7 }[g.type] || 0.65, gap = beat * OMW.BREATH; /* a slower march must not press them closer together */
+        const beat = { swarm: 0.17, runner: 0.38, hound: 0.6, tank: 1.0, raven: 0.7, jelly: 0.8 }[g.type] || 0.65, gap = beat * OMW.BREATH; /* a slower march must not press them closer together */
         /* shield bearers walk among the others, ravens overtake them */
-        if ((g.type === 'pavise' || g.type === 'raven') && plan.length > 1) { for (let i = 0; i < g.count; i++) queue.push({ at: g.type === 'raven' ? 3 + i * gap : at + 0.8 + i * 2.6 * OMW.BREATH, type: g.type, lane: g.lane ? 1 : 0 }); continue; }
+        if ((g.type === 'pavise' || g.type === 'watcher' || g.type === 'raven') && plan.length > 1) { for (let i = 0; i < g.count; i++) queue.push({ at: g.type === 'raven' ? 3 + i * gap : at + 0.8 + i * 2.6 * OMW.BREATH, type: g.type, lane: g.lane ? 1 : 0 }); continue; }
         if (g.boss) at += 1.5;
         /* both rifts pour out at the same time */
         if (g.lane) { for (let i = 0; i < g.count; i++) { queue.push({ at: at2, type: g.type, lane: 1 }); at2 += gap; } at2 += 0.9; continue; }
@@ -220,7 +220,7 @@
         chillT: 0, chillN: 0, slow: 0, frozen: 0, freezes: 0, freezeSrc: null, mark: 0, markGold: 0, infectT: 0, infectSrc: null, pyreT: 0,
         guard: false, hurry: false, holdT: 0, claim: 0, engaged: 0, reelT: 0, shove: 0, pushes: 0, adapt: null, seen: {}, timer: 0, timer2: 0, haste: 0, phase: 0, dot: 0, numAcc: 0, flash: 0, dead: false
       };
-      e.maxShield = e.shield; e.armor0 = e.armor; e.wall = d.wall || 0; e.cover = null; e.struck = false; e.dash = 0; e.bolted = false; e.cast = 0;
+      e.maxShield = e.shield; e.lent = 0; e.soaks = 0; e.armor0 = e.armor; e.wall = d.wall || 0; e.cover = null; e.struck = false; e.dash = 0; e.bolted = false; e.cast = 0;
       if (d.fly) e.speed *= MAP.length / Math.hypot(MAP.way[1][0] - MAP.way[0][0], MAP.way[1][1] - MAP.way[0][1]);
       this.place(e);
       this.enemies.push(e);
@@ -498,7 +498,7 @@
       if (e.shield > 0) {
         const k = type === 'lightning' ? 2 : 1;
         const soak = Math.min(e.shield, rest * k);
-        e.shield -= soak; rest -= soak / k;
+        e.shield -= soak; rest -= soak / k; e.lent = Math.max(0, e.lent - soak); e.soaks++;
       }
       e.hp -= rest;
       const dealt = Math.min(amt, before);
@@ -591,7 +591,7 @@
       const kind = (OMW.TOWERS[t.type] || { kind: 'guard' }).kind, low = kind === 'mortar' || kind === 'guard'; /* shells and soldiers stay on the ground */
       const r2 = s.range * s.range, m2 = s.minRange * s.minRange, out = [];
       for (const e of this.enemies) {
-        if (e.dead || e.x < -0.4 || (low && e.def.fly)) continue;
+        if (e.dead || e.x < -0.4 || (low && e.def.fly) || (kind === 'guard' && e.def.free)) continue;
         const q = (e.x - t.x) ** 2 + (e.y - t.y) ** 2;
         if (q <= r2 && q >= m2) out.push(e);
       }
@@ -868,7 +868,7 @@
       return true;
     }
     stepEnemies(dt) {
-      const supports = this.enemies.filter(e => !e.dead && e.def.aura), walls = this.enemies.filter(e => !e.dead && e.wall > 0);
+      const supports = this.enemies.filter(e => !e.dead && e.def.aura), walls = this.enemies.filter(e => !e.dead && e.wall > 0), eyes = this.enemies.filter(e => !e.dead && e.def.lend);
       for (const w of walls) if (w.struck && (w.wall -= dt) <= 0) this.breakWall(w);
       const coldRot = this.mut('cold_rot');
       for (const e of this.enemies) {
@@ -876,6 +876,12 @@
         e.guard = false; e.hurry = false;
         for (const s of supports) if (s !== e && (s.x - e.x) ** 2 + (s.y - e.y) ** 2 < s.def.aura ** 2) { e.guard = e.hurry = true; break; }
         e.cover = null; if (!e.def.fly && !e.boss) for (const w of walls) if (w.wall > 0 && !w.dead && (w.x - e.x) ** 2 + (w.y - e.y) ** 2 < w.def.cover ** 2) { e.cover = w; break; }
+        /* a watcher's gift grows while it is near and is gone a moment after it falls or stays behind */
+        if (eyes.length || e.lent > 0) {
+          let near = false; if (!e.boss && !e.def.lend) for (const w of eyes) if (!w.dead && (w.x - e.x) ** 2 + (w.y - e.y) ** 2 < w.def.lend ** 2) { near = true; break; }
+          const most = e.maxHp * OMW.LENT.most, was = e.lent; e.lent = near ? Math.min(most, was + e.maxHp * OMW.LENT.grow * dt) : Math.max(0, was - most * 4 * dt);
+          if (e.lent !== was) { e.shield = Math.max(0, e.shield + e.lent - was); e.maxShield = Math.max(e.maxShield, e.shield, near ? most : 0); }
+        }
         if (e.flash > 0) e.flash -= dt;
         if (e.dash > 0) e.dash -= dt;
         if (e.mark > 0) e.mark -= dt;

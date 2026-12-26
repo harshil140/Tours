@@ -97,7 +97,7 @@
   const SUN = [1.3, .46];
   R.sunShadows = function (c, s, k) {
     const cast = (key, w, h, ax, ay, x, y, a, paint) => {
-      const out = x < -s * 3 || y < -s * 2 || x > this.W + s || y > this.H + s; if (out && (this.sprites.has(key) || this._made || this.roams())) return; /* out of sight it is only painted ahead, one at a time, while the map rests */
+      const out = x < -s * 3 || y < -s * 2 || x > this.W + s || y > this.H + s; if (out && (this.sprites.has(key) || this._made || this.sprites.size > 400 || this.roams())) return; /* out of sight it is only painted ahead, one at a time, while the map rests */
       const im = this.budget(key, key, w, h, ax, ay, g => { paint(g); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#1a1830'; g.fillRect(0, 0, 4000, 4000); }); if (out) return;
       c.save(); c.globalAlpha = a * (this.sky ? this.sky.shade : 1); c.translate(x, y); c.transform(k, 0, -SUN[0] * k, -SUN[1] * k, 0, 0); c.drawImage(im, -ax, -ay, w, h); c.restore();
     };

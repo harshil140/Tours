@@ -434,6 +434,15 @@ test('ravens fly past soldiers and mortars, hounds bolt, a pavise shields and br
   for (const e of sim.enemies) if (e !== dog) e.dead = true; const w = sim.spawn('pavise', 50), near = sim.spawn('grunt', 50), off = sim.spawn('grunt', 56); for (const e of [w, near, off]) { e.hp = e.maxHp = 1e6; e.armor = 0; e.speed = 0; } go(0.1);
   assert.ok(Math.abs(hurt(near) / hurt(off) - OMW.COVERED) < 0.01, 'covered'); go(w.def.wall + 0.2); assert.ok(!(w.wall > 0)); assert.ok(Math.abs(hurt(near) - hurt(off)) < 0.01, 'broken');
 });
+test('a jelly drifts past soldiers, a watcher lends shields until it falls', () => {
+  const run = Run.create('marshal', 5, 'citadel'); run.towers = []; run.wave = 6; run.hp = 1e5; const at = OMW.MAP.pos(30, {}); run.hero = { x: at.x, y: at.y }; const sim = new Sim(run); sim.startWave('normal'); sim.queue = []; sim.spawn('grunt', 0).holdT = 1e9; const go = n => { for (let i = 0; i < n / OMW.DT; i++) sim.step(OMW.DT); };
+  const still = (t, d) => { const e = sim.spawn(t, d); e.hp = e.maxHp = 1e6; e.shield = e.maxShield = 0; e.armor = 0; e.speed = 0; return e; };
+  const jelly = sim.spawn('jelly', 29), foe = sim.spawn('grunt', 29); jelly.hp = foe.hp = 1e6; jelly.rushT = foe.rushT = 1e9; const spot = { type: 'barracks', x: jelly.x, y: jelly.y }, far = { range: 3, minRange: 0 };
+  assert.ok(!sim.inRange(spot, far).includes(jelly) && sim.inRange(spot, far).includes(foe) && sim.inRange({ ...spot, type: 'mortar' }, far).includes(jelly)); go(4); assert.ok(jelly.d - foe.d > 1, 'the commander stops the one and not the other');
+  const w = still('watcher', 60), near = still('grunt', 60), off = still('grunt', 66), other = still('watcher', 60); go(6);
+  assert.ok(Math.abs(near.shield / near.maxHp - OMW.LENT.most) < 1e-6 && off.shield === 0 && w.shield === 0 && other.shield === 0, 'lent'); const h = near.hp; sim.damage(near, 1000, { type: 'fire' }); assert.equal(near.hp, h, 'the shield takes it');
+  w.dead = other.dead = true; go(0.5); assert.ok(near.shield < 1e-6 && near.lent === 0, 'gone');
+});
 test('every upgrade widens the circle, and fusing never narrows it', () => {
   for (const [id, d] of Object.entries(TOWERS)) {
     if (!d.range) continue; const run = setup([[id, 5, 3]], [], {}), t = run.towers[0], sim = new Sim(run), r = () => { sim.refresh(); const v = sim.stats4(t).range; assert.ok(Math.abs(v - Run.reach(run, t)) < 1e-6 || run.commander === 'sunpriest', id + ' ' + v + ' ' + Run.reach(run, t)); return v; };

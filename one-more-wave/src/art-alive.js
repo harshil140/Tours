@@ -46,10 +46,10 @@
     if (this.W) this.resize();
   };
   R.watch = function (dt) {
-    this.pace = (this.pace || .016) * .985 + Math.min(.06, dt) * .015; this.warm = (this.warm || 0) + 1; if (Art.quality !== 'auto' || this.time - this.dragT < .4) return;
+    this.pace = (this.pace || .016) * .985 + Math.min(.06, dt) * .015; this.warm = (this.warm || 0) + 1; if (Art.quality === 'smooth' || this.time - this.dragT < .4) return;
     if (this.warm > 300 && this.pace > .025) { /* the first seconds unpack pictures and do not count */
       if (this.rose) { this.rose = false; this.tries = Math.min(4, (this.tries || 0) + 1); } /* the step up was too much */
-      if (!this.calm) this.calm = true; else if (this.dpr > LOW) { this.cap = Math.max(LOW, this.dpr * .88); this.save_(); this.resize(); } this.warm = 150; this.pace = .02;
+      if (!this.calm) this.calm = true; else if (Art.quality === 'auto' && this.dpr > LOW) { this.cap = Math.max(LOW, this.dpr * .88); this.save_(); this.resize(); } this.warm = 150; this.pace = .02;
     } else if (this.warm > 1500 * Math.pow(2, this.tries || 0) && this.pace < .0185) { /* well rested: one step back up, more rarely each time it proves too much */
       if (this.cap < Math.min(OMW.SHARP, window.devicePixelRatio || 1)) { this.cap = Math.min(OMW.SHARP, this.cap * 1.14); this.save_(); this.resize(); } else if (this.calm) this.calm = false; else return; this.rose = true; this.warm = 150;
     }

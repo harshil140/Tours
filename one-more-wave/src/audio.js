@@ -179,10 +179,10 @@
       if (vol.sound && level && now > wildAt) { if (wildAt) wild(now + 0.05, hour); wildAt = now + rand(5, 13) * (hour === 'night' ? 0.6 : 1); }
       if (!this.level) { nextAt = 0; return; }
       if (nextAt < now) { nextAt = now + 0.08; step = Math.floor(step / 6) * 6; } /* after a pause, from the start of the bar */
-      while (nextAt < now + 0.3) { quaver(nextAt, this.level, song.hour[hour] || song.hour.evening); nextAt += song.q; }
+      while (nextAt < now + 1.1) { /* written well ahead: a hiccup of the picture must never be heard */ quaver(nextAt, this.level, song.hour[hour] || song.hour.evening); nextAt += song.q; }
     },
     unlock() {
-      if (!ctx) { const A = window.AudioContext || window.webkitAudioContext; if (A) ctx = new A({ latencyHint: 'balanced' }); }
+      if (!ctx) { const A = window.AudioContext || window.webkitAudioContext; if (A) ctx = new A({ latencyHint: 0.1, sampleRate: 32000 }); }
       if (ctx && ctx.state === 'suspended' && !document.hidden) ctx.resume();
     },
     /* the phone goes quiet when the game is put away */

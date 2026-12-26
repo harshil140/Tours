@@ -133,7 +133,7 @@
       /* the hours pass whenever the map is up, building or fighting; only a pause or the menu holds them */
       if (!this.paused && this.modalName !== 'pause') { const was = Math.floor((this.run.clock || 0) * 2); this.run.clock = (this.run.clock || 0) + Math.min(.1, dt); if (Math.floor(this.run.clock * 2) !== was || !this._dial) { this._dial = true; const k = $('#clock'); OMW.Sky.dial(k.firstChild, this.run.clock); const n = OMW.Sky.name(OMW.Sky.hour(this.run.clock)); if (k.lastChild.textContent !== n) k.lastChild.textContent = n; } }
       const fighting = sim.active && !this.paused && !this.modalName; OMW.Pace.busy = sim.active;
-      Audio.music(!fighting ? 1 : sim.enemies.some(e => e.boss) ? 4 : sim.wave >= 8 ? 3 : 2, { Night: 'night', Dusk: 'evening', Evening: 'evening', Noon: 'noon' }[OMW.Sky.name(OMW.Sky.hour(this.run.clock))] || 'morning');
+      Audio.music(!fighting ? 1 : sim.enemies.some(e => e.boss) ? 4 : sim.wave >= 8 ? 3 : 2, { Night: 'night', Dusk: 'evening', Evening: 'evening', Noon: 'noon' }[OMW.Sky.name(OMW.Sky.hour(this.run.clock))] || 'morning', this.run.map);
       let simDt = 0;
       if (sim.active && !this.paused && !this.modalName) {
         if (this.slow > 0) this.slow -= dt;

@@ -247,8 +247,8 @@ async function run(browser, name, viewport, touch) {
   check(await page.evaluate(() => { const A = OMW.App; A.closeModal(); A.select(null); A.dockOpen = true; const a = A.back() && !A.dockOpen && !A.modalName, b = A.back() && A.modalName === 'pause', c = A.back() && !A.modalName; return a && b && c; }), 'back steps out one thing at a time');
   /* music and every effect, at every hour, really make a sound */
   check(await page.evaluate(async () => {
-    const A = OMW.Audio, loud = async (level, hour, name) => { const c = new OfflineAudioContext(2, 8000 * (name ? 2 : 8), 8000), b = await A.sketch(c, 8, level, hour, name); let p = 0; for (const v of b.getChannelData(0)) { if (!(v === v)) return 9; p = Math.max(p, Math.abs(v)); } return p; }, out = [];
-    for (const h of ['morning', 'noon', 'evening', 'night']) out.push(await loud(1, h)); out.push(await loud(4, 'evening')); for (const n of A.names) out.push(await loud(1, 'noon', n));
+    const A = OMW.Audio, loud = async (level, hour, name, map) => { const c = new OfflineAudioContext(2, 8000 * (name ? 2 : 8), 8000), b = await A.sketch(c, 8, level, hour, name, map); let p = 0; for (const v of b.getChannelData(0)) { if (!(v === v)) return 9; p = Math.max(p, Math.abs(v)); } return p; }, out = [];
+    for (const h of ['morning', 'noon', 'evening', 'night']) out.push(await loud(1, h), await loud(1, h, null, 'temple')); out.push(await loud(4, 'evening'), await loud(4, 'evening', null, 'temple')); for (const n of A.names) out.push(await loud(1, 'noon', n));
     return out.every(v => v > .01 && v <= 1.05);
   }), 'music and effects sound at every hour');
   /* fusing in the middle of a wave, from the panel */

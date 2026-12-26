@@ -28,7 +28,14 @@
     if (masks[id] !== undefined) return masks[id]; const im = Art.img('water_' + id); if (!im) return null;
     const w = im.naturalWidth, h = im.naturalHeight, t = canvas(w, h).getContext('2d', { willReadFrequently: true }); t.drawImage(im, 0, 0); const d = t.getImageData(0, 0, w, h), wet = canvas(w, h), bank = canvas(w, h), a = t.createImageData(w, h), b = t.createImageData(w, h), spots = [];
     for (let i = 0; i < w * h; i++) { const q = i * 4; a.data[q + 3] = d.data[q] < 26 ? 0 : d.data[q]; b.data[q] = b.data[q + 1] = b.data[q + 2] = 255; b.data[q + 3] = d.data[q + 1] < 30 ? 0 : d.data[q + 1]; if (d.data[q] > 240 && (i * 7919) % 97 === 0) spots.push([i % w / w * (V.x1 - V.x0) + V.x0, Math.floor(i / w) / h * (V.y1 - V.y0) + V.y0]); }
-    wet.getContext('2d').putImageData(a, 0, 0); bank.getContext('2d').putImageData(b, 0, 0); return masks[id] = { wet, bank, spots, w, h };
+    wet.getContext('2d').putImageData(a, 0, 0); bank.getContext('2d').putImageData(b, 0, 0); return masks[id] = { wet, bank, spots, w, h, deep: depth(wet, w, h, id === 'gorge' ? [186, 222, 236] : [150, 186, 158]) };
+  };
+  /* depth: the bed shows through at the edge, the middle of the stream runs dark. Painted once from a blurred copy of the outline */
+  const depth = (wet, w, h, shoal) => {
+    const q = 7, a = canvas(Math.ceil(w / q), Math.ceil(h / q)), g = a.getContext('2d', { willReadFrequently: true }), W = a.width, H = a.height; g.drawImage(wet, 0, 0, W, H); const src = g.getImageData(0, 0, W, H), n = W * H; let v = new Float32Array(n); for (let i = 0; i < n; i++) v[i] = src.data[i * 4 + 3] / 255;
+    const own = v.slice(); for (let k = 0; k < 3; k++) { const o = new Float32Array(n); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let t = 0; for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) t += v[Math.min(H - 1, Math.max(0, y + j)) * W + Math.min(W - 1, Math.max(0, x + i))]; o[y * W + x] = t / 9; } v = o; }
+    for (let i = 0; i < n; i++) { const d = Math.max(0, Math.min(1, (v[i] - .5) * 2)), p = i * 4, near = d < .4; src.data[p] = near ? shoal[0] : 4; src.data[p + 1] = near ? shoal[1] : 46; src.data[p + 2] = near ? shoal[2] : 62; src.data[p + 3] = (own[i] > .02 ? 1 : 0) * (near ? (.4 - d) * .8 : (d - .4) * .8) * 255; }
+    g.putImageData(src, 0, 0); const out = canvas(w >> 1, h >> 1), t = out.getContext('2d'); t.imageSmoothingQuality = 'high'; t.drawImage(a, 0, 0, w >> 1, h >> 1); t.globalCompositeOperation = 'destination-in'; t.drawImage(wet, 0, 0, w >> 1, h >> 1); return out;
   };
   const work = [canvas(8, 8), canvas(8, 8)], shine = canvas(8, 8);
   const fill = (g, tex, z, x, y, w, h, period) => { const p = g.createPattern(tex, 'repeat'), k = period * z / tex.width; p.setTransform(new DOMMatrix([k, 0, 0, k, x * z, y * z])); g.fillStyle = p; g.fillRect(0, 0, w, h); };
@@ -36,21 +43,22 @@
   const ground = R.drawGround;
   R.drawGround = function () {
     ground.call(this); const L = Art.flows() && RIVER[MAP.id], M = L && mask(MAP.id); if (!M || !this.cam) return; if (!net) paint();
-    const c = this.c, s = this.scale, T = this.time, X = x => this.ox + (x + .5) * s, Y = y => this.oy + (y + .5) * s, z = Math.min(46, s * Math.min(1.5, this.dpr) * .62), night = this.sky ? 1 - this.sky.lamp : 1;
+    const c = this.c, s = this.scale, T = this.time, X = x => this.ox + (x + .5) * s, Y = y => this.oy + (y + .5) * s, z = Math.min(64, s * Math.min(2, this.dpr) * .7), night = this.sky ? 1 - this.sky.lamp : 1;
     if (!this.calm) for (const [bx0, by0, bx1, by1] of L.box) {
       /* only the part on the screen */
       const x0 = Math.max(bx0, -this.ox / s - .5), y0 = Math.max(by0, -this.oy / s - .5), x1 = Math.min(bx1, (this.W - this.ox) / s - .5), y1 = Math.min(by1, (this.H - this.oy) / s - .5); if (x1 - x0 < .1 || y1 - y0 < .1) continue;
       const w = Math.ceil((x1 - x0) * z), h = Math.ceil((y1 - y0) * z), kx = M.w / (V.x1 - V.x0), ky = M.h / (V.y1 - V.y0), cut = [(x0 - V.x0) * kx, (y0 - V.y0) * ky, (x1 - x0) * kx, (y1 - y0) * ky, 0, 0, w, h], [rx, ry] = L.run;
+      c.drawImage(M.deep, cut[0] / 2, cut[1] / 2, cut[2] / 2, cut[3] / 2, X(x0), Y(y0), (x1 - x0) * s, (y1 - y0) * s);
       work.forEach((v, i) => { if (v.width < w || v.height < h) { v.width = Math.max(v.width, w); v.height = Math.max(v.height, h); } const g = v.getContext('2d'); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, v.width, v.height);
-        if (!i) { fill(g, net, z, T * rx - x0, T * ry - y0, w, h, 2.7); g.globalCompositeOperation = 'destination-in'; fill(g, mist, z, T * rx * .35 - x0 + Math.sin(T * .3) * .2, T * ry * .4 - y0, w, h, 3.9); g.drawImage(M.wet, ...cut); }
-        else { g.drawImage(M.bank, ...cut); g.globalCompositeOperation = 'destination-in'; fill(g, mist, z, T * rx * .7 - x0, T * ry * .7 - y0 + Math.sin(T * .9) * .07, w, h, 1.5); } });
+        if (!i) { fill(g, net, z, T * rx - x0, T * ry - y0, w, h, 2.1); g.globalCompositeOperation = 'destination-in'; fill(g, mist, z, T * rx * .35 - x0 + Math.sin(T * .3) * .2, T * ry * .4 - y0, w, h, 3.9); g.drawImage(M.wet, ...cut); }
+        else { g.drawImage(M.bank, ...cut); /* lace of foam, not mist */ g.globalCompositeOperation = 'destination-in'; fill(g, net, z, T * rx * .7 - x0, T * ry * .7 - y0 + Math.sin(T * .9) * .07, w, h, 1.2); } });
       /* it gives back the colour of the sky: gold and rose towards evening, the moon at night */
       if (this.sky) { const m = this.sky.mul, warm = Math.max(0, (m[0] - m[2]) / 255), cold = Math.max(0, (m[2] - m[0]) / 255), v = Math.min(1, warm * 1.9 + cold * .9); if (v > .05) { const g = shine.getContext('2d'), gold = warm > cold; if (shine.width !== w || shine.height !== h) { shine.width = w; shine.height = h; } g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, h); const q = g.createLinearGradient(0, 0, w * .5, h); q.addColorStop(0, gold ? '#ffd08a' : '#9ab8ff'); q.addColorStop(.55, gold ? '#ffb070' : '#5a78d0'); q.addColorStop(1, gold ? '#f0907c' : '#3a4e9a'); g.fillStyle = q; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'destination-in'; g.drawImage(M.wet, ...cut); g.globalAlpha = 1; fill(g, mist, z, T * rx * .5 - x0, T * ry * .5 - y0, w, h, 4.6); /* broken into streaks that lie across the stream */ g.globalAlpha = .8; g.globalCompositeOperation = 'destination-out'; { const p = g.createPattern(mist, 'repeat'), k = z / mist.width; p.setTransform(new DOMMatrix([k * 2.6, 0, 0, k * .55, (Math.sin(T * .4) * .15 - x0) * z, (T * .12 - y0) * z])); g.fillStyle = p; g.fillRect(0, 0, w, h); } g.globalAlpha = 1; c.save(); c.globalCompositeOperation = 'screen'; c.globalAlpha = .5 * v; c.drawImage(shine, 0, 0, w, h, X(x0), Y(y0), (x1 - x0) * s, (y1 - y0) * s); c.restore(); } }
       c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = .34 + .16 * night; c.drawImage(work[0], 0, 0, w, h, X(x0), Y(y0), (x1 - x0) * s, (y1 - y0) * s); c.globalCompositeOperation = 'source-over'; c.globalAlpha = .4; c.drawImage(work[1], 0, 0, w, h, X(x0), Y(y0), (x1 - x0) * s, (y1 - y0) * s); c.restore();
     }
     /* the sun, or the moon, flashes on a ripple for a moment */
     c.save(); c.globalCompositeOperation = 'lighter';
-    M.spots.forEach(([x, y], i) => { const q = Math.sin(T * (1.1 + i % 5 * .23) + i * 2.4); if (q < .86) return; const px = X(x), py = Y(y); if (px < 0 || py < 0 || px > this.W || py > this.H) return; const a = (q - .86) / .14, r = s * (.05 + .05 * a); this.blob('#eafffb', px, py, r, .8 * a); this.blob('#ffffff', px, py, r * .45, a); });
+    M.spots.forEach(([x, y], i) => { const q = Math.sin(T * (1.1 + i % 5 * .23) + i * 2.4); if (q < .86) return; const px = X(x), py = Y(y); if (px < 0 || py < 0 || px > this.W || py > this.H) return; const a = (q - .86) / .14, r = s * (.03 + .05 * a); c.globalAlpha = a * .85; c.fillStyle = '#f4fffb'; c.beginPath(); c.moveTo(px - r, py); c.quadraticCurveTo(px, py, px, py - r * .6); c.quadraticCurveTo(px, py, px + r, py); c.quadraticCurveTo(px, py, px, py + r * .6); c.quadraticCurveTo(px, py, px - r, py); c.fill(); c.globalAlpha = 1; });
     /* the fall */
     if (L.fall) { const [fx, fw, top, foot] = L.fall, x = X(fx), y = Y(top), w = fw * s, h = (foot - top) * s;
       if (y + h > 0 && x + w > 0 && x < this.W) { for (const [sp, al, wide] of [[.95, .55, 1], [1.5, .4, 1.7]]) { const p = c.createPattern(veil, 'repeat'); const kx = w / 64 / wide, ky = s * 1.9 / 256; p.setTransform(new DOMMatrix([kx, 0, 0, ky, x, y + T * sp * s % (s * 1.9)])); c.globalAlpha = al * (.5 + .5 * night); c.fillStyle = p; c.fillRect(x, y, w, h); }

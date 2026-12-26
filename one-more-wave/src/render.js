@@ -354,8 +354,8 @@
         if (e.guard) this.blob('#ffd98a', px, py + r * .8, s * .34, .3); /* a Hierophant's blessing: soft gold at the feet */
         if (e.mark > 0) { c.fillStyle = '#ffd24a'; c.beginPath(); c.moveTo(px, py - r * 1.9); c.lineTo(px + s * 0.07, py - r * 1.9 + s * 0.08); c.lineTo(px, py - r * 1.9 + s * 0.16); c.lineTo(px - s * 0.07, py - r * 1.9 + s * 0.08); c.fill(); }
         if (e.hp < e.maxHp || e.boss) {
-          const w = e.boss ? s * 1.45 : Math.max(18, r * 2.3), by = py - (Art.unitHeight(e.type) - 8) * k - 4;
-          this.bar(px, by, w, (e.boss ? 5.5 : 3.2) * Math.max(1, k * .9), e.hp / e.maxHp, e.boss ? 'boss' : '', e);
+          const w = e.boss ? s * 1.3 : Math.max(16, r * 1.9), by = py - (Art.unitHeight(e.type) - 8) * k - 4;
+          this.bar(px, by, w, (e.boss ? 5 : 2.4) * Math.max(1, k * .9), e.hp / e.maxHp, e.boss ? 'boss' : '', e);
           if (e.boss && e.adapt) this.text('resists ' + e.adapt, px, by - 8 * Math.max(1, k * .8), Math.max(10, 9 * k), '#ffd8cc');
         }
       }

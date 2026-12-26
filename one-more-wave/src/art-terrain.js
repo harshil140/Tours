@@ -156,7 +156,7 @@
     mire: { n: 20, vx: 3, vy: -4, col: '#c8ff6a', glow: true }, ember: { n: 30, vx: 8, vy: -24, col: '#ffa04a', glow: true }
   };
   /* light snowfall: far, middle and near flakes, each soft and faintly shaded so it reads on white ground; near ones slide faster under the finger */
-  const LAYER = [{ n: 46, r: 1.5, fall: 17, drift: 5, slide: .55, a: .75 }, { n: 30, r: 2.6, fall: 27, drift: 9, slide: 1, a: .85 }, { n: 9, r: 5.2, fall: 44, drift: 16, slide: 1.5, a: .5 }];
+  const LAYER = [{ n: 74, r: 1.15, fall: 17, drift: 5, slide: .55, a: .75 }, { n: 34, r: 1.9, fall: 27, drift: 9, slide: 1, a: .85 }, { n: 8, r: 3.3, fall: 44, drift: 16, slide: 1.5, a: .42 }];
   const flakes = [];
   function flake(i, px) {
     const f = flakes[i]; if (f && f.px === px) return f.v;

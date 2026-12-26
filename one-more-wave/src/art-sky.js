@@ -22,8 +22,8 @@
     { h: 14, mul: [255, 252, 234], far: [242, 242, 250], air: [255, 226, 150, .06], lamp: 0, shade: 1 },
     { h: 16, mul: [255, 238, 188], far: [246, 220, 208], air: [255, 190, 80, .12], lamp: 0, shade: 1 },
     { h: 17.4, mul: [255, 220, 138], far: [242, 178, 172], air: [255, 158, 46, .19], lamp: .1, shade: 1 },
-    { h: 18.6, mul: [255, 186, 112], far: [206, 124, 168], air: [255, 112, 44, .24], lamp: .45, shade: .9 },
-    { h: 19.6, mul: [255, 146, 130], far: [138, 88, 172], air: [255, 84, 96, .24], lamp: .8, shade: .65 },
+    { h: 18.6, mul: [255, 200, 138], far: [198, 138, 184], air: [255, 112, 44, .24], lamp: .45, shade: .9 },
+    { h: 19.6, mul: [240, 164, 158], far: [128, 100, 184], air: [255, 84, 96, .24], lamp: .8, shade: .65 },
     { h: 20.5, mul: [164, 124, 198], far: [74, 74, 154], air: [190, 110, 230, .2], lamp: 1, shade: .5 },
     { h: 21.6, mul: [106, 132, 206], far: [52, 62, 134], air: [120, 160, 255, .16], lamp: 1, shade: .45 },
     { h: 24, mul: [104, 134, 204], far: [50, 62, 130], air: [120, 166, 255, .15], lamp: 1, shade: .45 }
@@ -35,15 +35,15 @@
     name: h => (h < 5 || h >= 21 ? 'Night' : h < 7 ? 'Dawn' : h < 11 ? 'Morning' : h < 15.5 ? 'Noon' : h < 19 ? 'Evening' : 'Dusk')
   };
 
-  /* ---------- lamps ---------- the snow map's picture already holds ten; `glow`: windows and doors [x, y, reach, bulb]; `fir`: the great winter fir */
+  /* ---------- lamps ---------- the snow map's picture already holds ten: [foot x, y in tiles, lantern x, y in the picture]; `glow`: windows and doors [x, y, reach, bulb]; `fir`: the great winter fir */
   const LIVE = {
-    gorge: { lamps: [[5.4, 3.6], [11.4, 2.2], [20.6, 3.75], [26.75, 5.05], [28.05, 8.6], [21.9, 9.3], [11.6, 10.75], [2, 12.1], [16.8, 13], [27.6, 14]], fir: [7.76, 4.65], glow: [[15.78, .72, 1.1, .2], [15.78, 1.02, .8, .2], [.85, 1.55, 1.2, 0], [12.4, 1.45, 1.2, 0], [4.25, 16.55, 1.2, 0], [15, 16.4, 1.2, 0], [20.4, 16.3, 1.2, 0], [27, 16.2, 1.2, 0]] },
+    gorge: { lamps: [[5.4, 3.6, 5.6, 3.24], [11.4, 2.2, 11.6, 1.86], [20.6, 3.75, 20.8, 1.5], [26.75, 5.05, 26.94, 4.2], [28.05, 8.6, 28.25, 8.12], [21.9, 9.3, 22.1, 8.09], [11.6, 10.75, 11.8, 9.45], [2, 12.1, 2.2, 11.79], [16.8, 13, 16.99, 12.57], [27.6, 14, 27.8, 13.38]], fir: [7.76, 4.65], glow: [[15.78, .72, 1.1, .2], [15.78, 1.02, .8, .2], [.85, 1.55, 1.2, 0], [12.4, 1.45, 1.2, 0], [4.25, 16.55, 1.2, 0], [15, 16.4, 1.2, 0], [20.4, 16.3, 1.2, 0], [27, 16.2, 1.2, 0]] },
     citadel: { lamps: [], glow: [[19.98, 10.7, 1.3, .2], [6.15, 4.4, .8, 0]] }
   };
   let posts = null, of = '';
   /* street lamps line the road, now left, now right, wherever there is dry level ground beside it */
   const street = () => {
-    if (of === MAP.id && posts) return posts; of = MAP.id; const out = (LIVE[MAP.id] || { lamps: [] }).lamps.map(([x, y]) => ({ x, y, bx: .2, by: .62, own: true })), p = {}, q = {};
+    if (of === MAP.id && posts) return posts; of = MAP.id; const out = (LIVE[MAP.id] || { lamps: [] }).lamps.map(([x, y, u, v]) => ({ x, y, u, v, own: true })), p = {}, q = {};
     for (const lane of MAP.side ? [0, 1] : [0]) for (let d = MAP.start(lane) + 3, side = 1; d < (lane ? MAP.side.join : MAP.length - 2); d += .5) {
       MAP.pos(d, p, lane); MAP.pos(d + .1, q, lane); const l = Math.hypot(q.x - p.x, q.y - p.y) || 1, nx = -(q.y - p.y) / l, ny = (q.x - p.x) / l;
       for (const k of [side, -side]) {
@@ -84,7 +84,7 @@
       const lit = (x, y, r, col, a) => { x += px; y += py; if (x < -r || y < -r || x > W + r || y > H + r) return; g.globalAlpha = Math.max(0, Math.min(1, a * dim)); g.drawImage(pool(pale(col)), (x - r + M) / Z, (y - r * .86 + M) / Z, r * 2 / Z, r * 1.72 / Z); };
       if (n > .02) {
         const L = LIVE[MAP.id] || {};
-        if (MAP.big) street().forEach((o, i) => { if (!o.own && run.towers.some(t => Math.hypot(t.x - o.x, t.y - o.y) < .6)) return; const x = X(o.x, o.y) + o.bx * s, y = Y(o.x, o.y), f = n * (.94 + .06 * Math.sin(T * 1.7 + i * 2.3)); lit(x, y + s * .12, s * 2.9, warm, f * .8); lit(x, y, s * 1.5, '#ff9a30', f * .45); bulbs.push([x, y - o.by * s, .13, f]); });
+        if (MAP.big) street().forEach((o, i) => { if (!o.own && run.towers.some(t => Math.hypot(t.x - o.x, t.y - o.y) < .6)) return; const x = o.own ? this.ox + (o.u + .5) * s : X(o.x, o.y) + o.bx * s, y = o.own ? this.oy + (o.v + .92) * s : Y(o.x, o.y), f = n * (.94 + .06 * Math.sin(T * 1.7 + i * 2.3)); lit(x, y + s * .12, s * 2.9, warm, f * .8); lit(x, y, s * 1.5, '#ff9a30', f * .45); bulbs.push([x, o.own ? y - .42 * s : y - o.by * s, .13, f]); });
         for (const [x, y, r, b] of L.glow || []) { const u = this.ox + (x + .5) * s, v = this.oy + (y + .5) * s; lit(u, v, s * r * 1.5, warm, n * .75); if (b) bulbs.push([u, v, b * .8, n * .75]); }
         if (L.fir) { const u = this.ox + (L.fir[0] + .5) * s, v = this.oy + (L.fir[1] + .5) * s; lit(u, v - s * 1.4, s * 2.7, '#ff9c3c', n * .6); lit(u, v, s * 2.6, warm, n * .55); }
         for (const [x, y] of this.fires || []) lit(x, y, s * 3.2, '#ff9a4a', n * (.72 + .08 * Math.sin(T * 9 + x) + .05 * Math.sin(T * 23 + y)));
@@ -119,11 +119,19 @@
     c.restore();
   };
 
+  /* in a crowd the bars stack upwards instead of covering each other; they glide, so nothing jumps */
+  const spread = (l, r) => {
+    const set = []; for (const a of l) if (a[5] === 'boss') set.push([a[0], a[1], a[2], a[3] + 5]);
+    for (const a of [...l].filter(a => a[6] && a[5] !== 'boss').sort((p, q) => q[1] - p[1])) {
+      const [x, y, w, h, , , e] = a, step = h + 3.4; let up = 0; while (up < 4 && set.some(b => Math.abs(b[0] - x) < (b[2] + w) * .46 && Math.abs(b[1] - (y - up * step)) < (b[3] + h) / 2 + 2)) up++;
+      set.push([x, y - up * step, w, h]); e._up = e._up === undefined ? up : e._up + (up - e._up) * .14; a[1] = y - e._up * step;
+    }
+  };
   /* bars wait until the light has fallen */
   const bar = R.bar, beams = R.drawBeams, draw = R.draw;
   R.bar = function () { if (this._bars) this._bars.push(arguments); else bar.apply(this, arguments); };
   R.draw = function (view) { this.sky = Sky.at(Sky.hour(view.run.clock)); this._bars = []; try { return draw.apply(this, arguments); } finally { this._bars = null; } };
-  R.drawBeams = function (sim, run, X, Y, T) { this.daylight(T); const l = this._bars; this._bars = null; if (l) for (const a of l) bar.apply(this, a); return beams.apply(this, arguments); };
+  R.drawBeams = function (sim, run, X, Y, T) { this.daylight(T); const l = this._bars; this._bars = null; if (l) spread(l, this); if (l) for (const a of l) bar.apply(this, a); return beams.apply(this, arguments); };
 
   /* ---------- the clock ---------- a small dial: the sun, then the moon, travels over the hills */
   Sky.dial = function (cv, clock) {

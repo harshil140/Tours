@@ -124,8 +124,8 @@
       q = c.createRadialGradient(-r * .3, -r * .4, 0, 0, 0, r); q.addColorStop(0, hot ? '#8a2a1c' : '#7a5420'); q.addColorStop(1, hot ? '#2a0a08' : '#2a1808'); c.fillStyle = q; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fill();
       const face = Art.img(e.type); if (face) { const w = r * 2.5, h = w * face.naturalHeight / face.naturalWidth; c.save(); c.clip(); c.imageSmoothingQuality = 'high'; c.drawImage(face, -w / 2, -r * .92, w, h); c.restore(); }
       else { c.fillStyle = '#ffe6b0'; c.font = '900 17px "OMW Head", Georgia, serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('!', 0, 1); }
-      if (e.boss) { /* its health runs round the rim */ c.lineWidth = 4; c.strokeStyle = '#1a0608'; c.beginPath(); c.arc(0, 0, r + 3, 0, TAU); c.stroke(); c.lineWidth = 3; c.strokeStyle = '#ff8a70'; c.beginPath(); c.arc(0, 0, r + 3, -Math.PI / 2, -Math.PI / 2 + TAU * Math.max(0, e.hp / e.maxHp)); c.stroke(); }
-      c.rotate(a); c.fillStyle = hot ? '#e8583a' : '#e0a040'; c.strokeStyle = '#1a0a04'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(r + 14, 0); c.quadraticCurveTo(r + 8, -3, r + 5, -7); c.quadraticCurveTo(r + 7.5, 0, r + 5, 7); c.quadraticCurveTo(r + 8, 3, r + 14, 0); c.closePath(); c.fill(); c.stroke(); c.restore();
+      if (e.boss) { /* its health runs round the rim */ c.lineWidth = 3.6; c.strokeStyle = '#1a0608'; c.beginPath(); c.arc(0, 0, r + 3, 0, TAU); c.stroke(); c.lineWidth = 2; c.strokeStyle = '#d23a30'; c.beginPath(); c.arc(0, 0, r + 3, -Math.PI / 2, -Math.PI / 2 + TAU * Math.max(0, e.hp / e.maxHp)); c.stroke(); }
+      c.rotate(a); c.fillStyle = hot ? '#b8322a' : '#c99a4e'; c.strokeStyle = '#1a0a04'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(r + 14, 0); c.quadraticCurveTo(r + 8, -3, r + 5, -7); c.quadraticCurveTo(r + 7.5, 0, r + 5, 7); c.quadraticCurveTo(r + 8, 3, r + 14, 0); c.closePath(); c.fill(); c.stroke(); c.restore();
     }
   };
   /* the picture is cut once into small canvases: phones redraw those far faster than a corner of one huge image.

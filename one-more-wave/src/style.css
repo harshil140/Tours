@@ -365,7 +365,7 @@ header.win h2{color:var(--gold);text-shadow:0 0 18px #ffb02e}header.loss h2{colo
 .stat .medal.gem{object-fit:contain;filter:drop-shadow(0 2px 2px #000c)}
 
 /* the commander's portrait and powers, in the corner of the battlefield */
-#herobar button{position:relative;overflow:hidden;height:50px;padding:0;border:2px solid #c99a4e;border-radius:8px;background:radial-gradient(circle at 50% 35%,#4a4260,#17131f);box-shadow:0 0 0 2px #08070b,0 3px 6px #000a;touch-action:manipulation}
+#herobar button{position:relative;overflow:hidden;height:50px;padding:0;border:2px solid #8c6f3f;border-radius:8px;background:radial-gradient(circle at 50% 42%,#0000 30%,#0009),var(--ui-burl) 50%/260px;box-shadow:0 0 0 2px #08070b,0 3px 6px #000a;touch-action:manipulation}
 #herobar img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:4px;pointer-events:none}
 #herobar .hero img{object-fit:cover;object-position:50% 10%;padding:0}
 #herobar u{position:absolute;left:0;bottom:0;height:5px;background:#7be05a;box-shadow:0 0 0 1px #0a0810}

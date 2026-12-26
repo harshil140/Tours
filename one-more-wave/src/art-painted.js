@@ -53,21 +53,12 @@
     }
   }
   const S = Art.stage, grown = st => 1 + st.stage * .035;
-  /* one lantern on the footing for every tier: gold on the right for the first path, blue on the left for the second */
-  function lamps(g, n, side, tone, core, t) {
-    for (let i = 0; i < n; i++) {
-      const q = .42 + i * .5, x = side * Math.sin(q) * 16.5, y = 11 + Math.cos(q) * 5.5, r = 6 + Math.sin(t * 5 + i * 2) * .5, l = g.createRadialGradient(x, y - 3, 0, x, y - 3, r);
-/* an iron foot and cap, and a round glass between them */
-      g.fillStyle = '#1b1512'; g.beginPath(); g.ellipse(x, y - .3, 1.9, .9, 0, 0, TAU); g.fill(); const o = g.createRadialGradient(x - .4, y - 3.2, 0, x, y - 2.8, 2.1); o.addColorStop(0, core); o.addColorStop(.45, tone); o.addColorStop(1, '#5a3a1c'); g.fillStyle = o; g.beginPath(); g.ellipse(x, y - 2.8, 1.65, 2.1, 0, 0, TAU); g.fill(); g.fillStyle = '#2a211b'; g.beginPath(); g.moveTo(x - 1.9, y - 4.5); g.quadraticCurveTo(x, y - 5, x + 1.9, y - 4.5); g.lineTo(x, y - 6.6); g.closePath(); g.fill();
-      g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha *= .45; l.addColorStop(0, tone); l.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = l; g.fillRect(x - r, y - 3 - r, r * 2, r * 2); g.restore();
-    }
-  }
-  function towerBody(g, type, t, st, bare) {
+  function towerBody(g, type, t, st, bare, plain) {
     if (REAL[type]) {
       const { im, w, h } = house(type, st), sway = { inferno: [.2, 1.3], venom: [.06, .5], plaguefire: [.16, .9], cyclone: [.2, 1.6] }[type]; smooth(g); g.save(); g.translate(1.5, FOOT - 5); g.scale(1, .4); const q = g.createRadialGradient(0, 0, 8, 0, 0, 23); q.addColorStop(0, '#0009'); q.addColorStop(1, '#0000'); g.fillStyle = q; g.fillRect(-24, -24, 48, 48); g.restore();
       if (sway) ripple(g, im, -w / 2, FOOT - h, w, h, sway[0], t, sway[1]); else g.drawImage(im, -w / 2, FOOT - h, w, h);
       if (type === 'gale' && !bare) Art.sails(g, [1, 2, 2, 3][st.stage], -w / 2, FOOT - h, w, h, .1, 0);
-      lamps(g, st.a, 1, '#ffb43c', '#fff3c4', t); lamps(g, st.b, -1, '#3fa8ff', '#e2f6ff', t); return;
+      if (!plain && !TOWERS[type].fused) Art.jewels(g, st.a, st.b); return;
     }
     const d = T[type], img = S.skin(type, type, st.dark, st.stage), h = height(type), sc = grown(st), w = d.w * sc, hh = h * sc;
     smooth(g);
@@ -77,6 +68,7 @@
     S.dress(g, type, st, false);
   }
   function pips(g, type, tier) {
+    if (REAL[type]) { if (TOWERS[type].fused) Art.jewels(g, tier, 0, true); return; }
     const p = Pen(g), n = Math.min(4, tier);
     for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) * 6; p.poly([[x, 15.5], [x + 2.8, 18.4], [x, 21.3], [x - 2.8, 18.4]], '#ffd86b', '#1a0f08', 1.2); }
   }
@@ -116,8 +108,8 @@
     const frame = d.sway ? Math.floor((time * .9 % 1) * 10) : 0;
     const st = S.of(type, t.a, t.b, t.emp), look = type + st.a + st.b + ':' + lv, top = st.stage > 2;
     if (top && type !== 'frost') this.aura(px, py + 11 * k, d.w * .62 * k, TOWERS[type].color, time);
-    const img = this.budget('pt:' + look, 'pt:' + look + ':' + frame, 84, 100, 42, 75, g => { towerBody(g, type, frame / 10, st, true); pips(g, type, lv); });
-    c.drawImage(img, px - 42 * k, py - 75 * k, 84 * k, 100 * k);
+    const img = this.budget('pt:' + look, 'pt:' + look + ':' + frame + (Art.snowed(type) ? 's' : ''), 84, 100, 42, 75, g => { towerBody(g, type, frame / 10, st, true, true); if (Art.snowed(type)) Art.snowcap(g); if (REAL[type] && !TOWERS[type].fused) Art.jewels(g, st.a, st.b); pips(g, type, lv); });
+    c.drawImage(img, px - 42 * k, py - 75 * k, 84 * k, 100 * k); if (this.footing && !(this._ghost && t === this._ghost)) this.footing(t, px, py, k);
     if (type === 'venom' && st.b > 1 && has('a_slime')) { const im = IMG.a_slime, w = im.naturalWidth / 8, h = 11 * k; c.drawImage(im, w * (Math.floor(time * 7) % 8), 0, w, im.naturalHeight, px + 15 * k - h * w / im.naturalHeight / 2, py + 10 * k, h * w / im.naturalHeight, h); }
     if (type === 'ballista' && st.b > 0 && has('a_archer')) this.bowmen(t, angle, time, st.b, px, py, k);
     if (type === 'gale') { const { w, h } = house(type, st), s = t.id === undefined || t === this._ghost ? { a: time * 1.1, v: 1 } : this.sailTurn(t); Art.sails(c, [1, 2, 2, 3][st.stage], px - w * k / 2, py + (FOOT - h) * k, w * k, h * k, s.a, Math.min(1, Math.max(0, s.v - 2) / 9)); }
@@ -146,14 +138,6 @@
       const q = time - (loosed.has(t) ? loosed.get(t) : -9) - i * .07, f = q < 0 ? 3 : q < .1 ? 4 : q < .24 ? 5 : q < .4 ? 6 : q < .6 ? 0 : q < .75 ? 1 : q < .9 ? 2 : q < 2 ? 3 : 0;
       c.save(); c.translate(px + (i ? 17 : -17) * k, py + 20 * k); c.fillStyle = '#0005'; c.beginPath(); c.ellipse(0, 0, 6 * k, 2.2 * k, 0, 0, TAU); c.fill(); if (left) c.scale(-1, 1); c.drawImage(im, w * f, 0, w, im.naturalHeight, -W / 2, -h, W, h); c.restore();
     }
-  };
-
-  /* a finished tower stands in a slow ring of its own light, with motes climbing round it */
-  R.aura = function (x, y, r, col, time) {
-    const c = this.c; c.save(); c.globalCompositeOperation = 'lighter'; c.translate(x, y); this.blob(col, 0, 0, r * 1.5, .3); c.scale(1, .42);
-    c.strokeStyle = col; c.lineWidth = Math.max(1, r * .07); c.globalAlpha = .75; c.setLineDash([r * .42, r * .24]); c.lineDashOffset = -time * r * .35; c.beginPath(); c.arc(0, 0, r * 1.06, 0, TAU); c.stroke(); c.setLineDash([]);
-    c.fillStyle = '#ffffff'; for (let i = 0; i < 5; i++) { const q = (time * .45 + i / 5) % 1, a = i * 2.51 + time * .8; c.globalAlpha = Math.sin(q * Math.PI) * .9; c.beginPath(); c.ellipse(Math.cos(a) * r, Math.sin(a) * r - q * r * 3.6, r * .05, r * .12, 0, 0, TAU); c.fill(); }
-    c.restore();
   };
 
   /* ---------- enemies ---------- h: height on the board; legs: hip line and how many strides fit across the feet;
@@ -234,7 +218,7 @@
   Art.drawEnemy = function (c, type, t, opt) {
     if (!has(type)) return oldEnemy(c, type, t, opt);
     const H = U[type].h / oldScale(type), W = H * IMG[type].naturalWidth / IMG[type].naturalHeight;
-    c.save(); c.translate(0, 14); Pen(c).ell(1, -1, W * .42, W * .13, '#0008'); pose0(c, type, t, H); c.restore();
+    c.save(); c.translate(0, 14); if (!(opt && opt.bare)) Pen(c).ell(1, -1, W * .42, W * .13, '#0008'); pose0(c, type, t, H); c.restore();
   };
   Art.enemyIcon = function (g, type, size) {
     if (!has(type)) return oldEnemyIcon(g, type, size);

@@ -19,7 +19,7 @@
     if (pale) { g.globalCompositeOperation = 'destination-over'; g.shadowColor = 'rgba(255,240,205,.95)'; g.shadowBlur = Math.max(2, w / 45); g.drawImage(v, 0, 0); g.drawImage(v, 0, 0); }
     g.restore();
   };
-  const halo = g => { const v = g.canvas; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'destination-over'; g.shadowColor = 'rgba(255,236,200,.3)'; g.shadowBlur = Math.max(2, v.width / 80); g.drawImage(v, 0, 0); g.restore(); };
+  const halo = g => { const v = g.canvas; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'destination-over'; g.shadowColor = 'rgba(255,236,200,.14)'; g.shadowBlur = Math.max(2, v.width / 80); g.drawImage(v, 0, 0); g.restore(); };
   const budget = R.budget;
   R.budget = function (base, key, w, h, ax, ay, paint) {
     const unit = key.startsWith('pu:'); if (!MAP.big || !(unit || key.startsWith('pt:'))) return budget.apply(this, arguments);

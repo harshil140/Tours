@@ -58,5 +58,5 @@
   };
   const ward = Art.ward;
   /* a thin film of light that lets the fighter show through; it flares for a moment when it takes a blow (hit 1..0) */
-  Art.ward = function (c, x, y, r, frac, t, hit) { hit = hit || 0; const a = c.globalAlpha; c.globalAlpha = a * (.16 + .5 * hit); ward.call(Art, c, x, y, r * (1 + hit * .04), frac, t); c.globalAlpha = a; Art.sheet(c, 'shield', Math.floor(t * 7 % N), x, y, r * 2.05 / 330, .2 + frac * .22 + hit * .5); };
+  Art.ward = function (c, x, y, r, frac, t, hit) { hit = hit || 0; const a = c.globalAlpha; c.globalAlpha = a * (.07 + .45 * hit); ward.call(Art, c, x, y, r * (1 + hit * .04), frac, t); c.globalAlpha = a; Art.sheet(c, 'shield', Math.floor(t * 7 % N), x, y, r * 2.05 / 330, .1 + frac * .14 + hit * .55); };
 })();

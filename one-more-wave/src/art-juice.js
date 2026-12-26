@@ -87,17 +87,20 @@
   /* muzzle flashes, and a pillar of light when a tower is built or upgraded */
   const drawTowerAt = R.drawTowerAt;
   R.drawTowerAt = function (t, type, ang, anim, T, lv) {
-    drawTowerAt.call(this, t, type, ang, anim, T, lv);
+    const j = state(this), grown = t.id !== undefined && j.towers.get(t.id), fresh = grown && grown.up < .85;
+    if (fresh) { /* it settles onto its stones: a little squat, then up */
+      grown.up += j.jdt; const c = this.c, x = this.sx(t.x, t.y), y = this.sy(t.x, t.y) + 14 * this.scale / Art.TILE, q = Math.min(1, grown.up / .42), z = Math.sin(q * Math.PI * 2) * (1 - q) * .07;
+      c.save(); c.translate(x, y); c.scale(1 + z, 1 - z); c.translate(-x, -y); drawTowerAt.call(this, t, type, ang, anim, T, lv); if (on(this)) this.sheen(t, grown, OMW.TOWERS[type].color, () => drawTowerAt.call(this, t, type, ang, 0, T, lv)); c.restore();
+    } else drawTowerAt.call(this, t, type, ang, anim, T, lv);
     if (!on(this) || t.id === undefined) return;
-    const j = state(this), col = OMW.TOWERS[type].color, z = -Art.muzzle(type) / Art.TILE;
+    const col = OMW.TOWERS[type].color, z = -Art.muzzle(type) / Art.TILE;
     let m = j.towers.get(t.id);
     if (!m) { m = { anim: 0, lv: -1, type, x: t.x, y: t.y }; j.towers.set(t.id, m); if (j.primed) m.lv = -2; else m.lv = lv; }
     if (m.lv !== lv || m.type !== type) {
-      if (this.playSheet) this.playSheet('built', t.x, t.y, 2.3, .85, { dy: .34 });
-      ring(this, t.x, t.y, 1.1, col, .55, .12); light(this, t.x, t.y, 1.8, col, .9, .6);
-      emit(this, { x: t.x, y: t.y, z: 0, kind: 'pillar', c: col, s: .42, life: .7 });
-      spray(this, 22, t.x, t.y, .1, 'spark', ['#ffffff', col, '#ffd86b'], 1.6, 5, .055, .7, 6, 1);
-      spray(this, 8, t.x, t.y, 0, 'smoke', ['#b8a890'], 1.6, .2, .18, .6, 0, 4);
+      const snow = OMW.MAP.id === 'gorge'; m.up = 0; light(this, t.x, t.y + .1, 1.5, col, snow ? .25 : .45, .8);
+      /* dust, or snow, is pushed out along the ground; motes of its own colour drift up after it */
+      for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + rand(-.2, .2), v = rand(.7, 1.3); emit(this, { x: t.x + Math.cos(a) * .42, y: t.y + .27 + Math.sin(a) * .15, z: 0, kind: 'smoke', c: snow ? '#f2f6ff' : ['#d9c6a2', '#c8b48e'][i % 2], vx: Math.cos(a) * v, vy: Math.abs(Math.sin(a)) * v * .3, s: rand(.06, .1), life: rand(.45, .8), drag: 3.6 }); }
+      for (let i = 0; i < 8; i++) { const a = rand(0, TAU); emit(this, { x: t.x + Math.cos(a) * rand(.3, .5), y: t.y + .1 + Math.sin(a) * .2, z: rand(0, .4), kind: 'glow', c: i % 3 ? col : '#ffd890', vz: rand(.4, 1), s: rand(.018, .034), life: rand(.8, 1.4) }); }
       m.lv = lv; m.type = type;
     } else if (anim > m.anim + 1e-4 && type !== 'barracks' && type !== 'royalguard') {
       if (type === 'venom') spray(this, 5, t.x, t.y, z, 'drop', ['#6cc22a', '#a8e85a'], .9, 2, .035, .4, 9);
@@ -158,6 +161,7 @@
     }
     /* enemies on fire shed embers; infected ones drip */
     for (const e of sim.enemies) if (!e.dead && e.out >= .6) {
+      if (this.lively && !this.calm && sim.active) this.lively(e, emit, j.quality * (sim.enemies.length > 24 ? .4 : 1));
       if (e.burnN > 0 && Math.random() < .06 * j.quality) emit(this, { x: e.x + rand(-.15, .15), y: e.y, z: rand(.1, .5), kind: 'glow', c: '#ff8a1f', vz: rand(.6, 1.3), s: .06, life: .6 });
       else if (e.poisonN > 0 && Math.random() < .03 * j.quality) emit(this, { x: e.x + rand(-.15, .15), y: e.y, z: .35, kind: 'drop', c: '#8ee04a', g: 6, s: .032, life: .4 });
     }
@@ -185,7 +189,7 @@
       else if (p.kind === 'spark') {
         /* a streak along the direction it is travelling on screen */
         const nx = p.x + p.vx * .045, ny = p.y + p.vy * .045, tx = X(nx, ny), ty = Y(nx, ny) - (p.z + p.vz * .045) * s;
-        c.globalCompositeOperation = 'lighter'; c.globalAlpha = fade * (.45 + calm * .55); c.strokeStyle = p.c; c.lineWidth = Math.max(1, size * fade); c.lineCap = 'round';
+        c.globalCompositeOperation = 'lighter'; c.globalAlpha = fade * (.45 + calm * .55); c.strokeStyle = p.c; c.lineWidth = Math.max(.7, size * fade * .55); c.lineCap = 'round';
         c.beginPath(); c.moveTo(x, y); c.lineTo(x - (tx - x), y - (ty - y)); c.stroke(); c.globalCompositeOperation = 'source-over';
         halo(x, y, size * 3, p.c, fade * .7);
       } else if (p.kind === 'smoke') { Art.smoke(c, x, y, size * (.55 + k * 1.2), p.c, Math.min(1, k * 8) * fade * .72 * (1 - .5 * (this.sky ? this.sky.lamp : 0)), p.spin); }
@@ -198,12 +202,6 @@
         c.globalCompositeOperation = 'lighter'; Art.glint(c, x, y, size * (.7 + k * .5), p.c, fade, p.spin * .1); c.globalCompositeOperation = 'source-over'; halo(x, y, size * 1.2, p.c, fade * .5);
       } else if (p.kind === 'puff') { /* light at a muzzle: no star, only a breath of it */
         c.globalCompositeOperation = 'lighter'; this.blob(p.c, x, y, size * (1 + k * .8), fade * .7 * calm); this.blob('#ffffff', x, y, size * .4, fade * .5); c.globalCompositeOperation = 'source-over'; halo(x, y, size * 1.6, p.c, fade * .5);
-      } else if (p.kind === 'pillar') {
-        const w = size * fade, h = s * 3.2, base = Y(p.x, p.y) + s * .2, gr = c.createLinearGradient(0, base - h, 0, base);
-        gr.addColorStop(0, p.c + '00'); gr.addColorStop(1, p.c);
-        c.globalCompositeOperation = 'lighter'; c.globalAlpha = fade * .85; c.fillStyle = gr; c.fillRect(x - w, base - h, w * 2, h);
-        c.globalAlpha = fade; c.fillStyle = '#ffffff'; c.fillRect(x - w * .18, base - h * .6, w * .36, h * .6); c.globalCompositeOperation = 'source-over';
-        halo(x, base - h * .3, s * .9, p.c, fade);
       }
       c.globalAlpha = 1;
     }
@@ -228,7 +226,7 @@
     if (j.slow > 1 / 42) j.bloom = false; else if (j.slow < 1 / 55) j.bloom = true;
     /* a wave just cleared: the towers cheer */
     if (j.fighting && !sim.active && run.hp > 0 && on(this)) for (const t of run.towers) {
-      spray(this, 14, t.x, t.y, 1, 'spark', ['#ffd86b', '#ffffff', OMW.TOWERS[t.type].color], 2.4, 3.5, .05, .9, 5, 1);
+      spray(this, 9, t.x, t.y, .7, 'glow', ['#ffd86b', '#fff0c8', OMW.TOWERS[t.type].color], .7, 1.1, .05, 1.1, .3, 1);
       light(this, t.x, t.y, 1.2, '#ffd86b', .5, .6);
     }
     j.fighting = sim.active;

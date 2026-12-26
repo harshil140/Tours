@@ -127,6 +127,13 @@
       v('splitter4 swarm14'), v('raven7 regen5', 'raven6 hound6'), v('jelly4 shield6 runner8'), v('regen7 support3 swarm12'), v('hound8 brood1'),
       v('splitter8 grunt10 watcher2'), v('pavise3 hound12'), v('regen10 raven4 jelly7', 'tank8 swarm20 jelly5'), v('swarm40 support3 grunt8'), v('tank5 regen6 shade1'),
       v('raven9 jelly8 hound9 splitter6'), v('watcher3 regen11 runner14'), v('tank11 splitter10 support4', 'shield14 hound16'), v('pavise2 watcher2 raven10 swarm28 regen6'), v('hound12 splitter5 support3 devourer1')
+    ],
+    /* the spring valley: a short road, so fewer of everything, and spiders early */
+    blossom: [
+      v('grunt6'), v('swarm12', 'grunt4 swarm7'), v('grunt5 jelly2'), v('swarm14 grunt4', 'hound4 grunt4'), v('grunt5 colossus1'),
+      v('raven5 grunt6'), v('jelly4 swarm14', 'regen4 swarm12'), v('shield6 grunt6'), v('hound7 jelly3', 'runner8 regen4'), v('swarm12 brood1'),
+      v('splitter5 grunt7'), v('pavise2 raven6 jelly4'), v('swarm26 watcher2'), v('tank5 support3 grunt6', 'regen7 support3 hound5'), v('jelly5 shade1'),
+      v('watcher2 hound9 grunt8'), v('raven9 splitter5', 'raven8 tank6'), v('swarm30 jelly6 support2'), v('pavise2 regen7 shield7'), v('swarm14 jelly4 devourer1')
     ]
   };
   const BOSSES = ['colossus', 'brood', 'shade', 'devourer'];

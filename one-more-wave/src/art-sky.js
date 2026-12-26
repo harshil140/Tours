@@ -40,13 +40,15 @@
     gorge: { lamps: [[5.4, 3.6, 5.6, 3.24], [11.4, 2.2, 11.6, 1.86], [20.6, 3.75, 20.8, 1.5], [26.75, 5.05, 26.94, 4.2], [28.05, 8.6, 28.25, 8.12], [21.9, 9.3, 22.1, 8.09], [11.6, 10.75, 11.8, 9.45], [2, 12.1, 2.2, 11.79], [16.8, 13, 16.99, 12.57], [27.6, 14, 27.8, 13.38]], fir: [7.76, 4.65], glow: [[15.78, .72, 1.1, .2], [15.78, 1.02, .8, .2], [.85, 1.55, 1.2, 0], [12.4, 1.45, 1.2, 0], [4.25, 16.55, 1.2, 0], [15, 16.4, 1.2, 0], [20.4, 16.3, 1.2, 0], [27, 16.2, 1.2, 0]] },
     /* a glow with a fifth value shines in that colour: the signs of the old temple */
     temple: { lamps: [], glow: [[9.45, 5.6, .9, .1, '#4affdc'], [9.45, 4.95, .7, .08, '#4affdc'], [6.6, 8.75, .7, .07, '#4affdc'], [12.1, 8.75, .7, .07, '#4affdc'], [12.6, 15.1, 1, 0], [16.3, 15.6, 1, 0], [29.4, 14, 1, 0]] },
+    /* stone: lanterns of the picture that need no lamp post beside them, [foot x, y] */
+    blossom: { lamps: [], stone: [[0.9,3.75],[7.4,1.85],[10.2,1.35],[12.1,5.2],[9.0,7.95],[5.4,7.95],[0.45,9.8],[3.4,11.2],[7.4,13.35],[10.6,11.7],[9.0,14.9]], glow: [[10.4, 14.35, .8, .1], [10.4, 13.8, .7, .1], [1.25, 14.95, .7, .06], [2.15, 14.95, .7, .06]] },
     citadel: { lamps: [], glow: [[19.98, 10.7, 1.3, .2], [6.15, 4.4, .8, 0]] }
   };
   let posts = null, of = '';
   /* street lamps line the road, now left, now right, wherever there is dry level ground beside it */
   const street = () => {
-    if (of === MAP.id && posts) return posts; of = MAP.id; const out = (LIVE[MAP.id] || { lamps: [] }).lamps.map(([x, y, u, v]) => ({ x, y, u, v, own: true })).concat(Art.torches(MAP.id).map(([x, y]) => ({ x, y, u: x, v: y - MAP.lift(x, y) - .62, own: true, fire: true }))), p = {}, q = {};
-    for (const lane of MAP.side ? [0, 1] : [0]) for (let d = MAP.start(lane) + 3, side = 1; d < (lane ? MAP.side.join : MAP.length - 2); d += .5) {
+    if (of === MAP.id && posts) return posts; of = MAP.id; const out = (LIVE[MAP.id] || { lamps: [] }).lamps.map(([x, y, u, v]) => ({ x, y, u, v, own: true })).concat((LIVE[MAP.id] || {}).stone ? LIVE[MAP.id].stone.map(([x, y]) => ({ x, y, u: x, v: y - MAP.lift(x, y) - .47, own: true })) : [], Art.torches(MAP.id).map(([x, y]) => ({ x, y, u: x, v: y - MAP.lift(x, y) - .62, own: true, fire: true }))), p = {}, q = {};
+    if (!(LIVE[MAP.id] || {}).stone) for (const lane of MAP.side ? [0, 1] : [0]) for (let d = MAP.start(lane) + 3, side = 1; d < (lane ? MAP.side.join : MAP.length - 2); d += .5) {
       MAP.pos(d, p, lane); MAP.pos(d + .1, q, lane); const l = Math.hypot(q.x - p.x, q.y - p.y) || 1, nx = -(q.y - p.y) / l, ny = (q.x - p.x) / l;
       for (const k of [side, -side]) {
         const x = p.x + nx * k * .74, y = p.y + ny * k * .74; if (x < 1 || x > MAP.cols - 2.6 || out.some(o => Math.hypot(o.x - x, o.y - y) < 4.3)) continue;
@@ -115,7 +117,7 @@
     if (fir) { const x = this.ox + (fir[0] + .7) * s, y = this.oy + (fir[1] - 2.02) * s; c.globalAlpha = n * (.55 + .1 * Math.sin(T * 1.6)); c.drawImage(pool('#ffc45a'), x - s * .62, y - s * .62, s * 1.24, s * 1.24); }
     /* fireflies over the grass, on the green maps only */
     if (OMW.themeOf(MAP.id) !== OMW.THEMES.frost && !this.calm) for (let i = 0; i < 46; i++) {
-      const x = this.ox + (hash(i + 3) * 31 + Math.sin(T * .21 + i * 2.7) * .9) * s, y = this.oy + (hash(i + 77) * 15.4 + Math.sin(T * .29 + i * 1.3) * .6) * s; if (x < 0 || y < 0 || x > W || y > H) continue;
+      const x = this.ox + (hash(i + 3) * (MAP.cols - 1) + Math.sin(T * .21 + i * 2.7) * .9) * s, y = this.oy + (hash(i + 77) * 15.4 + Math.sin(T * .29 + i * 1.3) * .6) * s; if (x < 0 || y < 0 || x > W || y > H) continue;
       const f = Math.max(0, Math.sin(T * (.5 + hash(i) * .5) + i * 4)) ** 2, r = s * .11; c.globalAlpha = f * n * .9; c.drawImage(pool('#d8ff7a'), x - r, y - r, r * 2, r * 2);
     }
     c.restore();

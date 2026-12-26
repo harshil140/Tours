@@ -110,6 +110,8 @@
   }
 
   /* ---------- the fallen ---------- a painted death plays once, the body lies a moment and fades */
+  /* nobody ends up flat on the ground: they sink to their knees and stay there. The last picture of the painted death that still kneels */
+  const KNEEL = { pavise: 4, shield: 3, support: 4, tank: 4, regen: 4, splitter: 4, shard: 4 };
   const DOWN = .62, LIE = .9, FADE = .6, squads = R.squads, eat = R.consume, wipe = R.clearFx;
   const fall = (r, o) => { const l = r.fallen || (r.fallen = []); if (l.length > 26) l.shift(); l.push(Object.assign({ t: 0, face: 1, off: 0 }, o)); };
   /* bosses go down slowly and stay longer */
@@ -126,8 +128,16 @@
   R.drawFallen = function (X, Y, dt) {
     const c = this.c, k = this.scale / Art.TILE; if (!this.fallen || !this.fallen.length) return;
     for (const o of this.fallen) {
-      o.t += dt || 0; const [down, lie, fade] = spell(o), N = o.type === 'guard' ? 8 : Art.fallN(o.type), f = Math.min(N - 1, Math.floor(o.t / down * N)), who = o.gold && img('d_knight') ? 'knight' : 'guard', guardH = o.gold ? 42 : 39, tinted = o.gold && who === 'guard', a = Math.min(1, (down + lie + fade - o.t) / fade); if (a <= 0) continue;
+      o.t += dt || 0; const [down, lie, fade] = spell(o), N = o.type === 'guard' ? 8 : KNEEL[o.type] ? KNEEL[o.type] + 1 : Art.fallN(o.type), f = Math.min(N - 1, Math.floor(o.t / down * N)), who = o.gold && img('d_knight') ? 'knight' : 'guard', guardH = o.gold ? 42 : 39, tinted = o.gold && who === 'guard', a = Math.min(1, (down + lie + fade - o.t) / fade); if (a <= 0) continue;
       const px = X(o.x, o.y), foot = Y(o.x, o.y) + (o.type === 'guard' ? 10.5 : 11 + o.off) * k, high = o.lift ? o.lift * (1 - Math.min(1, o.t / down * 1.5) ** 2) * k : 0; let w, h, paint;
+      /* the spider and the raven simply drop: the spider's body comes down between its legs, the bird falls out of the air */
+      if ((o.type === 'swarm' || o.type === 'raven') && img('a_' + o.type)) {
+        const bird = o.type === 'raven', im = img('a_' + o.type), n = Art.stepN(o.type), H = Art.unitHeight(o.type) * 1.06, iw = im.naturalWidth / n, ih = im.naturalHeight, W = H * iw / ih, q = Math.min(1, o.t / (bird ? .5 : .3)), z = q * q, hop = q < 1 ? 0 : Math.max(0, Math.sin(Math.min(1, (o.t - (bird ? .5 : .3)) / .2) * Math.PI));
+        c.save(); c.globalAlpha = a; c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(px, foot - k, W * .4 * k, W * .11 * k, 0, 0, TAU); c.fill(); c.translate(px, foot); c.scale(o.face * k, k);
+        if (bird) { c.translate(0, -(o.lift + H * .35) * (1 - z) - hop * 1.5 + H * .3 * z); c.rotate(.5 * Math.sin(z * Math.PI * .8)); c.drawImage(im, iw * (q < 1 ? 1 : 3), 0, iw, ih, -W / 2, -H, W, H); }
+        else { const cut = .66, legs = H * (1 - cut) * (1 - z * .8 + hop * .1), v = ih * cut; c.drawImage(im, 0, v, iw, ih - v, -W / 2 * (1 + z * .05), 1.5 * z - legs, W * (1 + z * .05), legs); c.drawImage(im, 0, 0, iw, v + 1, -W / 2 * (1 + z * .05), 1.5 * z - legs - H * cut, W * (1 + z * .05), H * cut + .2); }
+        if (o.ice) this.blob('#9fe6ff', 0, -H * .3, H * .5, .5 * a); c.restore(); continue;
+      }
       /* no painted death: the figure buckles, topples backwards and sinks into the ground */
       if (Art.real(o.type) && !Art.actCell('d_', o.type, 1)) {
         const im = img('a_' + o.type), H = Art.unitHeight(o.type) * 1.06, iw = im.naturalWidth / Art.stepN(o.type), W = H * iw / im.naturalHeight, q = Math.min(1, o.t / down), z = q * q * (3 - 2 * q), low = ['swarm', 'runner', 'hound', 'raven', 'shard', 'brood', 'devourer', 'shade'].includes(o.type); c.save(); c.globalAlpha = a; c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(px, foot - k, W * .45 * k, W * .13 * k, 0, 0, TAU); c.fill();

@@ -4,14 +4,15 @@
 (function () {
   const OMW = globalThis.OMW, Art = OMW.Art, R = OMW.Renderer.prototype, TAU = Math.PI * 2, { MAP } = OMW;
   /* the picture's edges in tile-centre coordinates: VIEW in tools/world/scene.py */
-  const V = { x0: -3.7, y0: -3.1, x1: 34.7, y1: 17.9 }, VW = V.x1 - V.x0, VH = V.y1 - V.y0;
-  const LIVE = { gorge: { fires: [[12.2, 15.9], [29.6, 9.7], [1.2, 4.9]] }, citadel: { fires: [[10.7, 17.1], [3.6, 1.05], [24.4, 15.2], [30.6, 14]], fall: { x: 14.42, y: -.62, w: .74, h: 3.4 } }, temple: { fires: [] } };
+  const FULL = [-3.7, -3.1, 34.7, 17.9], view = def => def.view || FULL; /* a smaller land names its own window in core.js */
+  const V = { get x0() { return view(MAP.def)[0]; }, get y0() { return view(MAP.def)[1]; }, get x1() { return view(MAP.def)[2]; }, get y1() { return view(MAP.def)[3]; }, get w() { return this.x1 - this.x0; }, get h() { return this.y1 - this.y0; } };
+  const LIVE = { gorge: { fires: [[12.2, 15.9], [29.6, 9.7], [1.2, 4.9]] }, citadel: { fires: [[10.7, 17.1], [3.6, 1.05], [24.4, 15.2], [30.6, 14]], fall: { x: 14.42, y: -.62, w: .74, h: 3.4 } }, temple: { fires: [] }, blossom: { fires: [] } };
   const pic = () => MAP.big && Art.img('world_' + MAP.id);
   const clamp = (v, a, b) => (a > b ? (a + b) / 2 : Math.max(a, Math.min(b, v)));
 
   /* ---------- camera ---------- cam: the tile in the middle of the screen */
   R.zoomRange = function () {
-    const min = Math.max(this.W / VW, this.H / VH), mid = Math.max(min, clamp(Math.sqrt(this.W * this.H) / 14.5, 38, 58));
+    const min = Math.max(this.W / V.w, this.H / V.h), mid = Math.max(min, clamp(Math.sqrt(this.W * this.H) / 14.5, 38, 58));
     return { min, mid, max: Math.max(min, mid * 1.7) };
   };
   R.placeCam = function () {
@@ -35,7 +36,7 @@
     const to = { x, y: y - MAP.lift(x, y), scale: scale || this.scale };
     if (now) { this.glide = null; this.scale = to.scale; this.cam = { x: to.x, y: to.y }; this.placeCam(); this.settle(); } else { const s = to.scale, w = this.W / s / 2, h = this.H / s / 2; to.x = clamp(to.x, V.x0 + w, V.x1 - w); to.y = clamp(to.y, V.y0 + h, V.y1 - h); this.glide = to; }
   };
-  R.wholeMap = function () { const z = this.zoomRange(), far = this.scale > z.min * 1.12, h = this.hero || { x: 16, y: 7 }; this.look(far ? 15.5 : h.x, far ? 6.9 : h.y, far ? z.min : z.mid); return far; };
+  R.wholeMap = function () { const z = this.zoomRange(), far = this.scale > z.min * 1.12, h = this.hero || { x: MAP.cols / 2, y: 7 }; this.look(far ? (V.x0 + V.x1) / 2 : h.x, far ? 6.9 : h.y, far ? z.min : z.mid); return far; };
 
   const resize = R.resize;
   R.resize = function () {
@@ -146,7 +147,7 @@
   const softer = () => !!(R.hasSharp && R.hasSharp());
   R.drawGround = function () {
     const c = this.c, p = pic(); if (!p || !this.cam) return c.drawImage(this.bg, 0, 0, this.W, this.H);
-    const s = this.scale, k = s / (p.naturalWidth / VW), ox = this.ox + (V.x0 + .5) * s, oy = this.oy + (V.y0 + .5) * s; c.imageSmoothingQuality = 'low';
+    const s = this.scale, k = s / (p.naturalWidth / V.w), ox = this.ox + (V.x0 + .5) * s, oy = this.oy + (V.y0 + .5) * s; c.imageSmoothingQuality = 'low';
     for (const [v, x, y, w, h] of cut(p, softer() || k * this.dpr < .6)) { const a = ox + x * k, b = oy + y * k; if (a < this.W && b < this.H && a + w * k > 0 && b + h * k > 0 && !(this.sharpOver && this.sharpOver(Math.max(0, a), Math.max(0, b), Math.min(this.W, a + w * k), Math.min(this.H, b + h * k)))) c.drawImage(v, a, b, w * k, h * k); }
     if (this.drawSharp) this.drawSharp();
   };
@@ -177,8 +178,8 @@
   const thumb = Art.mapThumb, thumbs = {};
   Art.mapThumb = function (id) {
     const p = OMW.mapDef(id).big && Art.img('world_' + id); if (!p) return thumb(id); if (thumbs[id]) return thumbs[id];
-    const v = document.createElement('canvas'); v.width = 402; v.height = 234; const c = v.getContext('2d'), w = p.naturalWidth, h = w * 234 / 402; c.imageSmoothingQuality = 'high'; c.drawImage(p, 0, Math.min(p.naturalHeight - h, h * .02) < 0 ? 0 : 0, w, Math.min(h, p.naturalHeight), 0, 0, 402, 234);
-    { const g = Art.img('gate_' + id), e = { citadel: [31.75, 7.65], gorge: [31.7, 10.35], temple: [31.6, 10.1] }[id], z = 402 / VW; if (g && e) { const gw = 2.9 * z, gh = gw * g.naturalHeight / g.naturalWidth; c.drawImage(g, (e[0] - V.x0) * z - gw / 2, (e[1] - V.y0 + 1.1) * z - gh, gw, gh); } } /* the castle, which the game draws over the land */
+    const v = document.createElement('canvas'); v.width = 402; v.height = 234; const c = v.getContext('2d'), E = view(OMW.mapDef(id)), z = 402 / (E[2] - E[0]), top = { blossom: 5.6 }[id] || 0, w = p.naturalWidth, k = w / 402; c.imageSmoothingQuality = 'high'; c.drawImage(p, 0, top * z * k, w, 234 * k, 0, 0, 402, 234); /* top: how many tiles of the picture's upper edge the card leaves out */
+    { const g = Art.img('gate_' + id), e = { citadel: [31.75, 7.65], gorge: [31.7, 10.35], temple: [31.6, 10.1], blossom: [12.6, 11.6] }[id]; if (g && e) { const gw = 2.9 * z, gh = gw * g.naturalHeight / g.naturalWidth; c.drawImage(g, (e[0] - E[0]) * z - gw / 2, (e[1] - E[1] - top + 1.1) * z - gh, gw, gh); } } /* the castle, which the game draws over the land */
     return (thumbs[id] = v.toDataURL('image/jpeg', .88));
   };
 })();

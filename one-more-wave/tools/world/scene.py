@@ -9,12 +9,12 @@ WORK, PPT, SPP = sys.argv[1], float(sys.argv[2]), int(sys.argv[3]); CROP = [floa
 HERE = os.path.dirname(os.path.abspath(__file__)); ART = os.path.join(HERE, '..', '..', 'src', 'painted')
 MAPID = os.environ.get('OMW_MAP', 'citadel'); D = json.load(open(os.path.join(HERE, MAPID + '.json'))); K = json.load(open(os.path.join(WORK, 'kinds.json')))
 Z = np.load(os.path.join(WORK, MAPID + '.npz')); H, steep, dRoad, dRiver, road, river, rh = [Z[k] for k in ('H', 'steep', 'dRoad', 'dRiver', 'road', 'river', 'rh')]; X0, Y0, RES = float(Z['x0']), float(Z['y0']), int(Z['res'])
-VIEW = (-3.7, -3.1, 34.7, 17.9)                       # the picture, in tile-centre coordinates (also in src/art-world3d.js)
+VIEW = tuple(D.get('view', (-3.7, -3.1, 34.7, 17.9))); EASTEND = D['cols']                       # the picture, in tile-centre coordinates (also in src/art-world3d.js)
 EL = math.radians(52); SE, CE = math.sin(EL), math.cos(EL)
 rng = np.random.default_rng(11)
 W3 = lambda x, y, l: (x, -y / SE, l / CE)              # game tile + lift -> Blender
 at = lambda A, x, y: nd.map_coordinates(A, [np.atleast_1d((np.asarray(y) - Y0) * RES), np.atleast_1d((np.asarray(x) - X0) * RES)], order=1, mode='nearest')
-WATER = -.2; SNOW = D.get('theme') == 'snow'; WILD = D.get('theme') == 'jungle'
+WATER = -.2; SNOW = D.get('theme') == 'snow'; WILD = D.get('theme') == 'jungle'; BLOOM = D.get('theme') == 'bloom'
 
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; COL = sc.collection
 def mesh(name, v, f, mat=None, smooth=True, attrs=None):
@@ -71,6 +71,8 @@ if SNOW:                                                # bare earth shows only 
     GREEN = np.clip((.62 * field(.5, 3) + .5 * field(.13, 4) - 1.0) / .3, 0, 1) * np.clip((PAD - .6) / .2, 0, 1) * np.clip((dRoad - .6) / .3, 0, 1) * np.clip((dRiver - 1.05) / .3, 0, 1)
 if WILD:                                                # moss and grass nearly everywhere, bare earth in patches and beside the road
     GREEN = np.clip(1.02 + .3 * field(.8, 3) + .16 * field(.25, 4), 0, 1) * np.clip((dRoad - .36 - .12 * field(.35, 6)) / .3, 0, 1) * np.clip((dRiver - .85) / .3, 0, 1) * (1 - .3 * np.clip((1.05 - CLEARING - .1 * field(.35, 43)) / .3, 0, 1))
+if BLOOM:                                               # a kept lawn, a little earth only along the road
+    GREEN = np.clip(1.15 + .22 * field(.8, 3) + .1 * field(.25, 4), 0, 1) * np.clip((dRoad - .4 - .05 * field(.35, 6)) / .2, 0, 1) * np.clip((dRiver - .6) / .12, 0, 1)      # grass down to the water
 # the citadel (drawn by the game as a picture) stands here: 1 on the rim of its round terrace. Nothing below may change how often `rng` is asked, or the whole land would shift
 CX, CY = D['castle']; court = lambda x, y: np.hypot((np.asarray(x) - CX) / 1.32, (np.asarray(y) - CY - .02) / .62); COURT = court(gx, gy); cw = COURT + .1 * field(.16, 71) + .07 * field(.45, 72)
 FOOT = np.array([CX - .5, CY + .3]); FROM = np.array([CX - 1.75, CY + .52]); tq = np.clip(((gx - FROM[0]) * (FOOT - FROM)[0] + (gy - FROM[1]) * (FOOT - FROM)[1]) / ((FOOT - FROM) ** 2).sum(), 0, 1)
@@ -85,12 +87,15 @@ if SNOW:
 if WILD:                                                # dark forest soil, wet leaves, deep moss with light spots
     sand = g.mix(mid, C('#4a3a24'), C('#8a6e46')); sand = g.mix(g.ramp(big, .4, .68, 0, .5), sand, C('#5c4a2c')); sand = g.mix(g.ramp(g.noise(12., 2.), .62, .7, 0, .6), sand, C('#a4753a')); sand = g.mix(g.ramp(fine, .56, .7, 0, .5), sand, C('#30261a'))
     turf = g.mix(g.noise(5., 5., rough=.7), C('#2a3f1a'), C('#60792f')); turf = g.mix(g.ramp(big, .42, .66), turf, g.mix(mid, C('#304d24'), C('#78923e'))); turf = g.mix(g.ramp(g.noise(10., 4., rough=.7), .6, .72, 0, .5), turf, C('#91a54e'))
+if BLOOM:                                               # raked pale gravel, fresh lawn with lighter and deeper spots
+    sand = g.mix(mid, C('#a9a596'), C('#d8d3c4')); sand = g.mix(g.ramp(fine, .55, .7, 0, .5), sand, C('#7f7d72')); sand = g.mix(g.ramp(g.noise(12., 2.), .64, .7, 0, .6), sand, C('#eeeadd'))
+    turf = g.mix(g.noise(5., 5., rough=.7), C('#3f6426'), C('#7fa53f')); turf = g.mix(g.ramp(big, .42, .66), turf, g.mix(mid, C('#4d7a30'), C('#93b84e'))); turf = g.mix(g.ramp(g.noise(10., 4., rough=.7), .6, .74, 0, .4), turf, C('#abc966'))
 rag = g.math('ADD', g.attr('green'), g.math('MULTIPLY', g.math('SUBTRACT', g.noise(4.5, 6., rough=.7), .5), .75)); col = g.mix(g.ramp(rag, .32, .56), sand, turf)
 d = g.attr('road'); warp = g.n('VectorMath', {0: g.pos(), 1: g.n('VectorMath', {0: g.n('TexNoise', {'Vector': g.pos(), 'Scale': 3., 'Detail': 2.}, out=1), 1: (.16, .16, 0)}, operation='MULTIPLY')}, operation='ADD')
 edge = g.n('TexVoronoi', {'Vector': warp, 'Scale': 6.2, 'Randomness': .85}, feature='DISTANCE_TO_EDGE'); cell = g.n('RGBToBW', {'Color': g.n('TexVoronoi', {'Vector': warp, 'Scale': 6.2, 'Randomness': .85}, out=1)})
 flag = g.mix(cell, C('#69665f'), C('#96907f')); flag = g.mix(g.math('MULTIPLY', mid, .55), flag, C('#c0b59c')); flag = g.mix(g.ramp(fine, .55, .72, 0, .55), flag, C('#54504a')); joint = g.ramp(g.math('ADD', edge, g.math('MULTIPLY', g.math('SUBTRACT', fine, .5), .07)), .01, .06, 1, 0); flag = g.mix(g.ramp(g.noise(1.7, 6., rough=.7), .45, .62, 0, .65), flag, C('#77705f')); flag = g.mix(g.math('MULTIPLY', joint, .85), flag, g.mix(mid, C('#6a5638'), C('#a48a60')))
 broke = g.math('ADD', d, g.math('MULTIPLY', g.math('SUBTRACT', cell, .5), .17)); broke = g.math('ADD', broke, g.math('MULTIPLY', g.math('SUBTRACT', g.noise(2.1, 5.), .5), .26)); paved = g.ramp(broke, .285, .33, 1, 0)      # the edge breaks off slab by slab
-drift = g.ramp(g.noise(1.15, 6., rough=.72), *((.3, .52) if SNOW else (.36, .56) if WILD else (.47, .66)), 0, .95); paved = g.math('MULTIPLY', paved, g.math('SUBTRACT', 1., drift))                # sand blown over it
+drift = g.ramp(g.noise(1.15, 6., rough=.72), *((.3, .52) if SNOW else (.36, .56) if WILD else (.62, .8) if BLOOM else (.47, .66)), 0, .95); paved = g.math('MULTIPLY', paved, g.math('SUBTRACT', 1., drift))                # sand blown over it
 col = g.mix(g.ramp(d, .3, .62, .5, 0), col, g.mix(mid, C('#a98a5c') if not WILD else C('#7a5c36'), C('#d9c298') if not WILD else C('#c09a62'))) if not SNOW else col
 if SNOW:                                                # trodden snow with two dirty wheel ruts
     wob = g.math('ADD', d, g.math('MULTIPLY', g.math('SUBTRACT', g.noise(2.4, 5., rough=.7), .5), .12)); col = g.mix(g.ramp(wob, .34, .5, .85, 0), col, g.mix(mid, C('#a5a3a4'), C('#d9dade')))
@@ -98,14 +103,15 @@ if SNOW:                                                # trodden snow with two 
 if WILD:                                                # a trodden earth track, darker ruts, old stones with moss in the joints
     wob = g.math('ADD', d, g.math('MULTIPLY', g.math('SUBTRACT', g.noise(2.4, 5., rough=.7), .5), .14)); col = g.mix(g.ramp(wob, .3, .47, .95, 0), col, g.mix(mid, C('#8c6b40'), C('#cfa76c'))); rut = g.ramp(g.math('ABSOLUTE', g.math('SUBTRACT', wob, .18)), .02, .08, .7, 0); col = g.mix(g.math('MULTIPLY', rut, g.ramp(g.noise(3.1, 5., rough=.7), .3, .55, .3, 1.)), col, g.mix(fine, C('#5a4226'), C('#8d6c42')))
     flag = g.mix(.25, flag, C('#8d8a62')); flag = g.mix(g.math('MULTIPLY', joint, .9), flag, C('#4a6a28'))
+if BLOOM: flag = g.mix(.42, flag, C('#d5d0c2')); flag = g.mix(g.math('MULTIPLY', joint, .75), flag, C('#6f8a48')); col = g.mix(g.ramp(d, .32, .5, .9, 0), col, sand)      # pale slabs, moss in the joints
 col = g.mix(paved, col, flag)
 # old footings where towers may stand: smaller, warmer flagstones than the road, sunk in the earth, their edge lost slab by slab, sand and moss over them
 ed2 = g.n('TexVoronoi', {'Vector': warp, 'Scale': 8.5, 'Randomness': .8}, feature='DISTANCE_TO_EDGE'); ce2 = g.n('RGBToBW', {'Color': g.n('TexVoronoi', {'Vector': warp, 'Scale': 8.5, 'Randomness': .8}, out=1)}); jo2 = g.ramp(g.math('ADD', ed2, g.math('MULTIPLY', g.math('SUBTRACT', fine, .5), .05)), .008, .04, 1, 0)
 foot = g.math('ADD', g.attr('pad'), g.math('MULTIPLY', g.math('SUBTRACT', ce2, .5), .24)); foot = g.math('ADD', foot, g.math('MULTIPLY', g.math('SUBTRACT', g.noise(3.1, 5., rough=.7), .5), .3)); laid = g.ramp(foot, .37, .41, 1, 0); laid = g.math('MULTIPLY', laid, g.math('SUBTRACT', 1., g.ramp(g.noise(2.6, 6., rough=.75), .56, .68, 0, .9)))
-earth = g.mix(g.noise(7., 5., rough=.7), C('#7d6644') if not SNOW else C('#9a948c'), C('#b79c70') if not SNOW else C('#dfe3ea')); col = g.mix(g.ramp(g.math('ADD', g.attr('pad'), g.math('MULTIPLY', g.math('SUBTRACT', g.noise(4., 6., rough=.75), .5), .5)), .3, .62, .7, 0), col, earth)
+earth = g.mix(g.noise(7., 5., rough=.7), C('#7d6644') if not (SNOW or BLOOM) else C('#9a948c'), C('#b79c70') if not SNOW else C('#dfe3ea')); col = g.mix(g.ramp(g.math('ADD', g.attr('pad'), g.math('MULTIPLY', g.math('SUBTRACT', g.noise(4., 6., rough=.75), .5), .5)), .3, .62, .7, 0), col, earth)
 st2 = g.mix(ce2, C('#74695a'), C('#a89c84')); st2 = g.mix(g.math('MULTIPLY', mid, .5), st2, C('#c2b396')); st2 = g.mix(g.ramp(fine, .55, .72, 0, .5), st2, C('#5a5142')); st2 = g.mix(g.ramp(g.noise(3.7, 5., rough=.7), .52, .68, 0, .6), st2, C('#6c6a3a') if not SNOW else C('#eef3fa')); st2 = g.mix(g.math('MULTIPLY', jo2, .85), st2, C('#4a4030')); col = g.mix(laid, col, st2)
-bank = g.attr('river'); col = g.mix(g.ramp(g.math('ADD', bank, g.math('MULTIPLY', g.math('SUBTRACT', g.noise(2.2, 3.), .5), .35)), .74, .98, 1, 0), col, g.mix(g.noise(5., 4.), C('#3f4247') if SNOW else C('#4a3c26') if WILD else C('#6b5a40'), C('#8f9298') if SNOW else C('#a48a5c') if WILD else C('#cbb68c')))
-rockc = g.mix(g.noise(1.4, 6., rough=.7), C('#6a6258') if not SNOW else C('#5c6067'), C('#b5ab98') if not SNOW else C('#dfe6ef')); col = g.mix(g.ramp(g.attr('steep'), .9, 1.5), col, rockc)
+bank = g.attr('river'); col = g.mix(g.ramp(g.math('ADD', bank, g.math('MULTIPLY', g.math('SUBTRACT', g.noise(2.2, 3.), .5), .35)), .74, .98, 1, 0), col, g.mix(g.noise(5., 4.), C('#3f4247') if SNOW else C('#4f6a34') if BLOOM else C('#4a3c26') if WILD else C('#6b5a40'), C('#8f9298') if SNOW else C('#86a052') if BLOOM else C('#a48a5c') if WILD else C('#cbb68c')))
+rockc = g.mix(g.noise(1.4, 6., rough=.7), C('#6a6258') if not SNOW else C('#5c6067'), C('#b5ab98') if not SNOW else C('#dfe6ef')); col = g.mix(g.ramp(g.attr('steep'), *((1.45, 2.1) if BLOOM else (.9, 1.5))), col, rockc)
 relief = g.math('ADD', g.math('MULTIPLY', g.noise(8., 7., rough=.72), .7), g.math('ADD', g.math('MULTIPLY', g.math('MULTIPLY', paved, g.math('SUBTRACT', 1., joint)), .55), g.math('MULTIPLY', g.math('MULTIPLY', laid, g.math('SUBTRACT', 1., jo2)), .55)))
 if WILD: col = g.mix(g.ramp(g.math('ADD', g.attr('steep'), g.math('MULTIPLY', g.noise(2.2, 5.), .8)), 1.5, 1.9, 0, .5), col, C('#3c5a24'))
 ground = g.surf(col, .95, relief, .75, .075)
@@ -131,6 +137,7 @@ base = k.mix(k.math('MULTIPLY', inst, .5), base, k.mix(1., base, C('#c9a988'), '
 pt = k.n('NewGeometry', out='Pointiness'); base = k.mix(k.ramp(pt, .505, .56, 0, .75), base, C('#f2ead8')); base = k.mix(k.ramp(pt, .44, .495, .8, 0), base, C('#3a3530'))
 nz = k.n('SeparateXYZ', {0: k.n('NewGeometry', out='Normal')}, 2)
 if WILD: base = k.mix(.42, base, C('#6d7466')); base = k.mix(k.ramp(k.math('ADD', nz, k.math('MULTIPLY', k.math('SUBTRACT', k.noise(2.4, 5.), .5), 1.3)), .5, .85, 0, .92), base, k.mix(k.noise(7., 3.), C('#2f5a1c'), C('#7da03a')))
+elif BLOOM: base = k.mix(.5, base, C('#8b9091')); base = k.mix(k.ramp(k.math('ADD', nz, k.math('MULTIPLY', k.math('SUBTRACT', k.noise(2.4, 5.), .5), 1.2)), .72, 1.02, 0, .88), base, k.mix(k.noise(7., 3.), C('#4c7a2a'), C('#9aba50')))
 elif not SNOW: base = k.mix(k.ramp(k.math('ADD', nz, k.math('MULTIPLY', k.math('SUBTRACT', k.noise(2.4, 4.), .5), .8)), .9, 1.12, 0, .8), base, k.mix(k.noise(7., 3.), C('#5c6428'), C('#99934a')))
 else: base = k.mix(.55, base, C('#7b828c'))
 crack = k.n('TexVoronoi', {'Vector': k.n('VectorMath', {0: k.pos(), 1: k.n('VectorMath', {0: k.n('TexNoise', {'Vector': k.pos(), 'Scale': 4., 'Detail': 4.}, out=1), 1: (.3, .3, .3)}, operation='MULTIPLY')}, operation='ADD'), 'Scale': 3.4}, feature='DISTANCE_TO_EDGE'); crk = k.ramp(crack, .0, .05, 1, 0)
@@ -168,8 +175,8 @@ for q in range(0, len(road), 1):                       # kerb stones and pebbles
 
 # ---------- grass: long dry blades in clumps, each throwing its shadow ----------
 N = 330000; x = rng.uniform(VIEW[0] - .5, VIEW[2] + .5, N); y = rng.uniform(VIEW[1], VIEW[3] + 1, N); clump = at(field(.14, 21), x, y); gr = at(GREEN, x, y)
-ok = (gr + clump * .2 > .42 + rng.uniform(-.12, .3, N)) & (at(steep, x, y) < 1.3) & (at(dRoad, x, y) > .4); x, y = x[ok], y[ok]; l = at(H, x, y); clump = clump[ok]; N = len(x); tuft = np.clip(.8 + clump * .35, .4, 1.7); VV, FF, CC = [], [], []
-hue = np.clip(.5 + .3 * at(field(.7, 22), x, y) + rng.normal(0, .18, N), 0, 1)[:, None]; dry, lush = np.array(C('#b89a44' if not WILD else '#9aa24a')[:3]), np.array(C('#8a7440' if SNOW else '#4a7a2a' if WILD else '#6f9a2c')[:3])
+ok = (gr + clump * .2 > .42 + rng.uniform(-.12, .3, N)) & (at(steep, x, y) < (1.3 if not BLOOM else np.where(at(dRiver, x, y) < 1.1, 9, 1.3))) & (at(dRoad, x, y) > .4); x, y = x[ok], y[ok]; l = at(H, x, y); clump = clump[ok]; N = len(x); tuft = np.clip(.8 + clump * .35, .4, 1.7); VV, FF, CC = [], [], []
+hue = np.clip(.5 + .3 * at(field(.7, 22), x, y) + rng.normal(0, .18, N), 0, 1)[:, None]; dry, lush = np.array(C('#a9bf5a' if BLOOM else '#b89a44' if not WILD else '#9aa24a')[:3]), np.array(C('#8a7440' if SNOW else '#4a7a2a' if WILD else '#5c9a34' if BLOOM else '#6f9a2c')[:3])
 for b in range(5):
     a = rng.uniform(0, 6.28, N); lean = rng.uniform(.03, .13, N) * tuft; h = .15 * tuft * rng.uniform(.5, 1.25, N); wd = .009 + .006 * rng.random(N); px, py = x + rng.normal(0, .035, N), y + rng.normal(0, .035, N); sx_, sy_ = -np.sin(a) * wd, np.cos(a) * wd
     p0 = np.c_[px - sx_, -py / SE - sy_, l / CE - .01]; p1 = np.c_[px + sx_, -py / SE + sy_, l / CE - .01]; p2 = np.c_[px + np.cos(a) * lean, -py / SE + np.sin(a) * lean, l / CE + h]
@@ -184,19 +191,21 @@ wc = w.mix(w.ramp(dep, .02, .3), C('#8fc4b0'), C('#2f7f86')); wc = w.mix(w.ramp(
 if WILD: wc = w.mix(w.ramp(dep, .02, .3), C('#86c8a8'), C('#23857c')); wc = w.mix(w.ramp(dep, .26, .42), wc, C('#0c4f56')); wc = w.mix(.28, wc, w.mix(w.noise(1.3, 5.), C('#145a58'), C('#4c9f8c')))
 if SNOW:                                                # black water, a rim of ice, and sheets one can walk on
     wc = w.mix(w.noise(1.6, 6., flow, .7), C('#0c2a30'), C('#2b6266')); wc = w.mix(w.ramp(w.noise(1.1, 6., flow, .75), .52, .66, 0, .5), wc, C('#4e5b62'))
+if BLOOM: wc = w.mix(w.ramp(dep, .02, .3), C('#a4d4be'), C('#3a918c')); wc = w.mix(w.ramp(dep, .26, .42), wc, C('#1a5d66')); wc = w.mix(.22, wc, w.mix(w.noise(1.3, 5.), C('#2c6f70'), C('#7fbcae')))
 foam = w.math('ADD', w.ramp(w.math('ADD', dep, w.math('MULTIPLY', w.math('SUBTRACT', w.noise(4., 3.), .5), .16)), .035, .085, .9, 0), w.ramp(w.noise(3.6, 4., flow), .63, .7, 0, .55)); fall = w.attr('foam'); foam = w.math('ADD', foam, w.math('MULTIPLY', fall, w.ramp(w.noise(5., 4.), .3, .6)))
 if SNOW: foam = w.math('MULTIPLY', foam, .45)
+if BLOOM: foam = w.math('MULTIPLY', foam, .3)      # a still pond
 wc = w.mix(w.math('MINIMUM', foam, 1.), wc, C('#f2fdff')); wro = .16
 if SNOW:
     ice = w.attr('ice'); rim = w.ramp(w.math('ADD', dep, w.math('MULTIPLY', w.math('SUBTRACT', w.noise(2.6, 5., rough=.7), .5), .3)), .1, .15, 1, 0); ice = w.math('MAXIMUM', w.ramp(ice, .4, .6), rim); vor = w.n('TexVoronoi', {'Vector': w.pos(), 'Scale': 1.9}, feature='DISTANCE_TO_EDGE')
     sheet = w.mix(w.noise(2.2, 5., rough=.7), C('#9cc4d8'), C('#dcecf5')); sheet = w.mix(w.ramp(vor, .0, .035, .9, 0), sheet, C('#ffffff')); sheet = w.mix(w.ramp(w.noise(1.5, 6., rough=.7), .5, .62), sheet, C('#f6f9ff')); wc = w.mix(ice, wc, sheet); wro = w.math('ADD', .16, w.math('MULTIPLY', ice, .4))
 water = w.surf(wc, wro, w.noise(3.2, 4., flow), .35, .06, spec=.5)
 q = (dRiver < 1.5); cells = q[:-1, :-1] & q[1:, 1:] & (gy[:-1, :-1] > -.62); ii = (yy[:-1, :-1] * n + xx[:-1, :-1])[cells]; used = np.unique(np.r_[ii, ii + 1, ii + n, ii + n + 1]); re = np.full(H.size, -1); re[used] = np.arange(len(used)); fx, fy = gx.ravel()[used], gy.ravel()[used]
-top = river[np.argmin(abs(river[:, 1] + .55))]; splash = np.clip(1 - np.hypot((fx - top[0]) / 1.0, (fy - top[1]) / 1.15), 0, 1) ** .7
+top = river[np.argmin(abs(river[:, 1] + .55))]; splash = np.clip(1 - np.hypot((fx - top[0]) / 1.0, (fy - top[1]) / 1.15), 0, 1) ** .7 * (0 if D.get('nofall') else 1)
 put(mesh('water', np.c_[fx, -fy / SE, np.full(len(fx), WATER / CE)], re[np.c_[ii, ii + n, ii + n + 1, ii + 1]], water, True, {'deep': np.clip(WATER - H.ravel()[used], 0, 1), 'foam': splash if not SNOW else splash * 0, 'ice': ICE.ravel()[used]}))
 # the fall: a broad curtain over the lip of the mountain
 F = Sh('fall'); fv = F.n('VectorMath', {0: F.pos(), 1: (3.4, .3, .32)}, operation='MULTIPLY'); st = F.noise(2.2, 5., fv, .6); fc = F.mix(F.ramp(st, .36, .62), C('#3aa3c4'), C('#ffffff')); fall_m = F.end(F.n('MixShader', {0: .35, 1: F.n('BsdfDiffuse', {'Color': fc}), 2: F.n('Emission', {'Color': fc, 'Strength': .55})}))
-if not SNOW:
+if not SNOW and not D.get('nofall'):
     hh = 3.5; u, t = np.meshgrid(np.linspace(-1, 1, 60), np.linspace(0, 1, 90)); edge = .62 + .16 * t + .05 * np.sin(t * 21 + 1); fx = top[0] + u * edge; fy = top[1] - .32 + .34 * np.sqrt(t) + .05 * np.sin(u * 9) + .05 * np.sin(u * 23 + 2); fl = hh * (1 - t ** 1.25) + WATER
     i = (np.arange(89)[:, None] * 60 + np.arange(59)).ravel(); put(mesh('fall', np.c_[fx.ravel(), -fy.ravel() / SE, fl.ravel() / CE], np.c_[i, i + 60, i + 61, i + 1], fall_m))
     fm = Sh('foam'); foam_m = fm.end(fm.n('MixShader', {0: .5, 1: fm.n('BsdfDiffuse', {'Color': (.95, .98, 1, 1)}), 2: fm.n('Emission', {'Color': (.8, .93, 1, 1), 'Strength': .7})})); puff = mesh('puff', IV2, IF2, foam_m)
@@ -215,12 +224,15 @@ def beam(a, b, w_, h_):                                 # a squared timber from 
     e = (b - a).normalized(); s = e.cross(Vector((0, 0, 1))).normalized() if abs(e.z) < .98 else Vector((1, 0, 0)); u = s.cross(e); o = put(m, Matrix.Translation((a + b) / 2) @ Matrix((e, s, u)).transposed().to_4x4()); bv = o.modifiers.new('b', 'BEVEL'); bv.width = min(w_, h_) * .18; bv.segments = 2; return o
 bs = Sh('bridgestone'); bslab = bs.surf(bs.mix(bs.math('MULTIPLY', bs.n('ObjectInfo', out='Random'), .6), bs.mix(bs.noise(6., 6., rough=.7), C('#6d6862'), C('#b3ada3')), C('#8d8073')), .9, bs.noise(18., 5.), .5, .03)
 sw = Sh('snow'); snowm = sw.surf(sw.mix(sw.noise(3., 4.), C('#e4ebf6'), C('#ffffff')), .85, sw.noise(7., 5.), .25, .03)
+rq = Sh('lacquer'); lacquer = rq.surf(rq.mix(rq.noise(7., 6., rough=.7), C('#8e2416'), C('#d8452a')), .55, rq.noise(18., 5.), .25, .02, spec=.35); capq = Sh('capping').surf(C('#2c3236'), .55, spec=.4)
+def paint_(m_): return lambda o: (o.data.materials.clear(), o.data.materials.append(m_), o)[2]
+red, capm = paint_(lacquer), paint_(capq)
 near = at(dRiver, road[:, 0], road[:, 1]); runs, cur = [], []
 for i, v in enumerate(near):
     if v < 1.12: cur.append(i)
     elif cur: runs.append(cur); cur = []
 for run in runs:
-    a, b = run[0] - 2, run[-1] + 2; L = b - a; base = rh[a] * (1 - np.linspace(0, 1, L + 1)) + rh[b] * np.linspace(0, 1, L + 1); arch = base + .17 * np.sin(np.linspace(0, math.pi, L + 1)); HW = .44; posts = []
+    a, b = run[0] - 2, run[-1] + 2; L = b - a; base = rh[a] * (1 - np.linspace(0, 1, L + 1)) + rh[b] * np.linspace(0, 1, L + 1); arch = base + (.17 if not BLOOM else .4) * np.sin(np.linspace(0, math.pi, L + 1)); HW = .44; posts = []
     P = lambda i, side, up: W3(*(road[a + i] + side * nrm(i)), arch[i] + up)
     def nrm(i): p, q = road[a + max(0, i - 2)], road[a + min(L, i + 2)]; t = (q - p) / np.hypot(*(q - p)); return np.array([-t[1], t[0]])
     cut = os.environ.get('OMW_CUT'); gone = lambda i: cut and .26 < i / L < .74          # a second picture with the middle of every bridge broken away
@@ -253,7 +265,11 @@ for run in runs:
     for side in (-1, 1):
         for i in range(0, L - 3, 4):
             if gone(i) or gone(i + 4): continue
+            if BLOOM: [red(beam(P(i, side * (HW + .04), z), P(min(L, i + 4), side * (HW + .04), z), .075, .075)) for z in (-.04, .2, .42)]; continue
             beam(P(i, side * .38, -.06), P(min(L, i + 4), side * .38, -.06), .1, .1); beam(P(i, side * HW, .25), P(min(L, i + 4), side * HW, .25), .06, .06); beam(P(i, side * HW, .13), P(min(L, i + 4), side * HW, .13), .04, .045)
+        if BLOOM:
+            for i in np.linspace(0, L, 6).astype(int): red(beam(P(i, side * (HW + .04), -.35), P(i, side * (HW + .04), .56), .1, .1)); capm(beam(P(i, side * (HW + .04), .56), P(i, side * (HW + .04), .64), .13, .13))
+            continue
         for i in [i for i in np.linspace(0, L, 5).astype(int) if not gone(i)]: beam(P(i, side * HW, -.3 if 0 < i < L else -.1), P(i, side * HW, .36), .1, .1)
 
 # ---------- trees, leaf by leaf ----------
@@ -324,6 +340,10 @@ def giant(seed):                                          # a rainforest giant: 
     for i in range(5): a = i * 1.257 + r.normal(0, .2); wood_.append(tube((math.cos(a) * .34, math.sin(a) * .34, -.08), (0, 0, .75), .05, .04, 5))
     for i in range(16): a, q = r.uniform(0, 6.28), r.uniform(.5, 1.05); p_ = np.array([math.cos(a) * q, math.sin(a) * q, 1.95]); wood_.append(tube(p_, p_ + [r.normal(0, .06), r.normal(0, .06), -r.uniform(.5, 1.3)], .012, .008, 4))
     return v, f, l, join(wood_)
+if BLOOM:                                               # cherry trees in three pinks, fresh maples, dark pines, azaleas
+    S1 = leafmat('s1', '#d77f9f', '#f7b9cd', '#ffe6ee'); S2 = leafmat('s2', '#b8466e', '#ec86a8', '#ffc4d6'); S3 = leafmat('s3', '#dcb4c2', '#fbe2ea', '#ffffff'); MG = leafmat('mg', '#3f6a24', '#83ab3c', '#c6d873'); AZ = leafmat('az', '#a8245c', '#e4558e', '#ffa2c4')
+    full = lambda q: broadleaf(q, 24000, 1.06, 1.7, .05); grow('sakura', (1, 2, 3), full, S1); grow('sakura2', (4, 5), full, S2); grow('sakura3', (6, 7), full, S3); grow('maple', (9, 10), broadleaf, MG)
+    grow('bushazalea', (31, 32), shrub, AZ); grow('bushpink', (33, 34), shrub, S1); grow('bushgreen', (35, 36, 37), shrub, MG)
 if WILD:
     J1 = leafmat('j1', '#14321a', '#356a28', '#82a444'); J2 = leafmat('j2', '#223f16', '#567f2c', '#a9b955'); J3 = leafmat('j3', '#10301f', '#29583a', '#6a9a64'); PL = leafmat('pl', '#1f4219', '#52842f', '#b0c25c'); FE = leafmat('fe', '#1f4a1a', '#4c8a32', '#a0c45a'); BA = leafmat('ba', '#23571d', '#5a9636', '#bccd6c')
     grow('canopy', (1, 2, 3), giant, J1); grow('canopy2', (4, 5), giant, J2); grow('canopy3', (6, 7), giant, J3); grow('flame', (8,), giant, leafmat('flame', '#3a5a14', '#d8541c', '#ff9a3a')); grow('orchid', (9,), giant, leafmat('orchid', '#2c5a28', '#c0469c', '#f49ad8'))
@@ -543,7 +563,36 @@ def hanging():                                            # curtains of green ov
     for (r_, q) in c_:
         x, y = X0 + q / RES + rng.normal(0, .05), Y0 + r_ / RES; top_, low = hiH[r_, q], loH[r_, q]; m = 70; k_ = rng.random(m) ** 1.3; long_ = rng.uniform(.5, 1.) * min(1.1, max(.35, top_ - low)); [P_.append(W3(x + rng.normal(0, .05 + .05 * (1 - v)), y + .13 + .04 * v, top_ + .04 - v * long_)) for v in k_]
     leafy(P_, J1, .045)
-MOREMAKE = {'pyramid': pyramid, 'torch': torch, 'ruin': ruin, 'gate': gate, 'stele': stele, 'hut': hut, 'canoe': canoe, 'serpent': serpent, 'lilies': lilies, 'stepping': stepping, 'hanging': hanging}
+TORO = glow('toro', '#ffcf86', 1.5)
+def tiles_(S_, w_, d_, z, rise, over=.22):                 # a tiled roof with upturned corners
+    a_ = 33; u, v = np.meshgrid(np.linspace(-1, 1, a_), np.linspace(-1, 1, a_)); m = np.maximum(abs(u), abs(v)); q = 1 - m; hh_ = rise * (q ** 1.35) + .16 * (np.clip(abs(u) * abs(v), 0, 1) ** 4) * rise ** .5; rib = .012 * np.sin(np.where(abs(u) > abs(v), v, u) * 46)
+    V_ = np.c_[(u * (w_ / 2 + over)).ravel(), (v * (d_ / 2 + over)).ravel(), (z + hh_ + rib).ravel()]; i = (np.arange(a_ - 1)[:, None] * a_ + np.arange(a_ - 1)).ravel(); F_ = np.c_[i, i + 1, i + a_ + 1, i + a_]
+    put(mesh('tiles', V_, F_, roofm, True), Matrix.Translation(S_.o) @ S_.R.to_4x4()); [S_.bar((-w_ / 2 - over, y, z - .015), (w_ / 2 + over, y, z - .015), .06, .05, lacquer) for y in (-d_ / 2 - over + .03, d_ / 2 + over - .03)]; [S_.bar((x, -d_ / 2 - over, z - .015), (x, d_ / 2 + over, z - .015), .06, .05, lacquer) for x in (-w_ / 2 - over + .03, w_ / 2 + over - .03)]
+rt = Sh('rooftile'); roofm = rt.surf(rt.mix(rt.noise(9., 5., rough=.7), C('#39474d'), C('#7d8f92')), .6, rt.noise(22., 4.), .4, .03, spec=.35); pl_ = Sh('plaster'); plasterm = pl_.surf(pl_.mix(pl_.noise(4., 5.), C('#d9cfb8'), C('#f6efdf')), .9)
+def pagoda(x, y):
+    S_ = Site(x, y, 0.); floor(S_, 2.5, 1.9, .05); S_.bar((-1., 0, .12), (1., 0, .12), 1.5, .2, slab); z = .22
+    for i, w_ in enumerate((1.25, 1.02, .8)):
+        h_ = .5 - .05 * i; S_.bar((-w_ / 2 + .05, 0, z + h_ / 2), (w_ / 2 - .05, 0, z + h_ / 2), w_ * .8 - .1, h_, plasterm); d_ = w_ * .8
+        for u in np.linspace(-w_ / 2, w_ / 2, 4): S_.bar((u, -d_ / 2, z), (u, -d_ / 2, z + h_), .065, .065, lacquer)
+        for q_ in (.06, h_ * .62): S_.bar((-w_ / 2, -d_ / 2 - .01, z + q_), (w_ / 2, -d_ / 2 - .01, z + q_), .04, .04, lacquer)
+        S_.bar((-w_ * .13, -d_ / 2 + .02, z + h_ * .34), (w_ * .13, -d_ / 2 + .02, z + h_ * .34), .03, h_ * .5, TORO if i else greywood); z += h_; tiles_(S_, w_, d_, z, .3 if i < 2 else .46, .3 - .03 * i); z += .16
+    S_.bar((0, 0, z + .2), (0, 0, z + .85), .035, .035, iron); [S_.bar((-.075, 0, z + .4 + .09 * j), (.075, 0, z + .4 + .09 * j), .15, .022, capq) for j in range(5)]
+def teahouse(x, y):
+    S_ = Site(x, y, .06); floor(S_, 2.3, 1.6, .1); S_.bar((-.95, 0, .14), (.95, 0, .14), 1.25, .1, wood); S_.bar((-.75, .1, .48), (.75, .1, .48), .85, .62, plasterm)
+    for u in np.linspace(-.9, .9, 5): S_.bar((u, -.56, .1), (u, -.56, .8), .06, .06, wood)
+    for u in (-.48, 0, .48): S_.bar((u - .2, -.34, .46), (u + .2, -.34, .46), .02, .46, TORO if u else greywood); [S_.bar((u - .2, -.36, .3 + .15 * j), (u + .2, -.36, .3 + .15 * j), .02, .02, greywood) for j in range(3)]
+    tiles_(S_, 1.95, 1.3, .8, .52, .2)
+def torii(x, y, s_=1., lift=None):
+    S_ = Site(x, y, 0., lift); a, h_ = .52 * s_, 1.25 * s_
+    for u in (-a, a): vv, ff = tube((0, 0, -.6 if lift is not None else -.1), (-u * .1, 0, h_), .085 * s_, .07 * s_, 14); put(mesh('leg', vv, ff, lacquer, True), Matrix.Translation(S_.p(u, 0, 0))); S_.bar((u - .11 * s_, 0, .05), (u + .11 * s_, 0, .05), .22 * s_, .14 * s_, capq)
+    S_.bar((-a * 1.35, 0, h_ * .77), (a * 1.35, 0, h_ * .77), .08 * s_, .1 * s_, lacquer); n_ = 12
+    for j in range(n_): u0, u1 = -1.75 + 3.5 * j / n_, -1.75 + 3.5 * (j + 1) / n_; f_ = lambda u: h_ + .05 * s_ * u * u; S_.bar((u0 * a, 0, f_(u0)), (u1 * a, 0, f_(u1)), .13 * s_, .12 * s_, lacquer); S_.bar((u0 * a, 0, f_(u0) + .08 * s_), (u1 * a, 0, f_(u1) + .08 * s_), .19 * s_, .055 * s_, capq)
+    S_.bar((-.08 * s_, -.02, h_ * .88), (.08 * s_, -.02, h_ * .88), .05 * s_, .2 * s_, plasterm)
+def toro(x, y, s_=.9):                                    # a stone lantern
+    S_ = Site(x, y, rng.uniform(-.2, .2)); t_ = lambda z0, z1, r0, r1, m, n_=6: put(mesh('toro', *tube((0, 0, z0 * s_), (0, 0, z1 * s_), r0 * s_, r1 * s_, n_), m), Matrix.Translation(S_.o))
+    t_(-.05, .08, .2, .17, slab); t_(.08, .46, .07, .06, slab, 10); t_(.46, .54, .08, .17, slab); t_(.54, .74, .1, .1, TORO); [S_.bar((math.cos(a) * .115 * s_, math.sin(a) * .115 * s_, .54 * s_), (math.cos(a) * .115 * s_, math.sin(a) * .115 * s_, .74 * s_), .035 * s_, .035 * s_, slab) for a in np.arange(6) * 1.0472]
+    t_(.74, .88, .25, .06, slab); t_(.88, .97, .05, .02, slab, 8)
+MOREMAKE = {'pagoda': pagoda, 'teahouse': teahouse, 'torii': torii, 'toro': toro, 'pyramid': pyramid, 'torch': torch, 'ruin': ruin, 'gate': gate, 'stele': stele, 'hut': hut, 'canoe': canoe, 'serpent': serpent, 'lilies': lilies, 'stepping': stepping, 'hanging': hanging}
 MAKE = {'lamp': lamp, 'fir': fir, 'gifts': gifts, 'chapel': chapel, 'mill': mill, 'hall': hall, 'house': house, 'well': well, 'tent': tent, 'logs': logs, 'crate': crate, 'fence': lambda *p: fence(p)}
 kind = np.array(K['kind']).reshape(K['rows'], K['cols']); liftT = np.array(K['lift']).reshape(kind.shape)
 keep = [(x + u * p, y + v * q - at(H, x + u * p, y + v * q)[0]) for x, y, p, q in D['zones'] for u in np.linspace(-1, 1, 9) for v in (-.7, 0, .8) if u * u + v * v < 1.2]
@@ -562,18 +611,18 @@ def tree(kind_, x, y, s_):                              # what would stand in or
     if abs(u) < 1.75 and -.75 < v < (.95 if kind_.startswith(('bush', 'fern', 'banana', 'bloom')) else 2.6) and (v > 0 or abs(u) < 1.6): [bpy.data.objects.remove(o) for o in list(COL.objects)[n_:]]; print('no', kind_, round(x, 2), round(y - at(H, x, y)[0], 2)); return
     woods.append((x, y, s_, kind_)); nt += 1
 for nm, x, y, s_ in D['trees']: tree(nm, x, y, s_); spots.append((x, y, s_ * .7))
-TREES = ['bare', 'bare', 'pine', 'bare', 'bare', 'bare', 'pine'] if SNOW else ['canopy', 'canopy2', 'palm', 'canopy3', 'canopy', 'canopy2', 'palm'] if WILD else ['amber', 'gold', 'amber', 'gold', 'scarlet', 'green', 'pine']; BUSH = ['bush', 'bushfrost', 'bushfrost', 'bush', 'bushfrost', 'bushfrost'] if SNOW else ['banana', 'fern', 'fern', 'bushjungle', 'fern', 'bloom'] if WILD else ['bush', 'bush', 'bushwine', 'bushred', 'bush', 'bushgold']
+TREES = ['sakura', 'sakura2', 'maple', 'sakura3', 'sakura', 'maple', 'sakura2'] if BLOOM else ['bare', 'bare', 'pine', 'bare', 'bare', 'bare', 'pine'] if SNOW else ['canopy', 'canopy2', 'palm', 'canopy3', 'canopy', 'canopy2', 'palm'] if WILD else ['amber', 'gold', 'amber', 'gold', 'scarlet', 'green', 'pine']; BUSH = ['bushazalea', 'bushgreen', 'bushpink', 'bushgreen', 'bushazalea', 'bushgreen'] if BLOOM else ['bush', 'bushfrost', 'bushfrost', 'bush', 'bushfrost', 'bushfrost'] if SNOW else ['banana', 'fern', 'fern', 'bushjungle', 'fern', 'bloom'] if WILD else ['bush', 'bush', 'bushwine', 'bushred', 'bush', 'bushgold']
 for _ in range(9000):
-    x, y = rng.uniform(VIEW[0] - .8, VIEW[2] + .8), rng.uniform(-1.2, VIEW[3] + 2.2); out = x < -.6 or x > 32 or y > 14.6 or y < .2; pines = at(forest, x, y)[0] > .35
-    kind_ = ('palm' if WILD else 'pine') if (pines and rng.random() < (.45 if WILD else .75)) else TREES[rng.integers(6)]; s_ = rng.uniform(.8, 1.12) if kind_ != 'pine' else rng.uniform(.75, 1.15); R_ = (1.0 if kind_ not in ('pine', 'palm') else .55 if kind_ == 'pine' else .75) * s_; s_ *= 1 if out else .82; R_ *= 1 if out else .82; tall = (2.3 if not WILD else 2.95) * s_ * CE + R_ * SE * .6
+    x, y = rng.uniform(VIEW[0] - .8, VIEW[2] + .8), rng.uniform(-1.2, VIEW[3] + 2.2); out = x < -.6 or x > EASTEND or y > 14.6 or y < .2; pines = at(forest, x, y)[0] > .35
+    kind_ = ('palm' if WILD else 'pine') if (pines and rng.random() < (.45 if WILD else .3 if BLOOM else .75)) else TREES[rng.integers(6)]; s_ = rng.uniform(.8, 1.12) if kind_ != 'pine' else rng.uniform(.75, 1.15); R_ = (1.0 if kind_ not in ('pine', 'palm') else .55 if kind_ == 'pine' else .75) * s_; s_ *= 1 if out else .82; R_ *= 1 if out else .82; tall = (2.3 if not WILD else 2.95) * s_ * CE + R_ * SE * .6
     r = R_ * (.62 if out else .8); near = any((a - x) ** 2 + ((b - y) * 1.25) ** 2 < (r + c * .85) ** 2 for a, b, c in spots)
     if not near and (out or (DRAFT and rng.random() < .07)) and free(x, y, r * .45) and not hides(x, y, tall, R_ * 2): tree(kind_, x, y, s_); spots.append((x, y, r)); continue
     kind_ = BUSH[rng.integers(6)]; s_ = rng.uniform(.4, .95); r = .5 * s_
-    if rng.random() < (.035 if not WILD else .3) and free(x, y, r * .8) and not hides(x, y, .55 * s_, s_) and not any((a - x) ** 2 + (b - y) ** 2 < (r + c * .8) ** 2 for a, b, c in spots): tree(kind_, x, y, s_); spots.append((x, y, r))
+    if rng.random() < (.3 if WILD else .1 if BLOOM else .035) and free(x, y, r * .8) and not hides(x, y, .55 * s_, s_) and not any((a - x) ** 2 + (b - y) ** 2 < (r + c * .8) ** 2 for a, b, c in spots): tree(kind_, x, y, s_); spots.append((x, y, r))
 json.dump([[round(float(x), 2), round(float(y - at(H, x, y)[0]), 2), round(float(s_), 2), k_] for x, y, s_, k_ in woods], open(os.path.join(WORK, 'woods.json'), 'w'))      # every tree and bush as the picture shows it, for the swaying in art-alive.js
-if DRAFT: json.dump([[k_, round(float(x), 2), round(float(y), 2), round(float(s_), 2)] for x, y, s_, k_ in woods if s_ > .6 and not k_.startswith(('bush', 'fern', 'banana', 'bloom')) and -.6 < x < 32 and .2 < y < 14.6], open(os.path.join(WORK, 'trees.json'), 'w'))
+if DRAFT: json.dump([[k_, round(float(x), 2), round(float(y), 2), round(float(s_), 2)] for x, y, s_, k_ in woods if s_ > .6 and not k_.startswith(('bush', 'fern', 'banana', 'bloom')) and -.6 < x < EASTEND and .2 < y < 14.6], open(os.path.join(WORK, 'trees.json'), 'w'))
 # ---------- fallen leaves, thickest under the trees that dropped them ----------
-P, V_ = [], []; tone = {'amber': ('#d9701a', '#e89a2c'), 'gold': ('#e8a81c', '#c98a1c'), 'scarlet': ('#c23a18', '#e0602a'), 'bushwine': ('#98183c', '#c03050'), 'bushred': ('#c23a18', '#e0602a')}
+P, V_ = [], []; tone = {'amber': ('#d9701a', '#e89a2c'), 'gold': ('#e8a81c', '#c98a1c'), 'scarlet': ('#c23a18', '#e0602a'), 'bushwine': ('#98183c', '#c03050'), 'bushred': ('#c23a18', '#e0602a'), 'sakura': ('#f7b9cd', '#ffe0ea'), 'sakura2': ('#ec86a8', '#f7b0c8'), 'sakura3': ('#fff2f6', '#f8d4e0')}
 for x, y, s_, k_ in woods if not SNOW else []:
     if k_ not in tone: continue
     m = int((420 if k_[0] != 'b' or k_ not in ('bushwine', 'bushred') else 40) * s_); a = rng.uniform(0, 6.28, m); q = rng.exponential(.8, m) * s_ + .25; px, py = x + np.cos(a) * q + .35 * s_, y + np.sin(a) * q * .8 + .1; P.append(np.c_[px, py]); V_.append(np.array([C(tone[k_][i])[:3] for i in rng.integers(0, 2, m)]))
@@ -626,7 +675,7 @@ if os.environ.get('OMW_SIGN'):                         # only the builder's sign
         for a in np.arange(0, 6.2, 1.0472): S_.bar((.23 + math.cos(a) * .05, math.sin(a) * .05, .74), (.23 + math.cos(a) * .079, math.sin(a) * .079, .91), .012, .012, iron)
     if os.environ['OMW_SIGN'] == 'plants':                 # small jungle plants in a row, one tile apart, for the foot of the towers (crop -0.6 -1.1 7.6 0.5)
         for o in list(COL.objects): bpy.data.objects.remove(o)
-        for i, (k_, n_, q) in enumerate((('fern', 0, .8), ('fern', 1, .8), ('fern', 2, .7), ('banana', 0, .75), ('banana', 1, .7), ('bloom', 0, .7), ('bushjungle', 0, .7), ('fern', 0, .6))):
+        for i, (k_, n_, q) in enumerate((('bushgreen', 0, .7), ('bushazalea', 0, .7), ('bushgreen', 1, .7), ('bushpink', 0, .7), ('bushgreen', 2, .7), ('bushazalea', 1, .7), ('bushpink', 1, .7), ('bushgreen', 0, .55)) if BLOOM else (('fern', 0, .8), ('fern', 1, .8), ('fern', 2, .7), ('banana', 0, .75), ('banana', 1, .7), ('bloom', 0, .7), ('bushjungle', 0, .7), ('fern', 0, .6))):
             for m_ in KINDS[k_][n_ % len(KINDS[k_])]: put(m_, Matrix.Translation((i, 0, 0)) @ Matrix.Rotation(i * 1.3, 4, 'Z') @ Matrix.Diagonal((q, q, q, 1)))
     if os.environ['OMW_SIGN'] == 'mine':
         for o in list(COL.objects): bpy.data.objects.remove(o)
@@ -634,8 +683,8 @@ if os.environ.get('OMW_SIGN'):                         # only the builder's sign
         for a in np.arange(0, 6.2, 1.047): put(mesh('stud', vv * .045 + [math.cos(a) * .25, math.sin(a) * .25, .21], ff, slab))
     sc.render.film_transparent = True; sc.render.image_settings.color_mode = 'RGBA'
 # ---------- light and camera ----------
-sun = bpy.data.lights.new('sun', 'SUN'); sun.energy = 3.5 if SNOW else 6.5 if WILD else 5.2; sun.angle = math.radians(.9); sun.color = (1, .93, .82) if SNOW else (1, .93, .74) if WILD else (1, .9, .74); o = bpy.data.objects.new('sun', sun); COL.objects.link(o); o.rotation_euler = Vector((-.6, -.8, 1.) if os.environ.get('OMW_SIGN') else (-1, .5, .95) if SNOW else (-1, .45, 1.25)).to_track_quat('Z', 'Y').to_euler()
-wl = bpy.data.worlds.new('sky'); sc.world = wl; wl.use_nodes = True; wl.node_tree.nodes['Background'].inputs[0].default_value = (.52, .66, 1, 1); wl.node_tree.nodes['Background'].inputs[1].default_value = .52 if SNOW else .7 if WILD else .5
+sun = bpy.data.lights.new('sun', 'SUN'); sun.energy = 3.5 if SNOW else 6.5 if WILD else 5.4 if BLOOM else 5.2; sun.angle = math.radians(.9); sun.color = (1, .93, .82) if SNOW else (1, .93, .74) if WILD else (1, .94, .84) if BLOOM else (1, .9, .74); o = bpy.data.objects.new('sun', sun); COL.objects.link(o); o.rotation_euler = Vector((-.6, -.8, 1.) if os.environ.get('OMW_SIGN') else (-1, .5, .95) if SNOW else (-1, .45, 1.25)).to_track_quat('Z', 'Y').to_euler()
+wl = bpy.data.worlds.new('sky'); sc.world = wl; wl.use_nodes = True; wl.node_tree.nodes['Background'].inputs[0].default_value = (.52, .66, 1, 1); wl.node_tree.nodes['Background'].inputs[1].default_value = .52 if SNOW else .7 if WILD else .62 if BLOOM else .5
 cam = bpy.data.cameras.new('cam'); cam.type = 'ORTHO'; co = bpy.data.objects.new('cam', cam); COL.objects.link(co); sc.camera = co; x0, y0, x1, y1 = CROP or VIEW; cam.clip_end = 400
 co.rotation_euler = (math.pi / 2 - EL, 0, 0); co.location = Vector(W3((x0 + x1) / 2, (y0 + y1) / 2, 0)) + Vector((0, -CE, SE)) * 90; r = sc.render
 r.resolution_x, r.resolution_y = round((x1 - x0) * PPT), round((y1 - y0) * PPT); cam.ortho_scale = max(x1 - x0, y1 - y0)

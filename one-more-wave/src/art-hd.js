@@ -1,12 +1,13 @@
 'use strict';
 /* === the map at full sharpness === the whole land is always there as one soft picture (world_<id>.webp). The same land at 220 pixels per tile is cut into
-   8 x 5 pieces (src/painted/hd/<id>_<column>_<row>.webp), laid over it as they are unpacked, the nearest first.
+   pieces of 4.8 x 4.2 tiles (8 x 5 of them, 4 x 5 for a small land; src/painted/hd/<id>_<column>_<row>.webp), laid over it as they are unpacked, the nearest first.
    A piece is unpacked at the size the screen shows it, not larger: at the usual zoom the whole land then fits in memory and stays there. Nothing is thrown away and
    made again while a finger drags; that once filled the phone's memory until map, fight and music crawled. Canvases are used again, never replaced. */
 (function () {
   const OMW = globalThis.OMW, R = OMW.Renderer.prototype, { MAP } = OMW, FILES = globalThis.OMW_FILES || { hd: [], base: '' }, have = new Set(FILES.hd);
-  const V = R.mapView, NX = 8, NY = 5, PW = (V.x1 - V.x0) / NX, PH = (V.y1 - V.y0) / NY, FULL = 220, ROOM = 80e6; /* bytes of unpacked map at most */
+  const V = R.mapView, PW = 4.8, PH = 4.2, FULL = 220, ROOM = 80e6; /* bytes of unpacked map at most */
   const pieces = new Map(), spare = []; let busy = 0, frame = 0, last = 0, land = '', level = 0, seen = [0, 0, 0, 0];
+  let NX = 8, NY = 5; const grid = () => { NX = Math.round(V.w / PW); NY = Math.round(V.h / PH); };
   const name = (x, y) => MAP.id + '_' + x + '_' + y, bytes = lv => PW * PH * (FULL * lv) ** 2 * 4;
   const shown = (x, y) => x >= seen[0] && x <= seen[1] && y >= seen[2] && y <= seen[3];
   const unpack = (key, p, lv) => {
@@ -26,7 +27,7 @@
     return true;
   };
   R.drawSharp = function () {
-    frame++; if (land !== MAP.id) { land = MAP.id; for (const p of pieces.values()) drop(p); pieces.clear(); last = 0; } if (!this.hasSharp()) return;
+    frame++; if (land !== MAP.id) { land = MAP.id; grid(); for (const p of pieces.values()) drop(p); pieces.clear(); last = 0; } if (!this.hasSharp()) return;
     const s = this.scale, c = this.c, w = PW * s, h = PH * s, ox = this.ox + (V.x0 + .5) * s, oy = this.oy + (V.y0 + .5) * s;
     const x0 = Math.max(0, Math.floor(-ox / w)), x1 = Math.min(NX - 1, Math.floor((this.W - ox) / w)), y0 = Math.max(0, Math.floor(-oy / h)), y1 = Math.min(NY - 1, Math.floor((this.H - oy) / h)); seen = [x0, x1, y0, y1];
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const p = pieces.get(name(x, y)); if (p && p.v) c.drawImage(p.v, ox + x * w, oy + y * h, w + .6, h + .6); }
@@ -46,7 +47,7 @@
   };
   /* copy a square of the land (middle and radius in tiles) onto g, `size` pixels wide; false if only the softer picture was at hand */
   R.sharpPatch = function (g, mx, my, r, size) {
-    const k = size / (2 * r); let whole = true;
+    const k = size / (2 * r); let whole = true; grid();
     for (let y = Math.floor((my - r - V.y0) / PH); y <= Math.floor((my + r - V.y0) / PH); y++) for (let x = Math.floor((mx - r - V.x0) / PW); x <= Math.floor((mx + r - V.x0) / PW); x++) { if (x < 0 || y < 0 || x >= NX || y >= NY) continue; const p = pieces.get(name(x, y)), v = p && p.v; if (v) g.drawImage(v, (V.x0 + x * PW - mx + r) * k, (V.y0 + y * PH - my + r) * k, PW * k + .5, PH * k + .5); else whole = false; }
     return whole;
   };

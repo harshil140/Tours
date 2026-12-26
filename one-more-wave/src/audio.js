@@ -73,6 +73,7 @@
   const harm = (...a) => a.map(s => s.split(' '));
   /* q: seconds to a quaver. plan: verse by verse, which tune, and whether it is sung; a verse without a tune lets the hall breathe.
      hour: lead is who sings (low pipe or not) and how far from the written octave, other is who answers; pad: how full the chords are */
+  const GARDEN = new Set(['temple', 'blossom']); /* lands that share the warm song */
   const SONGS = {
     /* D dorian, 3/4: the old hall, calm and a little wistful */
     hall: {
@@ -171,7 +172,7 @@
     /* map: the land being played; one with a song of its own gets it, all else has the hall's */
     music(level, hour, map) {
       this.level = vol.music ? level : 0; if (!ctx || ctx.state !== 'running') return; if (!out) build();
-      const now = ctx.currentTime, next = map === 'temple' ? SONGS.jungle : SONGS.hall;
+      const now = ctx.currentTime, next = GARDEN.has(map) ? SONGS.jungle : SONGS.hall;
       /* one song fades away before the other begins */
       if (next !== song && !turnAt) { turnAt = now + (nextAt ? 1.6 : 0); if (nextAt) out.music.gain.setTargetAtTime(0, now, 0.4); this._want = -1; }
       if (turnAt) { if (now < turnAt) return; turnAt = 0; song = next; step = 0; nextAt = 0; }
@@ -192,7 +193,7 @@
       const now = ctx.currentTime; if (now - (last[name] === undefined ? -9 : last[name]) < (GAP[name] || 0.06)) return; last[name] = now; FX[name](now + 0.005, out.fx, size);
     },
     /* for checking by ear or by numbers: write some seconds of music, or one effect, into an offline context */
-    sketch(c, secs, level, hour, name, map) { const keep = [ctx, out, step, noise, song]; song = map === 'temple' ? SONGS.jungle : SONGS.hall; ctx = c; build(); if (name) FX[name](0.05, out.fx); else { out.music.gain.value = loud(level); step = level > 1 ? 48 : 0; for (let t = 0.1; t < secs; t += song.q) quaver(t, level, song.hour[hour]); } [ctx, out, step, noise, song] = keep; return c.startRendering(); }
+    sketch(c, secs, level, hour, name, map) { const keep = [ctx, out, step, noise, song]; song = GARDEN.has(map) ? SONGS.jungle : SONGS.hall; ctx = c; build(); if (name) FX[name](0.05, out.fx); else { out.music.gain.value = loud(level); step = level > 1 ? 48 : 0; for (let t = 0.1; t < secs; t += song.q) quaver(t, level, song.hour[hour]); } [ctx, out, step, noise, song] = keep; return c.startRendering(); }
   };
   OMW.Audio = Audio;
 })();

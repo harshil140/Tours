@@ -284,7 +284,7 @@ test('the four new towers hold, burn, push and raise', () => {
   const squad = sim.rt(sim.run.towers[0]).squad;
   assert.strictEqual(squad.length, 2, 'two soldiers come out');
   assert.ok(squad.some(m => m.engaged), 'and fight');
-  run(sim, 3); assert.ok(e.d < d0 + 0.6, 'and keep holding'); run(sim, 9);
+  run(sim, 3); assert.ok(e.d < d0 + 0.6, 'and keep holding'); run(sim, 9 * OMW.BREATH);
   assert.ok(e.d > d0 + 0.6, 'fallen soldiers let the enemy through');
   e.dead = true; run(sim, 8);
   assert.ok(squad.every(m => !m.dead && m.hp === 1), 'soldiers return and recover');
@@ -430,7 +430,7 @@ test('ravens fly past soldiers and mortars, hounds bolt, a pavise shields and br
   const bird = sim.spawn('raven', 40), t = type => ({ type, x: bird.x, y: bird.y }), far = { range: 3, minRange: 0 };
   assert.ok(sim.inRange(t('ballista'), far).includes(bird) && !sim.inRange(t('mortar'), far).includes(bird) && !sim.inRange(t('barracks'), far).includes(bird));
   const slow = sim.spawn('grunt', 40), d0 = [bird.d, slow.d]; slow.rushT = 1e9; go(2); assert.ok(bird.d - d0[0] > 2 * (slow.d - d0[1]), 'the air is shorter');
-  const dog = sim.spawn('hound', 30), cat = sim.spawn('hound', 30); dog.speed = cat.speed; dog.rushT = cat.rushT = 1e9; hurt(dog); go(1); assert.ok(dog.d - cat.d > 1, 'wounded, it bolts'); go(3); const a = dog.d; go(1); assert.ok(dog.d - a < 2, 'for a while');
+  const dog = sim.spawn('hound', 30), cat = sim.spawn('hound', 30); dog.speed = cat.speed; dog.rushT = cat.rushT = 1e9; hurt(dog); go(1); assert.ok(dog.d - cat.d > 0.8 * dog.speed, 'wounded, it bolts'); go(3); const a = dog.d; go(1); assert.ok(dog.d - a < 2, 'for a while');
   for (const e of sim.enemies) if (e !== dog) e.dead = true; const w = sim.spawn('pavise', 50), near = sim.spawn('grunt', 50), off = sim.spawn('grunt', 56); for (const e of [w, near, off]) { e.hp = e.maxHp = 1e6; e.armor = 0; e.speed = 0; } go(0.1);
   assert.ok(Math.abs(hurt(near) / hurt(off) - OMW.COVERED) < 0.01, 'covered'); go(w.def.wall + 0.2); assert.ok(!(w.wall > 0)); assert.ok(Math.abs(hurt(near) - hurt(off)) < 0.01, 'broken');
 });

@@ -164,7 +164,7 @@
       for (const ev of this.r.events.splice(0)) {
         const def = ENEMIES[ev.type];
         if (ev.k === 'boss') this.bossEnters(ev.type);
-        else { setTimeout(() => { if (this.screen === 'game' && (!this.modalName || this.modalName === 'wait')) this.card('slain', def.name, 'has fallen'); }, 1500); /* let the death be seen first */ Audio.play('fell'); this.slow = 1.5; this.r.punch = 1; }
+        else { setTimeout(() => { if (this.screen === 'game' && (!this.modalName || this.modalName === 'wait')) this.card('slain', def.name, 'has fallen'); }, 1500); /* let the death be seen first */ Audio.play('fell'); this.slow = 1.5; /* no jolt of the camera: battles stay calm */ }
       }
       const chain = this.sim.stats.maxChain, marks = [8, 20, 40, 80];
       if (chain >= marks[this.mark || 0]) {

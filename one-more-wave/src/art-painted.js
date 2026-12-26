@@ -155,7 +155,7 @@
   const walk = type => (has('a_' + type) ? IMG['a_' + type] : null);
   /* full walk cycles, one per so many tiles so the feet keep to the ground */
   const PACE = { grunt: .8, runner: .6, tank: .75, swarm: 1.1, regen: .7, shield: .75, splitter: .75, shard: 1.3, support: .85, raven: .75, hound: .55, pavise: .7, colossus: .5, brood: .7, shade: .55, devourer: .6 };
-  Art.walkPace = type => (walk(type) ? PACE[type] : 0);
+  Art.walkPace = type => (walk(type) ? PACE[type] * (OMW.ENEMIES[type].boss ? 1.45 : 1.2) : 0); /* a calm march in shorter steps, so that legs never stand still between two pictures */
   /* size of one frame when the monster itself is H tall */
   /* strips from the sixteen-frame sheets (tools/slice_smooth.py): n pictures of the walk (six: one step, played twice), x of a blow with the hit on the eighth, drawn at xb and db px for the height of a walk strip */
   const BOSS = { n: 8, x: 15, d: 15 }, CUT = { colossus: BOSS, brood: BOSS, devourer: BOSS, shade: BOSS, grunt: { n: 6, x: 15, xb: 300, db: 246 }, shield: { n: 6, x: 12, xb: 300, db: 246 }, support: { n: 6, x: 15, xb: 300, db: 246 }, tank: { n: 12, x: 15, xb: 300, db: 246 }, hound: { n: 12, x: 15, xb: 220, db: 192 }, raven: { n: 12, x: 15 }, pavise: { n: 6, x: 15, xb: 300, db: 270 }, regen: { n: 6, x: 15, xb: 300, db: 246 }, splitter: { n: 12, x: 15, xb: 300, db: 246 }, runner: { n: 12, x: 15, xb: 220, db: 170 }, swarm: { n: 12, x: 15, xb: 220, db: 126 } };

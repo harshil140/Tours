@@ -138,7 +138,7 @@
   OMW.INSPIRE = 0.8;
   OMW.BOUNTY = 1.25;
   OMW.LEARNT = 0.2; OMW.COVERED = 0.25; /* what still gets through a pavise */
-  OMW.STAND = 1.17; /* more health for a calmer march: change it together with OMW.PACE */
+  OMW.STAND = 1.7; /* more health for a calmer march: change it together with OMW.PACE */
   OMW.hpScale = function (w) {
     /* gentle while engines are being assembled, steep once they should be running */
     let m = OMW.STAND * Math.pow(1.1, w - 1) * (1 + 0.16 * (w - 1)) * Math.pow(1.11, Math.max(0, w - 10));

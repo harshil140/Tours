@@ -174,9 +174,9 @@
       const queue = [], plan = OMW.lanes(OMW.wavePlan(this.run.seed, this.wave, this.diffId, this.run.mode), this.wave);
       let at = 0.6, at2 = 1.6;
       for (const g of plan) {
-        const gap = { swarm: 0.17, runner: 0.38, hound: 0.6, tank: 1.0, raven: 0.7 }[g.type] || 0.65;
+        const beat = { swarm: 0.17, runner: 0.38, hound: 0.6, tank: 1.0, raven: 0.7 }[g.type] || 0.65, gap = beat * OMW.BREATH; /* a slower march must not press them closer together */
         /* shield bearers walk among the others, ravens overtake them */
-        if ((g.type === 'pavise' || g.type === 'raven') && plan.length > 1) { for (let i = 0; i < g.count; i++) queue.push({ at: g.type === 'raven' ? 3 + i * gap : at + 0.8 + i * 2.6, type: g.type, lane: g.lane ? 1 : 0 }); continue; }
+        if ((g.type === 'pavise' || g.type === 'raven') && plan.length > 1) { for (let i = 0; i < g.count; i++) queue.push({ at: g.type === 'raven' ? 3 + i * gap : at + 0.8 + i * 2.6 * OMW.BREATH, type: g.type, lane: g.lane ? 1 : 0 }); continue; }
         if (g.boss) at += 1.5;
         /* both rifts pour out at the same time */
         if (g.lane) { for (let i = 0; i < g.count; i++) { queue.push({ at: at2, type: g.type, lane: 1 }); at2 += gap; } at2 += 0.9; continue; }
@@ -199,7 +199,7 @@
       this.enemies = []; this.shots = []; this.beams = []; this.booms = []; this.pending = []; this.minions = []; this.fxq = [];
       this.rts = new Map(); this.time = 0; this.active = true; this.lost = false; this.nextEnemy = 1; this.goldFrac = 0; this.lastLabel = {};
       this.haze = MAP.def.haze || 0; this.learn = MAP.def.learns && this.run.learn || null; this.camps = []; this.mines = []; this.drops = [];
-      this.limit = 600;
+      this.limit = 900;
       const queue = this.queue = this.line(0); this.qi = 0;
       this.total = queue.length;
       OMW.Hero.muster(this);
@@ -360,7 +360,7 @@
           const e = m.target;
           if (e) { const n = e.near = (e.near || 0) + 1; MAP.pos(Math.min(MAP.length, e.d + [0.36, 0.54, 0.4][n % 3] * (e.boss ? 1.4 : 1)), goal, e.lane); goal.y += [-0.26, 0.04, 0.32][n % 3] * (e.boss ? 1.25 : 1); } /* in its way, each with room for the blade */
           else this.post(r.rally, i, goal);
-          MAP.stride(m, goal, 2.1 * dt, this.run.towers); /* straight across country */
+          MAP.stride(m, goal, 1.8 * dt, this.run.towers); /* straight across country */
           if (e && (e.x - m.x) ** 2 + (e.y - m.y) ** 2 <= (e.boss ? 0.8 : 0.45)) {
             m.engaged = true; e.engaged++;
             if (Math.abs(e.x - m.x) > 0.02) m.face = e.x < m.x ? -1 : 1;
@@ -372,7 +372,7 @@
       for (const t of squads) for (const m of this.rt(t).squad) {
         const e = m.target;
         if (m.dead || !m.engaged || e.frozen > 0) continue;
-        m.hp -= (e.boss ? OMW.BOSS_HIT : (0.11 + 0.08 * e.def.leak) / e.engaged) * this.diff.bite * dt / m.tough; /* a boss sweeps them all at once */
+        m.hp -= (e.boss ? OMW.BOSS_HIT : (0.11 + 0.08 * e.def.leak) / e.engaged) * this.diff.bite * dt / OMW.BREATH / m.tough; /* a boss sweeps them all at once */
         if (m.hp <= 0) { m.dead = true; m.respawn = 6; m.target = null; m.engaged = false; this.fx('clash', { x: m.x, y: m.y, x2: t.x, y2: t.y, c: '#ff5a5a' }); }
       }
     }
@@ -902,8 +902,8 @@
         if (e.frozen > 0) e.frozen -= dt;
         else {
           if (e.holdT > 0 || e.cast > 0) continue;
-          if (MAP.big && !e.def.fly) { if ((e.rushT -= dt) <= 0) { e.rushT = 0.25; e.run = this.hurried(e); } e.rush += ((e.run && !(e.poisonN > 0 || e.burnN > 0) ? 2.4 : 1) - e.rush) * Math.min(1, dt * 4); }
-          e.d += e.speed * e.rush * (1 - (e.chillT > 0 ? e.slow : 0)) * (e.hurry ? 1.15 : 1) * (e.haste > 0 ? 1.8 : 1) * (e.dash > 0 ? 2.4 : 1) * dt;
+          if (MAP.big && !e.def.fly) { if ((e.rushT -= dt) <= 0) { e.rushT = 0.25; e.run = this.hurried(e); } e.rush += ((e.run && !(e.poisonN > 0 || e.burnN > 0) ? OMW.RUSH : 1) - e.rush) * Math.min(1, dt * 2); }
+          e.d += e.speed * e.rush * (1 - (e.chillT > 0 ? e.slow : 0)) * (e.hurry ? 1.15 : 1) * (e.haste > 0 ? 1.6 : 1) * (e.dash > 0 ? 2 : 1) * dt;
         }
         this.place(e);
         if (e.d >= MAP.length) {
@@ -918,7 +918,7 @@
     }
 
     bossStep(e, dt) {
-      e.timer += dt; e.timer2 += dt;
+      e.timer += dt / OMW.BREATH; e.timer2 += dt / OMW.BREATH;
       const frac = e.hp / e.maxHp;
       if (e.boss === 'colossus') {
         const phase = frac < 0.33 ? 2 : frac < 0.66 ? 1 : 0;

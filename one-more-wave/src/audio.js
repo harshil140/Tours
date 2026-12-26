@@ -111,7 +111,7 @@
     /* between verses, and under every second one, a low flute moves slowly through the chord */
     if ((!sings || v % 2) && i === 0) { flute(ch[bar % 2 ? 2 : 3], at + 0.05, Q * (bar % 2 ? 5.4 : 3), sings ? 0.02 : 0.05, m, true, -0.35); if (bar % 2 === 0) flute(ch[2], at + Q * 3, Q * 2.7, sings ? 0.018 : 0.045, m, true, -0.35); }
     /* battle never shouts: a frame drum joins, and for a boss it walks a little closer */
-    if (battle) { if (i === 0) drum(at, L >= 4 ? 0.26 : 0.15, 58, m); else if (i === 3) drum(at, L >= 4 ? 0.16 : 0.08, 68, m); else if (L >= 4 && i === 5) drum(at, 0.06, 80, m); }
+    if (battle) { if (i === 0) drum(at, L >= 4 ? 0.17 : 0.09, 58, m); else if (i === 3) drum(at, L >= 4 ? 0.1 : 0.05, 68, m); else if (L >= 4 && i === 5) drum(at, 0.04, 80, m); }
   }
   function jungleBar(at, L, H, p, Q, m) {
     const { i, bar, v, sings, ch } = p, b = 0.018 * H.pad, up = k => ch[k] < 50 ? ch[k] + 12 : ch[k];
@@ -127,7 +127,7 @@
     if (!sings) { if (bar % 2 === 0) { if (i === 0) flute(up(2) + (H.hush ? 0 : 12), at + 0.03, Q * 1.9, 0.045, m, true, -0.4); if (i === 2) flute(up(3) + (H.hush ? 0 : 12), at + 0.03, Q * 3.4, 0.05, m, true, -0.4); } else if (i === 1) flute(up(1) + 12, at + 0.03, Q * 4.4, 0.036, m, !!H.hush, 0.4); }
     if (H.bell && i === 3 && bar % 4 === 3) { bell(note('G5'), at, 0.011, 2.6, m, 0.4); bell(note('C6'), at + Q, 0.009, 3, m, 0.5); }
     /* a hand drum and a seed rattle keep the sway, softer at night; battle only leans on them */
-    const k = L >= 4 ? 2.3 : L >= 2 ? 1.5 : H.hush ? 0.45 : 0.75; if (i === 0) drum(at, 0.1 * k, L >= 4 ? 60 : 72, m); else if (i === 3) drum(at, 0.055 * k, 92, m); else if (i === 5 && bar % 2) drum(at, 0.035 * k, 104, m);
+    const k = L >= 4 ? 1.6 : L >= 2 ? 1.05 : H.hush ? 0.45 : 0.75; if (i === 0) drum(at, 0.1 * k, L >= 4 ? 60 : 72, m); else if (i === 3) drum(at, 0.055 * k, 92, m); else if (i === 5 && bar % 2) drum(at, 0.035 * k, 104, m);
     if (!H.hush || L >= 2) { if (i % 3 === 2) puff(at, 0.014, 0.1, 'bandpass', 4200, 3400, m, 0.02, 1); }
   }
   /* birds in the morning, crickets at night, now and then */

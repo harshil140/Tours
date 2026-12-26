@@ -252,11 +252,11 @@
 
     /* one summed number per cluster, so crowds stay readable */
     number(f) {
-      for (const n of this.nums) if (n.t < 0.35 && Math.abs(n.x - f.x) < 1.1 && Math.abs(n.y - f.y) < 0.9) {
+      for (const n of this.nums) if (n.t < 0.6 && Math.abs(n.x - f.x) < 1.1 && Math.abs(n.y - f.y) < 0.9) {
         n.v += f.v; if (f.crit) { n.crit = true; n.c = f.c; } n.small = n.small && f.small;
         return;
       }
-      if (this.nums.length < 24) this.nums.push({ x: f.x, y: f.y, v: f.v, c: f.c, crit: f.crit, small: f.small, t: 0 });
+      if (this.nums.length < 18) this.nums.push({ x: f.x, y: f.y, v: f.v, c: f.c, crit: f.crit, small: f.small, t: 0 });
     }
     clearFx() { this.parts = []; this.nums = []; this.arcs = []; this.notes = []; this.booms = []; this.clouds = []; this.decals = []; this.events = []; this.shake = 0; this.punch = 0; }
 
@@ -425,14 +425,14 @@
       for (const n of this.nums) {
         n.t += dt;
         const size = Math.max(10, s * (n.crit ? 0.36 : n.small ? 0.22 : 0.26)) * (n.crit ? 1 + Math.max(0, 0.15 - n.t) * 3 : 1);
-        c.globalAlpha = Math.max(0, 1 - n.t / 0.8);
+        c.globalAlpha = Math.min(1, Math.max(0, (1.15 - n.t) / 0.6));
         /* written once and kept as a picture: outlined letters are slow to draw */
-        const px = X(n.x, n.y), py = Y(n.x, n.y) - s * 0.35 - n.t * s * 0.6; if (!this.seen(px, py, s)) { c.globalAlpha = 1; continue; }
+        const px = X(n.x, n.y), py = Y(n.x, n.y) - s * 0.35 - n.t * s * 0.4; if (!this.seen(px, py, s)) { c.globalAlpha = 1; continue; }
         const txt = OMW.fmt(Math.max(1, n.v)) + (n.crit ? '!' : ''), u = Art.TILE / s, z0 = Math.max(10, s * (n.crit ? 0.36 : n.small ? 0.22 : 0.26)) * u;
         this.drawNumber(txt, n.c, z0, px, py, size / z0);
         c.globalAlpha = 1;
       }
-      this.nums = this.nums.filter(n => n.t < 0.8);
+      this.nums = this.nums.filter(n => n.t < 1.15);
       if (view.ghost) this.ghost(view, sim, X, Y, T);
     }
     text(str, x, y, size, color) {

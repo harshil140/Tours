@@ -89,7 +89,7 @@
       this.bus = new Bus();
       for (const k in INTRINSIC) this.bus.on(k, INTRINSIC[k], 1);
       for (const [m, n] of this.muts) if (m.on) for (const k in m.on) this.bus.on(k, m.on[k], n);
-      this._adj = new Map(); this._true = new Map(); this._apex = undefined; this._clocks = null; this._pairs = null;
+      this._adj = new Map(); this._true = new Map(); this._apex = undefined; this._clocks = this._lords = null; this._pairs = null;
     }
     mut(id) { return this.run.muts[id] || 0; }
 
@@ -122,6 +122,9 @@
       const n = {}; for (const p of l.slice().sort((x, y) => x.d - y.d)) { const i = p.a.id, j = p.b.id; if ((n[i] || 0) < 3 || (n[j] || 0) < 3) p.near = true; n[i] = (n[i] || 0) + 1; n[j] = (n[j] || 0) + 1; }
       return l;
     }
+    /* how much the fused towers around it lift a plain tower */
+    lords() { return this._lords || (this._lords = this.run.towers.filter(t => OMW.TOWERS[t.type].fused)); }
+    inspired(t) { if (OMW.TOWERS[t.type].fused || !OMW.TOWERS[t.type].dmg) return 0; let v = 0, n = 0; for (const o of this.lords()) if (this.isAdjacent(o, t)) v += OMW.INSPIRE / (1 << n++); return v; }
     clocks() { return this._clocks || (this._clocks = this.run.towers.filter(t => t.type === 'chronos')); }
     apex() {
       if (this._apex === undefined) this._apex = this.run.towers.reduce((m, t) => (OMW.TOWERS[t.type].dmg && (!m || t.spent > m.spent) ? t : m), null);
@@ -146,6 +149,7 @@
       if (t.fusion) { s.add += 0.18 * t.fusion; }
       s.add += t.perm || 0;
       if (t.emp) s.mul *= 1 + 0.35 * t.emp;
+      s.mul *= 1 + this.inspired(t);
       for (const [m, n] of this.muts) if (m.mod) m.mod(s, { sim: this, tower: t, n });
       if (this.commander.mod) this.commander.mod(s, { sim: this, tower: t });
       /* the strongest clock in reach counts in full, every further one half of the one before */
@@ -214,7 +218,7 @@
         chillT: 0, chillN: 0, slow: 0, frozen: 0, freezes: 0, freezeSrc: null, mark: 0, markGold: 0, infectT: 0, infectSrc: null, pyreT: 0,
         guard: false, hurry: false, holdT: 0, claim: 0, engaged: 0, reelT: 0, shove: 0, pushes: 0, adapt: null, seen: {}, timer: 0, timer2: 0, haste: 0, phase: 0, dot: 0, numAcc: 0, flash: 0, dead: false
       };
-      e.maxShield = e.shield; e.armor0 = e.armor; e.wall = d.wall || 0; e.cover = null; e.struck = false; e.dash = 0; e.bolted = false;
+      e.maxShield = e.shield; e.armor0 = e.armor; e.wall = d.wall || 0; e.cover = null; e.struck = false; e.dash = 0; e.bolted = false; e.cast = 0;
       if (d.fly) e.speed *= MAP.length / Math.hypot(MAP.way[1][0] - MAP.way[0][0], MAP.way[1][1] - MAP.way[0][1]);
       this.place(e);
       this.enemies.push(e);
@@ -280,7 +284,7 @@
       if (!targets.length && !friends.length) return;
       r.energy -= s.ex.capacity; r.dcd = 0.7; r.anim = 0.4;
       for (const o of friends) { const q = this.rt(o); q.boost = s.ex.boostDur; q.boostRate = s.ex.boostRate; q.boostDmg = s.ex.boostDmg; this.fx('arc', { x: t.x, y: t.y, x2: o.x, y2: o.y, c: '#4ac8ff' }); }
-      for (const e of targets) { this.fx('bolt', { x: t.x, y: t.y, x2: e.x, y2: e.y, c: all ? '#e29bff' : '#7fd8ff' }); this.hit(t, e, s.damage * (all ? 2.2 : 1), s, { type: 'lightning' }); }
+      for (const e of targets) { this.fx('bolt', { x: t.x, y: t.y, x2: e.x, y2: e.y, c: all ? '#e29bff' : '#7fd8ff' }); this.hit(t, e, s.damage * (all ? 1.5 : 1), s, { type: 'lightning' }); }
       if (all) { t.perm = Math.min(6, t.perm + s.ex.growth); this.fx('shake', { a: 4 }); }
       this.synergy(all ? 'Overload Discharge' : 'Overcharge', t.x, t.y);
       this.fx('hex', { x: t.x, y: t.y, r: all ? 3 : 1.6, c: all ? '#d06bff' : '#4ac8ff' });
@@ -665,7 +669,7 @@
           this.hit(t, e, shot.dmg * again, s, { type: 'lightning', forceCrit: wasFrozen });
           if (wasFrozen) {
             this.synergy('Forked Ice', e.x, e.y);
-            for (const o of this.enemiesNear(e.x, e.y, 1.3, e).slice(0, 3)) { this.fx('bolt', { x: e.x, y: e.y, x2: o.x, y2: o.y, c: '#9fe6ff' }); this.hit(t, o, shot.dmg * 0.6, s, { type: 'lightning' }); this.applyChill(o, ex.slow, t, ex.freezeNeed, ex.freezeDur); }
+            for (const o of this.enemiesNear(e.x, e.y, 1.3, e).slice(0, 3)) { this.fx('bolt', { x: e.x, y: e.y, x2: o.x, y2: o.y, c: '#9fe6ff' }); this.hit(t, o, shot.dmg * 0.45, s, { type: 'lightning' }); this.applyChill(o, ex.slow, t, ex.freezeNeed, ex.freezeDur); }
           }
           this.applyChill(e, ex.slow, t, ex.freezeNeed, ex.freezeDur);
         }
@@ -835,7 +839,7 @@
       if (this.run.hp <= 0) { this.run.hp = 0; this.lost = true; this.active = false; return; }
       if (this.qi >= this.queue.length && !this.enemies.length && !this.booms.length) this.endWave();
       /* hard stop: a wave can never run forever */
-      else if (this.time > this.limit) { for (const e of this.enemies) this.run.hp -= e.def.leak; this.enemies = []; this.queue = []; this.qi = 0; if (this.run.hp <= 0) { this.run.hp = 0; this.lost = true; this.active = false; } else this.endWave(); }
+      else if (this.time > this.limit) { for (const e of this.enemies) this.run.hp -= OMW.toll(e); this.enemies = []; this.queue = []; this.qi = 0; if (this.run.hp <= 0) { this.run.hp = 0; this.lost = true; this.active = false; } else this.endWave(); }
     }
 
     /* nobody lingers where nothing can hurt them: with no tower, soldier or commander near, enemies break into a run */
@@ -886,7 +890,7 @@
         if (e.haste > 0) e.haste -= dt;
         if (e.frozen > 0) e.frozen -= dt;
         else {
-          if (e.holdT > 0) continue;
+          if (e.holdT > 0 || e.cast > 0) continue;
           if (MAP.big && !e.def.fly) { if ((e.rushT -= dt) <= 0) { e.rushT = 0.25; e.run = this.hurried(e); } e.rush += ((e.run && !(e.poisonN > 0 || e.burnN > 0) ? 2.4 : 1) - e.rush) * Math.min(1, dt * 4); }
           e.d += e.speed * e.rush * (1 - (e.chillT > 0 ? e.slow : 0)) * (e.hurry ? 1.15 : 1) * (e.haste > 0 ? 1.8 : 1) * (e.dash > 0 ? 2.4 : 1) * dt;
         }
@@ -894,9 +898,9 @@
         if (e.d >= MAP.length) {
           e.dead = true;
           this.stats.leaks++;
-          const lost = Math.min(this.run.hp, e.def.leak);
+          const toll = OMW.toll(e), lost = Math.min(this.run.hp, toll);
           this.stats.hpLost += lost;
-          this.run.hp -= e.def.leak;
+          this.run.hp -= toll;
           this.fx('leak', { x: e.x, y: e.y });
         }
       }
@@ -907,15 +911,19 @@
       const frac = e.hp / e.maxHp;
       if (e.boss === 'colossus') {
         const phase = frac < 0.33 ? 2 : frac < 0.66 ? 1 : 0;
-        if (phase > e.phase) { e.phase = phase; for (let i = 0; i < 4; i++) this.spawn('grunt', Math.max(0, e.d - 0.3 * i), e.lane); this.fx('label', { x: e.x, y: e.y, text: 'Guards!' }); }
+        if (phase > e.phase) { e.phase = phase; for (let i = 0; i < 4; i++) this.spawn('grunt', Math.max(0, e.d - 0.3 * i), e.lane); e.haste = 2.2; this.fx('ring', { x: e.x, y: e.y, r: 1.3, c: '#ffb070' }); this.fx('label', { x: e.x, y: e.y, text: 'Guards! Charge!' }); }
       } else if (e.boss === 'brood') {
-        if (e.timer >= 3.2) { e.timer = 0; for (let i = 0; i < 4; i++) this.spawn('swarm', Math.max(0, e.d - 0.25 * i), e.lane); }
+        if (frac < 0.5 && !e.phase) { e.phase = 1; e.haste = 1.8; this.fx('label', { x: e.x, y: e.y, text: 'Enraged' }); }
+        if (e.timer >= (e.phase ? 2.4 : 3.2)) { e.timer = 0; for (let i = 0; i < 4; i++) this.spawn('swarm', Math.max(0, e.d - 0.25 * i), e.lane); }
       } else if (e.boss === 'shade') {
-        if (e.timer >= 6) {
-          e.timer = 0; e.burnN = Math.floor(e.burnN / 2); e.poisonN = Math.floor(e.poisonN / 2); e.chillT = 0; e.slow = 0; e.frozen = 0;
+        /* it stands still and gathers power for a moment, for all to see; ice in that moment breaks the spell */
+        if (e.cast > 0) {
+          if (e.frozen > 0) { e.cast = 0; e.timer = 0; this.fx('ring', { x: e.x, y: e.y, r: 1.2, c: '#9fe6ff' }); this.fx('label', { x: e.x, y: e.y, text: 'Spell broken!' }); return; }
+          if ((e.cast -= dt) > 0) return;
+          e.cast = 0; e.timer = 0; e.burnN = Math.floor(e.burnN / 2); e.poisonN = Math.floor(e.poisonN / 2); e.chillT = 0; e.slow = 0; e.frozen = 0;
           e.shield = Math.min(e.maxShield, e.shield + e.maxShield * 0.4); e.haste = 1.2;
           this.fx('ring', { x: e.x, y: e.y, r: 1.5, c: '#8a7bff' }); this.fx('label', { x: e.x, y: e.y, text: 'Unbinding' });
-        }
+        } else if (e.timer >= 6 && !(e.frozen > 0)) { e.cast = 1.3; this.fx('label', { x: e.x, y: e.y, text: 'Gathering power' }); }
       } else if (e.boss === 'devourer') {
         if (e.timer >= 6) {
           e.timer = 0;

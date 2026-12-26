@@ -48,7 +48,7 @@ OMW.fmt = function (n) {
 OMW.PACE = 1.1; /* the maps are larger than the tiles suggest, so everyone marches faster */
 OMW.MAPS = [
   /* a rendered map: the land is sculpted from tools/world/citadel.json, where the same road and river are written down */
-  { id: 'citadel', name: 'Citadel Walk', note: 'A long road over terraces, a river and up the castle hill.', big: true, cols: 32, rows: 16, hp: 1.3, late: 1.05, dot: .44, boss: 0.5, haze: 9, learns: true, grants: [6, 9, 12, 15, 18], zones: [[6.9,1.3,2.0,0.95],[5.2,4.1,1.7,0.75],[4.2,6.05,1.7,0.6],[9.0,6.3,1.5,0.6],[5.7,8.4,1.8,0.85],[6.2,11.2,1.6,0.9],[10.0,11.0,1.3,0.75],[2.4,13.1,1.8,0.9],[20.1,1.5,1.7,0.95],[29.6,2.7,1.2,1.2],[26.2,5.0,1.0,1.1],[20.2,5.3,1.8,0.95],[19.8,8.3,1.9,0.6],[17.2,11.6,1.6,0.9],[22.7,11.0,1.4,1.0],[24.3,13.8,1.6,0.75]], grove: [[19, 10], [20, 10], [21, 10], [19, 11], [20, 11], [21, 11], [23, 4], [24, 4], [23, 5], [24, 5], [6, 5], [5, 5], [7, 5]],
+  { id: 'citadel', name: 'Citadel Walk', note: 'A long road over terraces, a river and up the castle hill.', big: true, cols: 32, rows: 16, hp: 1.3, late: 1.05, dot: .44, boss: 0.5, herald: 1.5, haze: 9, learns: true, grants: [6, 9, 12, 15, 18], zones: [[6.9,1.3,2.0,0.95],[5.2,4.1,1.7,0.75],[4.2,6.05,1.7,0.6],[9.0,6.3,1.5,0.6],[5.7,8.4,1.8,0.85],[6.2,11.2,1.6,0.9],[10.0,11.0,1.3,0.75],[2.4,13.1,1.8,0.9],[20.1,1.5,1.7,0.95],[29.6,2.7,1.2,1.2],[26.2,5.0,1.0,1.1],[20.2,5.3,1.8,0.95],[19.8,8.3,1.9,0.6],[17.2,11.6,1.6,0.9],[22.7,11.0,1.4,1.0],[24.3,13.8,1.6,0.75]], grove: [[19, 10], [20, 10], [21, 10], [19, 11], [20, 11], [21, 11], [23, 4], [24, 4], [23, 5], [24, 5], [6, 5], [5, 5], [7, 5]],
     river: [[14.6, -6], [14.4, -1], [14.5, 1], [13.8, 3.1], [14.7, 5.2], [13.7, 7.2], [14.2, 9.4], [13.3, 11.9], [12.2, 14.2], [13, 16.6], [13.6, 21]],
     way: [[-0.7, 3.0], [3.2, 2.3], [6.6, 3.3], [10, 3.4], [14, 3.0], [18.2, 3.7], [22, 2.4], [26, 2.5], [28.6, 4.3], [26.8, 6.6], [22.6, 6.6], [18.4, 7.4], [13.6, 7.2], [9.4, 7.9], [5.4, 7.0], [2.4, 8.8], [3.2, 11.8], [7, 12.9], [10.4, 12.0], [13.4, 11.9], [17.2, 13.2], [21.4, 12.9], [24.6, 11.6], [28, 10.4], [31.7, 10.2]] },
   /* rendered, see tools/world/gorge.json. `fords`: ice the hero and soldiers can walk over */
@@ -111,7 +111,7 @@ OMW.MAP = {
     const c = both(x, y, def), k = Math.max(0.2, OMW.rift(wave)); return (c[0] / m * (1 - k) + c[1] / s * k) * (m + s) / 2;
   },
   /* how tough this map's enemies are; `late` adds more over the last eight waves */
-  tough(wave, boss) { return this.def.hp * (boss && this.def.boss || 1) * (1 + (this.def.late || 0) * Math.max(0, Math.min(1, (wave - 12) / 8))); },
+  tough(wave, boss) { return this.def.hp * (boss && this.def.boss || 1) * (boss && this.def.herald ? (wave <= 5 ? this.def.herald : wave <= 10 ? 1 + (this.def.herald - 1) * 0.4 : 1) : 1) * (1 + (this.def.late || 0) * Math.max(0, Math.min(1, (wave - 12) / 8))); },
   /* where a lane begins, and a named spot (see pos) as progress on its lane */
   start(lane) { return lane && this.side ? this.side.start : 0; },
   progress(at) { return at < 0 && this.side ? { d: this.side.start - at, lane: 1 } : { d: at, lane: 0 }; },

@@ -162,6 +162,8 @@
         const od = TOWERS[o.type];
         const f = FUSIONS.find(f => (f.a === type && f.b === o.type) || (f.b === type && f.a === o.type));
         if (f && Run.paired(run, o, self)) say(o, 'Fusion: ' + TOWERS[f.result].name, 'fusion');
+        if (into && od.fused && me.dmg && !me.fused) say(o, 'Inspired by ' + od.name + ': +' + Math.round(OMW.INSPIRE * 100) + '% damage', 'buff');
+        if (out && me.fused && od.dmg && !od.fused) say(o, 'Inspires ' + od.name + ': +' + Math.round(OMW.INSPIRE * 100) + '% damage', 'buff');
         if (into && o.type === 'chronos') say(o, 'Chronos hastes this tower', 'buff');
         if (out && type === 'chronos' && o.type !== 'chronos') say(o, 'Hastes a tower', 'buff');
         if (into && (o.type === 'reactor' || o.type === 'overload') && type !== 'reactor') say(o, 'Feeds energy to ' + od.name, 'energy');

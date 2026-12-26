@@ -54,7 +54,7 @@
     if (m.dead) { /* how long until the return */
       const q = Math.max(0, m.respawn); c.font = `900 ${Math.max(11, 11 * k)}px ${this.headFont || 'Cinzel, serif'}`; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = '#120a06'; c.fillStyle = '#ffd86b'; const t = Math.ceil(q) + 's'; c.strokeText(t, px, py - 18 * k); c.fillText(t, px, py - 18 * k); return;
     }
-    if (this.simActive !== false || m.hp < 1) { c.fillStyle = '#120a06'; c.fillRect(px - bw / 2 - 1.5, y - 1.5, bw + 3, bh + 3); c.fillStyle = '#c99a4e'; c.fillRect(px - bw / 2 - .5, y - .5, bw + 1, bh + 1); c.fillStyle = '#1a1420'; c.fillRect(px - bw / 2, y, bw, bh); c.fillStyle = m.hp < .35 ? '#ff6a4a' : '#7be05a'; c.fillRect(px - bw / 2, y, bw * Math.max(0, m.hp), bh); }
+    if (this.simActive !== false || m.hp < 1) this.bar(px, y, bw, Math.max(3.5, bh), m.hp, m.hp < .35 ? 'low' : 'ally', m);
     if (this.heroPoints) { const a = img('u_up'); if (a) { const h = 15 * k, w = h * a.naturalWidth / a.naturalHeight; c.drawImage(a, px - w / 2, y - h - 2 * k - pulse * 3 * k, w, h); } }
   };
   /* is a tap on the hero? (css pixels on the board) */

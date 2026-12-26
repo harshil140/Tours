@@ -323,6 +323,8 @@ h4{font-family:var(--head);font-size:10.5px;text-transform:uppercase;letter-spac
 #card b{font-family:var(--head);font-weight:900;font-size:clamp(20px,6vmin,46px);letter-spacing:.06em;text-transform:uppercase;line-height:1.1}
 #card span{font-size:clamp(11px,2.4vmin,15px);color:var(--parch);background:#0c0b12cc;padding:2px 12px;max-width:92%}
 #card.boss,#card.slain{background:linear-gradient(90deg,transparent,#14060ce6 20% 80%,transparent);padding-block:8px}
+/* clear of the skill buttons down the right side; long enough to be read */
+#card.boss{left:58px;right:58px;padding-inline:4px}#card.boss b{font-size:clamp(17px,5vmin,40px);text-wrap:balance}#card.boss span{font-size:clamp(13px,2.6vmin,16px);line-height:1.3;max-width:100%;text-wrap:balance}#card.boss.go{animation-duration:4.6s}
 #card.boss b{color:#ff8a9a;text-shadow:0 0 22px #ff2a4a,0 3px 0 #1a0408}
 #card.slain b{color:var(--gold);text-shadow:0 0 22px #ffb02e,0 3px 0 #2a1a02}
 #card.chain{top:4%}#card.chain b{color:var(--gold);font-size:clamp(16px,4.4vmin,32px);text-shadow:0 0 18px #ffb02e,0 2px 0 #2a1a02}
@@ -1394,7 +1396,7 @@ OMW.fmt = function (n) {
 OMW.PACE = 1.1; /* the maps are larger than the tiles suggest, so everyone marches faster */
 OMW.MAPS = [
   /* a rendered map: the land is sculpted from tools/world/citadel.json, where the same road and river are written down */
-  { id: 'citadel', name: 'Citadel Walk', note: 'A long road over terraces, a river and up the castle hill.', big: true, cols: 32, rows: 16, hp: 1.3, late: 1.05, dot: .44, boss: 0.5, haze: 9, learns: true, grants: [6, 9, 12, 15, 18], zones: [[6.9,1.3,2.0,0.95],[5.2,4.1,1.7,0.75],[4.2,6.05,1.7,0.6],[9.0,6.3,1.5,0.6],[5.7,8.4,1.8,0.85],[6.2,11.2,1.6,0.9],[10.0,11.0,1.3,0.75],[2.4,13.1,1.8,0.9],[20.1,1.5,1.7,0.95],[29.6,2.7,1.2,1.2],[26.2,5.0,1.0,1.1],[20.2,5.3,1.8,0.95],[19.8,8.3,1.9,0.6],[17.2,11.6,1.6,0.9],[22.7,11.0,1.4,1.0],[24.3,13.8,1.6,0.75]], grove: [[19, 10], [20, 10], [21, 10], [19, 11], [20, 11], [21, 11], [23, 4], [24, 4], [23, 5], [24, 5], [6, 5], [5, 5], [7, 5]],
+  { id: 'citadel', name: 'Citadel Walk', note: 'A long road over terraces, a river and up the castle hill.', big: true, cols: 32, rows: 16, hp: 1.3, late: 1.05, dot: .44, boss: 0.5, herald: 1.5, haze: 9, learns: true, grants: [6, 9, 12, 15, 18], zones: [[6.9,1.3,2.0,0.95],[5.2,4.1,1.7,0.75],[4.2,6.05,1.7,0.6],[9.0,6.3,1.5,0.6],[5.7,8.4,1.8,0.85],[6.2,11.2,1.6,0.9],[10.0,11.0,1.3,0.75],[2.4,13.1,1.8,0.9],[20.1,1.5,1.7,0.95],[29.6,2.7,1.2,1.2],[26.2,5.0,1.0,1.1],[20.2,5.3,1.8,0.95],[19.8,8.3,1.9,0.6],[17.2,11.6,1.6,0.9],[22.7,11.0,1.4,1.0],[24.3,13.8,1.6,0.75]], grove: [[19, 10], [20, 10], [21, 10], [19, 11], [20, 11], [21, 11], [23, 4], [24, 4], [23, 5], [24, 5], [6, 5], [5, 5], [7, 5]],
     river: [[14.6, -6], [14.4, -1], [14.5, 1], [13.8, 3.1], [14.7, 5.2], [13.7, 7.2], [14.2, 9.4], [13.3, 11.9], [12.2, 14.2], [13, 16.6], [13.6, 21]],
     way: [[-0.7, 3.0], [3.2, 2.3], [6.6, 3.3], [10, 3.4], [14, 3.0], [18.2, 3.7], [22, 2.4], [26, 2.5], [28.6, 4.3], [26.8, 6.6], [22.6, 6.6], [18.4, 7.4], [13.6, 7.2], [9.4, 7.9], [5.4, 7.0], [2.4, 8.8], [3.2, 11.8], [7, 12.9], [10.4, 12.0], [13.4, 11.9], [17.2, 13.2], [21.4, 12.9], [24.6, 11.6], [28, 10.4], [31.7, 10.2]] },
   /* rendered, see tools/world/gorge.json. `fords`: ice the hero and soldiers can walk over */
@@ -1457,7 +1459,7 @@ OMW.MAP = {
     const c = both(x, y, def), k = Math.max(0.2, OMW.rift(wave)); return (c[0] / m * (1 - k) + c[1] / s * k) * (m + s) / 2;
   },
   /* how tough this map's enemies are; `late` adds more over the last eight waves */
-  tough(wave, boss) { return this.def.hp * (boss && this.def.boss || 1) * (1 + (this.def.late || 0) * Math.max(0, Math.min(1, (wave - 12) / 8))); },
+  tough(wave, boss) { return this.def.hp * (boss && this.def.boss || 1) * (boss && this.def.herald ? (wave <= 5 ? this.def.herald : wave <= 10 ? 1 + (this.def.herald - 1) * 0.4 : 1) : 1) * (1 + (this.def.late || 0) * Math.max(0, Math.min(1, (wave - 12) / 8))); },
   /* where a lane begins, and a named spot (see pos) as progress on its lane */
   start(lane) { return lane && this.side ? this.side.start : 0; },
   progress(at) { return at < 0 && this.side ? { d: this.side.start - at, lane: 1 } : { d: at, lane: 0 }; },
@@ -1739,7 +1741,7 @@ OMW.useMap('citadel');
     },
     thunderstorm: {
       name: 'Thunderstorm', cost: 0, color: '#9fb4ff', kind: 'storm', fused: true, tags: ['lightning', 'frost', 'crit', 'status'],
-      dmg: 32, cd: 0.9, range: 3.4, crit: 0.2, ex: { strikes: 4, slow: 0.35, freezeNeed: 3, freezeDur: 1.2 },
+      dmg: 20, cd: 0.9, range: 3.4, crit: 0.2, ex: { strikes: 4, slow: 0.35, freezeNeed: 3, freezeDur: 1.2 },
       desc: 'A storm strikes many foes at once, chilling them. Frozen targets are struck critically and burst into forked lightning. Spare bolts strike again.', good: 'Shields, swarms, runners', bad: 'Single armoured bosses', target: 'first', paths: []
     },
     goldcannon: {
@@ -1749,7 +1751,7 @@ OMW.useMap('citadel');
     },
     overload: {
       name: 'Overload Engine', cost: 0, color: '#d06bff', kind: 'overload', fused: true, tags: ['lightning', 'energy', 'crit', 'support'],
-      dmg: 42, cd: 0.6, range: 2.8, crit: 0.2, ex: { chains: 5, falloff: 0.9, critChains: 2, capacity: 20, boostRate: 0.6, boostDmg: 0.3, boostDur: 3, growth: 0.04 },
+      dmg: 28, cd: 0.6, range: 2.8, crit: 0.2, ex: { chains: 5, falloff: 0.9, critChains: 2, capacity: 20, boostRate: 0.6, boostDmg: 0.3, boostDur: 3, growth: 0.04 },
       desc: 'Charges from its own hits and neighbours. At full charge it lashes every enemy on the field and permanently grows.', good: 'Dense tower grids', bad: 'Isolated placement', target: 'first', paths: []
     },
     frozeninfection: {
@@ -1983,9 +1985,9 @@ OMW.useMap('citadel');
     raven: E('Storm Raven', 28, 0.8, 5, { color: '#5a6a8c', fly: true, size: 0.26, note: 'Flies straight to the citadel. Mortars and soldiers cannot reach it' }),
     hound: E('Dire Hound', 46, 1.25, 6, { color: '#8a3a2a', bolt: 3, size: 0.25, note: 'Bolts when wounded, right past your first towers. Chill slows it' }),
     pavise: E('Pavise Bearer', 100, 0.92, 11, { color: '#d8a84a', armor: 2, leak: 2, wall: 8, cover: 1.5, size: 0.34, note: 'Its shield stops most damage to all beside it, then breaks. Explosions crack it sooner' }),
-    colossus: E('Iron Colossus', 760, 0.5, 90, { boss: 'colossus', color: '#9aa4b8', armor: 5, leak: 10, size: 0.55, note: 'Heavy plating. Explosions crack its armour. Calls guards as it breaks.' }),
-    brood: E('The Broodmother', 900, 0.48, 120, { boss: 'brood', color: '#a4447e', leak: 10, size: 0.6, note: 'Births Mites continually. Area damage matters.' }),
-    shade: E('Hollow Shade', 1000, 0.52, 150, { boss: 'shade', color: '#6b5bd6', shield: 0.4, leak: 12, size: 0.52, note: 'Periodically sheds half its ailments, restores shield and surges.' }),
+    colossus: E('Iron Colossus', 1080, 0.5, 90, { boss: 'colossus', color: '#9aa4b8', armor: 5, leak: 7, size: 0.55, note: 'Heavy plating that explosions crack. Wounded, it calls guards and charges.' }),
+    brood: E('The Broodmother', 1600, 0.48, 120, { boss: 'brood', color: '#a4447e', leak: 7, size: 0.6, note: 'Births Mites without end, faster once wounded. Area damage matters.' }),
+    shade: E('Hollow Shade', 1000, 0.52, 150, { boss: 'shade', color: '#6b5bd6', shield: 0.4, leak: 10, size: 0.52, note: 'Stops to gather power, then sheds ailments, mends its shield and surges. Freeze it in that moment and the spell breaks.' }),
     devourer: E('Aeon Devourer', 2100, 0.42, 300, { boss: 'devourer', color: '#d8364f', armor: 4, leak: 20, size: 0.68, note: 'Adapts: resists your most used damage type by 40%. Stuns towers.' })
   };
 
@@ -1999,7 +2001,7 @@ OMW.useMap('citadel');
   /* Risk levels climb with the run: gentle while the first towers go up, savage once engines are running. */
   OMW.riskRamp = w => (w < 10 ? 0.15 + 0.85 * (w - 1) / 9 : 1 + Math.min(w - 10, 12) / 10 * 0.4);
   OMW.RISK_DOT = 0.9; OMW.RISK_COLD = 0.5; OMW.RISK_LIGHT = 0.2; OMW.RISK_BLOOD = 0; OMW.RISK_HELD = 0.6;
-  OMW.DOOM = 2.5; OMW.SURGE = 0.6; OMW.RESTRIKE = 0.55; OMW.GOLD_START = 0.2; /* share of the risk gold paid on wave 1; the rest arrives as the danger does */
+  OMW.DOOM = 2.5; OMW.SURGE = 0.6; OMW.RESTRIKE = 0.45; OMW.GOLD_START = 0.2; /* share of the risk gold paid on wave 1; the rest arrives as the danger does */
   OMW.diffAt = function (id, wave) {
     const d = OMW.DIFFICULTIES[id || 'normal'], r = OMW.riskRamp(wave);
     return Object.assign({}, d, {
@@ -2040,6 +2042,10 @@ OMW.useMap('citadel');
   OMW.WIN_WAVE = 20;
   OMW.CARD_PRICE = { common: 45, rare: 75, epic: 120, legendary: 190 };
   OMW.clearBonus = (wave, d, commander) => Math.round((46 + 9 * wave) * d.gold * (OMW.COMMANDERS[commander].bonus || 1));
+  /* what a boss costs when it reaches the citadel: the more it has been worn down, the less. The last one always means the end */
+  OMW.toll = e => (e.boss && e.boss !== 'devourer' ? Math.max(3, Math.ceil(e.def.leak * Math.max(0, e.hp) / e.maxHp)) : e.def.leak);
+  /* every plain tower in the circle of a fused one fights harder; a second and third fused tower add half as much again each */
+  OMW.INSPIRE = 0.8;
   OMW.BOUNTY = 1.25;
   OMW.LEARNT = 0.2; OMW.COVERED = 0.25; /* what still gets through a pavise */
   OMW.hpScale = function (w) {
@@ -2176,7 +2182,7 @@ OMW.useMap('citadel');
       this.bus = new Bus();
       for (const k in INTRINSIC) this.bus.on(k, INTRINSIC[k], 1);
       for (const [m, n] of this.muts) if (m.on) for (const k in m.on) this.bus.on(k, m.on[k], n);
-      this._adj = new Map(); this._true = new Map(); this._apex = undefined; this._clocks = null; this._pairs = null;
+      this._adj = new Map(); this._true = new Map(); this._apex = undefined; this._clocks = this._lords = null; this._pairs = null;
     }
     mut(id) { return this.run.muts[id] || 0; }
 
@@ -2209,6 +2215,9 @@ OMW.useMap('citadel');
       const n = {}; for (const p of l.slice().sort((x, y) => x.d - y.d)) { const i = p.a.id, j = p.b.id; if ((n[i] || 0) < 3 || (n[j] || 0) < 3) p.near = true; n[i] = (n[i] || 0) + 1; n[j] = (n[j] || 0) + 1; }
       return l;
     }
+    /* how much the fused towers around it lift a plain tower */
+    lords() { return this._lords || (this._lords = this.run.towers.filter(t => OMW.TOWERS[t.type].fused)); }
+    inspired(t) { if (OMW.TOWERS[t.type].fused || !OMW.TOWERS[t.type].dmg) return 0; let v = 0, n = 0; for (const o of this.lords()) if (this.isAdjacent(o, t)) v += OMW.INSPIRE / (1 << n++); return v; }
     clocks() { return this._clocks || (this._clocks = this.run.towers.filter(t => t.type === 'chronos')); }
     apex() {
       if (this._apex === undefined) this._apex = this.run.towers.reduce((m, t) => (OMW.TOWERS[t.type].dmg && (!m || t.spent > m.spent) ? t : m), null);
@@ -2233,6 +2242,7 @@ OMW.useMap('citadel');
       if (t.fusion) { s.add += 0.18 * t.fusion; }
       s.add += t.perm || 0;
       if (t.emp) s.mul *= 1 + 0.35 * t.emp;
+      s.mul *= 1 + this.inspired(t);
       for (const [m, n] of this.muts) if (m.mod) m.mod(s, { sim: this, tower: t, n });
       if (this.commander.mod) this.commander.mod(s, { sim: this, tower: t });
       /* the strongest clock in reach counts in full, every further one half of the one before */
@@ -2301,7 +2311,7 @@ OMW.useMap('citadel');
         chillT: 0, chillN: 0, slow: 0, frozen: 0, freezes: 0, freezeSrc: null, mark: 0, markGold: 0, infectT: 0, infectSrc: null, pyreT: 0,
         guard: false, hurry: false, holdT: 0, claim: 0, engaged: 0, reelT: 0, shove: 0, pushes: 0, adapt: null, seen: {}, timer: 0, timer2: 0, haste: 0, phase: 0, dot: 0, numAcc: 0, flash: 0, dead: false
       };
-      e.maxShield = e.shield; e.armor0 = e.armor; e.wall = d.wall || 0; e.cover = null; e.struck = false; e.dash = 0; e.bolted = false;
+      e.maxShield = e.shield; e.armor0 = e.armor; e.wall = d.wall || 0; e.cover = null; e.struck = false; e.dash = 0; e.bolted = false; e.cast = 0;
       if (d.fly) e.speed *= MAP.length / Math.hypot(MAP.way[1][0] - MAP.way[0][0], MAP.way[1][1] - MAP.way[0][1]);
       this.place(e);
       this.enemies.push(e);
@@ -2367,7 +2377,7 @@ OMW.useMap('citadel');
       if (!targets.length && !friends.length) return;
       r.energy -= s.ex.capacity; r.dcd = 0.7; r.anim = 0.4;
       for (const o of friends) { const q = this.rt(o); q.boost = s.ex.boostDur; q.boostRate = s.ex.boostRate; q.boostDmg = s.ex.boostDmg; this.fx('arc', { x: t.x, y: t.y, x2: o.x, y2: o.y, c: '#4ac8ff' }); }
-      for (const e of targets) { this.fx('bolt', { x: t.x, y: t.y, x2: e.x, y2: e.y, c: all ? '#e29bff' : '#7fd8ff' }); this.hit(t, e, s.damage * (all ? 2.2 : 1), s, { type: 'lightning' }); }
+      for (const e of targets) { this.fx('bolt', { x: t.x, y: t.y, x2: e.x, y2: e.y, c: all ? '#e29bff' : '#7fd8ff' }); this.hit(t, e, s.damage * (all ? 1.5 : 1), s, { type: 'lightning' }); }
       if (all) { t.perm = Math.min(6, t.perm + s.ex.growth); this.fx('shake', { a: 4 }); }
       this.synergy(all ? 'Overload Discharge' : 'Overcharge', t.x, t.y);
       this.fx('hex', { x: t.x, y: t.y, r: all ? 3 : 1.6, c: all ? '#d06bff' : '#4ac8ff' });
@@ -2752,7 +2762,7 @@ OMW.useMap('citadel');
           this.hit(t, e, shot.dmg * again, s, { type: 'lightning', forceCrit: wasFrozen });
           if (wasFrozen) {
             this.synergy('Forked Ice', e.x, e.y);
-            for (const o of this.enemiesNear(e.x, e.y, 1.3, e).slice(0, 3)) { this.fx('bolt', { x: e.x, y: e.y, x2: o.x, y2: o.y, c: '#9fe6ff' }); this.hit(t, o, shot.dmg * 0.6, s, { type: 'lightning' }); this.applyChill(o, ex.slow, t, ex.freezeNeed, ex.freezeDur); }
+            for (const o of this.enemiesNear(e.x, e.y, 1.3, e).slice(0, 3)) { this.fx('bolt', { x: e.x, y: e.y, x2: o.x, y2: o.y, c: '#9fe6ff' }); this.hit(t, o, shot.dmg * 0.45, s, { type: 'lightning' }); this.applyChill(o, ex.slow, t, ex.freezeNeed, ex.freezeDur); }
           }
           this.applyChill(e, ex.slow, t, ex.freezeNeed, ex.freezeDur);
         }
@@ -2922,7 +2932,7 @@ OMW.useMap('citadel');
       if (this.run.hp <= 0) { this.run.hp = 0; this.lost = true; this.active = false; return; }
       if (this.qi >= this.queue.length && !this.enemies.length && !this.booms.length) this.endWave();
       /* hard stop: a wave can never run forever */
-      else if (this.time > this.limit) { for (const e of this.enemies) this.run.hp -= e.def.leak; this.enemies = []; this.queue = []; this.qi = 0; if (this.run.hp <= 0) { this.run.hp = 0; this.lost = true; this.active = false; } else this.endWave(); }
+      else if (this.time > this.limit) { for (const e of this.enemies) this.run.hp -= OMW.toll(e); this.enemies = []; this.queue = []; this.qi = 0; if (this.run.hp <= 0) { this.run.hp = 0; this.lost = true; this.active = false; } else this.endWave(); }
     }
 
     /* nobody lingers where nothing can hurt them: with no tower, soldier or commander near, enemies break into a run */
@@ -2973,7 +2983,7 @@ OMW.useMap('citadel');
         if (e.haste > 0) e.haste -= dt;
         if (e.frozen > 0) e.frozen -= dt;
         else {
-          if (e.holdT > 0) continue;
+          if (e.holdT > 0 || e.cast > 0) continue;
           if (MAP.big && !e.def.fly) { if ((e.rushT -= dt) <= 0) { e.rushT = 0.25; e.run = this.hurried(e); } e.rush += ((e.run && !(e.poisonN > 0 || e.burnN > 0) ? 2.4 : 1) - e.rush) * Math.min(1, dt * 4); }
           e.d += e.speed * e.rush * (1 - (e.chillT > 0 ? e.slow : 0)) * (e.hurry ? 1.15 : 1) * (e.haste > 0 ? 1.8 : 1) * (e.dash > 0 ? 2.4 : 1) * dt;
         }
@@ -2981,9 +2991,9 @@ OMW.useMap('citadel');
         if (e.d >= MAP.length) {
           e.dead = true;
           this.stats.leaks++;
-          const lost = Math.min(this.run.hp, e.def.leak);
+          const toll = OMW.toll(e), lost = Math.min(this.run.hp, toll);
           this.stats.hpLost += lost;
-          this.run.hp -= e.def.leak;
+          this.run.hp -= toll;
           this.fx('leak', { x: e.x, y: e.y });
         }
       }
@@ -2994,15 +3004,19 @@ OMW.useMap('citadel');
       const frac = e.hp / e.maxHp;
       if (e.boss === 'colossus') {
         const phase = frac < 0.33 ? 2 : frac < 0.66 ? 1 : 0;
-        if (phase > e.phase) { e.phase = phase; for (let i = 0; i < 4; i++) this.spawn('grunt', Math.max(0, e.d - 0.3 * i), e.lane); this.fx('label', { x: e.x, y: e.y, text: 'Guards!' }); }
+        if (phase > e.phase) { e.phase = phase; for (let i = 0; i < 4; i++) this.spawn('grunt', Math.max(0, e.d - 0.3 * i), e.lane); e.haste = 2.2; this.fx('ring', { x: e.x, y: e.y, r: 1.3, c: '#ffb070' }); this.fx('label', { x: e.x, y: e.y, text: 'Guards! Charge!' }); }
       } else if (e.boss === 'brood') {
-        if (e.timer >= 3.2) { e.timer = 0; for (let i = 0; i < 4; i++) this.spawn('swarm', Math.max(0, e.d - 0.25 * i), e.lane); }
+        if (frac < 0.5 && !e.phase) { e.phase = 1; e.haste = 1.8; this.fx('label', { x: e.x, y: e.y, text: 'Enraged' }); }
+        if (e.timer >= (e.phase ? 2.4 : 3.2)) { e.timer = 0; for (let i = 0; i < 4; i++) this.spawn('swarm', Math.max(0, e.d - 0.25 * i), e.lane); }
       } else if (e.boss === 'shade') {
-        if (e.timer >= 6) {
-          e.timer = 0; e.burnN = Math.floor(e.burnN / 2); e.poisonN = Math.floor(e.poisonN / 2); e.chillT = 0; e.slow = 0; e.frozen = 0;
+        /* it stands still and gathers power for a moment, for all to see; ice in that moment breaks the spell */
+        if (e.cast > 0) {
+          if (e.frozen > 0) { e.cast = 0; e.timer = 0; this.fx('ring', { x: e.x, y: e.y, r: 1.2, c: '#9fe6ff' }); this.fx('label', { x: e.x, y: e.y, text: 'Spell broken!' }); return; }
+          if ((e.cast -= dt) > 0) return;
+          e.cast = 0; e.timer = 0; e.burnN = Math.floor(e.burnN / 2); e.poisonN = Math.floor(e.poisonN / 2); e.chillT = 0; e.slow = 0; e.frozen = 0;
           e.shield = Math.min(e.maxShield, e.shield + e.maxShield * 0.4); e.haste = 1.2;
           this.fx('ring', { x: e.x, y: e.y, r: 1.5, c: '#8a7bff' }); this.fx('label', { x: e.x, y: e.y, text: 'Unbinding' });
-        }
+        } else if (e.timer >= 6 && !(e.frozen > 0)) { e.cast = 1.3; this.fx('label', { x: e.x, y: e.y, text: 'Gathering power' }); }
       } else if (e.boss === 'devourer') {
         if (e.timer >= 6) {
           e.timer = 0;
@@ -3428,6 +3442,8 @@ OMW.useMap('citadel');
         const od = TOWERS[o.type];
         const f = FUSIONS.find(f => (f.a === type && f.b === o.type) || (f.b === type && f.a === o.type));
         if (f && Run.paired(run, o, self)) say(o, 'Fusion: ' + TOWERS[f.result].name, 'fusion');
+        if (into && od.fused && me.dmg && !me.fused) say(o, 'Inspired by ' + od.name + ': +' + Math.round(OMW.INSPIRE * 100) + '% damage', 'buff');
+        if (out && me.fused && od.dmg && !od.fused) say(o, 'Inspires ' + od.name + ': +' + Math.round(OMW.INSPIRE * 100) + '% damage', 'buff');
         if (into && o.type === 'chronos') say(o, 'Chronos hastes this tower', 'buff');
         if (out && type === 'chronos' && o.type !== 'chronos') say(o, 'Hastes a tower', 'buff');
         if (into && (o.type === 'reactor' || o.type === 'overload') && type !== 'reactor') say(o, 'Feeds energy to ' + od.name, 'energy');
@@ -3680,23 +3696,26 @@ OMW.useMap('citadel');
   const hz = m => 440 * Math.pow(2, (m - 69) / 12), rand = (a, b) => a + Math.random() * (b - a);
   const N = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }, note = s => 12 * (+s[1] + 1) + N[s[0]];
 
-  /* the two sliders, 0 to 100, and what they mean: `bend` makes each step sound about equally large */
-  const vol = { sound: 75, music: 75 }, TOP = 2.9, FXTOP = 3, bend = v => Math.pow(v / 100, 1.3), loud = level => (level >= 4 ? 1.35 : level >= 2 ? 1.7 : 2.2) * TOP * bend(vol.music);
+  /* the two sliders, 0 to 100; 50 is normal, the rest is there for quiet phones */
+  const vol = { sound: 50, music: 50 }, TOP = 2.9, FXTOP = 4.8, bend = v => v / 100, loud = level => (level >= 4 ? 1.35 : level >= 2 ? 1.7 : 2.2) * 2;
 
   /* ---------- the hall ---------- */
   function build() {
-    const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -12; lim.knee.value = 10; lim.ratio.value = 18; lim.attack.value = 0.004; lim.release.value = 0.3;
+    const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -3; lim.knee.value = 2; lim.ratio.value = 18; lim.attack.value = 0.004; lim.release.value = 0.3;
     /* the last inch: loud peaks are rounded off, never cracked */
-    const round = ctx.createWaveShaper(), curve = new Float32Array(1025); for (let i = 0; i <= 1024; i++) { const x = i / 512 - 1, a = Math.abs(x); curve[i] = Math.sign(x) * (a < 0.6 ? a : 0.6 + 0.36 * Math.tanh((a - 0.6) / 0.36)); } round.curve = curve; lim.connect(round); round.connect(ctx.destination);
+    const round = ctx.createWaveShaper(), curve = new Float32Array(1025); for (let i = 0; i <= 1024; i++) { const x = i / 512 - 1, a = Math.abs(x); curve[i] = Math.sign(x) * (a < 0.7 ? a : 0.7 + 0.27 * Math.tanh((a - 0.7) / 0.27)); } round.curve = curve; lim.connect(round); round.connect(ctx.destination);
     const bus = v => { const g = ctx.createGain(); g.gain.value = v; return g; };
     const music = bus(0), fx = bus(FXTOP * bend(vol.sound)), hall = ctx.createConvolver(), wet = bus(0.55), wash = bus(0.35);
     const rate = ctx.sampleRate, len = Math.floor(rate * 2.6), ir = ctx.createBuffer(2, len, rate);
     for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let lp = 0; for (let i = 0; i < len; i++) { const t = i / len, k = 0.55 - 0.45 * t; lp += ((Math.random() * 2 - 1) - lp) * k; d[i] = lp * Math.pow(1 - t, 3.2) * Math.min(1, i / (rate * 0.012)); } }
-    /* small phone speakers play little below 300 Hz: spend nothing on the deepest notes and lift the middle, where the flute speaks */
-    const deep = ctx.createBiquadFilter(), mid = ctx.createBiquadFilter(); deep.type = 'highpass'; deep.frequency.value = 95; mid.type = 'peaking'; mid.frequency.value = 950; mid.Q.value = 0.5; mid.gain.value = 6; music.connect(deep); deep.connect(mid);
-    hall.buffer = ir; mid.connect(lim); mid.connect(wet); wet.connect(hall); fx.connect(lim); fx.connect(wash); wash.connect(hall); hall.connect(lim);
+    /* played through earphones as a rule: keep the warmth, drop only the rumble, and lift the middle a little, where the flute speaks */
+    const deep = ctx.createBiquadFilter(), mid = ctx.createBiquadFilter(); deep.type = 'highpass'; deep.frequency.value = 60; mid.type = 'peaking'; mid.frequency.value = 950; mid.Q.value = 0.5; mid.gain.value = 5; music.connect(deep); deep.connect(mid);
+    /* loud and soft notes are evened out first, so that the volume slider after it has room to work */
+    const even = ctx.createDynamicsCompressor(), level = bus(TOP * bend(vol.music)); even.threshold.value = -30; even.knee.value = 12; even.ratio.value = 8; even.attack.value = 0.02; even.release.value = 0.35;
+    mid.connect(even); even.connect(level);
+    hall.buffer = ir; level.connect(lim); level.connect(wet); wet.connect(hall); fx.connect(lim); fx.connect(wash); wash.connect(hall); hall.connect(lim);
     noise = ctx.createBuffer(1, rate * 2, rate); { const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
-    out = { ctx, music, fx };
+    out = { ctx, music, fx, level };
   }
   function gain(at, peak, attack, dur, to, pan) {
     const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, at); g.gain.linearRampToValueAtTime(peak, at + attack); g.gain.setTargetAtTime(0.0001, at + attack, Math.max(0.01, (dur - attack) / 4));
@@ -3794,10 +3813,11 @@ OMW.useMap('citadel');
 
   const Audio = {
     level: 0, names: Object.keys(FX), vol,
-    setVolume(which, v) { vol[which] = Math.max(0, Math.min(100, +v || 0)); if (out && which === 'sound') out.fx.gain.setTargetAtTime(FXTOP * bend(vol.sound), ctx.currentTime, 0.03); },
+    setVolume(which, v) { vol[which] = Math.max(0, Math.min(100, +v || 0)); if (out && which === 'sound') out.fx.gain.setTargetAtTime(FXTOP * bend(vol.sound), ctx.currentTime, 0.03);
+      if (out && which === 'music') { out.level.gain.setTargetAtTime(TOP * bend(vol.music), ctx.currentTime, 0.05); } },
     music(level, hour) {
       this.level = vol.music ? level : 0; if (!ctx || ctx.state !== 'running') return; if (!out) build();
-      const now = ctx.currentTime, want = this.level ? loud(this.level) : 0; if (this._want !== want) { const moved = this._vol !== vol.music; this._want = want; this._vol = vol.music; out.music.gain.setTargetAtTime(want, now, moved ? 0.08 : 0.9); } /* a slider answers at once, a change of mood slowly */
+      const now = ctx.currentTime, want = this.level ? loud(this.level) : 0; if (this._want !== want) { this._want = want; out.music.gain.setTargetAtTime(want, now, 0.9); }
       if (vol.sound && level && now > wildAt) { if (wildAt) wild(now + 0.05, hour); wildAt = now + rand(5, 13) * (hour === 'night' ? 0.6 : 1); }
       if (!this.level) { nextAt = 0; return; }
       if (nextAt < now) { nextAt = now + 0.08; step = Math.floor(step / 6) * 6; } /* after a pause, from the start of the bar */
@@ -4178,8 +4198,8 @@ OMW.useMap('citadel');
         if (e.guard) { c.fillStyle = '#e8d27a'; c.fillRect(px + r, py - r, s * 0.07, s * 0.07); }
         if (e.mark > 0) { c.fillStyle = '#ffd24a'; c.beginPath(); c.moveTo(px, py - r * 1.9); c.lineTo(px + s * 0.07, py - r * 1.9 + s * 0.08); c.lineTo(px, py - r * 1.9 + s * 0.16); c.lineTo(px - s * 0.07, py - r * 1.9 + s * 0.08); c.fill(); }
         if (e.hp < e.maxHp || e.boss) {
-          const w = e.boss ? s * 1.3 : r * 2.2, by = py - (Art.unitHeight(e.type) - 8) * k - 4;
-          this.bar(px, by, w, (e.boss ? 5 : 2.8) * Math.max(1, k * .9), e.hp / e.maxHp, e.boss ? 'boss' : '', e);
+          const w = e.boss ? s * 1.45 : Math.max(18, r * 2.3), by = py - (Art.unitHeight(e.type) - 8) * k - 4;
+          this.bar(px, by, w, (e.boss ? 5.5 : 3.2) * Math.max(1, k * .9), e.hp / e.maxHp, e.boss ? 'boss' : '', e);
           if (e.boss && e.adapt) this.text('resists ' + e.adapt, px, by - 8 * Math.max(1, k * .8), Math.max(10, 9 * k), '#ffd8cc');
         }
       }
@@ -6819,7 +6839,7 @@ Art.endScene = function (win) {
     if (m.dead) { /* how long until the return */
       const q = Math.max(0, m.respawn); c.font = `900 ${Math.max(11, 11 * k)}px ${this.headFont || 'Cinzel, serif'}`; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = '#120a06'; c.fillStyle = '#ffd86b'; const t = Math.ceil(q) + 's'; c.strokeText(t, px, py - 18 * k); c.fillText(t, px, py - 18 * k); return;
     }
-    if (this.simActive !== false || m.hp < 1) { c.fillStyle = '#120a06'; c.fillRect(px - bw / 2 - 1.5, y - 1.5, bw + 3, bh + 3); c.fillStyle = '#c99a4e'; c.fillRect(px - bw / 2 - .5, y - .5, bw + 1, bh + 1); c.fillStyle = '#1a1420'; c.fillRect(px - bw / 2, y, bw, bh); c.fillStyle = m.hp < .35 ? '#ff6a4a' : '#7be05a'; c.fillRect(px - bw / 2, y, bw * Math.max(0, m.hp), bh); }
+    if (this.simActive !== false || m.hp < 1) this.bar(px, y, bw, Math.max(3.5, bh), m.hp, m.hp < .35 ? 'low' : 'ally', m);
     if (this.heroPoints) { const a = img('u_up'); if (a) { const h = 15 * k, w = h * a.naturalWidth / a.naturalHeight; c.drawImage(a, px - w / 2, y - h - 2 * k - pulse * 3 * k, w, h); } }
   };
   /* is a tap on the hero? (css pixels on the board) */
@@ -7447,13 +7467,30 @@ Art.endScene = function (win) {
   };
 
   /* health bars: a dark frame, a lit bar, and a pale strip that shows what was just lost */
-  const FILL = { good: ['#d8ffa0', '#7cd83a', '#3a8a1c'], hurt: ['#ffe9a0', '#ffb02a', '#a85a0c'], low: ['#ffb8a0', '#f0503c', '#8a1c1c'], boss: ['#ffb0a0', '#e8382e', '#7a1018'], ally: ['#d0f0ff', '#4aaaf0', '#1c5a9a'] };
+  /* Health bars: slim, pointed, dark lacquer with a fine gold edge and a jewel-coloured fill. The parts are painted once per size and kept.
+     kind: '' for a foe (emerald, amber, garnet as it weakens), 'ally', 'hurt', 'boss' (larger, quartered, with a gem at either end) */
+  const JEWEL = { good: ['#b9f2c4', '#3fae6e', '#17603d'], hurt: ['#ffe2a0', '#e09a35', '#8a4a12'], low: ['#ffb4a2', '#d0443a', '#701420'], ally: ['#c4ecff', '#4a9fd8', '#1c4f86'], boss: ['#ffb8a8', '#c8283c', '#5e0c20'], ward: ['#f4fbff', '#a9d8f4', '#6a9cc4'], lost: ['#fff6dc', '#f2dcb0', '#d8b880'] }, parts = new Map(), Z = 3;
+  const blade = (g, x, y, w, h) => { const t = Math.min(h * .9, w / 4), m = y + h / 2; g.beginPath(); g.moveTo(x, m); g.quadraticCurveTo(x + t * .45, y, x + t, y); g.lineTo(x + w - t, y); g.quadraticCurveTo(x + w - t * .45, y, x + w, m); g.quadraticCurveTo(x + w - t * .45, y + h, x + w - t, y + h); g.lineTo(x + t, y + h); g.quadraticCurveTo(x + t * .45, y + h, x, m); g.closePath(); };
+  const part = (what, w, h) => {
+    const key = what + w + '/' + h; let cv = parts.get(key); if (cv) return cv; if (parts.size > 500) parts.clear();
+    const P = 8; cv = document.createElement('canvas'); cv.width = (w + P * 2) * Z; cv.height = (h + P * 2) * Z; const g = cv.getContext('2d'); g.scale(Z, Z); g.translate(P, P);
+    if (what === 'frame' || what === 'bossframe') {
+      const big = what === 'bossframe', o = big ? 1.7 : 1.1, gold = g.createLinearGradient(0, -o, 0, h + o); gold.addColorStop(0, '#ffe9b4'); gold.addColorStop(.5, '#b9853c'); gold.addColorStop(1, '#6a4318');
+      g.shadowColor = '#000a'; g.shadowBlur = 5; g.shadowOffsetY = 2; blade(g, -o * 1.8, -o, w + o * 3.6, h + o * 2); g.fillStyle = '#150d12'; g.fill(); g.shadowColor = '#0000';
+      g.lineWidth = big ? .9 : .55; g.strokeStyle = gold; g.stroke(); const well = g.createLinearGradient(0, 0, 0, h); well.addColorStop(0, '#0c070a'); well.addColorStop(1, '#3b2a30'); blade(g, 0, 0, w, h); g.fillStyle = well; g.fill();
+      if (big) for (const x of [-3, w + 3]) { g.save(); g.translate(x, h / 2); g.rotate(Math.PI / 4); g.fillStyle = gold; g.fillRect(-2.9, -2.9, 5.8, 5.8); const gem = g.createLinearGradient(-2, -2, 2, 2); gem.addColorStop(0, '#ffc2b4'); gem.addColorStop(.45, '#d02a40'); gem.addColorStop(1, '#5a0a1c'); g.fillStyle = gem; g.fillRect(-1.9, -1.9, 3.8, 3.8); g.restore(); }
+    } else if (what === 'quarters') { g.fillStyle = '#1a0a10b0'; for (let i = 1; i < 4; i++) g.fillRect(w * i / 4 - .4, 0, .8, h); }
+    else { const [hi, mid, lo] = JEWEL[what], f = g.createLinearGradient(0, 0, 0, h); f.addColorStop(0, hi); f.addColorStop(.3, mid); f.addColorStop(.65, mid); f.addColorStop(1, lo); blade(g, 0, 0, w, h); g.fillStyle = f; g.fill(); }
+    parts.set(key, cv); return cv;
+  };
   R.bar = function (x, y, w, h, frac, kind, e) {
-    const c = this.c; frac = Math.max(0, Math.min(1, frac)); w = Math.round(w); h = Math.max(3, Math.round(h * 2) / 2); x = Math.round(x - w / 2); y = Math.round(y);
-    const r = Math.min(2.5, h / 2), f = FILL[kind || (frac > .55 ? 'good' : frac > .28 ? 'hurt' : 'low')];
-    c.fillStyle = 'rgba(14,8,18,.88)'; c.beginPath(); c.roundRect(x - 1.5, y - 1.5, w + 3, h + 3, r + 1.5); c.fill(); c.fillStyle = '#3a2a34'; c.fillRect(x, y, w, h);
-    if (e) { if (e._seen === undefined || e._seen < frac) e._seen = frac; e._seen += (frac - e._seen) * .07; c.fillStyle = '#fff0d0'; c.fillRect(x, y, w * e._seen, h); }
-    if (frac > 0) { c.fillStyle = f[1]; c.fillRect(x, y, w * frac, h); c.fillStyle = f[0]; c.fillRect(x, y, w * frac, Math.max(1, h * .32)); c.fillStyle = f[2]; c.fillRect(x, y + h * .74, w * frac, h * .26); }
+    const c = this.c, P = 8, boss = kind === 'boss'; frac = Math.max(0, Math.min(1, frac)); w = Math.max(8, Math.round(w)); h = Math.max(3, Math.round(h * 2) / 2); x -= w / 2;
+    const put = (what, to) => { const cv = part(what, w, h), n = to === undefined ? w + P * 2 : P + w * to; if (n > 0) c.drawImage(cv, 0, 0, n * Z, cv.height, x - P, y - P, n, h + P * 2); };
+    put(boss ? 'bossframe' : 'frame');
+    if (e) { if (e._seen === undefined || e._seen < frac) e._seen = frac; e._seen += (frac - e._seen) * .07; if (e._seen - frac > .004) put('lost', e._seen); }
+    if (frac > 0) { put(kind || (frac > .55 ? 'good' : frac > .28 ? 'hurt' : 'low'), frac); if (frac < .99) { c.fillStyle = '#fff6e0b0'; c.fillRect(x + w * frac - .7, y + h * .15, .7, h * .7); } }
+    if (boss) put('quarters');
+    if (e && e.shield > 0 && e.maxShield > 0) { /* what is left of its ward, as a thread of pale light above */ const q = Math.min(1, e.shield / e.maxShield); c.fillStyle = '#0c1420c0'; c.fillRect(x + 2, y - 3.4, w - 4, 1.6); c.fillStyle = '#bfe6ff'; c.fillRect(x + 2, y - 3.4, (w - 4) * q, 1.6); }
   };
 })();
 
@@ -8225,6 +8262,11 @@ Art.endScene = function (win) {
       const f = (e._lx !== undefined && px < e._lx ? -1 : e._face || 1), a = Math.min(1, e.dash);
       for (let i = 1; i < 6; i++) { const q = (T * 5 + i * .37 + e.id * .13) % 1; this.blob(i % 2 ? '#ff7a2a' : '#c9a37a', px - f * (8 + i * 5 + q * 9) * k, py + (8 - q * 9 + (i % 3) * 2) * k, (4.5 - q * 2.5) * k, a * (1 - q) * .55); }
     }
+    if (e.cast > 0) { /* the shade gathers power: rings of violet light draw in on it */
+      const q = 1 - e.cast / 1.3; c.save(); c.globalCompositeOperation = 'lighter'; this.blob('#8a6bff', px, py - 12 * k, s * (.5 + q * .7), .35 + q * .4);
+      for (let i = 0; i < 3; i++) { const u = (q * 2 + i / 3) % 1, r = s * 1.7 * (1 - u); c.globalAlpha = Math.sin(Math.PI * u) * .8; c.strokeStyle = i % 2 ? '#c9b8ff' : '#8a6bff'; c.lineWidth = s * .05; c.beginPath(); c.ellipse(px, py + 6 * k, r, r * .55, 0, 0, TAU); c.stroke(); }
+      c.restore();
+    }
     unit.call(this, e, px, py, T);
     if (e.wall > 0) {
       const q = e.wall / e.def.wall, w = e.def.cover * 2 * s, h = w * 200 / 256, tired = q < .4 ? .55 + .45 * Math.abs(Math.sin(T * 13 + e.id)) : 1;
@@ -8628,6 +8670,8 @@ Art.endScene = function (win) {
   const dmgColor = { physical: '#d9b27c', fire: '#ff9a4a', burn: '#ff6a1f', frost: '#7fd8ff', poison: '#8ee04a', lightning: '#b58cff', explosion: '#ffcf4a', blood: '#e0489c', gold: '#ffe08a' };
 
   /* enemies that ask for something new get a word of warning the first time they come */
+  /* told while there is still time to build for it */
+  const COUNSEL = { colossus: 'Armoured. Explosions crack its plates. It charges when wounded', brood: 'Mites pour out of her. Bring towers that hit many at once', shade: 'It stops to gather power, then shrugs off fire and poison. Freeze it then to break the spell', devourer: 'It learns your strongest damage. Bring two or three kinds' };
   const NEWCOMER = { raven: 'They fly straight to the citadel. Mortars and soldiers cannot reach them', hound: 'Wounded, they bolt past your first towers. Guard the road further along', pavise: 'Its shield covers everyone beside it for a while. Explosions crack it' };
   const App = {
     run: null, sim: null, r: null, sel: null, placing: null, ghost: null, moving: null,
@@ -8691,7 +8735,7 @@ Art.endScene = function (win) {
     },
     applySettings() {
       /* older saves only knew on and off */
-      for (const k of ['sound', 'music']) { const s = this.settings, v = k + 'Vol'; if (!(s[v] >= 0 && s[v] <= 100)) s[v] = s[k] === false ? 0 : 75; delete s[k]; Audio.setVolume(k, s[v]); }
+      for (const k of ['sound', 'music']) { const s = this.settings, v = k + 'Vol'; if (!(s[v] >= 0 && s[v] <= 100)) s[v] = s[k] === false ? 0 : 50; else if (!s.half) s[v] = Math.round(s[v] * 2 / 15) * 5; delete s[k]; Audio.setVolume(k, s[v]); } this.settings.half = true; /* the bars were once drawn so that 75 was normal; now 50 is */
       this.r.opts.numbers = this.settings.numbers; this.r.opts.shake = this.settings.shake; this.r.opts.fx = this.settings.fx;
       store.set(KEY.settings, JSON.stringify(this.settings));
     },
@@ -8719,7 +8763,7 @@ Art.endScene = function (win) {
         this.bigMoments();
         if (!sim.active) this.onWaveDone();
       }
-      if (!sim.active) OMW.Hero.idle(sim, dt);
+      if (!sim.active) { OMW.Hero.idle(sim, dt); this.omens(); }
       this.r.heroLit = this.cmd && this.cmd.kind === 'move' ? COMMANDERS[this.run.commander].color : null;
       this.r.squadLit = this.cmd && this.cmd.kind === 'rally' ? { t: this.cmd.t, r: sim.reach(this.cmd.t), c: TOWERS[this.cmd.t.type].color } : null;
       if (this.haul && this.haul.moved) this.edgeScroll(dt);
@@ -9306,6 +9350,8 @@ Art.endScene = function (win) {
         <p><b>Build.</b> Tap a tower in the shop, then drag it over the grid and press Place. The circle under a tower is the ground it needs: circles may touch but never overlap, so pack towers carefully. Neighbours close enough to help each other are joined by a line. Tap any tower to upgrade, move, fuse or sell it. Every upgrade also widens its circle by 5%. Moving is free between waves.</p>
         <p><b>Battle items.</b> The coins beside the map help in a fight: freeze every enemy for 5 seconds (you start with five), call reinforcements, lay a landmine, drop a meteor or heal the citadel. Every boss you beat brings one more of each, and the merchant sells them cheaply under Skills.</p>
         <p><b>Use the land.</b> On the Citadel Walk and in The Gorge, towers on high ground reach 18% further. In The Gorge your hero and soldiers can also cross the river on the two sheets of ice. Enemies hurry where nothing guards the road. Enemies fresh out of a rift are wrapped in purple haze and take half damage, so fight them further along. If one damage type does more than half the work, the rift learns it and resists it next wave. After waves 6, 9, 12, 15 and 18 the crown pays for a tower.</p>
+        <p><b>Bosses.</b> One comes every fifth wave, and you are warned a wave ahead. The more you wear it down, the less it costs if it reaches the citadel. The Hollow Shade stops to gather power before it shrugs off your fire and poison: freeze it in that moment to break the spell.</p>
+        <p><b>Fused towers</b> inspire the plain towers inside their circle, which then hit much harder. Build around them.</p>
         <p><b>Battlefields.</b> Seven roads, each with its own shape. The Daily Challenge gives everyone the same map, commander and seed for the day.</p>
         <p><b>Your commander.</b> Fights beside your towers and blocks the road. Tap the commander, then tap anywhere to send them there: they walk straight across country and use the bridges. During a wave the buttons at the bottom left use two powers: tap one, then tap or drag to aim if it asks for a target. Enemies that fall nearby raise the commander's level; each level gives a skill point to spend between waves. A fallen commander returns after a short rest.</p>
         <p><b>Call the wave.</b> See who is coming and pick a risk level. Risk grows with the run. Above Normal, burn and poison bite harder, and chilled, frozen or infected enemies take extra damage. Harder waves pay more gold and bring better cards to the shop.</p>
@@ -9432,6 +9478,11 @@ Art.endScene = function (win) {
       const run = this.run, r = run.shop && run.shop[i]; if (!r || r.sold) return;
       if (!Run.buyCard(run, i)) { b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); if (r.kind === 'temper' && !run.towers.length) this.banner('Build a tower first'); return; }
       Audio.play('reward'); this.changed(); this.openShop(true); const w = $(`#overlay .ware[data-i="${i}"]`); if (w) w.classList.add('bought');
+    },
+    /* a boss is foretold one wave ahead, and again right before it comes */
+    omens() {
+      const run = this.run; if (run.phase !== 'build' || this.modalName || this.placing || run.omen === run.wave) return; run.omen = run.wave;
+      for (const n of [0, 1]) { const b = OMW.wavePlan(run.seed, run.wave + n, 'normal').find(g => g.boss); if (b) { this.card('boss', (n ? 'In two waves: ' : 'Next: ') + ENEMIES[b.type].name, COUNSEL[b.type]); Audio.play('horn'); return; } }
     },
     /* the first of a new kind of enemy is announced */
     newcomers() {

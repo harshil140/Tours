@@ -49,6 +49,8 @@
   const dmgColor = { physical: '#d9b27c', fire: '#ff9a4a', burn: '#ff6a1f', frost: '#7fd8ff', poison: '#8ee04a', lightning: '#b58cff', explosion: '#ffcf4a', blood: '#e0489c', gold: '#ffe08a' };
 
   /* enemies that ask for something new get a word of warning the first time they come */
+  /* told while there is still time to build for it */
+  const COUNSEL = { colossus: 'Armoured. Explosions crack its plates. It charges when wounded', brood: 'Mites pour out of her. Bring towers that hit many at once', shade: 'It stops to gather power, then shrugs off fire and poison. Freeze it then to break the spell', devourer: 'It learns your strongest damage. Bring two or three kinds' };
   const NEWCOMER = { raven: 'They fly straight to the citadel. Mortars and soldiers cannot reach them', hound: 'Wounded, they bolt past your first towers. Guard the road further along', pavise: 'Its shield covers everyone beside it for a while. Explosions crack it' };
   const App = {
     run: null, sim: null, r: null, sel: null, placing: null, ghost: null, moving: null,
@@ -112,7 +114,7 @@
     },
     applySettings() {
       /* older saves only knew on and off */
-      for (const k of ['sound', 'music']) { const s = this.settings, v = k + 'Vol'; if (!(s[v] >= 0 && s[v] <= 100)) s[v] = s[k] === false ? 0 : 75; delete s[k]; Audio.setVolume(k, s[v]); }
+      for (const k of ['sound', 'music']) { const s = this.settings, v = k + 'Vol'; if (!(s[v] >= 0 && s[v] <= 100)) s[v] = s[k] === false ? 0 : 50; else if (!s.half) s[v] = Math.round(s[v] * 2 / 15) * 5; delete s[k]; Audio.setVolume(k, s[v]); } this.settings.half = true; /* the bars were once drawn so that 75 was normal; now 50 is */
       this.r.opts.numbers = this.settings.numbers; this.r.opts.shake = this.settings.shake; this.r.opts.fx = this.settings.fx;
       store.set(KEY.settings, JSON.stringify(this.settings));
     },
@@ -140,7 +142,7 @@
         this.bigMoments();
         if (!sim.active) this.onWaveDone();
       }
-      if (!sim.active) OMW.Hero.idle(sim, dt);
+      if (!sim.active) { OMW.Hero.idle(sim, dt); this.omens(); }
       this.r.heroLit = this.cmd && this.cmd.kind === 'move' ? COMMANDERS[this.run.commander].color : null;
       this.r.squadLit = this.cmd && this.cmd.kind === 'rally' ? { t: this.cmd.t, r: sim.reach(this.cmd.t), c: TOWERS[this.cmd.t.type].color } : null;
       if (this.haul && this.haul.moved) this.edgeScroll(dt);
@@ -727,6 +729,8 @@
         <p><b>Build.</b> Tap a tower in the shop, then drag it over the grid and press Place. The circle under a tower is the ground it needs: circles may touch but never overlap, so pack towers carefully. Neighbours close enough to help each other are joined by a line. Tap any tower to upgrade, move, fuse or sell it. Every upgrade also widens its circle by 5%. Moving is free between waves.</p>
         <p><b>Battle items.</b> The coins beside the map help in a fight: freeze every enemy for 5 seconds (you start with five), call reinforcements, lay a landmine, drop a meteor or heal the citadel. Every boss you beat brings one more of each, and the merchant sells them cheaply under Skills.</p>
         <p><b>Use the land.</b> On the Citadel Walk and in The Gorge, towers on high ground reach 18% further. In The Gorge your hero and soldiers can also cross the river on the two sheets of ice. Enemies hurry where nothing guards the road. Enemies fresh out of a rift are wrapped in purple haze and take half damage, so fight them further along. If one damage type does more than half the work, the rift learns it and resists it next wave. After waves 6, 9, 12, 15 and 18 the crown pays for a tower.</p>
+        <p><b>Bosses.</b> One comes every fifth wave, and you are warned a wave ahead. The more you wear it down, the less it costs if it reaches the citadel. The Hollow Shade stops to gather power before it shrugs off your fire and poison: freeze it in that moment to break the spell.</p>
+        <p><b>Fused towers</b> inspire the plain towers inside their circle, which then hit much harder. Build around them.</p>
         <p><b>Battlefields.</b> Seven roads, each with its own shape. The Daily Challenge gives everyone the same map, commander and seed for the day.</p>
         <p><b>Your commander.</b> Fights beside your towers and blocks the road. Tap the commander, then tap anywhere to send them there: they walk straight across country and use the bridges. During a wave the buttons at the bottom left use two powers: tap one, then tap or drag to aim if it asks for a target. Enemies that fall nearby raise the commander's level; each level gives a skill point to spend between waves. A fallen commander returns after a short rest.</p>
         <p><b>Call the wave.</b> See who is coming and pick a risk level. Risk grows with the run. Above Normal, burn and poison bite harder, and chilled, frozen or infected enemies take extra damage. Harder waves pay more gold and bring better cards to the shop.</p>
@@ -853,6 +857,11 @@
       const run = this.run, r = run.shop && run.shop[i]; if (!r || r.sold) return;
       if (!Run.buyCard(run, i)) { b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); if (r.kind === 'temper' && !run.towers.length) this.banner('Build a tower first'); return; }
       Audio.play('reward'); this.changed(); this.openShop(true); const w = $(`#overlay .ware[data-i="${i}"]`); if (w) w.classList.add('bought');
+    },
+    /* a boss is foretold one wave ahead, and again right before it comes */
+    omens() {
+      const run = this.run; if (run.phase !== 'build' || this.modalName || this.placing || run.omen === run.wave) return; run.omen = run.wave;
+      for (const n of [0, 1]) { const b = OMW.wavePlan(run.seed, run.wave + n, 'normal').find(g => g.boss); if (b) { this.card('boss', (n ? 'In two waves: ' : 'Next: ') + ENEMIES[b.type].name, COUNSEL[b.type]); Audio.play('horn'); return; } }
     },
     /* the first of a new kind of enemy is announced */
     newcomers() {

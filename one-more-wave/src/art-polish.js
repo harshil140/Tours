@@ -61,13 +61,30 @@
   };
 
   /* health bars: a dark frame, a lit bar, and a pale strip that shows what was just lost */
-  const FILL = { good: ['#d8ffa0', '#7cd83a', '#3a8a1c'], hurt: ['#ffe9a0', '#ffb02a', '#a85a0c'], low: ['#ffb8a0', '#f0503c', '#8a1c1c'], boss: ['#ffb0a0', '#e8382e', '#7a1018'], ally: ['#d0f0ff', '#4aaaf0', '#1c5a9a'] };
+  /* Health bars: slim, pointed, dark lacquer with a fine gold edge and a jewel-coloured fill. The parts are painted once per size and kept.
+     kind: '' for a foe (emerald, amber, garnet as it weakens), 'ally', 'hurt', 'boss' (larger, quartered, with a gem at either end) */
+  const JEWEL = { good: ['#b9f2c4', '#3fae6e', '#17603d'], hurt: ['#ffe2a0', '#e09a35', '#8a4a12'], low: ['#ffb4a2', '#d0443a', '#701420'], ally: ['#c4ecff', '#4a9fd8', '#1c4f86'], boss: ['#ffb8a8', '#c8283c', '#5e0c20'], ward: ['#f4fbff', '#a9d8f4', '#6a9cc4'], lost: ['#fff6dc', '#f2dcb0', '#d8b880'] }, parts = new Map(), Z = 3;
+  const blade = (g, x, y, w, h) => { const t = Math.min(h * .9, w / 4), m = y + h / 2; g.beginPath(); g.moveTo(x, m); g.quadraticCurveTo(x + t * .45, y, x + t, y); g.lineTo(x + w - t, y); g.quadraticCurveTo(x + w - t * .45, y, x + w, m); g.quadraticCurveTo(x + w - t * .45, y + h, x + w - t, y + h); g.lineTo(x + t, y + h); g.quadraticCurveTo(x + t * .45, y + h, x, m); g.closePath(); };
+  const part = (what, w, h) => {
+    const key = what + w + '/' + h; let cv = parts.get(key); if (cv) return cv; if (parts.size > 500) parts.clear();
+    const P = 8; cv = document.createElement('canvas'); cv.width = (w + P * 2) * Z; cv.height = (h + P * 2) * Z; const g = cv.getContext('2d'); g.scale(Z, Z); g.translate(P, P);
+    if (what === 'frame' || what === 'bossframe') {
+      const big = what === 'bossframe', o = big ? 1.7 : 1.1, gold = g.createLinearGradient(0, -o, 0, h + o); gold.addColorStop(0, '#ffe9b4'); gold.addColorStop(.5, '#b9853c'); gold.addColorStop(1, '#6a4318');
+      g.shadowColor = '#000a'; g.shadowBlur = 5; g.shadowOffsetY = 2; blade(g, -o * 1.8, -o, w + o * 3.6, h + o * 2); g.fillStyle = '#150d12'; g.fill(); g.shadowColor = '#0000';
+      g.lineWidth = big ? .9 : .55; g.strokeStyle = gold; g.stroke(); const well = g.createLinearGradient(0, 0, 0, h); well.addColorStop(0, '#0c070a'); well.addColorStop(1, '#3b2a30'); blade(g, 0, 0, w, h); g.fillStyle = well; g.fill();
+      if (big) for (const x of [-3, w + 3]) { g.save(); g.translate(x, h / 2); g.rotate(Math.PI / 4); g.fillStyle = gold; g.fillRect(-2.9, -2.9, 5.8, 5.8); const gem = g.createLinearGradient(-2, -2, 2, 2); gem.addColorStop(0, '#ffc2b4'); gem.addColorStop(.45, '#d02a40'); gem.addColorStop(1, '#5a0a1c'); g.fillStyle = gem; g.fillRect(-1.9, -1.9, 3.8, 3.8); g.restore(); }
+    } else if (what === 'quarters') { g.fillStyle = '#1a0a10b0'; for (let i = 1; i < 4; i++) g.fillRect(w * i / 4 - .4, 0, .8, h); }
+    else { const [hi, mid, lo] = JEWEL[what], f = g.createLinearGradient(0, 0, 0, h); f.addColorStop(0, hi); f.addColorStop(.3, mid); f.addColorStop(.65, mid); f.addColorStop(1, lo); blade(g, 0, 0, w, h); g.fillStyle = f; g.fill(); }
+    parts.set(key, cv); return cv;
+  };
   R.bar = function (x, y, w, h, frac, kind, e) {
-    const c = this.c; frac = Math.max(0, Math.min(1, frac)); w = Math.round(w); h = Math.max(3, Math.round(h * 2) / 2); x = Math.round(x - w / 2); y = Math.round(y);
-    const r = Math.min(2.5, h / 2), f = FILL[kind || (frac > .55 ? 'good' : frac > .28 ? 'hurt' : 'low')];
-    c.fillStyle = 'rgba(14,8,18,.88)'; c.beginPath(); c.roundRect(x - 1.5, y - 1.5, w + 3, h + 3, r + 1.5); c.fill(); c.fillStyle = '#3a2a34'; c.fillRect(x, y, w, h);
-    if (e) { if (e._seen === undefined || e._seen < frac) e._seen = frac; e._seen += (frac - e._seen) * .07; c.fillStyle = '#fff0d0'; c.fillRect(x, y, w * e._seen, h); }
-    if (frac > 0) { c.fillStyle = f[1]; c.fillRect(x, y, w * frac, h); c.fillStyle = f[0]; c.fillRect(x, y, w * frac, Math.max(1, h * .32)); c.fillStyle = f[2]; c.fillRect(x, y + h * .74, w * frac, h * .26); }
+    const c = this.c, P = 8, boss = kind === 'boss'; frac = Math.max(0, Math.min(1, frac)); w = Math.max(8, Math.round(w)); h = Math.max(3, Math.round(h * 2) / 2); x -= w / 2;
+    const put = (what, to) => { const cv = part(what, w, h), n = to === undefined ? w + P * 2 : P + w * to; if (n > 0) c.drawImage(cv, 0, 0, n * Z, cv.height, x - P, y - P, n, h + P * 2); };
+    put(boss ? 'bossframe' : 'frame');
+    if (e) { if (e._seen === undefined || e._seen < frac) e._seen = frac; e._seen += (frac - e._seen) * .07; if (e._seen - frac > .004) put('lost', e._seen); }
+    if (frac > 0) { put(kind || (frac > .55 ? 'good' : frac > .28 ? 'hurt' : 'low'), frac); if (frac < .99) { c.fillStyle = '#fff6e0b0'; c.fillRect(x + w * frac - .7, y + h * .15, .7, h * .7); } }
+    if (boss) put('quarters');
+    if (e && e.shield > 0 && e.maxShield > 0) { /* what is left of its ward, as a thread of pale light above */ const q = Math.min(1, e.shield / e.maxShield); c.fillStyle = '#0c1420c0'; c.fillRect(x + 2, y - 3.4, w - 4, 1.6); c.fillStyle = '#bfe6ff'; c.fillRect(x + 2, y - 3.4, (w - 4) * q, 1.6); }
   };
 })();
 

@@ -66,9 +66,9 @@
     raven: E('Storm Raven', 28, 0.8, 5, { color: '#5a6a8c', fly: true, size: 0.26, note: 'Flies straight to the citadel. Mortars and soldiers cannot reach it' }),
     hound: E('Dire Hound', 46, 1.25, 6, { color: '#8a3a2a', bolt: 3, size: 0.25, note: 'Bolts when wounded, right past your first towers. Chill slows it' }),
     pavise: E('Pavise Bearer', 100, 0.92, 11, { color: '#d8a84a', armor: 2, leak: 2, wall: 8, cover: 1.5, size: 0.34, note: 'Its shield stops most damage to all beside it, then breaks. Explosions crack it sooner' }),
-    colossus: E('Iron Colossus', 760, 0.5, 90, { boss: 'colossus', color: '#9aa4b8', armor: 5, leak: 10, size: 0.55, note: 'Heavy plating. Explosions crack its armour. Calls guards as it breaks.' }),
-    brood: E('The Broodmother', 900, 0.48, 120, { boss: 'brood', color: '#a4447e', leak: 10, size: 0.6, note: 'Births Mites continually. Area damage matters.' }),
-    shade: E('Hollow Shade', 1000, 0.52, 150, { boss: 'shade', color: '#6b5bd6', shield: 0.4, leak: 12, size: 0.52, note: 'Periodically sheds half its ailments, restores shield and surges.' }),
+    colossus: E('Iron Colossus', 1080, 0.5, 90, { boss: 'colossus', color: '#9aa4b8', armor: 5, leak: 7, size: 0.55, note: 'Heavy plating that explosions crack. Wounded, it calls guards and charges.' }),
+    brood: E('The Broodmother', 1600, 0.48, 120, { boss: 'brood', color: '#a4447e', leak: 7, size: 0.6, note: 'Births Mites without end, faster once wounded. Area damage matters.' }),
+    shade: E('Hollow Shade', 1000, 0.52, 150, { boss: 'shade', color: '#6b5bd6', shield: 0.4, leak: 10, size: 0.52, note: 'Stops to gather power, then sheds ailments, mends its shield and surges. Freeze it in that moment and the spell breaks.' }),
     devourer: E('Aeon Devourer', 2100, 0.42, 300, { boss: 'devourer', color: '#d8364f', armor: 4, leak: 20, size: 0.68, note: 'Adapts: resists your most used damage type by 40%. Stuns towers.' })
   };
 
@@ -82,7 +82,7 @@
   /* Risk levels climb with the run: gentle while the first towers go up, savage once engines are running. */
   OMW.riskRamp = w => (w < 10 ? 0.15 + 0.85 * (w - 1) / 9 : 1 + Math.min(w - 10, 12) / 10 * 0.4);
   OMW.RISK_DOT = 0.9; OMW.RISK_COLD = 0.5; OMW.RISK_LIGHT = 0.2; OMW.RISK_BLOOD = 0; OMW.RISK_HELD = 0.6;
-  OMW.DOOM = 2.5; OMW.SURGE = 0.6; OMW.RESTRIKE = 0.55; OMW.GOLD_START = 0.2; /* share of the risk gold paid on wave 1; the rest arrives as the danger does */
+  OMW.DOOM = 2.5; OMW.SURGE = 0.6; OMW.RESTRIKE = 0.45; OMW.GOLD_START = 0.2; /* share of the risk gold paid on wave 1; the rest arrives as the danger does */
   OMW.diffAt = function (id, wave) {
     const d = OMW.DIFFICULTIES[id || 'normal'], r = OMW.riskRamp(wave);
     return Object.assign({}, d, {
@@ -123,6 +123,10 @@
   OMW.WIN_WAVE = 20;
   OMW.CARD_PRICE = { common: 45, rare: 75, epic: 120, legendary: 190 };
   OMW.clearBonus = (wave, d, commander) => Math.round((46 + 9 * wave) * d.gold * (OMW.COMMANDERS[commander].bonus || 1));
+  /* what a boss costs when it reaches the citadel: the more it has been worn down, the less. The last one always means the end */
+  OMW.toll = e => (e.boss && e.boss !== 'devourer' ? Math.max(3, Math.ceil(e.def.leak * Math.max(0, e.hp) / e.maxHp)) : e.def.leak);
+  /* every plain tower in the circle of a fused one fights harder; a second and third fused tower add half as much again each */
+  OMW.INSPIRE = 0.8;
   OMW.BOUNTY = 1.25;
   OMW.LEARNT = 0.2; OMW.COVERED = 0.25; /* what still gets through a pavise */
   OMW.hpScale = function (w) {

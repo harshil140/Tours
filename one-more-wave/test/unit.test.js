@@ -518,3 +518,20 @@ test('the building grid: every tower keeps its own ground, and links with all th
 test('the hours only colour the picture: a day comes round, and no rule reads the clock', () => {
   const a = Run.create('engineer', 5), b = Run.create('engineer', 5); b.clock = 270; const s = [a, b].map(r => { const q = new Sim(r); q.startWave('normal'); q.resolve(); return [q.stats.kills, r.hp, r.gold].join(); }); assert.strictEqual(s[0], s[1]);
 });
+
+test('bosses: a worn-down one costs less at the gate, and ice breaks the shade\'s spell', () => {
+  const toll = (type, f) => OMW.toll({ boss: ENEMIES[type].boss, def: ENEMIES[type], hp: f, maxHp: 1 });
+  assert.equal(toll('shade', 1), ENEMIES.shade.leak); assert.ok(toll('shade', .5) < ENEMIES.shade.leak); assert.equal(toll('shade', .01), 3); assert.equal(toll('devourer', .01), ENEMIES.devourer.leak); assert.equal(toll('tank', .1), ENEMIES.tank.leak);
+  for (const ice of [false, true]) {
+    const sim = new Sim(Run.create('engineer', 3)); sim.startWave('normal'); const e = sim.spawn('shade', 3, 0); e.poisonN = 40; e.poisonT = 99; e.timer = 6; sim.bossStep(e, .1); assert.ok(e.cast > 1, 'it stops and gathers power first');
+    if (ice) e.frozen = 1; for (let i = 0; i < 16; i++) sim.bossStep(e, .1);
+    assert.equal(e.cast, 0); assert.equal(e.poisonN, ice ? 40 : 20); assert.equal(e.haste > 0, !ice);
+  }
+});
+
+test('a fused tower inspires the plain ones inside its circle, never another fused one', () => {
+  const run = Run.create('engineer', 3), c = run.towers[0], at = (type, a, id) => ({ ...Run.newTower(run, type, c.x + a, c.y), id }), f = at('thunderstorm', 0, 900), near = at('ballista', 1, 901), g = at('overload', 1, 902);
+  const dmg = (l, t) => { run.towers = l; return new Sim(run).stats4(t).damage; };
+  assert.ok(Math.abs(dmg([near, f], near) / dmg([near], near) - 1 - OMW.INSPIRE) < 1e-9); run.towers = [f, g]; assert.equal(new Sim(run).inspired(g), 0);
+  const far = at('ballista', Run.reach(run, f) + .5, 903); run.towers = [f, far]; assert.equal(new Sim(run).inspired(far), 0);
+});

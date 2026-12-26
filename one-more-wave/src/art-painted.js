@@ -14,7 +14,7 @@
     plaguefire: [.14, .14], thunderstorm: [.1, .1], goldcannon: [.25, .25], overload: [.15, .15], frozeninfection: [.22, .22], royalguard: [.3, .3], prism: [.13, .13], cyclone: [.14, .14], plaguecrypt: [.22, .22],
     dragonbow: [.22, .22], winterbow: [.22, .22], stormlance: [.22, .22], serpentbow: [.22, .22] };
   const WALK = ['grunt', 'tank', 'regen', 'shield', 'splitter', 'support', 'runner', 'swarm', 'shard', 'colossus', 'brood', 'shade', 'devourer', 'raven', 'hound', 'pavise'];
-  for (const t in REAL) { IMG[t] = IMG['r1_' + t]; if (IMG['rw_' + t]) IMG['w_' + t] = IMG['rw_' + t]; }
+  for (const t in REAL) { IMG[t] = IMG['r1_' + t]; if (!IMG['r2_' + t]) IMG['r2_' + t] = IMG[t]; /* the bows look the same when mastered */ if (IMG['rw_' + t]) IMG['w_' + t] = IMG['rw_' + t]; }
   IMG.shard = IMG.splitter; IMG.a_shard = IMG.a_splitter; Art.real = t => !!REAL[t] || WALK.includes(t);
   /* which building stands at an upgrade stage, and its size: feet of equal width, higher with every stage */
   const house = (type, st) => { const fused = TOWERS[type].fused, n = (fused ? [1, 1, 2, 2] : [1, 2, 2, 3])[st.stage], im = IMG['r' + n + '_' + type], k = fused ? Math.min(40 / 190, (68 + st.stage * 1.5) / im.naturalHeight) : Math.min(35 / 190, (52 + n * 4) / im.naturalHeight) * (st.stage === 1 && !fused ? .94 : 1); return { im, w: im.naturalWidth * k, h: im.naturalHeight * k, m: REAL[type][n - 1] }; };

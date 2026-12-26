@@ -258,6 +258,12 @@ async function run(browser, name, viewport, touch) {
     at(ball); at(back); at(shell); const a = ball._roll, b = back._roll, n = R.sprites.size; for (let i = 0; i < 40; i++) { ball.d += .05; back.d += .05; at(ball); at(back); } at(shell);
     return ball._roll - a > 2 && back._roll - b < -2 && R.sprites.size - n <= 2 && shell._side === 1 && OMW.Art.stepN('hound') === 1 && OMW.Art.fallN('hound') === 15;
   }), 'balls roll with the road and round creatures never flip');
+  /* the map sticks to the finger from the first pixel: no dead stretch, no jump */
+  check(await page.evaluate(() => {
+    const A = OMW.App, R = A.r, el = document.querySelector('#board'), b = el.getBoundingClientRect(), was = A.onBoard; let taps = 0; if (!OMW.MAP.big || A.screen !== 'game' || A.modalName) return true; A.onBoard = () => { taps++; };
+    R.look(16, 7, R.zoomRange().mid, true); const x = b.left + b.width / 2, y = b.top + b.height / 2, ev = (t, dx) => el.dispatchEvent(new PointerEvent(t, { pointerId: 77, pointerType: 'touch', isPrimary: true, bubbles: true, clientX: x + dx, clientY: y })), at = () => R.cam.x * R.scale;
+    let c = at(), even = true; ev('pointerdown', 0); for (const d of [2, 5, 9, 14, 30]) { ev('pointermove', d); if (Math.abs(at() - (c - d)) > .01) even = false; } ev('pointerup', 30); const drag = taps; ev('pointerdown', 0); ev('pointermove', 2); ev('pointerup', 2); A.onBoard = was; R.stopCam(); return even && drag === 0 && taps === 1;
+  }), 'the map follows the finger from the first pixel, and a tap is still a tap');
   /* the user's wish: lightning never lights up the whole screen */
   check(await page.evaluate(() => {
     const A = OMW.App, R = A.r, c = R.c, real = c.fillRect; let big = 0;

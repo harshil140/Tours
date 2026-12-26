@@ -54,5 +54,5 @@
   };
 
   /* one waiting piece of work now and then, never two in one picture */
-  const draw = R.draw; let n = 0; R.draw = function (view) { const out = draw.apply(this, arguments); if (jobs.length && ++n % 4 === 0) jobs.shift()(); return out; };
+  const draw = R.draw; let n = 0; R.draw = function (view) { const out = draw.apply(this, arguments); if (jobs.length && ++n % 4 === 0 && !(this.roams && this.roams())) jobs.shift()(); return out; };
 })();

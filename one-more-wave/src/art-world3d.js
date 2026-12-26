@@ -21,10 +21,12 @@
     this.fires = LIVE[MAP.id].fires.map(([x, y]) => [this.sx(x, y), this.sy(x, y), 1]);
   };
   R.stopCam = function () { this.glide = null; };
-  R.dragCam = function (dx, dy) { this.glide = null; this.cam.x -= dx / this.scale; this.cam.y -= dy / this.scale; this.placeCam(); };
+  /* is the map on its way? Then nothing heavy is begun that can wait: new paintings and the unpacking of the map come when it rests */
+  R.roams = function () { return !!this.glide || performance.now() - (this._moved || 0) < 260; };
+  R.dragCam = function (dx, dy) { this.glide = null; this._moved = performance.now(); this.cam.x -= dx / this.scale; this.cam.y -= dy / this.scale; this.placeCam(); };
   /* zoom, keeping the spot under (px, py) where it is */
   R.zoomTo = function (scale, px, py) {
-    const z = this.zoomRange(), to = clamp(scale, z.min, z.max), u = (px - this.ox) / this.scale, v = (py - this.oy) / this.scale; this.glide = null;
+    const z = this.zoomRange(), to = clamp(scale, z.min, z.max), u = (px - this.ox) / this.scale, v = (py - this.oy) / this.scale; this.glide = null; this._moved = performance.now();
     this.scale = to; this.cam.x = u - .5 + (this.W / 2 - px) / to; this.cam.y = v - .5 + (this.H / 2 - py) / to; this.placeCam();
   };
   /* sprites are sharpened again once the fingers rest */
@@ -95,8 +97,8 @@
   const SUN = [1.3, .46];
   R.sunShadows = function (c, s, k) {
     const cast = (key, w, h, ax, ay, x, y, a, paint) => {
-      if (x < -s * 3 || y < -s * 2 || x > this.W + s || y > this.H + s) return;
-      const im = this.budget(key, key, w, h, ax, ay, g => { paint(g); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#1a1830'; g.fillRect(0, 0, 4000, 4000); });
+      const out = x < -s * 3 || y < -s * 2 || x > this.W + s || y > this.H + s; if (out && (this.sprites.has(key) || this._made || this.roams())) return; /* out of sight it is only painted ahead, one at a time, while the map rests */
+      const im = this.budget(key, key, w, h, ax, ay, g => { paint(g); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#1a1830'; g.fillRect(0, 0, 4000, 4000); }); if (out) return;
       c.save(); c.globalAlpha = a * (this.sky ? this.sky.shade : 1); c.translate(x, y); c.transform(k, 0, -SUN[0] * k, -SUN[1] * k, 0, 0); c.drawImage(im, -ax, -ay, w, h); c.restore();
     };
     const { run, sim } = this.view, last = MAP.way[MAP.way.length - 1][1], pic_ = (key, name, w, x, y) => { const im = Art.img(name); if (!im) return; const h = w * im.naturalHeight / im.naturalWidth; cast(key, w + 4, h + 4, w / 2 + 2, h, x, y, .42, g => g.drawImage(im, -w / 2, -h + 2, w, h)); };

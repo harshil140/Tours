@@ -79,6 +79,8 @@
         if (!fingers.delete(e.pointerId)) return; const h = hold; if (pinch) { pinch = null; hold = null; this.r.settle(); return; }
         hold = null; if (tap && h && !h.moved) this.onBoard(e); else if (h && h.moved && Math.hypot(h.vx, h.vy) > 90 && performance.now() - h.t < 60) this.r.glide = { x: this.r.cam.x - h.vx * .16 / this.r.scale, y: this.r.cam.y - h.vy * .16 / this.r.scale, scale: this.r.scale };
       };
+      /* without this the browser itself holds back the first stretch of every drag */
+      board.addEventListener('touchstart', e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
       board.addEventListener('pointerdown', e => {
         const q = at(e);
         if (this.screen === 'game' && !this.modalName && !this.haul && !fingers.size && this.grabs(...q)) { /* the tower in hand is dragged by its own ground, from wherever the finger took hold */
@@ -95,8 +97,8 @@
         if (!fingers.has(e.pointerId)) return; const p = at(e); fingers.set(e.pointerId, p);
         if (pinch && fingers.size >= 2) { const [a, b] = [...fingers.values()], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; this.r.dragCam(m[0] - pinch.m[0], m[1] - pinch.m[1]); pinch.m = m; this.r.zoomTo(pinch.s * Math.hypot(a[0] - b[0], a[1] - b[1]) / pinch.d, m[0], m[1]); return; }
         if (!hold) return;
-        if (!hold.moved && Math.hypot(p[0] - hold.from[0], p[1] - hold.from[1]) < 9) return;
-        const now = performance.now(), dt = Math.max(4, now - hold.t) / 1000, dx = p[0] - hold.p[0], dy = p[1] - hold.p[1]; hold.vx = hold.vx * .5 + dx / dt * .5; hold.vy = hold.vy * .5 + dy / dt * .5; hold.t = now; hold.p = p; hold.moved = true; this.r.dragCam(dx, dy);
+        /* the map follows from the very first pixel; whether it was a tap is only asked when the finger lifts */
+        const now = performance.now(), dt = Math.max(4, now - hold.t) / 1000, dx = p[0] - hold.p[0], dy = p[1] - hold.p[1]; hold.vx = hold.vx * .5 + dx / dt * .5; hold.vy = hold.vy * .5 + dy / dt * .5; hold.t = now; hold.p = p; if (Math.hypot(p[0] - hold.from[0], p[1] - hold.from[1]) >= 9) hold.moved = true; this.r.dragCam(dx, dy);
       });
       const drop = (e, tap) => { const w = this.haul; if (!w || w.id !== e.pointerId) return lift(e, tap); this.haul = null; if (!tap) return; if (this.moving) { if (w.moved) this.settleMove(); } else if (!w.moved) this.place(); };
       board.addEventListener('pointerup', e => drop(e, true)); board.addEventListener('pointercancel', e => drop(e, false));

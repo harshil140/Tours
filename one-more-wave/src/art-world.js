@@ -142,7 +142,7 @@ R.drawUnit = function (e, px, py, T) {
 /* if this frame already painted enough new art, reuse the last pose and paint later */
 R.budget = function (base, key, w, h, ax, ay, paint) {
   const last = this._last || (this._last = new Map());
-  if (!this.sprites.has(key) && this._made >= 3 && last.has(base)) return last.get(base);
+  if (!this.sprites.has(key) && this._made >= (this.roams && this.roams() ? 1 : 3) && last.has(base)) return last.get(base);
   const img = this.sprite(key, w, h, ax, ay, paint); last.set(base, img); return img;
 };
 const baseDraw = R.draw;

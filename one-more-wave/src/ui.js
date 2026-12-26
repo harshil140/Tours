@@ -651,7 +651,7 @@
     openReport() {
       const p = this.run.report;
       this.modal('report', `<header><h2>Wave ${p.wave} cleared</h2><span class="gain">+${p.bonus} gold</span></header><div class="scroll">${this.reportHtml()}</div>
-        <footer>${this.run.phase === 'won' ? '<button class="btn primary wide" data-a="end-win">Claim Victory</button>' : '<button class="btn" data-a="close">To the map</button><button class="btn primary" data-a="shop">Visit the shop</button>'}</footer>`);
+        <footer class="pair">${this.run.phase === 'won' ? '<button class="btn primary wide" data-a="end-win">Claim Victory</button>' : '<button class="btn primary" data-a="shop">Visit the shop</button><button class="btn" data-a="close">To the map</button>'}</footer>`);
     },
     /* ---------- the merchant's stall ---------- cards for gold, a new choice after every wave */
     wareText(r) {

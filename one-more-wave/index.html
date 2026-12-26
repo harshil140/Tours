@@ -959,6 +959,8 @@ header.win h2,header.loss h2{color:#fff0c8;text-shadow:0 1px 2px #4a0a08}
 @media (max-width:460px){#plateL{padding-left:4px}#plateR{padding-right:4px}}
 .toggle.pick span{text-align:left}.toggle.pick small{display:block;font-weight:500;font-size:11.5px;color:var(--dim)}.toggle.pick b{font-family:var(--head);color:var(--gold);font-size:15px}
 .gain{position:absolute;z-index:9;left:calc(110px + var(--sal));top:calc(46px + var(--sat));font:900 24px var(--head);color:#ffd95e;text-shadow:0 2px 3px #000,0 0 10px #ffb02e;pointer-events:none;animation:gain 1.3s ease-out forwards}@keyframes gain{0%{opacity:0;transform:translateY(22px) scale(.7)}20%{opacity:1;transform:none}70%{opacity:1}100%{opacity:0;transform:translateY(-14px)}}
+/* after a wave: the shop on the left, the map on the right, also on a narrow phone */
+footer.pair{flex-wrap:nowrap!important;gap:8px}@media (orientation:portrait){footer.pair .btn{flex:1 1 0;min-width:0;padding-inline:12px!important;font-size:12.5px;letter-spacing:0;white-space:nowrap}}
 
 </style>
 </head>
@@ -9439,7 +9441,7 @@ Art.endScene = function (win) {
     openReport() {
       const p = this.run.report;
       this.modal('report', `<header><h2>Wave ${p.wave} cleared</h2><span class="gain">+${p.bonus} gold</span></header><div class="scroll">${this.reportHtml()}</div>
-        <footer>${this.run.phase === 'won' ? '<button class="btn primary wide" data-a="end-win">Claim Victory</button>' : '<button class="btn" data-a="close">To the map</button><button class="btn primary" data-a="shop">Visit the shop</button>'}</footer>`);
+        <footer class="pair">${this.run.phase === 'won' ? '<button class="btn primary wide" data-a="end-win">Claim Victory</button>' : '<button class="btn primary" data-a="shop">Visit the shop</button><button class="btn" data-a="close">To the map</button>'}</footer>`);
     },
     /* ---------- the merchant's stall ---------- cards for gold, a new choice after every wave */
     wareText(r) {

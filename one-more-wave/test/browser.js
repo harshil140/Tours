@@ -99,6 +99,18 @@ async function run(browser, name, viewport, touch) {
   await shot(page, name + '-4inspect'); await layout(page, 'inspect');
   await page.waitForTimeout(200);
   check(await page.evaluate(() => { const body = document.querySelector('#dock .panel-body').getBoundingClientRect(), ups = [...document.querySelectorAll('#dock .up')]; return ups.length > 0 && ups.every(u => { const r = u.getBoundingClientRect(); return r.top >= body.top - 1 && r.bottom <= body.bottom + 1; }); }), 'all upgrades visible without scrolling');
+  /* a finger that lifts off a tower where the panel then opens must not press what appears under it */
+  if (touch) {
+    const spots = await page.evaluate(() => [...document.querySelectorAll('#dock .up')].map(u => { const r = u.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })); let clean = 0;
+    for (const [x, y] of spots) {
+      await page.evaluate(() => OMW.App.select(null)); await page.waitForTimeout(350);
+      await page.evaluate(() => { const A = OMW.App, t = A.run.towers[0]; A.r.towerAtPx = () => t; A.r.tileAt = () => t; });
+      await page.touchscreen.tap(x, y); await page.waitForTimeout(60);
+      if (await page.evaluate(() => { const A = OMW.App, t = A.sel, ok = t && !t.a && !t.b && !A.confirmSell; delete A.r.towerAtPx; delete A.r.tileAt; return ok; })) clean++; await page.waitForTimeout(300);
+    }
+    check(clean === spots.length && clean > 1, 'opening a tower never presses its buttons: ' + clean + ' of ' + spots.length);
+    await page.evaluate(() => OMW.App.select(OMW.App.run.towers.find(t => t.type === 'frost'))); await page.waitForTimeout(350);
+  }
   await tap('[data-a=up][data-v="0"]');
   check(await page.evaluate(() => OMW.App.sel.a === 1), 'upgrade from the panel');
   const free = await page.evaluate(() => { for (const [x, y] of OMW.MAP.sites) if (y > 5 && OMW.Run.canPlace(OMW.App.run, x, y)) return [x, y]; });

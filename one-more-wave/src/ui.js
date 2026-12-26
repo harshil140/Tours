@@ -63,7 +63,9 @@
       this.applySettings();
       if (document.fonts) document.fonts.load('900 16px "OMW Head"');
       this.speed = this.settings.speed || 1;
-      document.addEventListener('click', e => this.onClick(e));
+      /* a tap that began on the map belongs to the map: the panel that opens under the lifting finger must not receive it */
+      document.addEventListener('pointerdown', e => { this.pressed = e.target; }, { capture: true, passive: true });
+      document.addEventListener('click', e => { if (e.detail && this.pressed === $('#board') && e.target !== this.pressed) return; this.onClick(e); });
       /* the volume sliders: heard while they move, kept when they are let go */
       document.addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.vol; if (!k) return; const v = +e.target.value, l = e.target.closest('.vol'); this.settings[k + 'Vol'] = v; Audio.setVolume(k, v); l.style.setProperty('--v', v / 100); l.querySelector('output').textContent = v ? v + '%' : 'Off'; });
       document.addEventListener('change', e => { const k = e.target.dataset && e.target.dataset.vol; if (!k) return; this.applySettings(); if (k === 'sound') Audio.play('buy'); });

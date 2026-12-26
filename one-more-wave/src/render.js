@@ -351,7 +351,7 @@
         else if (e.frozen > 0) { c.fillStyle = 'rgba(170,230,255,.55)'; c.strokeStyle = '#e8fbff'; c.lineWidth = 1.5; c.beginPath(); for (let i = 0; i < 6; i++) { const a = i * TAU / 6 + 0.3; const rr = r * (i % 2 ? 1.15 : 1.45); c[i ? 'lineTo' : 'moveTo'](px + Math.cos(a) * rr, py + Math.sin(a) * rr); } c.closePath(); c.fill(); c.stroke(); }
         else if (e.chillT > 0) this.blob('#7fd8ff', px, py + r * 0.6, r, 0.6);
         if (e.shield > 0) { const h = Art.unitHeight(e.type) * k; Art.ward(c, px, py + 11 * k - h * .46, Math.max(r * 1.1, h * .58), Math.min(1, e.shield / e.maxShield), T + e.id); }
-        if (e.guard) { c.fillStyle = '#e8d27a'; c.fillRect(px + r, py - r, s * 0.07, s * 0.07); }
+        if (e.guard) this.blob('#ffd98a', px, py + r * .8, s * .34, .3); /* a Hierophant's blessing: soft gold at the feet */
         if (e.mark > 0) { c.fillStyle = '#ffd24a'; c.beginPath(); c.moveTo(px, py - r * 1.9); c.lineTo(px + s * 0.07, py - r * 1.9 + s * 0.08); c.lineTo(px, py - r * 1.9 + s * 0.16); c.lineTo(px - s * 0.07, py - r * 1.9 + s * 0.08); c.fill(); }
         if (e.hp < e.maxHp || e.boss) {
           const w = e.boss ? s * 1.45 : Math.max(18, r * 2.3), by = py - (Art.unitHeight(e.type) - 8) * k - 4;

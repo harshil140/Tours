@@ -324,7 +324,7 @@
     /* Who fights whom, for soldiers and the commander alike: one each. An enemy beyond their number walks on. Whoever finds nobody free
        joins in on a boss, else on the foremost, and leaves again for the next free enemy as long as somebody stays. */
     stepSquads(dt) {
-      for (const e of this.enemies) { e.claim = 0; e.engaged = 0; }
+      for (const e of this.enemies) { e.claim = 0; e.engaged = 0; e.near = 0; }
       const lord = this.hero; if (!lord.dead && lord.target && !lord.target.dead) lord.target.claim++;
       const squads = [];
       for (const t of this.run.towers) if (OMW.TOWERS[t.type].kind === 'guard') squads.push(t);
@@ -356,10 +356,10 @@
             if (next !== m.target) { if (m.target) m.target.claim--; if (next) next.claim++; m.target = next; }
           }
           const e = m.target;
-          if (e) { MAP.pos(Math.min(MAP.length, e.d + 0.4), goal, e.lane); goal.y += [0.04, 0.22, -0.12][i % 3]; } /* in its way, shoulder to shoulder */
+          if (e) { const n = e.near = (e.near || 0) + 1; MAP.pos(Math.min(MAP.length, e.d + [0.36, 0.54, 0.4][n % 3] * (e.boss ? 1.4 : 1)), goal, e.lane); goal.y += [-0.26, 0.04, 0.32][n % 3] * (e.boss ? 1.25 : 1); } /* in its way, each with room for the blade */
           else this.post(r.rally, i, goal);
           MAP.stride(m, goal, 2.6 * dt, this.run.towers); /* straight across country */
-          if (e && (e.x - m.x) ** 2 + (e.y - m.y) ** 2 <= 0.25) {
+          if (e && (e.x - m.x) ** 2 + (e.y - m.y) ** 2 <= (e.boss ? 0.8 : 0.45)) {
             m.engaged = true; e.engaged++;
             if (Math.abs(e.x - m.x) > 0.02) m.face = e.x < m.x ? -1 : 1;
             e.holdT = Math.max(e.holdT, 0.1); /* bosses stop and fight as well */

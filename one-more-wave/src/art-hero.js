@@ -6,14 +6,15 @@
   const LAST = { strike: .5, shoot: .46, cast: .62, rise: .55, fall: .8 };
 
   /* one frame of an action at u = 0..1, drawn with the feet at 0, 0 (k = pixels per art unit) */
+  const SMOOTH = { marshal: 12, alchemist: 12, merchant: 6, necromancer: 12, sunpriest: 6, engineer: 6, tempest: 6 };
   Art.heroFrame = function (c, id, act, u, k) {
     const walk = img('h_' + id); u = Math.max(0, Math.min(.9999, u));
     if (walk) {
-      /* standing uses the planted first attack frame; the impact frame (the fourth) shows exactly when the blow lands */
-      const atk = img('h_' + id + '_atk'), hit = act === 'cast' ? .5 : .4, other = act === 'fall' ? img('h_' + id + '_fall') : act === 'walk' ? null : atk, im = other || walk, lead = 3; /* the fourth frame is the blow */
-      const f = act === 'idle' ? (other ? 0 : 6) : other && act !== 'fall' ? (u < hit ? Math.floor(u / hit * lead) : Math.min(7, lead + Math.floor((u - hit) / (1 - hit) * (8 - lead)))) : Math.floor(u * 8);
-      const iw = im.naturalWidth / 8, breath = act === 'idle' ? Math.sin(u * TAU) * .012 : 0, h = TALL * k * im.naturalHeight / walk.naturalHeight, w = h * iw / im.naturalHeight * (1 - breath);
-      c.save(); if (act === 'fall' && !other) c.rotate(-1.4 * Math.min(1, u * 1.5)); c.drawImage(im, iw * f, 0, iw, im.naturalHeight, -w / 2, -h * (1 + breath), w, h * (1 + breath)); c.restore(); return;
+      const atk = img('h_' + id + '_atk'), hit = act === 'cast' ? .5 : .4, other = act === 'fall' ? img('h_' + id + '_fall') : act === 'walk' ? null : atk, im = other || walk;
+      /* the sheets with sixteen cells: twelve pictures of the walk (or six of one step), three of standing; fifteen of a blow that lands on the eighth; fifteen of the fall */
+      const n = SMOOTH[id] || 12;
+      const sit = act === 'walk' || act === 'idle', from = sit ? walk : im, cells = sit ? n + 3 : 15, i = act === 'idle' ? n + [0, 1, 2, 1][Math.floor(u * 4)] : act === 'walk' ? Math.floor(u * (n === 6 ? 12 : n)) % n : act === 'fall' ? Math.floor(u * 15) : u < hit ? Math.floor(u / hit * 7) : Math.min(14, 7 + Math.floor((u - hit) / (1 - hit) * 8));
+      const w0 = from.naturalWidth / cells, h1 = TALL * k * from.naturalHeight / walk.naturalHeight, w1 = h1 * w0 / from.naturalHeight; c.drawImage(Art.finished(from), w0 * i, 0, w0, from.naturalHeight, -w1 / 2, -h1, w1, h1); return;
     }
     const s = Art.heroSheet(id), q = TALL * k / (112 * s.k);
     c.drawImage(s.im, Math.floor(u * s.n) * s.w, s.rows[act] * s.h, s.w, s.h, -s.ox * q, -s.oy * q, s.w * q, s.h * q);
@@ -44,10 +45,10 @@
     else if (m._go > 0) { act = 'walk'; u = m._stride % 1; }
     const px = X(m.x, m.y), py = Y(m.x, m.y) + 9 * k, lit = this.heroLit, pulse = .5 + .5 * Math.sin(time * (lit ? 8 : 2.4)), side = Math.abs(m._turn) < .25 ? .25 * (m.face || 1) : m._turn;
     c.save(); if (m.dead) c.globalAlpha = Math.max(.45, 1 - Math.max(0, m._down - 1) * .4);
-    c.fillStyle = 'rgba(0,0,0,.4)'; c.beginPath(); c.ellipse(px, py, 14 * k, 4.6 * k, 0, 0, TAU); c.fill();
+    Art.contact(c, px, py, 19 * k, 6.6 * k);
     if (!m.dead) {
       c.globalCompositeOperation = 'lighter'; this.blob(col, px, py, (22 + pulse * 3) * k, lit ? .7 : .3); c.globalCompositeOperation = 'source-over';
-      c.strokeStyle = '#1a0f08'; c.lineWidth = 3 * k; c.beginPath(); c.ellipse(px, py, 16 * k, 5.8 * k, 0, 0, TAU); c.stroke(); c.strokeStyle = lit ? '#fff' : '#ffd86b'; c.lineWidth = 1.5 * k; c.stroke();
+      c.strokeStyle = lit ? '#fff' : 'rgba(255,216,107,.75)'; c.lineWidth = 1.2 * k; c.beginPath(); c.ellipse(px, py, 16 * k, 5.8 * k, 0, 0, TAU); c.stroke();
     }
     c.save(); c.translate(px, py + k); c.scale(side, 1); c.imageSmoothingQuality = 'high'; Art.heroFrame(c, m.id, act, u, k); c.restore(); c.restore();
     const bw = 28 * k, y = py - (TALL + 9) * k, bh = 3.4 * k;

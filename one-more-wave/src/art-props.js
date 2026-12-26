@@ -69,25 +69,27 @@
     c.save(); c.translate(x, y); const p = Pen(c); p.glow(0, 0, 56, th.fire, .36 + flicker * .05); p.ell(0, 15, W * .5, 5, '#0008'); c.drawImage(v, -W / 2 - 6, 18 - H - 2, W + 12, H + 4); c.restore();
   };
 
-  /* the royal guard: a full eight-step march; in a fight he gathers, then drives forward behind the blade */
+  /* the royal guard: a full march; in a fight he gathers, then drives forward behind the blade */
+  /* a_ holds six pictures of one step and three of breathing, x_ fifteen of a blow: gather fast, strike on the eighth, come back calmly */
+  const BLOW = .62, blow = b => b < .14 ? 2 + Math.floor(b / .14 * 5) : b < .26 ? 7 + Math.floor((b - .14) / .12 * 2) : Math.min(14, 9 + Math.floor((b - .26) / .36 * 6));
   function guard(m, X, Y, time) {
-    const c = this.c, k = this.scale / Art.TILE, who = m.gold && img('a_knight') ? 'knight' : 'guard', H = m.gold ? 35 : 32, base = img('a_' + who), hit = img('x_' + who), a = m.src || m, px = X(m.x, m.y), py = Y(m.x, m.y) + 9 * k;
+    const c = this.c, k = this.scale / Art.TILE, who = m.gold && img('a_knight') ? 'knight' : 'guard', H = m.gold ? 42 : 39, base = img('a_' + who), hit = img('x_' + who), a = m.src || m, px = X(m.x, m.y), py = Y(m.x, m.y) + 9 * k;
     /* the list holds copies, so the clock of the blow lives on the soldier itself */
     const dt = a._at === undefined ? 0 : Math.max(0, Math.min(.05, time - a._at)); a._at = time;
     if (m.swing > 0 && !(a._was > 0)) a._blow = 0; a._was = m.swing;
-    if (a._blow !== undefined) { a._blow += dt; if (a._blow > .46) a._blow = undefined; }
+    if (a._blow !== undefined) { a._blow += dt; if (a._blow > BLOW) a._blow = undefined; }
     /* the stride follows the ground covered, and a short memory of walking hides single still frames */
     const went = a._gx === undefined ? 0 : Math.hypot(m.x - a._gx, m.y - a._gy); a._gx = m.x; a._gy = m.y; a._stride = ((a._stride || 0) + Math.min(.4, went) * 1.25) % 1; a._go = m.moving && went > 0 ? .12 : Math.max(0, (a._go || 0) - dt);
-    const b = a._blow, on = b !== undefined && hit, walks = !m.engaged && a._go > 0, im = on || !walks && hit || base, f = on ? Math.min(7, 2 + Math.floor(b / .46 * 6)) : im === hit ? 0 : walks ? Math.floor(a._stride * 8) : 6;
-    const s = H / base.naturalHeight, iw = im.naturalWidth / 8, W = iw * s, h0 = im.naturalHeight * s, w = W + 6, h = h0 + 6, foot = H * base.naturalWidth / 8 / base.naturalHeight, tag = 'gd' + !!m.gold + (im === hit);
+    const b = a._blow, on = b !== undefined && hit, walks = !m.engaged && a._go > 0, im = on || m.engaged && hit ? hit : base, f = on ? blow(b) : im === hit ? 0 : walks ? Math.floor(a._stride * 12) % 6 : 6 + [0, 1, 2, 1][Math.floor(time * 2.4 + m.x * 5) % 4], cells = im === hit ? 15 : 9;
+    const s = H / base.naturalHeight, iw = im.naturalWidth / cells, W = iw * s, h0 = im.naturalHeight * s, w = W + 6, h = h0 + 6, foot = H * base.naturalWidth / 9 / base.naturalHeight, tag = 'gd' + !!m.gold + (im === hit);
     const pic = this.ownPose(a, tag, tag, tag + f, w, h, w / 2, h0 + 3, g => {
-      const draw = () => g.drawImage(im, iw * f, 0, iw, im.naturalHeight, -W / 2, -h0, W, h0); g.imageSmoothingQuality = 'high'; draw(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = .16; draw(); g.globalAlpha = 1;
+      const draw = () => g.drawImage(im, iw * f, 0, iw, im.naturalHeight, -W / 2, -h0, W, h0); g.imageSmoothingQuality = 'high'; draw(); Art.finish(g, draw, w, H);
       if (m.gold && who === 'guard') { g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(255,190,50,.34)'; g.fillRect(-w, -h, w * 2, h * 2); }
     });
-    const breathe = walks ? 1 : 1 + Math.sin(time * 2.6 + m.x * 5) * .018;
-    c.fillStyle = 'rgba(0,0,0,.4)'; c.beginPath(); c.ellipse(px, py, foot * .36 * k, foot * .12 * k, 0, 0, TAU); c.fill();
-    c.strokeStyle = m.gold ? 'rgba(255,205,80,.8)' : 'rgba(110,190,255,.65)'; c.lineWidth = 1.2 * k; c.beginPath(); c.ellipse(px, py, foot * .38 * k, foot * .14 * k, 0, 0, TAU); c.stroke();
-    c.save(); c.translate(px, py + 1.5 * k); c.scale(m.face, breathe); if (im === base && walks) Art.gait(c, base, a._stride * 8); c.drawImage(pic, -w / 2 * k, -(h0 + 3) * k, w * k, h * k); c.restore();
+    const breathe = im === hit && !on ? 1 + Math.sin(time * 2.6 + m.x * 5) * .018 : 1;
+    Art.contact(c, px, py, foot * .46 * k, foot * .15 * k);
+    c.strokeStyle = m.gold ? 'rgba(255,205,80,.5)' : 'rgba(140,205,255,.42)'; c.lineWidth = .8 * k; c.beginPath(); c.ellipse(px, py, foot * .38 * k, foot * .14 * k, 0, 0, TAU); c.stroke();
+    c.save(); c.translate(px, py + 1.5 * k); c.scale(m.face, breathe); if (im === base && walks) Art.gait(c, base, a._stride * 12, 9, 6); c.drawImage(pic, -w / 2 * k, -(h0 + 3) * k, w * k, h * k); c.restore();
     if (m.hp < .999) { const bw = 16 * k, y = py - (H + 5) * k; this.bar(px, y, bw, 2.6 * k, m.hp, m.hp < .4 ? 'hurt' : 'ally'); }
   }
 
@@ -108,7 +110,7 @@
   R.drawFallen = function (X, Y, dt) {
     const c = this.c, k = this.scale / Art.TILE; if (!this.fallen || !this.fallen.length) return;
     for (const o of this.fallen) {
-      o.t += dt || 0; const [down, lie, fade] = spell(o), f = Math.min(7, Math.floor(o.t / down * 8)), who = o.gold && img('d_knight') ? 'knight' : 'guard', guardH = o.gold ? 35 : 32, tinted = o.gold && who === 'guard', a = Math.min(1, (down + lie + fade - o.t) / fade); if (a <= 0) continue;
+      o.t += dt || 0; const [down, lie, fade] = spell(o), f = Math.min(7, Math.floor(o.t / down * 8)), who = o.gold && img('d_knight') ? 'knight' : 'guard', guardH = o.gold ? 42 : 39, tinted = o.gold && who === 'guard', a = Math.min(1, (down + lie + fade - o.t) / fade); if (a <= 0) continue;
       const px = X(o.x, o.y), foot = Y(o.x, o.y) + (o.type === 'guard' ? 10.5 : 11 + o.off) * k; let w, h, paint;
       /* no painted death: the figure buckles, topples backwards and sinks into the ground */
       if (Art.real(o.type) && !Art.actCell('d_', o.type, 1)) {
@@ -116,7 +118,7 @@
         c.translate(px, foot); c.scale(o.face * k, k); if (low) { c.scale(1, 1 - z * .55); c.rotate(-z * .18); } else { c.translate(-z * H * .18, -Math.sin(q * Math.PI) * 4); c.rotate(-z * 1.42); c.scale(1 - z * .12, 1); }
         c.drawImage(im, iw * 2, 0, iw, im.naturalHeight, -W / 2, -H + (low ? 0 : z * W * .22), W, H); if (o.ice) this.blob('#9fe6ff', 0, -H * .3, H * .5, .5 * a); c.restore(); continue;
       }
-      if (o.type === 'guard') { const im = img('d_' + who), s = guardH / img('a_' + who).naturalHeight, iw = im.naturalWidth / 8; w = iw * s; h = im.naturalHeight * s; paint = g => g.drawImage(im, iw * f, 0, iw, im.naturalHeight, -w / 2, -h, w, h); }
+      if (o.type === 'guard') { const im = img('d_' + who), s = guardH / im.naturalHeight, iw = im.naturalWidth / 8; w = iw * s; h = im.naturalHeight * s; paint = g => g.drawImage(im, iw * f, 0, iw, im.naturalHeight, -w / 2, -h, w, h); }
       else { const H = Art.unitHeight(o.type); [w, h] = Art.actCell('d_', o.type, H); paint = g => Art.drawAct(g, 'd_', o.type, f, H); }
       const key = 'dead:' + o.type + !!o.gold + !!o.ice, pic = this.budget(key, key + f, w + 6, h + 6, w / 2 + 3, h + 3, g => { g.imageSmoothingQuality = 'high'; paint(g); if (o.ice || tinted) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = o.ice ? 'rgba(150,220,255,.5)' : 'rgba(255,190,50,.34)'; g.fillRect(-w, -h - 6, w * 2, h * 2); } });
       c.save(); c.globalAlpha = a; c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(px, foot - k, w * (o.boss ? .28 : .34) * k, w * (o.boss ? .06 : .09) * k, 0, 0, TAU); c.fill();

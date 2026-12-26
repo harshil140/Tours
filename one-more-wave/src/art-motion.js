@@ -57,7 +57,9 @@
     const line = (pts, w, s) => { c.strokeStyle = s; c.lineWidth = w; c.beginPath(); pts.forEach((p, i) => c[i ? 'lineTo' : 'moveTo'](p[0], p[1])); c.stroke(); };
     if (kind === 'slash') { c.strokeStyle = '#ffffff'; c.lineWidth = 3 * (1 - q); c.beginPath(); c.arc(-3, 0, 9, -1.4 + q * .8, .7 + q * .8); c.stroke(); }
     else if (kind === 'claw') for (const o of [-4, 0, 4]) line([[-5 + o, -7], [2 + o + q * 3, 6]], 2 * (1 - q), '#ffd0b0');
-    else if (kind === 'slam') { c.strokeStyle = '#ffe0a0'; c.lineWidth = 2.6 * (1 - q); c.beginPath(); c.ellipse(0, 9, 5 + q * 14, 2.5 + q * 6, 0, 0, TAU); c.stroke(); for (let i = 0; i < 5; i++) { const a = Math.PI + i * Math.PI / 4; line([[Math.cos(a) * 4, 7 + Math.sin(a) * 4], [Math.cos(a) * (7 + q * 10), 7 + Math.sin(a) * (7 + q * 10)]], 1.8 * (1 - q), '#fff4d8'); } }
+    else if (kind === 'slam') { /* dust driven out along the ground, no hard lines */
+      const puff = (x, y, r, a) => { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(226,205,166,${a})`); g.addColorStop(.6, `rgba(206,182,140,${a * .45})`); g.addColorStop(1, 'rgba(206,182,140,0)'); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); }, out = 1 - (1 - q) * (1 - q);
+      c.save(); c.translate(0, 9); c.scale(1, .5); for (let i = 0; i < 9; i++) { const a = i * TAU / 9 + .3, r = 4 + out * (10 + i % 3 * 3); puff(Math.cos(a) * r, Math.sin(a) * r - q * (2 + i % 2 * 4), 4 + out * 5, .5); } c.restore(); }
     else if (kind === 'sting') { line([[-7 + q * 6, -2], [3 + q * 4, 1]], 2, '#e8ff8a'); line([[3, -3], [7, -6]], 1.2, '#e8ff8a'); line([[3, 3], [7, 6]], 1.2, '#e8ff8a'); }
     else if (kind === 'bite') for (const s of [-1, 1]) { const y = s * (8 - Math.min(1, q * 2.5) * 6); line([[-7, y], [-3.5, y - s * 4], [0, y], [3.5, y - s * 4], [7, y]], 1.8, '#fff6e0'); }
     else { c.strokeStyle = col; c.lineWidth = 2 * (1 - q); c.beginPath(); c.arc(0, 0, 3 + q * 11, 0, TAU); c.stroke(); c.fillStyle = col; for (let i = 0; i < 4; i++) { const a = i * TAU / 4 + q * 4; c.beginPath(); c.arc(Math.cos(a) * (4 + q * 9), Math.sin(a) * (4 + q * 9), 1.8 * (1 - q), 0, TAU); c.fill(); } }

@@ -1,0 +1,71 @@
+"""Cut the sixteen-frame sheets (4 x 4 cells of 512): python -I tools/slice_smooth.py <folder with walk_ and attack_<name>.png>
+a_<name>.webp: six frames of ONE step (the legs swap by themselves), soldiers then three of standing and breathing; x_<name>.webp: the frames of a blow, the eighth is the hit (their number is also in art-painted.js, CUT). The last cell carries the tool's mark and is a repeat."""
+import sys, os, numpy as np
+from PIL import Image
+from scipy import ndimage as nd
+D = sys.argv[1]; OUT = os.environ.get('OMW_OUT') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'painted'); TALL = {'guard': 200, 'knight': 200, 'runner': 220, 'swarm': 220}; MEN = ('guard', 'knight')
+Y, X = np.mgrid[:512, :512]
+def clean(a):                                                        # paper between the limbs and stray specks go, white cloth stays
+    a = a.copy(); c = a[..., :3].astype(int); lo, hi = c.min(-1), c.max(-1); sure = (lo > 244) & (hi - lo < 7) & (a[..., 3] > 120)
+    lab, n = nd.label(sure); size = nd.sum(sure, lab, range(1, n + 1)); seed = np.isin(lab, 1 + np.flatnonzero(size > 45)); white = (lo > 212) & (hi - lo < 18) & (a[..., 3] > 0); empty = a[..., 3] < 20
+    rim = nd.binary_propagation(empty, mask=white & (nd.distance_transform_edt(~empty) < 3) | empty); a[..., 3] = np.where(nd.binary_propagation(seed, mask=white) | rim, 0, a[..., 3])
+    lab, n = nd.label(a[..., 3] > 40); size = nd.sum(lab > 0, lab, range(1, n + 1)); a[..., 3] = np.where(nd.binary_dilation(np.isin(lab, 1 + np.flatnonzero(size > 260)), iterations=2), a[..., 3], 0)
+    solid = nd.gaussian_filter((a[..., 3] > 128).astype(float), .8); a[..., 3] = np.minimum(a[..., 3], np.clip((solid - .45) * 2.2, 0, 1) * 255); return a
+def shrink(a, w, h):
+    f = a.astype(float); f[..., :3] *= f[..., 3:] / 255; f = np.stack([np.array(Image.fromarray(f[..., i].astype('float32')).resize((w, h), Image.LANCZOS)) for i in range(4)], -1); al = np.clip(f[..., 3:], 0, 255)
+    f[..., :3] = np.where(al > 1, f[..., :3] / np.maximum(al, 1) * 255, 0); k = nd.gaussian_filter(al[..., 0] / 255, 1.1)[..., None]; b = np.stack([nd.gaussian_filter(f[..., i] * al[..., 0] / 255, 1.1) for i in range(3)], -1) / np.maximum(k, .05)
+    f[..., :3] = np.where(k > .6, f[..., :3] + .45 * (f[..., :3] - b), f[..., :3]); f[..., 3:] = al; return np.clip(f, 0, 255).astype('uint8')
+def blade(p, q, r):                                                  # everything within r px of the line p-q
+    d = np.array(q, float) - p; t = np.clip(((X - p[0]) * d[0] + (Y - p[1]) * d[1]) / (d @ d), 0, 1); return np.hypot(X - p[0] - t * d[0], Y - p[1] - t * d[1]) < r
+def over(a, b):                                                      # b on top of a
+    f, g = a.astype(float), b.astype(float); k = g[..., 3:] / 255; al = k + f[..., 3:] / 255 * (1 - k); c = np.where(al > 0, (g[..., :3] * k + f[..., :3] * f[..., 3:] / 255 * (1 - k)) / np.maximum(al, 1e-6), 0); return np.concatenate([c, al * 255], -1).astype('uint8')
+def part(a, m): a = a.copy(); a[..., 3] = a[..., 3] * nd.gaussian_filter(m.astype(float), .8); return a
+def steady(fr):                                                      # the guard flung sword and arm forward halfway through each step: the later legs go under the calm upper body
+    sword = {1: ((219, 300), (358, 379)), 2: ((227, 300), (350, 385))}
+    for n, body in ((3, 2), (4, 1), (5, 1)):
+        top = part(fr[body], (Y < 316) | (X < 180) & (Y < 340) | blade(*sword[body], 13)); p, q = (309, 268), (425, 340); side = (q[0] - p[0]) * (Y - p[1]) - (q[1] - p[1]) * (X - p[0]) > 19 * 137
+        legs = part(fr[n], (Y > 288) & side & ((X < 322) | (Y > 345)) & ((X > 195) | (Y > 335))); fr[n] = over(np.roll(legs, 18, 1), top)
+    return fr
+CELL = 241.5; px = lambda x, y, c: ((x - c % 8 * CELL) * 512 / CELL, (y - c // 8 * CELL) * 512 / CELL)
+def raider(fr):                                                      # twice in each step the sword was forgotten: those legs go under the armed upper body
+    top = part(fr[2], (Y < 312) | (X < 222) & (Y < 356) | blade((216, 271), (413, 354), 15))
+    for n, x in ((3, 233), (4, 215)): fr[n] = over(part(fr[n], (Y > 296) & ((X > x) | (Y > 358))), top)
+    return fr
+def warden(fr):                                                      # the shield showed now its face, now its back: the first upper body carries all six steps
+    top = part(fr[0], (Y < 306) | (X > 322) & (Y < 356) | blade((167, 280), (367, 369), 15))
+    for n, dx in ((1, 0), (2, -14), (3, 0), (4, 0), (5, -10)):
+        f = fr[n].copy(); c = f[..., :3].astype(int); ice = (c[..., 2] > c[..., 0] + 28) & (c[..., 2] > 105) & (Y > 262) & (Y < 380); f[..., 3] = np.where(nd.binary_dilation(ice, iterations=3), 0, f[..., 3])
+        fr[n] = over(np.roll(part(f, (Y > 284) & ((X < 292) | (Y > 338))), dx, 1), top)
+    return fr
+def flaskless(fr):                                                   # the flask came and went between the steps: she walks with free hands and takes one out for the throw
+    for n, spots in {0: ((365, 252, 26), (380, 211, 11)), 1: ((363, 259, 26), (378, 220, 11)), 5: ((359, 260, 26), (376, 221, 11)), 6: ((365, 253, 26), (384, 213, 11)), 7: ((372, 215, 10),), 11: ((360, 257, 26), (378, 220, 11))}.items():
+        for x, y, r in spots: c = fr[n][..., :3].astype(int); skin = (c[..., 0] > c[..., 1] + 22); fr[n] = part(fr[n], ~((np.hypot(X - x, Y - y) < r) & ~skin))
+    m = np.hypot(X - 312, Y - 259) < 20; fr[8] = over(fr[8], part(np.roll(fr[8], 36, 1), m)); return fr
+def cane(fr): fr[10] = over(fr[10], np.roll(part(fr[2], blade((303, 274), (150, 421), 8)), (-10, -25), (0, 1))); return fr       # one step had lost it
+def staff(fr):                                                       # in the step that lands she held the staff upright: arms, staff and hood of the step before it
+    keep = part(fr[6], ~blade((352, 236), (310, 386), 7) & (Y > 262) & ~((X > 302) & (Y < 338))); top = (Y < 268) | blade((382, 199), (138, 372), 9) | (np.hypot(X - 212, Y - 282) < 34); fr[6] = over(keep, part(fr[5], top)); return fr
+def flash(f, at, R):                                                 # a flash on a paper disc becomes light that fades outwards
+    d = np.hypot(X - at[0], Y - at[1]); c = f[..., :3].astype(int); pale = (c[..., 0] > 205) & (c[..., 2] > 118) & (d < R * 1.7); f = f.copy(); f[..., 3] = np.where(pale, f[..., 3] * np.clip(1 - d / R, 0, 1) ** 1.2, f[..., 3]); return f
+def soften(f, line, far=345, low=395, left=0, pale=150, tint=90, top=0):                               # the trail behind the blade is light, not paint
+    c = f[..., :3].astype(int); m = (c.min(-1) > pale) & (c.max(-1) - c.min(-1) < tint) & ((X > far) | (Y > low) | (Y > 362) & (X > 212) | (X < left) | (Y < top)) & ~blade(*line, 9); f = f.copy(); f[..., 3] = f[..., 3] * (1 - .62 * nd.gaussian_filter(m.astype(float), .7)); return f
+NONE = ((0, 0), (1, 1)); TRAILS = {'guard': {6: [((304, 314), (460, 321))], 7: [((293, 315), (436, 378))]}, 'knight': {6: [((290, 306), (446, 375))], 7: [((303, 314), (437, 392))]}, 'tank': {6: [NONE], 7: [NONE]}, 'regen': {6: [NONE, 280], 7: [NONE, 290]}, 'splitter': {6: [NONE, 512, 512, 330, 188, 34], 7: [NONE, 512, 512, 330, 188, 34]}, 'swarm': {6: [NONE, 330, 395, 0, 168, 48], 7: [NONE, 380, 395, 0, 168, 48]}, 'marshal': {6: [((354, 255), (443, 357)), 360, 330, 180, 150, 50], 7: [((351, 198), (457, 203)), 345, 300, 0, 150, 50]}, 'merchant': {6: [NONE, 300, 330], 7: [NONE, 300, 330]}, 'alchemist': {6: [NONE, 512, 512, 512, 150, 100], 7: [NONE, 512, 512, 512, 150, 100]}, 'necromancer': {6: [NONE, 330, 512, 0, 150, 95]}, 'sunpriest': {6: [((54, 266), (384, 210)), 300, 512, 0, 170, 90]}, 'engineer': {6: [NONE, 282, 512, 0, 150, 90, 66], 7: [NONE, 300, 512, 0, 120, 130]}, 'tempest': {6: [NONE, 268, 512, 172], 7: [NONE, 262, 512, 172]}}
+FLASH = {'support': {5: ((177, 96), 62), 6: ((386, 203), 62), 7: ((404, 232), 77), 8: ((365, 231), 72)}, 'necromancer': {5: ((116, 90), 42), 7: ((408, 181), 74), 8: ((426, 165), 60)}, 'sunpriest': {7: ((402, 205), 76)}}
+STEP = {'support': (6, 7, 2, 3, 4, 5), 'splitter': range(12), 'runner': range(12), 'swarm': range(12), 'marshal': range(12), 'alchemist': range(12), 'merchant': (0, 1, 2, 3, 10, 11), 'necromancer': range(12), 'sunpriest': (6, 7, 8, 3, 4, 5), 'engineer': (0, 1, 2, 3, 4, 11)}; BLOW = {'shield': range(12)}; GROW = {'support': 1.14, 'tank': 1.12, 'regen': 1.08, 'marshal': 1.09, 'merchant': 1.06, 'necromancer': 1.03}      # which cells make the step and the blow; how much smaller the figure was drawn in the blow
+FIX = {'guard': steady, 'grunt': raider, 'shield': warden, 'alchemist': flaskless, 'merchant': cane, 'sunpriest': staff}
+HERO = ('marshal', 'alchemist', 'merchant', 'necromancer', 'sunpriest', 'engineer', 'tempest')       # walk_, attack_ and fall_ become h_<id>, h_<id>_atk and h_<id>_fall
+for t in sorted(f[5:-4] for f in os.listdir(D) if f.startswith('walk_') and f.endswith('.png')):
+    k = 0
+    for what, out, use in (('walk', 'a_', (*STEP.get(t, range(6)), *((12, 13, 14) if t in MEN + HERO else ()))), ('attack', 'x_', BLOW.get(t, range(15))), ('fall', 'd_', range(15))):
+        if not os.path.exists(f'{D}/{what}_{t}.png'): continue
+        im = np.array(Image.open(f'{D}/{what}_{t}.png').convert('RGBA')); cell = [im[n // 4 * 512:n // 4 * 512 + 512, n % 4 * 512:n % 4 * 512 + 512] for n in range(16)]
+        for n, (at, R) in FLASH.get(t, {}).items() if what == 'attack' else (): c = cell[n]; c[(np.hypot(X - at[0], Y - at[1]) < R * .45) & (c[..., :3].min(-1) > 235), 1] = 226      # the white heart of a flash is no paper
+        fr = [clean(c) for c in cell]
+        if what == 'walk' and t in FIX: fr = FIX[t](fr)
+        if what == 'attack':
+            for n, (at, R) in FLASH.get(t, {}).items(): fr[n] = flash(fr[n], at, R)
+            for n, line in TRAILS.get(t, {}).items(): fr[n] = soften(fr[n], *line)
+        fr = [fr[n] for n in use]; box = [np.nonzero(f[..., 3] > 60) for f in fr]; bot = [int(b[0].max()) for b in box]; line = int(np.median(bot)); top = min(b[0].min() for b in box) - 2; half = min(256, max(max(256 - b[1].min(), b[1].max() - 256) for b in box) + 4); K = K if k else 0; k = k and K * (GROW.get(t, 1) if what == 'attack' else 1) or TALL.get(t, 300) / (line + 1 - top)
+        K = K or k; cells = [shrink(np.roll(f, line - b if what != 'fall' else 0, 0)[top:line + 1, 256 - half:256 + half], round(2 * half * k), round((line + 1 - top) * k)) for f, b in zip(fr, bot)]
+        a = np.concatenate(cells, 1)
+        if out + t == 'a_tank': continue                             # his new steps do not make a walk: the old strip stays
+        Image.fromarray(a).save(os.path.join(OUT, (f'h_{t}' + {'a_': '', 'x_': '_atk', 'd_': '_fall'}[out] if t in HERO else out + t) + '.webp'), quality=88, method=6); print(out + t, a.shape, bot)

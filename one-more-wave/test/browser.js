@@ -227,7 +227,9 @@ async function run(browser, name, viewport, touch) {
   /* menus */
   await tap('[data-a=gamemenu]'); await layout(page, 'pause menu'); await tap('[data-a=menu]');
   await tap('[data-a=codex]'); await tap('[data-a=tab][data-v=mutations]'); await page.waitForTimeout(400); await shot(page, name + '-12codex'); await layout(page, 'codex');
-  await tap('#overlay [data-a=close]'); await tap('[data-a=settings]'); await layout(page, 'settings'); await tap('#overlay [data-a=close]');
+  await tap('#overlay [data-a=close]'); await tap('[data-a=settings]'); await layout(page, 'settings');
+  { const box = await page.locator('[data-vol=music]').boundingBox(), y = box.y + box.height / 2; await page.mouse.move(box.x + box.width * .75, y); await page.mouse.down(); await page.mouse.move(box.x + box.width * .3, y, { steps: 4 }); await page.mouse.up();
+    check(await page.evaluate(() => { const v = OMW.App.settings.musicVol, kept = JSON.parse(localStorage.getItem('omw.settings')).musicVol; return v > 15 && v < 45 && kept === v && OMW.Audio.vol.music === v && document.querySelector('.vol output').textContent === v + '%'; }), 'the music slider can be dragged and is remembered'); } await tap('#overlay [data-a=close]');
   await tap('[data-a=help]'); await tap('#overlay [data-a=close]'); await tap('[data-a=stats]'); await tap('#overlay [data-a=close]');
   check(!errors.length, 'no console errors ' + errors.slice(0, 3).join(' | '));
   await ctx.close();

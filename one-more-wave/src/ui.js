@@ -53,7 +53,7 @@
   const App = {
     run: null, sim: null, r: null, sel: null, placing: null, ghost: null, moving: null,
     speed: 1, paused: false, feed: new Map(), screen: 'menu', dockOpen: false, acc: 0, lastHud: '', modalName: null, confirmSell: false,
-    settings: json(KEY.settings, { sound: true, music: true, numbers: true, shake: true, fx: true, speed: 1 }),
+    settings: json(KEY.settings, { numbers: true, shake: true, fx: true, speed: 1 }),
     stats: json(KEY.stats, { runs: 0, wins: 0, bestWave: 0, kills: 0, damage: 0, maxChain: 0, fusions: 0, byCommander: {} }),
 
     init() {
@@ -62,6 +62,9 @@
       if (document.fonts) document.fonts.load('900 16px "OMW Head"');
       this.speed = this.settings.speed || 1;
       document.addEventListener('click', e => this.onClick(e));
+      /* the volume sliders: heard while they move, kept when they are let go */
+      document.addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.vol; if (!k) return; const v = +e.target.value, l = e.target.closest('.vol'); this.settings[k + 'Vol'] = v; Audio.setVolume(k, v); l.style.setProperty('--v', v / 100); l.querySelector('output').textContent = v ? v + '%' : 'Off'; });
+      document.addEventListener('change', e => { const k = e.target.dataset && e.target.dataset.vol; if (!k) return; this.applySettings(); if (k === 'sound') Audio.play('buy'); });
       const board = $('#board');
       /* on a map larger than the screen a finger drags, two fingers pinch, and a tap counts when the finger lifts */
       const at = e => { const b = board.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; }, fingers = this.fingers = new Map(); let hold = null, pinch = null;
@@ -108,8 +111,8 @@
       requestAnimationFrame(frame);
     },
     applySettings() {
-      Audio.enabled = this.settings.sound;
-      Audio.musicEnabled = this.settings.music;
+      /* older saves only knew on and off */
+      for (const k of ['sound', 'music']) { const s = this.settings, v = k + 'Vol'; if (!(s[v] >= 0 && s[v] <= 100)) s[v] = s[k] === false ? 0 : 75; delete s[k]; Audio.setVolume(k, s[v]); }
       this.r.opts.numbers = this.settings.numbers; this.r.opts.shake = this.settings.shake; this.r.opts.fx = this.settings.fx;
       store.set(KEY.settings, JSON.stringify(this.settings));
     },
@@ -714,9 +717,10 @@
         ${this.sim && this.sim.active ? '<p class="dim">Quitting mid-wave resumes from the start of this wave.</p>' : ''}</div>`, 'dim');
     },
     openSettings() {
-      const s = this.settings, row = (k, label) => `<button class="toggle ${s[k] ? 'on' : ''}" data-a="toggle" data-v="${k}"><span>${label}</span><i></i></button>`;
+      const s = this.settings, row = (k, label) => `<button class="toggle ${s[k] ? 'on' : ''}" data-a="toggle" data-v="${k}"><span>${label}</span><i></i></button>`,
+        bar = (k, label) => { const v = s[k + 'Vol']; return `<label class="vol" style="--v:${v / 100}"><span>${label}</span><output>${v ? v + '%' : 'Off'}</output><input type="range" min="0" max="100" step="5" value="${v}" data-vol="${k}" aria-label="${label} volume"></label>`; };
       this.modal('settings', `<header><h2>Settings</h2><button class="x" data-a="close" aria-label="Close">${UIG.close}</button></header><div class="scroll menuCol">
-        ${row('sound', 'Sound effects')}${row('music', 'Music')}${row('numbers', 'Damage numbers')}${row('shake', 'Screen shake')}${row('fx', 'Big effects')}</div>`);
+        ${bar('music', 'Music')}${bar('sound', 'Sound effects')}${row('numbers', 'Damage numbers')}${row('shake', 'Screen shake')}${row('fx', 'Big effects')}</div>`);
     },
     openHelp() {
       this.modal('help', `<header><h2>How to Play</h2><button class="x" data-a="close" aria-label="Close">${UIG.close}</button></header><div class="scroll prose">

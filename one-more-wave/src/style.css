@@ -268,6 +268,14 @@ header.win h2{color:var(--gold);text-shadow:0 0 18px #ffb02e}header.loss h2{colo
 .toggle i{width:42px;height:24px;background:#0c0b12;position:relative;border:1px solid #5a4a30}
 .toggle i::after{content:"";position:absolute;width:18px;height:18px;background:#6a657a;top:2px;left:2px;transition:.15s}
 .toggle.on i{background:#4a3414}.toggle.on i::after{left:20px;background:var(--gold)}
+.vol{--at:calc(13px + (100% - 26px)*var(--v));display:grid;grid-template-columns:1fr auto;align-items:center;padding:6px 14px 0;margin:2px;border:1px solid #b98a42;border-radius:9px;background:linear-gradient(#ffdca026,#ffdca000 32%,#0a030166),var(--ui-burl) 50%/330px;font-weight:800;box-shadow:0 3px 8px #0006}
+.vol output{color:var(--gold);min-width:44px;text-align:right}
+.vol input{grid-column:1/-1;-webkit-appearance:none;appearance:none;width:100%;height:40px;margin:0;background:none;cursor:pointer;touch-action:none}
+.vol input::-webkit-slider-runnable-track{height:10px;border-radius:6px;border:1px solid #5a4a30;background:linear-gradient(90deg,#a86f1c,#ffd76a) 0/var(--at) 100% no-repeat,#0c0b12;box-shadow:inset 0 1px 3px #000a}
+.vol input::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-9px;border-radius:50%;border:2px solid #6a420f;background:radial-gradient(circle at 35% 30%,#fff3c4,#f0b93a 45%,#9a6212);box-shadow:0 2px 5px #000b}
+.vol input::-moz-range-track{height:8px;border-radius:6px;border:1px solid #5a4a30;background:linear-gradient(90deg,#a86f1c,#ffd76a) 0/var(--at) 100% no-repeat,#0c0b12}
+.vol input::-moz-range-thumb{width:22px;height:22px;border-radius:50%;border:2px solid #6a420f;background:radial-gradient(circle at 35% 30%,#fff3c4,#f0b93a 45%,#9a6212)}
+.vol input:focus-visible{outline:2px solid var(--gold);outline-offset:-4px;border-radius:8px}
 .prose p{margin-bottom:9px;font-size:15px;line-height:1.45}.prose b{color:var(--gold)}
 /* === artpack: interface skin === */
 #hud{background:linear-gradient(#3a3348,#211c2c 55%,#141119);border-bottom:2px solid #c99a4e;box-shadow:0 1px 0 #2a1c0a,0 4px 10px #000c,inset 0 1px 0 #ffffff1c}

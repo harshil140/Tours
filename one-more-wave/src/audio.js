@@ -8,14 +8,21 @@
   const hz = m => 440 * Math.pow(2, (m - 69) / 12), rand = (a, b) => a + Math.random() * (b - a);
   const N = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }, note = s => 12 * (+s[1] + 1) + N[s[0]];
 
+  /* the two sliders, 0 to 100, and what they mean: `bend` makes each step sound about equally large */
+  const vol = { sound: 75, music: 75 }, TOP = 2.9, FXTOP = 3, bend = v => Math.pow(v / 100, 1.3), loud = level => (level >= 4 ? 1.35 : level >= 2 ? 1.7 : 2.2) * TOP * bend(vol.music);
+
   /* ---------- the hall ---------- */
   function build() {
-    const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -9; lim.ratio.value = 6; lim.attack.value = 0.01; lim.release.value = 0.3; lim.connect(ctx.destination);
+    const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -12; lim.knee.value = 10; lim.ratio.value = 18; lim.attack.value = 0.004; lim.release.value = 0.3;
+    /* the last inch: loud peaks are rounded off, never cracked */
+    const round = ctx.createWaveShaper(), curve = new Float32Array(1025); for (let i = 0; i <= 1024; i++) { const x = i / 512 - 1, a = Math.abs(x); curve[i] = Math.sign(x) * (a < 0.6 ? a : 0.6 + 0.36 * Math.tanh((a - 0.6) / 0.36)); } round.curve = curve; lim.connect(round); round.connect(ctx.destination);
     const bus = v => { const g = ctx.createGain(); g.gain.value = v; return g; };
-    const music = bus(0), fx = bus(1.5), hall = ctx.createConvolver(), wet = bus(0.55), wash = bus(0.35);
+    const music = bus(0), fx = bus(FXTOP * bend(vol.sound)), hall = ctx.createConvolver(), wet = bus(0.55), wash = bus(0.35);
     const rate = ctx.sampleRate, len = Math.floor(rate * 2.6), ir = ctx.createBuffer(2, len, rate);
     for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let lp = 0; for (let i = 0; i < len; i++) { const t = i / len, k = 0.55 - 0.45 * t; lp += ((Math.random() * 2 - 1) - lp) * k; d[i] = lp * Math.pow(1 - t, 3.2) * Math.min(1, i / (rate * 0.012)); } }
-    hall.buffer = ir; music.connect(lim); music.connect(wet); wet.connect(hall); fx.connect(lim); fx.connect(wash); wash.connect(hall); hall.connect(lim);
+    /* small phone speakers play little below 300 Hz: spend nothing on the deepest notes and lift the middle, where the flute speaks */
+    const deep = ctx.createBiquadFilter(), mid = ctx.createBiquadFilter(); deep.type = 'highpass'; deep.frequency.value = 95; mid.type = 'peaking'; mid.frequency.value = 950; mid.Q.value = 0.5; mid.gain.value = 6; music.connect(deep); deep.connect(mid);
+    hall.buffer = ir; mid.connect(lim); mid.connect(wet); wet.connect(hall); fx.connect(lim); fx.connect(wash); wash.connect(hall); hall.connect(lim);
     noise = ctx.createBuffer(1, rate * 2, rate); { const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
     out = { ctx, music, fx };
   }
@@ -31,7 +38,7 @@
     const f = hz(m), g = ctx.createGain(), a = Math.min(low ? 0.24 : 0.16, dur * 0.4), end = at + dur + 0.28; g.gain.setValueAtTime(0.0001, at); g.gain.linearRampToValueAtTime(vol * 0.8, at + a); g.gain.linearRampToValueAtTime(vol, at + Math.max(a + 0.02, dur * 0.45)); g.gain.linearRampToValueAtTime(vol * 0.7, at + dur * 0.92); g.gain.linearRampToValueAtTime(0.0001, end);
     if (pan && ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = pan; g.connect(p); p.connect(to); } else g.connect(to);
     const o = osc('sine', f, at, dur + 0.3, g); o.frequency.setValueAtTime(f * 0.99, at); o.frequency.linearRampToValueAtTime(f, at + 0.12);
-    for (const [k, v] of low ? [[2, 0.2], [3, 0.07]] : [[2, 0.1], [3, 0.025]]) { const h = ctx.createGain(); h.gain.value = v; h.connect(g); osc('sine', f * k, at, dur + 0.3, h); }
+    for (const [k, v] of low ? [[2, 0.42], [3, 0.2], [4, 0.07]] : [[2, 0.22], [3, 0.08], [4, 0.025]]) { const h = ctx.createGain(); h.gain.value = v; h.connect(g); osc('sine', f * k, at, dur + 0.3, h); }
     if (dur > 0.9) { const v = ctx.createGain(); v.gain.setValueAtTime(0, at + 0.45); v.gain.linearRampToValueAtTime(f * 0.0042, at + 1.2); v.connect(o.frequency); osc('sine', 4.4, at, dur + 0.3, v); }
     const s = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), b = ctx.createGain(); s.buffer = noise; bp.type = 'bandpass'; bp.frequency.value = f * 2; bp.Q.value = 2.2; b.gain.value = low ? 0.1 : 0.06; s.connect(bp); bp.connect(b); b.connect(g); s.loop = true; s.start(at, rand(0, 1)); s.stop(end);
   }
@@ -114,11 +121,12 @@
   const GAP = { boom: 0.17, bolt: 0.14, coin: 0.16, die: 0.12, freeze: 0.35, gust: 0.5, leak: 0.3, tap: 0.04 };
 
   const Audio = {
-    enabled: true, musicEnabled: true, level: 0, names: Object.keys(FX),
+    level: 0, names: Object.keys(FX), vol,
+    setVolume(which, v) { vol[which] = Math.max(0, Math.min(100, +v || 0)); if (out && which === 'sound') out.fx.gain.setTargetAtTime(FXTOP * bend(vol.sound), ctx.currentTime, 0.03); },
     music(level, hour) {
-      this.level = this.musicEnabled ? level : 0; if (!ctx || ctx.state !== 'running') return; if (!out) build();
-      const now = ctx.currentTime, want = this.level ? (this.level >= 4 ? 1.35 : this.level >= 2 ? 1.7 : 2.2) : 0; if (this._want !== want) { this._want = want; out.music.gain.setTargetAtTime(want, now, 0.9); }
-      if (this.enabled && level && now > wildAt) { if (wildAt) wild(now + 0.05, hour); wildAt = now + rand(5, 13) * (hour === 'night' ? 0.6 : 1); }
+      this.level = vol.music ? level : 0; if (!ctx || ctx.state !== 'running') return; if (!out) build();
+      const now = ctx.currentTime, want = this.level ? loud(this.level) : 0; if (this._want !== want) { const moved = this._vol !== vol.music; this._want = want; this._vol = vol.music; out.music.gain.setTargetAtTime(want, now, moved ? 0.08 : 0.9); } /* a slider answers at once, a change of mood slowly */
+      if (vol.sound && level && now > wildAt) { if (wildAt) wild(now + 0.05, hour); wildAt = now + rand(5, 13) * (hour === 'night' ? 0.6 : 1); }
       if (!this.level) { nextAt = 0; return; }
       if (nextAt < now) { nextAt = now + 0.08; step = Math.floor(step / 6) * 6; } /* after a pause, from the start of the bar */
       while (nextAt < now + 0.3) { quaver(nextAt, this.level, HOUR[hour] || HOUR.evening); nextAt += Q; }
@@ -130,11 +138,11 @@
     /* the phone goes quiet when the game is put away */
     hush(away) { if (ctx) { if (away) ctx.suspend(); else ctx.resume(); } },
     play(name) {
-      if (!this.enabled || !ctx || ctx.state !== 'running' || !FX[name]) return; if (!out) build();
+      if (!vol.sound || !ctx || ctx.state !== 'running' || !FX[name]) return; if (!out) build();
       const now = ctx.currentTime; if (now - (last[name] === undefined ? -9 : last[name]) < (GAP[name] || 0.06)) return; last[name] = now; FX[name](now + 0.005, out.fx);
     },
     /* for checking by ear or by numbers: write some seconds of music, or one effect, into an offline context */
-    sketch(c, secs, level, hour, name) { const keep = [ctx, out, step, noise]; ctx = c; build(); if (name) FX[name](0.05, out.fx); else { out.music.gain.value = level >= 4 ? 1.35 : level >= 2 ? 1.7 : 2.2; step = level > 1 ? 48 : 0; for (let t = 0.1; t < secs; t += Q) quaver(t, level, HOUR[hour]); } [ctx, out, step, noise] = keep; return c.startRendering(); }
+    sketch(c, secs, level, hour, name) { const keep = [ctx, out, step, noise]; ctx = c; build(); if (name) FX[name](0.05, out.fx); else { out.music.gain.value = loud(level); step = level > 1 ? 48 : 0; for (let t = 0.1; t < secs; t += Q) quaver(t, level, HOUR[hour]); } [ctx, out, step, noise] = keep; return c.startRendering(); }
   };
   OMW.Audio = Audio;
 })();

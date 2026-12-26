@@ -21,7 +21,7 @@
   };
   R.drawSharp = function () {
     frame++; fresh = false; if (land !== MAP.id) { land = MAP.id; pieces.clear(); }
-    const s = this.scale; if (s * this.dpr < 104 || this.calm) return; /* the softer picture already has every pixel the screen can show */
+    const s = this.scale; if (s * this.dpr < 88) return; /* the softer picture already has every pixel the screen can show */
     const c = this.c, w = PW * s, h = PH * s, ox = this.ox + (V.x0 + .5) * s, oy = this.oy + (V.y0 + .5) * s, x0 = Math.floor(-ox / w), x1 = Math.floor((this.W - ox) / w), y0 = Math.floor(-oy / h), y1 = Math.floor((this.H - oy) / h);
     for (let y = Math.max(0, y0); y <= Math.min(NY - 1, y1); y++) for (let x = Math.max(0, x0); x <= Math.min(NX - 1, x1); x++) { const v = piece(x, y, true); if (v) c.drawImage(v, ox + x * w, oy + y * h, w + .6, h + .6); }
     /* what lies just outside comes next, so that a drag finds it ready */

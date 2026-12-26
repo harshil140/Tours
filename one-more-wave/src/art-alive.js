@@ -32,13 +32,29 @@
     const c = this.c, f = py + 9 * this.scale / Art.TILE; c.save(); c.translate(px, f); c.scale(GROW, GROW); c.translate(-px, -f); this.grow = GROW; try { drawUnit.call(this, e, px, py, T); } finally { this.grow = 1; } c.restore();
   };
   const draw = R.draw; R.draw = function (view, dt) {
-    /* a phone that cannot keep 40 frames a second keeps its trees still */
-    if (MAP.big && dt > 0) { this.pace = (this.pace || .016) * .985 + Math.min(.1, dt) * .015; this.warm = (this.warm || 0) + 1; if (this.warm > 150 && this.pace > .025) { if (!this.calm) this.calm = true; else if ((this.dpr || 2) > 1.1 && !(this.time - this.dragT < .4)) { this.cap = Math.max(1.1, this.dpr * .8); this.save_(); this.resize(); } this.warm = 60; this.pace = .02; } }
+    if (MAP.big && dt > 0) this.watch(dt);
     big = !!MAP.big; try { return draw.apply(this, arguments); } finally { big = false; } };
 
-  /* what this phone can manage is remembered, so the next visit starts smooth */
-  const KEY = 'omw.sharp'; R.save_ = function () { try { localStorage.setItem(KEY, String(Math.max(1.5, this.cap))); } catch (e) { /* private mode */ } };
-  const size = R.resize; R.resize = function () { if (this.cap === undefined) { let v = 0; try { v = +localStorage.getItem(KEY); } catch (e) { /* private mode */ } this.cap = v >= 1.1 && v < OMW.SHARP ? v : OMW.SHARP; if (this.cap < 2) this.calm = true; } return size.apply(this, arguments); };
+  /* ---------- how sharp ---------- 'best': always the screen's own pixels and every effect. 'smooth': fewer pixels, still trees. 'auto': starts at the best;
+     a phone that cannot keep 40 frames a second first loses the swaying trees and drifting shadows, then some pixels, never below 2.4 to a point, and
+     gets them back when it runs well again. What it settled on is remembered. */
+  const KEY = 'omw.sharp2', LOW = 2.4; Art.quality = 'auto';
+  R.save_ = function () { try { localStorage.setItem(KEY, String(this.cap)); } catch (e) { /* private mode */ } };
+  R.setQuality = function (q) {
+    Art.quality = q; let v = 0; try { v = +localStorage.getItem(KEY); } catch (e) { /* private mode */ }
+    this.cap = q === 'smooth' ? 2 : q === 'auto' && v >= LOW && v < OMW.SHARP ? v : OMW.SHARP; this.calm = q === 'smooth'; this.warm = 0; this.pace = .016; this.tries = 0;
+    if (this.W) this.resize();
+  };
+  R.watch = function (dt) {
+    this.pace = (this.pace || .016) * .985 + Math.min(.06, dt) * .015; this.warm = (this.warm || 0) + 1; if (Art.quality !== 'auto' || this.time - this.dragT < .4) return;
+    if (this.warm > 300 && this.pace > .025) { /* the first seconds unpack pictures and do not count */
+      if (this.rose) { this.rose = false; this.tries = Math.min(4, (this.tries || 0) + 1); } /* the step up was too much */
+      if (!this.calm) this.calm = true; else if (this.dpr > LOW) { this.cap = Math.max(LOW, this.dpr * .88); this.save_(); this.resize(); } this.warm = 150; this.pace = .02;
+    } else if (this.warm > 1500 * Math.pow(2, this.tries || 0) && this.pace < .0185) { /* well rested: one step back up, more rarely each time it proves too much */
+      if (this.cap < Math.min(OMW.SHARP, window.devicePixelRatio || 1)) { this.cap = Math.min(OMW.SHARP, this.cap * 1.14); this.save_(); this.resize(); } else if (this.calm) this.calm = false; else return; this.rose = true; this.warm = 150;
+    }
+  };
+  const size = R.resize; R.resize = function () { if (this.cap === undefined) this.setQuality(Art.quality); return size.apply(this, arguments); };
 
   /* ---------- trees ---------- each crown is lifted from the picture through a soft mask and leans a little with the gusts */
   let black = null; const dark = im => { if (!black) { black = document.createElement('canvas'); black.width = im.naturalWidth; black.height = im.naturalHeight; const g = black.getContext('2d'); g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#0a0a18'; g.fillRect(0, 0, 9999, 9999); } return black; };

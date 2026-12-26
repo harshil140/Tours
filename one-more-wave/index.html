@@ -955,6 +955,7 @@ header.win h2,header.loss h2{color:#fff0c8;text-shadow:0 1px 2px #4a0a08}
 @media (orientation:landscape){#game.inspecting #dock.tower{padding-right:var(--sar)}#dock.chief{padding-left:var(--sal)}}
 @media (orientation:portrait){#game{--hudh:calc(50px + var(--sat))}#hud .plate{padding-top:var(--sat)}#clock{top:calc(60px + var(--sat))}#zoom{top:calc(62px + var(--sat))}#items{top:calc(114px + var(--sat))}}
 @media (max-width:460px){#plateL{padding-left:4px}#plateR{padding-right:4px}}
+.toggle.pick span{text-align:left}.toggle.pick small{display:block;font-weight:500;font-size:11.5px;color:var(--dim)}.toggle.pick b{font-family:var(--head);color:var(--gold);font-size:15px}
 
 </style>
 </head>
@@ -7471,7 +7472,7 @@ Art.endScene = function (win) {
   };
   R.drawSharp = function () {
     frame++; fresh = false; if (land !== MAP.id) { land = MAP.id; pieces.clear(); }
-    const s = this.scale; if (s * this.dpr < 104 || this.calm) return; /* the softer picture already has every pixel the screen can show */
+    const s = this.scale; if (s * this.dpr < 88) return; /* the softer picture already has every pixel the screen can show */
     const c = this.c, w = PW * s, h = PH * s, ox = this.ox + (V.x0 + .5) * s, oy = this.oy + (V.y0 + .5) * s, x0 = Math.floor(-ox / w), x1 = Math.floor((this.W - ox) / w), y0 = Math.floor(-oy / h), y1 = Math.floor((this.H - oy) / h);
     for (let y = Math.max(0, y0); y <= Math.min(NY - 1, y1); y++) for (let x = Math.max(0, x0); x <= Math.min(NX - 1, x1); x++) { const v = piece(x, y, true); if (v) c.drawImage(v, ox + x * w, oy + y * h, w + .6, h + .6); }
     /* what lies just outside comes next, so that a drag finds it ready */
@@ -7523,13 +7524,29 @@ Art.endScene = function (win) {
     const c = this.c, f = py + 9 * this.scale / Art.TILE; c.save(); c.translate(px, f); c.scale(GROW, GROW); c.translate(-px, -f); this.grow = GROW; try { drawUnit.call(this, e, px, py, T); } finally { this.grow = 1; } c.restore();
   };
   const draw = R.draw; R.draw = function (view, dt) {
-    /* a phone that cannot keep 40 frames a second keeps its trees still */
-    if (MAP.big && dt > 0) { this.pace = (this.pace || .016) * .985 + Math.min(.1, dt) * .015; this.warm = (this.warm || 0) + 1; if (this.warm > 150 && this.pace > .025) { if (!this.calm) this.calm = true; else if ((this.dpr || 2) > 1.1 && !(this.time - this.dragT < .4)) { this.cap = Math.max(1.1, this.dpr * .8); this.save_(); this.resize(); } this.warm = 60; this.pace = .02; } }
+    if (MAP.big && dt > 0) this.watch(dt);
     big = !!MAP.big; try { return draw.apply(this, arguments); } finally { big = false; } };
 
-  /* what this phone can manage is remembered, so the next visit starts smooth */
-  const KEY = 'omw.sharp'; R.save_ = function () { try { localStorage.setItem(KEY, String(Math.max(1.5, this.cap))); } catch (e) { /* private mode */ } };
-  const size = R.resize; R.resize = function () { if (this.cap === undefined) { let v = 0; try { v = +localStorage.getItem(KEY); } catch (e) { /* private mode */ } this.cap = v >= 1.1 && v < OMW.SHARP ? v : OMW.SHARP; if (this.cap < 2) this.calm = true; } return size.apply(this, arguments); };
+  /* ---------- how sharp ---------- 'best': always the screen's own pixels and every effect. 'smooth': fewer pixels, still trees. 'auto': starts at the best;
+     a phone that cannot keep 40 frames a second first loses the swaying trees and drifting shadows, then some pixels, never below 2.4 to a point, and
+     gets them back when it runs well again. What it settled on is remembered. */
+  const KEY = 'omw.sharp2', LOW = 2.4; Art.quality = 'auto';
+  R.save_ = function () { try { localStorage.setItem(KEY, String(this.cap)); } catch (e) { /* private mode */ } };
+  R.setQuality = function (q) {
+    Art.quality = q; let v = 0; try { v = +localStorage.getItem(KEY); } catch (e) { /* private mode */ }
+    this.cap = q === 'smooth' ? 2 : q === 'auto' && v >= LOW && v < OMW.SHARP ? v : OMW.SHARP; this.calm = q === 'smooth'; this.warm = 0; this.pace = .016; this.tries = 0;
+    if (this.W) this.resize();
+  };
+  R.watch = function (dt) {
+    this.pace = (this.pace || .016) * .985 + Math.min(.06, dt) * .015; this.warm = (this.warm || 0) + 1; if (Art.quality !== 'auto' || this.time - this.dragT < .4) return;
+    if (this.warm > 300 && this.pace > .025) { /* the first seconds unpack pictures and do not count */
+      if (this.rose) { this.rose = false; this.tries = Math.min(4, (this.tries || 0) + 1); } /* the step up was too much */
+      if (!this.calm) this.calm = true; else if (this.dpr > LOW) { this.cap = Math.max(LOW, this.dpr * .88); this.save_(); this.resize(); } this.warm = 150; this.pace = .02;
+    } else if (this.warm > 1500 * Math.pow(2, this.tries || 0) && this.pace < .0185) { /* well rested: one step back up, more rarely each time it proves too much */
+      if (this.cap < Math.min(OMW.SHARP, window.devicePixelRatio || 1)) { this.cap = Math.min(OMW.SHARP, this.cap * 1.14); this.save_(); this.resize(); } else if (this.calm) this.calm = false; else return; this.rose = true; this.warm = 150;
+    }
+  };
+  const size = R.resize; R.resize = function () { if (this.cap === undefined) this.setQuality(Art.quality); return size.apply(this, arguments); };
 
   /* ---------- trees ---------- each crown is lifted from the picture through a soft mask and leans a little with the gusts */
   let black = null; const dark = im => { if (!black) { black = document.createElement('canvas'); black.width = im.naturalWidth; black.height = im.naturalHeight; const g = black.getContext('2d'); g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#0a0a18'; g.fillRect(0, 0, 9999, 9999); } return black; };
@@ -8686,6 +8703,7 @@ Art.endScene = function (win) {
 /* the same note from several neighbours is written once, with a count */
   const once = links => [...links.reduce((m, l) => m.set(l.text, { kind: l.kind, text: l.text, n: (m.get(l.text) || { n: 0 }).n + 1 }), new Map()).values()].map(l => ({ kind: l.kind, text: l.text + (l.n > 1 ? ' ×' + l.n : '') }));
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const QUALITY = { best: 'Best', auto: 'Auto', smooth: 'Smooth' };
   const KEY = { run: 'omw.run', settings: 'omw.settings', stats: 'omw.stats' };
   const store = {
     get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -8798,6 +8816,8 @@ Art.endScene = function (win) {
       /* older saves only knew on and off */
       for (const k of ['sound', 'music']) { const s = this.settings, v = k + 'Vol'; if (!(s[v] >= 0 && s[v] <= 100)) s[v] = s[k] === false ? 0 : 50; else if (!s.half) s[v] = Math.round(s[v] * 2 / 15) * 5; delete s[k]; Audio.setVolume(k, s[v]); } this.settings.half = true; /* the bars were once drawn so that 75 was normal; now 50 is */
       this.r.opts.numbers = this.settings.numbers; this.r.opts.shake = this.settings.shake; this.r.opts.fx = this.settings.fx;
+      /* the installed app begins at the best picture, a browser finds its own level */
+      if (!QUALITY[this.settings.quality]) this.settings.quality = location.hostname.endsWith('.invalid') ? 'best' : 'auto'; if (this.r.quality !== this.settings.quality) { this.r.quality = this.settings.quality; this.r.setQuality(this.settings.quality); }
       store.set(KEY.settings, JSON.stringify(this.settings));
     },
 
@@ -9379,7 +9399,10 @@ Art.endScene = function (win) {
       const s = this.settings, row = (k, label) => `<button class="toggle ${s[k] ? 'on' : ''}" data-a="toggle" data-v="${k}"><span>${label}</span><i></i></button>`,
         bar = (k, label) => { const v = s[k + 'Vol']; return `<label class="vol" style="--v:${v / 100}"><span>${label}</span><output>${v ? v + '%' : 'Off'}</output><input type="range" min="0" max="100" step="5" value="${v}" data-vol="${k}" aria-label="${label} volume"></label>`; };
       this.modal('settings', `<header><h2>Settings</h2><button class="x" data-a="close" aria-label="Close">${UIG.close}</button></header><div class="scroll menuCol">
-        ${bar('music', 'Music')}${bar('sound', 'Sound effects')}${row('numbers', 'Damage numbers')}${row('shake', 'Screen shake')}${row('fx', 'Big effects')}</div>`);
+        ${bar('music', 'Music')}${bar('sound', 'Sound effects')}${row('numbers', 'Damage numbers')}${row('shake', 'Screen shake')}${row('fx', 'Big effects')}
+        <button class="toggle pick" data-a="quality"><span>Picture<small id="pace"></small></span><b>${QUALITY[s.quality]}</b></button></div>`);
+      /* how the phone is doing, for whoever wants to choose */
+      const tell = () => { const e = $('#pace'), r = this.r; if (!e) return clearInterval(this.paceAt); e.textContent = this.run && r.pace && r.warm > 60 ? `${Math.min(120, Math.round(1 / r.pace))} frames a second, ${Math.round(100 * r.dpr / Math.min(OMW.SHARP, window.devicePixelRatio || 1))}% sharp` : 'Best, Auto or Smooth'; }; clearInterval(this.paceAt); this.paceAt = setInterval(tell, 500); tell();
     },
     openHelp() {
       this.modal('help', `<header><h2>How to Play</h2><button class="x" data-a="close" aria-label="Close">${UIG.close}</button></header><div class="scroll prose">
@@ -9451,6 +9474,7 @@ Art.endScene = function (win) {
         case 'stats': this.openStats(); break;
         case 'settings': this.openSettings(); break;
         case 'help': this.openHelp(); break;
+        case 'quality': { const k = Object.keys(QUALITY); this.settings.quality = k[(k.indexOf(this.settings.quality) + 1) % k.length]; this.applySettings(); this.openSettings(); break; }
         case 'toggle': this.settings[v] = !this.settings[v]; this.applySettings(); this.openSettings(); break;
         case 'close': {
           const was = this.modalName;

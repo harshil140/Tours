@@ -746,3 +746,4 @@ header.win h2,header.loss h2{color:#fff0c8;text-shadow:0 1px 2px #4a0a08}
 @media (orientation:landscape){#game.inspecting #dock.tower{padding-right:var(--sar)}#dock.chief{padding-left:var(--sal)}}
 @media (orientation:portrait){#game{--hudh:calc(50px + var(--sat))}#hud .plate{padding-top:var(--sat)}#clock{top:calc(60px + var(--sat))}#zoom{top:calc(62px + var(--sat))}#items{top:calc(114px + var(--sat))}}
 @media (max-width:460px){#plateL{padding-left:4px}#plateR{padding-right:4px}}
+.toggle.pick span{text-align:left}.toggle.pick small{display:block;font-weight:500;font-size:11.5px;color:var(--dim)}.toggle.pick b{font-family:var(--head);color:var(--gold);font-size:15px}

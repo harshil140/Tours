@@ -339,7 +339,7 @@
         march(e.def.fly ? Infinity : Y(e.x, e.y));
         /* nothing shows until it steps out of the rift */
         if (e.dead || e.out < 0.6) continue;
-        const px = X(e.x, e.y), py = Y(e.x, e.y), r = e.def.size * s;
+        const px = X(e.x, e.y) + (this.brace ? this.brace(e, T) * s : 0), py = Y(e.x, e.y), r = e.def.size * s;
         if (e.def.aura) { const q = e.def.aura * s, g = c.createRadialGradient(0, 0, q * .5, 0, 0, q); g.addColorStop(0, '#ffd86b00'); g.addColorStop(.9, '#ffd86b2c'); g.addColorStop(1, '#ffd86b00'); c.save(); c.translate(px, py); c.scale(1, .8); c.fillStyle = g; c.beginPath(); c.arc(0, 0, q, 0, TAU); c.fill(); c.restore(); }
         if (e.burnN > 0) this.blob('#ff6a1f', px, py, r * 1.9, 0.65 + Math.sin(T * 20 + e.id) * 0.15);
         if (e.poisonN > 0) this.blob('#5cc41e', px, py, r * (1.5 + Math.min(1, e.poisonN / 40)), 0.7);

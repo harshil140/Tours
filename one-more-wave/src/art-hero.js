@@ -120,7 +120,7 @@
       } else if (f.k === 'heroshot') {
         const p = (t - f.wind) / f.fly; if (p > 0) { const x1 = x, y1 = y - s * .55, x2 = X(f.x2, f.y2), y2 = Y(f.x2, f.y2) - s * .15, lob = f.id === 'alchemist' ? Math.sin(p * Math.PI) * s * .6 : 0, im = img(DART[f.id]), w = s * .7; if (im) { const h = w * im.naturalHeight / im.naturalWidth; c.translate(x1 + (x2 - x1) * p, y1 + (y2 - y1) * p - lob); c.globalCompositeOperation = 'lighter'; this.blob(f.c, 0, 0, s * .35, .6); c.globalCompositeOperation = 'source-over'; c.rotate(Math.atan2(y2 - y1, x2 - x1)); c.drawImage(im, -w * .7, -h / 2, w, h); } }
       } else if (f.k === 'herohit') {
-        c.globalCompositeOperation = 'lighter'; const r = s * (f.big ? .8 : .42) * (.5 + q * .7), yy = y - s * .25; this.blob(f.big ? '#fff2c0' : f.c, x, yy, r, (1 - q) * .5); if (f.big) ring(c, x, y, s * 1.1 * Math.sqrt(q), f.c, s * .1 * (1 - q) + 1, 1 - q);
+        c.globalCompositeOperation = 'lighter'; const r = s * (f.big ? .8 : .42) * (.5 + q * .7), yy = y - s * .25; this.blob(f.big ? '#fff2c0' : f.c, x, yy, r, (1 - q) * .5); if (f.big) ring(c, x, y, s * .9 * Math.sqrt(q), f.c, s * .025 * (1 - q) + .5, (1 - q) * .35);
       } else if (f.k === 'heroflag') { ring(c, x, y, s * (.55 - .3 * Math.min(1, t * 3)), '#fff4c8', 2, 1 - q); pic(c, 'o_flag', x + s * .1, y - s * .45 - Math.max(0, .15 - t) * s * 4, s * .8, 0, (1 - q) * 3); }
       else { const col = f.k === 'herolevel' ? '#ffd86b' : f.c; c.globalCompositeOperation = 'lighter'; column(c, x, y, s * .6 * (1 - q * .7), s * 4.5, col, (1 - q) * .9); for (const d of [0, .2]) { const p = (t - d) / .7; if (p > 0 && p < 1) ring(c, x, y, s * 1.5 * Math.sqrt(p), col, s * .1 * (1 - p) + 1, 1 - p); } }
       c.restore();

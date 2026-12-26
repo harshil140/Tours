@@ -106,5 +106,6 @@ Balance knobs in `src/content.js`: `RISK_*` (how each damage type keeps pace on 
 - All seven commanders are women (user's wish). Portraits `p_<id>` come from `tools/slice_faces.py`.
 - `src/art-body.js` gives every fighter weight: `Art.body` (springs for shove, lean, turn, squash), `R.clash` when a blow lands, `R.tread`/`R.footfall` (dust, prints in the snow), `R.shadowOf` (shadow in the shape of the figure). Visual only, never read by the rules; `R.calm` turns the costly parts off.
 - `src/art-water.js` moves the rivers and the fall. Its mask `water_<id>.webp` comes from `tools/world/water.py <id>` and must be made again when a map is rendered anew.
+- Bosses (`BOSS` in `src/art-painted.js` and in the slicer): 8 steps picked and ordered by foot position (`STEP`), 15 cells for blow and fall, at the size of the picture. `R.brace` draws a big body half a step back from whoever holds it.
 - `e.holdT` of .1 is only the grip of the fighter in front; stun stars show above .11.
 - Fighters at one enemy each take their own place beside it (`e.near` in `stepSquads`), so nobody stands inside another.

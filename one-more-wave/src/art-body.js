@@ -6,6 +6,7 @@
   const OMW = globalThis.OMW, Art = OMW.Art, R = OMW.Renderer.prototype, TAU = Math.PI * 2, { MAP } = OMW, rnd = (a, b) => a + Math.random() * (b - a);
   /* how much of a shove a body feels */
   const GIVE = { swarm: 1.5, shard: 1.4, runner: 1.25, raven: .6, hound: 1.05, grunt: 1, support: .9, shield: .7, pavise: .5, splitter: .65, regen: .5, tank: .35, colossus: .1, brood: .12, shade: .2, devourer: .08 };
+  const BIG = { tank: .2, regen: .14, splitter: .12 };
   const LOW = new Set(['swarm', 'runner', 'hound', 'shard', 'brood', 'devourer', 'raven', 'shade']), SOFT = new Set(['runner', 'hound', 'swarm', 'regen', 'splitter', 'shard', 'brood', 'devourer', 'raven', 'shade', 'support']);
 
   /* ---------- springs ---------- x, y: pushed aside (board units), a: tilt to the right (radians), s: pressed flat. `go`: walking speed to the right, -1..1 */
@@ -53,6 +54,8 @@
   };
   /* a heavy hit from a tower makes a foe flinch */
   R.flinch = function (e, time) { const hp = e.hp + Math.max(0, e.shield || 0) * .5, was = e._hp; e._hp = hp; if (was === undefined || was - hp < e.maxHp * .05 || time - (e._fl || -9) < .22) return; e._fl = time; const b = e._b, g = GIVE[e.type] || .8, f = e._face || 1; if (b) { b.vx -= f * 26 * g; b.va -= f * 1.7 * g; b.vs += 1.2 * g; } };
+  /* a big body draws back from whoever holds it, so that they fight face to face; in tiles to the right */
+  R.brace = function (e, time) { if (!e.boss && !BIG[e.type]) return 0; const m = this.foes && this.foes.get(e), dt = Math.max(0, Math.min(.05, time - (e._bkT || time))); e._bkT = time; e._bk = (e._bk || 0) + ((m ? (m.x < e.x ? 1 : -1) * (e.boss ? .52 : BIG[e.type]) : 0) - (e._bk || 0)) * Math.min(1, dt * 5); return e._bk; };
   Art.upright = t => !LOW.has(t);
 
   /* ---------- drawing ---------- prints and dust belong to the ground, sparks to the air */

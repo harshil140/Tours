@@ -162,11 +162,11 @@
   Art.walkPace = type => (walk(type) ? PACE[type] : 0);
   /* size of one frame when the monster itself is H tall */
   /* strips from the sixteen-frame sheets (tools/slice_smooth.py): n pictures of the walk (six: one step, played twice), x of a blow with the hit on the eighth, drawn at xb and db px for the height of a walk strip */
-  const CUT = { grunt: { n: 6, x: 15, xb: 300, db: 246 }, shield: { n: 6, x: 12, xb: 300, db: 246 }, support: { n: 6, x: 15, xb: 300, db: 246 }, tank: { n: 8, x: 15, xb: 300, db: 246 }, regen: { n: 6, x: 15, xb: 300, db: 246 }, splitter: { n: 12, x: 15, xb: 300, db: 246 }, runner: { n: 12, x: 15, xb: 220, db: 170 }, swarm: { n: 12, x: 15, xb: 220, db: 126 } };
-  const steps = type => (CUT[type] ? CUT[type].n : 8), acts = (kind, type) => (kind === 'x_' && CUT[type] ? CUT[type].x : 8);
+  const BOSS = { n: 8, x: 15, d: 15 }, CUT = { colossus: BOSS, brood: BOSS, devourer: BOSS, shade: BOSS, grunt: { n: 6, x: 15, xb: 300, db: 246 }, shield: { n: 6, x: 12, xb: 300, db: 246 }, support: { n: 6, x: 15, xb: 300, db: 246 }, tank: { n: 8, x: 15, xb: 300, db: 246 }, regen: { n: 6, x: 15, xb: 300, db: 246 }, splitter: { n: 12, x: 15, xb: 300, db: 246 }, runner: { n: 12, x: 15, xb: 220, db: 170 }, swarm: { n: 12, x: 15, xb: 220, db: 126 } };
+  const steps = type => (CUT[type] ? CUT[type].n : 8), acts = (kind, type) => (CUT[type] && CUT[type][kind[0]]) || 8; Art.fallN = type => acts('d_', type);
   const cell = (type, H) => { const im = walk(type), h = H * 1.06; return [h * im.naturalWidth / steps(type) / im.naturalHeight, h]; };
   /* attack (x_) and death (d_) strips share the scale of the walk strip and stand on their bottom edge */
-  Art.actCell = (kind, type, H) => { const im = IMG[kind + type], base = walk(type); if (!im || !base || !has(kind + type)) return null; const q = CUT[type], k = H * 1.06 / (q ? (kind === 'x_' ? q.xb : q.db) : base.naturalHeight); return [im.naturalWidth / acts(kind, type) * k, im.naturalHeight * k, im]; };
+  Art.actCell = (kind, type, H) => { const im = IMG[kind + type], base = walk(type); if (!im || !base || !has(kind + type)) return null; const q = CUT[type], k = H * 1.06 / ((q && (kind === 'x_' ? q.xb : q.db)) || base.naturalHeight); return [im.naturalWidth / acts(kind, type) * k, im.naturalHeight * k, im]; };
   /* The last touch on every fighter: a little brighter and richer than the picture, sunlight on head and shoulders, shade towards the feet so that he stands on the ground instead of floating over it */
   /* where feet meet the ground: dark in the middle, gone at the edge */
   const done = new WeakMap();

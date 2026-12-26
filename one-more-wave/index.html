@@ -969,7 +969,7 @@ header.win h2,header.loss h2{color:#fff0c8;text-shadow:0 1px 2px #4a0a08}
 <div id="overlay"></div>
 <noscript>One More Wave needs JavaScript.</noscript>
 <script>
-globalThis.OMW_FILES = {"base":"","packs":[["art/pack-0.json",3300560],["art/pack-1.json",3365533],["art/pack-2.json",3430018],["art/pack-3.json",3300966],["art/pack-4.json",3435211],["art/pack-5.json",3405093],["art/pack-6.json",2947714],["art/pack-7.json",1921578],["art/pack-8.json",3374869],["art/pack-9.json",3392162],["art/pack-10.json",1015403]],"files":[["world_citadel",3103118],["world_gorge",2437504]],"hd":["citadel_0_0","citadel_0_1","citadel_0_2","citadel_0_3","citadel_0_4","citadel_1_0","citadel_1_1","citadel_1_2","citadel_1_3","citadel_1_4","citadel_2_0","citadel_2_1","citadel_2_2","citadel_2_3","citadel_2_4","citadel_3_0","citadel_3_1","citadel_3_2","citadel_3_3","citadel_3_4","citadel_4_0","citadel_4_1","citadel_4_2","citadel_4_3","citadel_4_4","citadel_5_0","citadel_5_1","citadel_5_2","citadel_5_3","citadel_5_4","citadel_6_0","citadel_6_1","citadel_6_2","citadel_6_3","citadel_6_4","citadel_7_0","citadel_7_1","citadel_7_2","citadel_7_3","citadel_7_4","gorge_0_0","gorge_0_1","gorge_0_2","gorge_0_3","gorge_0_4","gorge_1_0","gorge_1_1","gorge_1_2","gorge_1_3","gorge_1_4","gorge_2_0","gorge_2_1","gorge_2_2","gorge_2_3","gorge_2_4","gorge_3_0","gorge_3_1","gorge_3_2","gorge_3_3","gorge_3_4","gorge_4_0","gorge_4_1","gorge_4_2","gorge_4_3","gorge_4_4","gorge_5_0","gorge_5_1","gorge_5_2","gorge_5_3","gorge_5_4","gorge_6_0","gorge_6_1","gorge_6_2","gorge_6_3","gorge_6_4","gorge_7_0","gorge_7_1","gorge_7_2","gorge_7_3","gorge_7_4"]};
+globalThis.OMW_FILES = {"base":"","packs":[["art/pack-0.json",3326692],["art/pack-1.json",3349744],["art/pack-2.json",3385689],["art/pack-3.json",3327861],["art/pack-4.json",3407490],["art/pack-5.json",3152021],["art/pack-6.json",2683747],["art/pack-7.json",2558864],["art/pack-8.json",3283471],["art/pack-9.json",3293544],["art/pack-10.json",2759684]],"files":[["world_citadel",3103118],["world_gorge",2437504]],"hd":["citadel_0_0","citadel_0_1","citadel_0_2","citadel_0_3","citadel_0_4","citadel_1_0","citadel_1_1","citadel_1_2","citadel_1_3","citadel_1_4","citadel_2_0","citadel_2_1","citadel_2_2","citadel_2_3","citadel_2_4","citadel_3_0","citadel_3_1","citadel_3_2","citadel_3_3","citadel_3_4","citadel_4_0","citadel_4_1","citadel_4_2","citadel_4_3","citadel_4_4","citadel_5_0","citadel_5_1","citadel_5_2","citadel_5_3","citadel_5_4","citadel_6_0","citadel_6_1","citadel_6_2","citadel_6_3","citadel_6_4","citadel_7_0","citadel_7_1","citadel_7_2","citadel_7_3","citadel_7_4","gorge_0_0","gorge_0_1","gorge_0_2","gorge_0_3","gorge_0_4","gorge_1_0","gorge_1_1","gorge_1_2","gorge_1_3","gorge_1_4","gorge_2_0","gorge_2_1","gorge_2_2","gorge_2_3","gorge_2_4","gorge_3_0","gorge_3_1","gorge_3_2","gorge_3_3","gorge_3_4","gorge_4_0","gorge_4_1","gorge_4_2","gorge_4_3","gorge_4_4","gorge_5_0","gorge_5_1","gorge_5_2","gorge_5_3","gorge_5_4","gorge_6_0","gorge_6_1","gorge_6_2","gorge_6_3","gorge_6_4","gorge_7_0","gorge_7_1","gorge_7_2","gorge_7_3","gorge_7_4"]};
 function OMW_START() {
 /* === relief.js === */
 (function(){
@@ -3829,7 +3829,7 @@ OMW.useMap('citadel');
         march(e.def.fly ? Infinity : Y(e.x, e.y));
         /* nothing shows until it steps out of the rift */
         if (e.dead || e.out < 0.6) continue;
-        const px = X(e.x, e.y), py = Y(e.x, e.y), r = e.def.size * s;
+        const px = X(e.x, e.y) + (this.brace ? this.brace(e, T) * s : 0), py = Y(e.x, e.y), r = e.def.size * s;
         if (e.def.aura) { const q = e.def.aura * s, g = c.createRadialGradient(0, 0, q * .5, 0, 0, q); g.addColorStop(0, '#ffd86b00'); g.addColorStop(.9, '#ffd86b2c'); g.addColorStop(1, '#ffd86b00'); c.save(); c.translate(px, py); c.scale(1, .8); c.fillStyle = g; c.beginPath(); c.arc(0, 0, q, 0, TAU); c.fill(); c.restore(); }
         if (e.burnN > 0) this.blob('#ff6a1f', px, py, r * 1.9, 0.65 + Math.sin(T * 20 + e.id) * 0.15);
         if (e.poisonN > 0) this.blob('#5cc41e', px, py, r * (1.5 + Math.min(1, e.poisonN / 40)), 0.7);
@@ -5081,11 +5081,11 @@ Art.card = function (id, tags) {
   Art.walkPace = type => (walk(type) ? PACE[type] : 0);
   /* size of one frame when the monster itself is H tall */
   /* strips from the sixteen-frame sheets (tools/slice_smooth.py): n pictures of the walk (six: one step, played twice), x of a blow with the hit on the eighth, drawn at xb and db px for the height of a walk strip */
-  const CUT = { grunt: { n: 6, x: 15, xb: 300, db: 246 }, shield: { n: 6, x: 12, xb: 300, db: 246 }, support: { n: 6, x: 15, xb: 300, db: 246 }, tank: { n: 8, x: 15, xb: 300, db: 246 }, regen: { n: 6, x: 15, xb: 300, db: 246 }, splitter: { n: 12, x: 15, xb: 300, db: 246 }, runner: { n: 12, x: 15, xb: 220, db: 170 }, swarm: { n: 12, x: 15, xb: 220, db: 126 } };
-  const steps = type => (CUT[type] ? CUT[type].n : 8), acts = (kind, type) => (kind === 'x_' && CUT[type] ? CUT[type].x : 8);
+  const BOSS = { n: 8, x: 15, d: 15 }, CUT = { colossus: BOSS, brood: BOSS, devourer: BOSS, shade: BOSS, grunt: { n: 6, x: 15, xb: 300, db: 246 }, shield: { n: 6, x: 12, xb: 300, db: 246 }, support: { n: 6, x: 15, xb: 300, db: 246 }, tank: { n: 8, x: 15, xb: 300, db: 246 }, regen: { n: 6, x: 15, xb: 300, db: 246 }, splitter: { n: 12, x: 15, xb: 300, db: 246 }, runner: { n: 12, x: 15, xb: 220, db: 170 }, swarm: { n: 12, x: 15, xb: 220, db: 126 } };
+  const steps = type => (CUT[type] ? CUT[type].n : 8), acts = (kind, type) => (CUT[type] && CUT[type][kind[0]]) || 8; Art.fallN = type => acts('d_', type);
   const cell = (type, H) => { const im = walk(type), h = H * 1.06; return [h * im.naturalWidth / steps(type) / im.naturalHeight, h]; };
   /* attack (x_) and death (d_) strips share the scale of the walk strip and stand on their bottom edge */
-  Art.actCell = (kind, type, H) => { const im = IMG[kind + type], base = walk(type); if (!im || !base || !has(kind + type)) return null; const q = CUT[type], k = H * 1.06 / (q ? (kind === 'x_' ? q.xb : q.db) : base.naturalHeight); return [im.naturalWidth / acts(kind, type) * k, im.naturalHeight * k, im]; };
+  Art.actCell = (kind, type, H) => { const im = IMG[kind + type], base = walk(type); if (!im || !base || !has(kind + type)) return null; const q = CUT[type], k = H * 1.06 / ((q && (kind === 'x_' ? q.xb : q.db)) || base.naturalHeight); return [im.naturalWidth / acts(kind, type) * k, im.naturalHeight * k, im]; };
   /* The last touch on every fighter: a little brighter and richer than the picture, sunlight on head and shoulders, shade towards the feet so that he stands on the ground instead of floating over it */
   /* where feet meet the ground: dark in the middle, gone at the edge */
   const done = new WeakMap();
@@ -6213,14 +6213,14 @@ Art.endScene = function (win) {
     return squads.call(this, sim, run);
   };
   R.consume = function (sim) {
-    for (const f of sim.fxq) if (f.k === 'die' && f.e && (Art.actCell('d_', f.type, 1) || Art.real(f.type))) fall(this, { boss: f.boss, type: f.type, x: f.x, y: f.y, face: f.e._face || 1, off: f.type === 'swarm' || f.type === 'runner' || f.type === 'hound' || f.type === 'shard' ? (f.e.id % 3 - 1) * 6.5 : 0, ice: f.e.frozen > 0 });
+    for (const f of sim.fxq) if (f.k === 'die' && f.e && (Art.actCell('d_', f.type, 1) || Art.real(f.type))) fall(this, { boss: f.boss, type: f.type, x: f.x + (f.e._bk || 0), y: f.y, face: f.e._face || 1, off: f.type === 'swarm' || f.type === 'runner' || f.type === 'hound' || f.type === 'shard' ? (f.e.id % 3 - 1) * 6.5 : 0, ice: f.e.frozen > 0 });
     return eat.apply(this, arguments);
   };
   /* bodies lie on top of stains and scorch marks */
   R.drawFallen = function (X, Y, dt) {
     const c = this.c, k = this.scale / Art.TILE; if (!this.fallen || !this.fallen.length) return;
     for (const o of this.fallen) {
-      o.t += dt || 0; const [down, lie, fade] = spell(o), f = Math.min(7, Math.floor(o.t / down * 8)), who = o.gold && img('d_knight') ? 'knight' : 'guard', guardH = o.gold ? 42 : 39, tinted = o.gold && who === 'guard', a = Math.min(1, (down + lie + fade - o.t) / fade); if (a <= 0) continue;
+      o.t += dt || 0; const [down, lie, fade] = spell(o), N = o.type === 'guard' ? 8 : Art.fallN(o.type), f = Math.min(N - 1, Math.floor(o.t / down * N)), who = o.gold && img('d_knight') ? 'knight' : 'guard', guardH = o.gold ? 42 : 39, tinted = o.gold && who === 'guard', a = Math.min(1, (down + lie + fade - o.t) / fade); if (a <= 0) continue;
       const px = X(o.x, o.y), foot = Y(o.x, o.y) + (o.type === 'guard' ? 10.5 : 11 + o.off) * k; let w, h, paint;
       /* no painted death: the figure buckles, topples backwards and sinks into the ground */
       if (Art.real(o.type) && !Art.actCell('d_', o.type, 1)) {
@@ -6607,7 +6607,7 @@ Art.endScene = function (win) {
       } else if (f.k === 'heroshot') {
         const p = (t - f.wind) / f.fly; if (p > 0) { const x1 = x, y1 = y - s * .55, x2 = X(f.x2, f.y2), y2 = Y(f.x2, f.y2) - s * .15, lob = f.id === 'alchemist' ? Math.sin(p * Math.PI) * s * .6 : 0, im = img(DART[f.id]), w = s * .7; if (im) { const h = w * im.naturalHeight / im.naturalWidth; c.translate(x1 + (x2 - x1) * p, y1 + (y2 - y1) * p - lob); c.globalCompositeOperation = 'lighter'; this.blob(f.c, 0, 0, s * .35, .6); c.globalCompositeOperation = 'source-over'; c.rotate(Math.atan2(y2 - y1, x2 - x1)); c.drawImage(im, -w * .7, -h / 2, w, h); } }
       } else if (f.k === 'herohit') {
-        c.globalCompositeOperation = 'lighter'; const r = s * (f.big ? .8 : .42) * (.5 + q * .7), yy = y - s * .25; this.blob(f.big ? '#fff2c0' : f.c, x, yy, r, (1 - q) * .5); if (f.big) ring(c, x, y, s * 1.1 * Math.sqrt(q), f.c, s * .1 * (1 - q) + 1, 1 - q);
+        c.globalCompositeOperation = 'lighter'; const r = s * (f.big ? .8 : .42) * (.5 + q * .7), yy = y - s * .25; this.blob(f.big ? '#fff2c0' : f.c, x, yy, r, (1 - q) * .5); if (f.big) ring(c, x, y, s * .9 * Math.sqrt(q), f.c, s * .025 * (1 - q) + .5, (1 - q) * .35);
       } else if (f.k === 'heroflag') { ring(c, x, y, s * (.55 - .3 * Math.min(1, t * 3)), '#fff4c8', 2, 1 - q); pic(c, 'o_flag', x + s * .1, y - s * .45 - Math.max(0, .15 - t) * s * 4, s * .8, 0, (1 - q) * 3); }
       else { const col = f.k === 'herolevel' ? '#ffd86b' : f.c; c.globalCompositeOperation = 'lighter'; column(c, x, y, s * .6 * (1 - q * .7), s * 4.5, col, (1 - q) * .9); for (const d of [0, .2]) { const p = (t - d) / .7; if (p > 0 && p < 1) ring(c, x, y, s * 1.5 * Math.sqrt(p), col, s * .1 * (1 - p) + 1, 1 - p); } }
       c.restore();
@@ -8304,6 +8304,7 @@ Art.endScene = function (win) {
   const OMW = globalThis.OMW, Art = OMW.Art, R = OMW.Renderer.prototype, TAU = Math.PI * 2, { MAP } = OMW, rnd = (a, b) => a + Math.random() * (b - a);
   /* how much of a shove a body feels */
   const GIVE = { swarm: 1.5, shard: 1.4, runner: 1.25, raven: .6, hound: 1.05, grunt: 1, support: .9, shield: .7, pavise: .5, splitter: .65, regen: .5, tank: .35, colossus: .1, brood: .12, shade: .2, devourer: .08 };
+  const BIG = { tank: .2, regen: .14, splitter: .12 };
   const LOW = new Set(['swarm', 'runner', 'hound', 'shard', 'brood', 'devourer', 'raven', 'shade']), SOFT = new Set(['runner', 'hound', 'swarm', 'regen', 'splitter', 'shard', 'brood', 'devourer', 'raven', 'shade', 'support']);
 
   /* ---------- springs ---------- x, y: pushed aside (board units), a: tilt to the right (radians), s: pressed flat. `go`: walking speed to the right, -1..1 */
@@ -8351,6 +8352,8 @@ Art.endScene = function (win) {
   };
   /* a heavy hit from a tower makes a foe flinch */
   R.flinch = function (e, time) { const hp = e.hp + Math.max(0, e.shield || 0) * .5, was = e._hp; e._hp = hp; if (was === undefined || was - hp < e.maxHp * .05 || time - (e._fl || -9) < .22) return; e._fl = time; const b = e._b, g = GIVE[e.type] || .8, f = e._face || 1; if (b) { b.vx -= f * 26 * g; b.va -= f * 1.7 * g; b.vs += 1.2 * g; } };
+  /* a big body draws back from whoever holds it, so that they fight face to face; in tiles to the right */
+  R.brace = function (e, time) { if (!e.boss && !BIG[e.type]) return 0; const m = this.foes && this.foes.get(e), dt = Math.max(0, Math.min(.05, time - (e._bkT || time))); e._bkT = time; e._bk = (e._bk || 0) + ((m ? (m.x < e.x ? 1 : -1) * (e.boss ? .52 : BIG[e.type]) : 0) - (e._bk || 0)) * Math.min(1, dt * 5); return e._bk; };
   Art.upright = t => !LOW.has(t);
 
   /* ---------- drawing ---------- prints and dust belong to the ground, sparks to the air */

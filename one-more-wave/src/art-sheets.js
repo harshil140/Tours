@@ -27,7 +27,7 @@
       else if (f.k === 'storm') { if (!this.strip) this.playSheet('lightning', f.x, f.y, 2, .5, { dy: .2 }); this.playSheet('zap', f.x, f.y, 1.7, .5, { dy: .2 }); }
       else if (f.k === 'hex') this.playSheet('magic', f.x, f.y, Math.min(3, f.r * 1.7), .6, { dy: .3 });
       else if (f.k === 'coin') { if (some(.8)) this.playSheet('gold', f.x, f.y, 1.4, .8, { dy: .15 }); }
-      else if (f.k === 'die') { if (f.boss) { for (let i = 0; i < 4; i++) this.playSheet('explosion', f.x + rand(-.7, .7), f.y + rand(-.4, .4), rand(1.8, 2.8), .7, { t: -i * .16 }); this.playSheet('gold', f.x, f.y, 3, 1, { t: -.3 }); } else if (some(1)) this.playSheet('puff', f.x, f.y, 1.45, .95, { t: Art.actCell('d_', f.type, 1) ? -1 : 0, dy: .3 }); }
+      else if (f.k === 'die') { if (f.boss) { for (let i = 0; i < 4; i++) this.playSheet('explosion', f.x + rand(-.7, .7), f.y + rand(-.4, .4), rand(1.8, 2.8), .7, { t: -i * .16 }); this.playSheet('gold', f.x, f.y, 3, 1, { t: -.3 }); } else this.playSheet('puff', f.x, f.y, 1.45, .95, { dy: .3 - (f.e && f.e._lift || 0) / Art.TILE }); /* the foe is gone behind it: see art-props.js */ }
     }
     return consume.apply(this, arguments);
   };

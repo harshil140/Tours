@@ -6523,34 +6523,26 @@ Art.endScene = function (win) {
   }
 
   /* ---------- the fallen ---------- a painted death plays once, the body lies a moment and fades */
-  /* nobody ends up flat on the ground: they sink to their knees and stay there. The last picture of the painted death that still kneels */
-  const KNEEL = { pavise: 4, shield: 3, support: 4, tank: 4, regen: 4, splitter: 4, shard: 4 };
   const DOWN = .62, LIE = .9, FADE = .6, squads = R.squads, eat = R.consume, wipe = R.clearFx;
   const fall = (r, o) => { const l = r.fallen || (r.fallen = []); if (l.length > 26) l.shift(); l.push(Object.assign({ t: 0, face: 1, off: 0 }, o)); };
+  /* the player's wish: only bosses and soldiers fall. Every other foe is gone in a white puff (art-sheets.js); its first picture fades behind it */
+  const GONE = .22;
   /* bosses go down slowly and stay longer */
-  const spell = o => o.boss ? [1.7, 1.8, .9] : [DOWN, LIE, FADE];
+  const spell = o => o.gone ? [9, -9, GONE] : o.boss ? [1.7, 1.8, .9] : [DOWN, LIE, FADE];
   R.squads = function (sim, run) {
     if (sim.active) for (const t of run.towers) if (OMW.TOWERS[t.type].kind === 'guard') for (const m of sim.rt(t).squad) { if (m.dead && !m._fell && img('d_guard')) fall(this, { type: 'guard', x: m.x, y: m.y, face: m.face, gold: t.type === 'royalguard' }); m._fell = m.dead; }
     return squads.call(this, sim, run);
   };
   R.consume = function (sim) {
-    for (const f of sim.fxq) if (f.k === 'die' && f.e && (Art.actCell('d_', f.type, 1) || Art.real(f.type))) fall(this, { boss: f.boss, type: f.type, x: f.x + (f.e._bk || 0), y: f.y, face: f.e._side || f.e._face || 1, off: f.type === 'swarm' || f.type === 'runner' || f.type === 'hound' || f.type === 'shard' ? (f.e.id % 3 - 1) * 6.5 : 0, lift: f.e._lift || 0, ice: f.e.frozen > 0 });
+    for (const f of sim.fxq) if (f.k === 'die' && f.e && (Art.actCell('d_', f.type, 1) || Art.real(f.type))) fall(this, { boss: f.boss, gone: !f.boss, type: f.type, x: f.x + (f.e._bk || 0), y: f.y, face: f.e._side || f.e._face || 1, off: f.type === 'swarm' || f.type === 'runner' || f.type === 'hound' || f.type === 'shard' ? (f.e.id % 3 - 1) * 6.5 : 0, lift: f.e._lift || 0, ice: f.e.frozen > 0 });
     return eat.apply(this, arguments);
   };
   /* bodies lie on top of stains and scorch marks */
   R.drawFallen = function (X, Y, dt) {
     const c = this.c, k = this.scale / Art.TILE; if (!this.fallen || !this.fallen.length) return;
     for (const o of this.fallen) {
-      o.t += dt || 0; const [down, lie, fade] = spell(o), N = o.type === 'guard' ? 8 : KNEEL[o.type] ? KNEEL[o.type] + 1 : Art.fallN(o.type), f = Math.min(N - 1, Math.floor(o.t / down * N)), who = o.gold && img('d_knight') ? 'knight' : 'guard', guardH = o.gold ? 42 : 39, tinted = o.gold && who === 'guard', a = Math.min(1, (down + lie + fade - o.t) / fade); if (a <= 0) continue;
+      o.t += dt || 0; const [down, lie, fade] = spell(o), N = o.type === 'guard' ? 8 : Art.fallN(o.type), f = Math.min(N - 1, Math.floor(o.t / down * N)), who = o.gold && img('d_knight') ? 'knight' : 'guard', guardH = o.gold ? 42 : 39, tinted = o.gold && who === 'guard', a = Math.min(1, (down + lie + fade - o.t) / fade); if (a <= 0) continue;
       const px = X(o.x, o.y), foot = Y(o.x, o.y) + (o.type === 'guard' ? 10.5 : 11 + o.off) * k, high = o.lift ? o.lift * (1 - Math.min(1, o.t / down * 1.5) ** 2) * k : 0; let w, h, paint;
-      /* the spider and the raven simply drop: the spider's body comes down between its legs, the bird falls out of the air */
-      if ((o.type === 'swarm' || o.type === 'raven') && img('a_' + o.type)) {
-        const bird = o.type === 'raven', im = img('a_' + o.type), n = Art.stepN(o.type), H = Art.unitHeight(o.type) * 1.06, iw = im.naturalWidth / n, ih = im.naturalHeight, W = H * iw / ih, q = Math.min(1, o.t / (bird ? .5 : .3)), z = q * q, hop = q < 1 ? 0 : Math.max(0, Math.sin(Math.min(1, (o.t - (bird ? .5 : .3)) / .2) * Math.PI));
-        c.save(); c.globalAlpha = a; c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(px, foot - k, W * .4 * k, W * .11 * k, 0, 0, TAU); c.fill(); c.translate(px, foot); c.scale(o.face * k, k);
-        if (bird) { c.translate(0, -(o.lift + H * .35) * (1 - z) - hop * 1.5 + H * .3 * z); c.rotate(.5 * Math.sin(z * Math.PI * .8)); c.drawImage(im, iw * (q < 1 ? 1 : 3), 0, iw, ih, -W / 2, -H, W, H); }
-        else { const cut = .66, legs = H * (1 - cut) * (1 - z * .8 + hop * .1), v = ih * cut; c.drawImage(im, 0, v, iw, ih - v, -W / 2 * (1 + z * .05), 1.5 * z - legs, W * (1 + z * .05), legs); c.drawImage(im, 0, 0, iw, v + 1, -W / 2 * (1 + z * .05), 1.5 * z - legs - H * cut, W * (1 + z * .05), H * cut + .2); }
-        if (o.ice) this.blob('#9fe6ff', 0, -H * .3, H * .5, .5 * a); c.restore(); continue;
-      }
       /* no painted death: the figure buckles, topples backwards and sinks into the ground */
       if (Art.real(o.type) && !Art.actCell('d_', o.type, 1)) {
         const im = img('a_' + o.type), H = Art.unitHeight(o.type) * 1.06, iw = im.naturalWidth / Art.stepN(o.type), W = H * iw / im.naturalHeight, q = Math.min(1, o.t / down), z = q * q * (3 - 2 * q), low = ['swarm', 'runner', 'hound', 'raven', 'shard', 'brood', 'devourer', 'shade'].includes(o.type); c.save(); c.globalAlpha = a; c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(px, foot - k, W * .45 * k, W * .13 * k, 0, 0, TAU); c.fill();
@@ -7550,7 +7542,7 @@ Art.endScene = function (win) {
       else if (f.k === 'storm') { if (!this.strip) this.playSheet('lightning', f.x, f.y, 2, .5, { dy: .2 }); this.playSheet('zap', f.x, f.y, 1.7, .5, { dy: .2 }); }
       else if (f.k === 'hex') this.playSheet('magic', f.x, f.y, Math.min(3, f.r * 1.7), .6, { dy: .3 });
       else if (f.k === 'coin') { if (some(.8)) this.playSheet('gold', f.x, f.y, 1.4, .8, { dy: .15 }); }
-      else if (f.k === 'die') { if (f.boss) { for (let i = 0; i < 4; i++) this.playSheet('explosion', f.x + rand(-.7, .7), f.y + rand(-.4, .4), rand(1.8, 2.8), .7, { t: -i * .16 }); this.playSheet('gold', f.x, f.y, 3, 1, { t: -.3 }); } else if (some(1)) this.playSheet('puff', f.x, f.y, 1.45, .95, { t: Art.actCell('d_', f.type, 1) ? -1 : 0, dy: .3 }); }
+      else if (f.k === 'die') { if (f.boss) { for (let i = 0; i < 4; i++) this.playSheet('explosion', f.x + rand(-.7, .7), f.y + rand(-.4, .4), rand(1.8, 2.8), .7, { t: -i * .16 }); this.playSheet('gold', f.x, f.y, 3, 1, { t: -.3 }); } else this.playSheet('puff', f.x, f.y, 1.45, .95, { dy: .3 - (f.e && f.e._lift || 0) / Art.TILE }); /* the foe is gone behind it: see art-props.js */ }
     }
     return consume.apply(this, arguments);
   };

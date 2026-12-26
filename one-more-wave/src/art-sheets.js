@@ -9,7 +9,7 @@
   Art.sheet = (c, name, f, x, y, z, a) => { const im = img(name), m = META[name]; if (!im) return false; const iw = im.naturalWidth / N, old = c.globalAlpha; if (a !== undefined) c.globalAlpha = old * a; c.drawImage(im, iw * f, 0, iw, im.naturalHeight, x - m[2] * z, y - m[3] * z, m[0] * z, m[1] * z); c.globalAlpha = old; return true; };
 
   /* ---------- bursts ---------- size is the width of the full painting in tiles; a wait lets a body lie before it goes */
-  R.playSheet = function (name, x, y, size, life, o) { const l = this.plays || (this.plays = []); if (img(name) && l.length < 34) l.push(Object.assign({ name, x, y, size, life, t: 0, dy: 0, flip: Math.random() < .5 }, o)); };
+  R.playSheet = function (name, x, y, size, life, o) { const l = this.plays || (this.plays = []); if (img(name) && l.length < 34) l.push(Object.assign({ name, x, y, size, life, t: name === 'explosion' ? life / N : 0, dy: 0, flip: Math.random() < .5 }, o)); };
   const consume = R.consume;
   R.consume = function (sim) {
     const busy = (this.plays || []).length / 34, some = p => Math.random() < p * (1 - busy * .7);
@@ -26,7 +26,6 @@
       else if (f.k === 'boom') this.playSheet('explosion', f.x, f.y, Math.min(2.8, .9 + f.r * 1.2), .62, { dy: .2 });
       else if (f.k === 'storm') { if (!this.strip) this.playSheet('lightning', f.x, f.y, 2, .5, { dy: .2 }); this.playSheet('zap', f.x, f.y, 1.7, .5, { dy: .2 }); }
       else if (f.k === 'hex') this.playSheet('magic', f.x, f.y, Math.min(3, f.r * 1.7), .6, { dy: .3 });
-      else if (f.k === 'clash') { if (some(.9)) this.playSheet('sword', f.x, f.y, 1.15, .36, { dy: .15 }); }
       else if (f.k === 'coin') { if (some(.8)) this.playSheet('gold', f.x, f.y, 1.4, .8, { dy: .15 }); }
       else if (f.k === 'die') { if (f.boss) { for (let i = 0; i < 4; i++) this.playSheet('explosion', f.x + rand(-.7, .7), f.y + rand(-.4, .4), rand(1.8, 2.8), .7, { t: -i * .16 }); this.playSheet('gold', f.x, f.y, 3, 1, { t: -.3 }); } else if (some(1)) this.playSheet('puff', f.x, f.y, 1.45, .95, { t: Art.actCell('d_', f.type, 1) ? -1 : 0, dy: .3 }); }
     }
@@ -58,5 +57,6 @@
     /* .1 is only the grip of the fighter in front of it */ if (e.holdT > .11 && !(e.frozen > 0)) Art.sheet(c, 'stun', f(10), px, foot - h * k * .98, (h * .3 + 20) * k / 440);
   };
   const ward = Art.ward;
-  Art.ward = function (c, x, y, r, frac, t) { ward.call(Art, c, x, y, r, frac * .55, t); Art.sheet(c, 'shield', Math.floor(t * 9 % N), x, y, r * 2.05 / 330, .35 + frac * .65); };
+  /* a thin film of light that lets the fighter show through; it flares for a moment when it takes a blow (hit 1..0) */
+  Art.ward = function (c, x, y, r, frac, t, hit) { hit = hit || 0; const a = c.globalAlpha; c.globalAlpha = a * (.16 + .5 * hit); ward.call(Art, c, x, y, r * (1 + hit * .04), frac, t); c.globalAlpha = a; Art.sheet(c, 'shield', Math.floor(t * 7 % N), x, y, r * 2.05 / 330, .2 + frac * .22 + hit * .5); };
 })();

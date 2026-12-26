@@ -71,11 +71,11 @@
     /* what the battle leaves: scorched earth and stains that take half a minute to fade */
     for (const d of this.marks || []) { const k = (T - d.t) / 34; if (k > 1) continue; const x = this.sx(d.x, d.y), y = this.sy(d.x, d.y); if (x > -s && y > -s && x < this.W + s && y < this.H + s) Art.stain(c, x, y + s * .12, d.r * s, d.c, Math.min(1, (1 - k) * 2) * d.a); }
   };
-  const mark = (r, x, y, c, size, a) => { const m = r.marks || (r.marks = []); if (m.some(d => Math.hypot(d.x - x, d.y - y) < size * .6 && r.time - d.t < 6)) return; if (m.length > 70) m.shift(); m.push({ x, y, c, r: size, a, t: r.time }); };
+  const mark = (r, x, y, c, size, a) => { if (MAP.id === 'gorge') { c = c === '#2c4a10' ? '#4a6a4a' : '#59617a'; a *= .8; } /* soot on snow is grey */ const m = r.marks || (r.marks = []); if (m.some(d => Math.hypot(d.x - x, d.y - y) < size * .6 && r.time - d.t < 6)) return; if (m.length > 70) m.shift(); m.push({ x, y, c, r: size, a, t: r.time }); };
   const decal = R.addDecal;
-  R.addDecal = function (d) { if (MAP.big) { if (d.kind === 'crater') mark(this, d.x, d.y, '#1a0e08', d.r * .8, .75); else if (d.kind === 'scorch') mark(this, d.x, d.y, '#1a0e08', .26, .5); else if (d.kind === 'splat') mark(this, d.x, d.y, '#2c4a10', .22, .5); } return decal.call(this, d); };
+  R.addDecal = function (d) { if (MAP.big) { if (d.kind === 'crater') mark(this, d.x, d.y, '#3c2a1c', d.r * .66, .42); else if (d.kind === 'scorch') mark(this, d.x, d.y, '#3c2a1c', .2, .3); else if (d.kind === 'splat') mark(this, d.x, d.y, '#2c4a10', .2, .34); } return decal.call(this, d); };
   const consume = R.consume;
-  R.consume = function (sim) { if (MAP.big) for (const f of sim.fxq) if (f.k === 'die') mark(this, f.x, f.y, '#3a1d16', f.boss ? 1.1 : .24, .55); return consume.call(this, sim); };
+  R.consume = function (sim) { if (MAP.big) for (const f of sim.fxq) if (f.k === 'die') mark(this, f.x, f.y, '#3a1d16', f.boss ? .9 : .2, .32); return consume.call(this, sim); };
 
   /* ---------- the rift's haze ---------- enemies inside it take half damage, so its edge must be seen; pennants on the citadel */
   const portal = R.drawPortal;

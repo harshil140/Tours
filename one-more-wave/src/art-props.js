@@ -74,6 +74,7 @@
   const BLOW = .62, blow = b => b < .14 ? 2 + Math.floor(b / .14 * 5) : b < .26 ? 7 + Math.floor((b - .14) / .12 * 2) : Math.min(14, 9 + Math.floor((b - .26) / .36 * 6));
   const BREATH = [0, 1, 2, 1], ease = v => { v -= Math.floor(v); return v * v * (3 - 2 * v); };
   function guard(m, X, Y, time) {
+    { const o = m.src || m; const look = Art.facing ? Art.facing(o, m.face, time) : m.face; if (look !== m.face) m = Object.assign({}, m, { src: o, face: look }); }
     const c = this.c, k = this.scale / Art.TILE, who = m.gold && img('a_knight') ? 'knight' : 'guard', H = m.gold ? 42 : 39, base = img('a_' + who), hit = img('x_' + who), a = m.src || m, px = X(m.x, m.y), py = Y(m.x, m.y) + 9 * k;
     /* the list holds copies, so the clock of the blow lives on the soldier itself */
     const dt = a._at === undefined ? 0 : Math.max(0, Math.min(.05, time - a._at)); a._at = time;

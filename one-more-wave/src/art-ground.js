@@ -259,12 +259,7 @@
     if (!Art.img('ground')) return;
     /* now and then a few birds (crows, bats) cross the field */
     const lap = 26, q = (T + 14) % lap / 9, run = Math.floor((T + 14) / lap); if (q > 1) return;
-    const dir = run % 2 ? -1 : 1; c.lineCap = 'round';
-    for (let i = 0; i < 4; i++) {
-      const x = (dir > 0 ? q : 1 - q) * (W + 160 * k) - 80 * k - dir * i * 17 * k, y = H * (.2 + (run * .37 % .5)) + Math.abs(i - 1.2) * 10 * k + Math.sin(q * 5 + i) * 8 * k, f = Math.sin(T * 11 + i * 1.3) * 4 * k, w = 6.5 * k;
-      c.strokeStyle = 'rgba(0,0,0,.2)'; c.lineWidth = 2 * k; c.beginPath(); c.moveTo(x - w, y + 38 * k); c.lineTo(x + w, y + 38 * k); c.stroke();
-      c.strokeStyle = kind === 'citadel' ? '#fbfdff' : kind === 'frost' ? '#30405c' : '#140e18'; c.lineWidth = 2.1 * k; c.beginPath(); c.moveTo(x - w, y - f); c.quadraticCurveTo(x - w * .4, y - f * .4 - 2 * k, x, y); c.quadraticCurveTo(x + w * .4, y - f * .4 - 2 * k, x + w, y - f); c.stroke();
-    }
+    Art.flock(this, T, run % 2 ? -1 : 1, q, run, kind === 'citadel');
   };
 
   /* the end of a run, over the castle from the menu scene */

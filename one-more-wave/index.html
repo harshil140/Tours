@@ -3847,7 +3847,7 @@ OMW.useMap('citadel');
         if (e.frozen > 0 && Art.img && Art.img(e.type)) { /* the painted unit wears its own ice */ }
         else if (e.frozen > 0) { c.fillStyle = 'rgba(170,230,255,.55)'; c.strokeStyle = '#e8fbff'; c.lineWidth = 1.5; c.beginPath(); for (let i = 0; i < 6; i++) { const a = i * TAU / 6 + 0.3; const rr = r * (i % 2 ? 1.15 : 1.45); c[i ? 'lineTo' : 'moveTo'](px + Math.cos(a) * rr, py + Math.sin(a) * rr); } c.closePath(); c.fill(); c.stroke(); }
         else if (e.chillT > 0) this.blob('#7fd8ff', px, py + r * 0.6, r, 0.6);
-        if (e.shield > 0) { const h = Art.unitHeight(e.type) * k; Art.ward(c, px, py + 11 * k - h * .46, Math.max(r * 1.1, h * .58), Math.min(1, e.shield / e.maxShield), T + e.id); }
+        if (e.shield > 0) { if (e._ward > e.shield + .01) e._wardT = T; e._ward = e.shield; const h = Art.unitHeight(e.type) * k; Art.ward(c, px, py + 11 * k - h * .46, Math.max(r * 1.1, h * .58), Math.min(1, e.shield / e.maxShield), T + e.id, Math.max(0, 1 - (T - (e._wardT === undefined ? -9 : e._wardT)) / .3)); }
         if (e.guard) this.blob('#ffd98a', px, py + r * .8, s * .34, .3); /* a Hierophant's blessing: soft gold at the feet */
         if (e.mark > 0) { c.fillStyle = '#ffd24a'; c.beginPath(); c.moveTo(px, py - r * 1.9); c.lineTo(px + s * 0.07, py - r * 1.9 + s * 0.08); c.lineTo(px, py - r * 1.9 + s * 0.16); c.lineTo(px - s * 0.07, py - r * 1.9 + s * 0.08); c.fill(); }
         if (e.hp < e.maxHp || e.boss) {
@@ -3990,13 +3990,6 @@ OMW.useMap('citadel');
         c.fill();
       } else if (d.kind === 'shock') {
         const r = d.r * s * (0.3 + 0.7 * Math.sqrt(k)); c.strokeStyle = d.c; c.globalAlpha = fade * .55; c.lineWidth = 1 + fade * 3; c.beginPath(); c.ellipse(0, 0, r, r * 0.7, 0, 0, TAU); c.stroke();
-      } else if (d.kind === 'clock') {
-        /* Chronos: a dial sweeps outwards and its hands run backwards */
-        const r = d.r * s * (0.35 + 0.65 * Math.sqrt(k));
-        c.strokeStyle = '#6ef2d0'; c.lineWidth = 2; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.stroke();
-        c.lineWidth = 1; c.beginPath(); c.arc(0, 0, r * 0.82, 0, TAU); c.stroke();
-        c.beginPath(); for (let i = 0; i < 12; i++) { const a = i * TAU / 12; c.moveTo(Math.cos(a) * r * 0.82, Math.sin(a) * r * 0.82); c.lineTo(Math.cos(a) * r, Math.sin(a) * r); } c.stroke();
-        c.lineWidth = 2.5; c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.sin(-k * 9) * r * 0.75, -Math.cos(-k * 9) * r * 0.75); c.moveTo(0, 0); c.lineTo(Math.sin(-k * 3) * r * 0.5, -Math.cos(-k * 3) * r * 0.5); c.stroke();
       } else if (d.kind === 'hex') {
         const r = d.r * s * Math.sqrt(k);
         c.strokeStyle = d.c; c.lineWidth = 1 + fade * 5;
@@ -4014,7 +4007,7 @@ OMW.useMap('citadel');
         for (let i = 0; i < 5; i++) { const r = d.r * s * (0.25 + 0.75 * k) * (0.7 + (i % 3) * 0.15), a = i * TAU / 5 + k * 5; c.lineWidth = (fire ? 5 : 3) * fade + 0.5; c.beginPath(); c.arc(0, 0, r, a, a + 1.1); c.stroke(); }
         if (fire) this.blob('#ff6a1f', 0, 0, d.r * s * k, fade * 0.7);
       } else if (d.kind === 'clash') {
-        const cut = OMW.Art.img && !OMW.Art.img('z_sword') && OMW.Art.img('v_slash'); c.globalCompositeOperation = 'lighter'; this.blob('#fff0c0', 0, -s * .2, s * (.2 + k * .2), fade * .8);
+        const cut = OMW.Art.img && !OMW.Art.img('z_sword') && OMW.Art.img('v_slash'); c.globalCompositeOperation = 'lighter'; this.blob('#fff0c0', 0, -s * .2, s * (.14 + k * .14), fade * .35);
         if (cut) { c.save(); c.translate(0, -s * .22); c.rotate(-.7 + k * 1.1); c.drawImage(cut, -s * .4, -s * .17, s * .8, s * .34); c.restore(); } c.globalCompositeOperation = 'source-over';
       } else if (d.kind === 'storm') {
         c.globalAlpha = Math.min(1, fade * 2);
@@ -4056,7 +4049,7 @@ OMW.useMap('citadel');
     else if (f.k === 'ray') this.addDecal({ kind: 'ray', x: f.x, y: f.y, x2: f.x2, y2: f.y2, w: f.w, c: f.c, mz: f.mz === undefined ? -19 : f.mz, life: f.life + 0.05 });
     else if (f.k === 'gust') this.addDecal({ kind: 'gust', x: f.x, y: f.y, r: f.r, c: f.c, life: 0.55 });
     else if (f.k === 'clash') this.addDecal({ kind: 'clash', x: f.x, y: f.y, x2: f.x2, y2: f.y2, c: f.c, life: 0.2 });
-    else if (f.k === 'pulse') this.addDecal({ kind: 'clock', x: f.x, y: f.y, r: 1.4, life: 0.6 });
+    else if (f.k === 'pulse') this.addDecal({ kind: 'clock', x: f.x, y: f.y, r: 1.5, life: 1.1 });
     else if (f.k === 'storm') this.addDecal({ kind: 'storm', x: f.x, y: f.y, life: 0.4 });
     else if (f.k === 'hex') this.addDecal({ kind: 'hex', x: f.x, y: f.y, r: f.r, c: f.c, life: 0.5 });
   };
@@ -5450,7 +5443,7 @@ Art.endScene = function (win) {
   };
   /* weapon: [sheet, width in board units, how far below the muzzle it stands, light] */
   const SOFT = { inferno: ['burn', 34, 7, '#ff8a2a'], plaguefire: ['poison', 40, 8, '#8ad040'], venom: ['acid', 30, 2, '#4a9a30'], tesla: ['zap', 34, 0, '#b58cff'], overload: ['zap', 42, 0, '#d06bff'], thunderstorm: ['zap', 40, 0, '#9fb4ff'], mortar: ['chip', 46, -6, '#ff9a4a'], goldcannon: ['chip', 50, -6, '#ffc84a'],
-    midas: ['gold', 34, 4, '#ffd24a'], mirror: ['sun', 26, 3, '#ffe27a'], prism: ['zap', 30, 0, '#bff4ff'], bone: ['magic', 36, 6, '#b8a0ff'], plaguecrypt: ['poison', 40, 8, '#8ad040'] };
+    midas: ['gold', 34, 4, '#ffd24a'], mirror: ['sun', 26, 3, '#ffe27a'], prism: ['zap', 30, 0, '#bff4ff'], bone: ['magic', 26, 5, '#8a70d8'], parasite: ['magic', 28, 4, '#c0407c'], frozeninfection: ['magic', 28, 4, '#6a90e0'], plaguecrypt: ['poison', 40, 8, '#8ad040'] };
   /* casters swell, gunners kick back against their aim */
   const RECOIL = { ballista: 3.2, mortar: 2, goldcannon: 2.4 };
   const SPIN = { gale: 1, cyclone: 1 };
@@ -5478,7 +5471,7 @@ Art.endScene = function (win) {
     drawTowerAt.call(this, t, type, angle, 0, time, tier);
     this._kick = 0;
     c.restore();
-    const fx = live && !(type === 'gale' && Art.img && Art.img('k1_gale')) && FX[type];
+    const fx = live && type !== 'chronos' && !(type === 'ballista' && Art.hasGun && Art.hasGun(type)) && !(type === 'gale' && Art.img && Art.img('k1_gale')) && FX[type];
     if (!fx) return;
     c.save(); c.translate(px + dx * k, py + (Art.muzzle(type) + dy) * k); c.scale(k, k);
     c.globalAlpha = Math.min(1, (1 - p) * 2.5);
@@ -5544,14 +5537,14 @@ Art.endScene = function (win) {
     /* q runs 0..1 from the moment of impact */
     c.globalAlpha = 1 - q; c.lineCap = 'round';
     const line = (pts, w, s) => { c.strokeStyle = s; c.lineWidth = w; c.beginPath(); pts.forEach((p, i) => c[i ? 'lineTo' : 'moveTo'](p[0], p[1])); c.stroke(); };
-    if (kind === 'slash') { c.strokeStyle = '#ffffff'; c.lineWidth = 3 * (1 - q); c.beginPath(); c.arc(-3, 0, 9, -1.4 + q * .8, .7 + q * .8); c.stroke(); }
-    else if (kind === 'claw') for (const o of [-4, 0, 4]) line([[-5 + o, -7], [2 + o + q * 3, 6]], 2 * (1 - q), '#ffd0b0');
+    if (kind === 'slash') Art.swing(c, -5, 0, 13, 0, q, '#dfe6ee', 1, .85);
+    else if (kind === 'claw') for (const o of [-4.5, 0, 4.5]) Art.swing(c, -8 + o * .5, o, 11, .25, Math.min(1, q + Math.abs(o) * .012), '#ffb08a', 1, .5);
     else if (kind === 'slam') { /* dust driven out along the ground, no hard lines */
       const puff = (x, y, r, a) => { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(226,205,166,${a})`); g.addColorStop(.6, `rgba(206,182,140,${a * .45})`); g.addColorStop(1, 'rgba(206,182,140,0)'); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); }, out = 1 - (1 - q) * (1 - q);
       c.save(); c.translate(0, 9); c.scale(1, .5); for (let i = 0; i < 9; i++) { const a = i * TAU / 9 + .3, r = 4 + out * (10 + i % 3 * 3); puff(Math.cos(a) * r, Math.sin(a) * r - q * (2 + i % 2 * 4), 4 + out * 5, .5); } c.restore(); }
-    else if (kind === 'sting') { line([[-7 + q * 6, -2], [3 + q * 4, 1]], 2, '#e8ff8a'); line([[3, -3], [7, -6]], 1.2, '#e8ff8a'); line([[3, 3], [7, 6]], 1.2, '#e8ff8a'); }
-    else if (kind === 'bite') for (const s of [-1, 1]) { const y = s * (8 - Math.min(1, q * 2.5) * 6); line([[-7, y], [-3.5, y - s * 4], [0, y], [3.5, y - s * 4], [7, y]], 1.8, '#fff6e0'); }
-    else { c.strokeStyle = col; c.lineWidth = 2 * (1 - q); c.beginPath(); c.arc(0, 0, 3 + q * 11, 0, TAU); c.stroke(); c.fillStyle = col; for (let i = 0; i < 4; i++) { const a = i * TAU / 4 + q * 4; c.beginPath(); c.arc(Math.cos(a) * (4 + q * 9), Math.sin(a) * (4 + q * 9), 1.8 * (1 - q), 0, TAU); c.fill(); } }
+    else if (kind === 'sting') { const g = c.createLinearGradient(-10, 0, 6, 0); g.addColorStop(0, '#d8f08a00'); g.addColorStop(1, '#f4ffd0'); c.fillStyle = g; c.beginPath(); c.moveTo(-10 + q * 6, 0); c.quadraticCurveTo(0 + q * 4, -2.4, 6 + q * 4, 0); c.quadraticCurveTo(0 + q * 4, 2.4, -10 + q * 6, 0); c.fill(); }
+    else if (kind === 'bite') for (const o of [-1, 1]) Art.swing(c, -4, o * (7 - Math.min(1, q * 2.5) * 5), 9, o * .9, q, '#f2e2c4', o, .55);
+    else { c.globalCompositeOperation = 'lighter'; Art.glint(c, 0, 0, 7 + q * 8, col.length === 7 ? col : '#c8a0ff', .9, q * .8); c.globalCompositeOperation = 'source-over'; }
     c.globalAlpha = 1;
   }
 
@@ -6093,12 +6086,7 @@ Art.endScene = function (win) {
     if (!Art.img('ground')) return;
     /* now and then a few birds (crows, bats) cross the field */
     const lap = 26, q = (T + 14) % lap / 9, run = Math.floor((T + 14) / lap); if (q > 1) return;
-    const dir = run % 2 ? -1 : 1; c.lineCap = 'round';
-    for (let i = 0; i < 4; i++) {
-      const x = (dir > 0 ? q : 1 - q) * (W + 160 * k) - 80 * k - dir * i * 17 * k, y = H * (.2 + (run * .37 % .5)) + Math.abs(i - 1.2) * 10 * k + Math.sin(q * 5 + i) * 8 * k, f = Math.sin(T * 11 + i * 1.3) * 4 * k, w = 6.5 * k;
-      c.strokeStyle = 'rgba(0,0,0,.2)'; c.lineWidth = 2 * k; c.beginPath(); c.moveTo(x - w, y + 38 * k); c.lineTo(x + w, y + 38 * k); c.stroke();
-      c.strokeStyle = kind === 'citadel' ? '#fbfdff' : kind === 'frost' ? '#30405c' : '#140e18'; c.lineWidth = 2.1 * k; c.beginPath(); c.moveTo(x - w, y - f); c.quadraticCurveTo(x - w * .4, y - f * .4 - 2 * k, x, y); c.quadraticCurveTo(x + w * .4, y - f * .4 - 2 * k, x + w, y - f); c.stroke();
-    }
+    Art.flock(this, T, run % 2 ? -1 : 1, q, run, kind === 'citadel');
   };
 
   /* the end of a run, over the castle from the menu scene */
@@ -6195,6 +6183,7 @@ Art.endScene = function (win) {
   const BLOW = .62, blow = b => b < .14 ? 2 + Math.floor(b / .14 * 5) : b < .26 ? 7 + Math.floor((b - .14) / .12 * 2) : Math.min(14, 9 + Math.floor((b - .26) / .36 * 6));
   const BREATH = [0, 1, 2, 1], ease = v => { v -= Math.floor(v); return v * v * (3 - 2 * v); };
   function guard(m, X, Y, time) {
+    { const o = m.src || m; const look = Art.facing ? Art.facing(o, m.face, time) : m.face; if (look !== m.face) m = Object.assign({}, m, { src: o, face: look }); }
     const c = this.c, k = this.scale / Art.TILE, who = m.gold && img('a_knight') ? 'knight' : 'guard', H = m.gold ? 42 : 39, base = img('a_' + who), hit = img('x_' + who), a = m.src || m, px = X(m.x, m.y), py = Y(m.x, m.y) + 9 * k;
     /* the list holds copies, so the clock of the blow lives on the soldier itself */
     const dt = a._at === undefined ? 0 : Math.max(0, Math.min(.05, time - a._at)); a._at = time;
@@ -6543,14 +6532,14 @@ Art.endScene = function (win) {
   const soldier = R.drawSoldier;
   R.drawSoldier = function (m, X, Y, time) {
     if (!m.hero) return soldier.call(this, m, X, Y, time);
-    const c = this.c, k = this.scale / Art.TILE, col = OMW.COMMANDERS[m.id].color, dt = m._at === undefined ? 0 : Math.max(0, Math.min(.05, time - m._at)); m._at = time;
+    const face = Art.facing ? Art.facing(m, m.face, time) : m.face, c = this.c, k = this.scale / Art.TILE, col = OMW.COMMANDERS[m.id].color, dt = m._at === undefined ? 0 : Math.max(0, Math.min(.05, time - m._at)); m._at = time;
     if (m.poseN !== m._n) { if (m._n !== undefined && m.poseN) m._act = { a: m.pose === 'strike' && m.shot ? 'shoot' : m.pose, t: 0 }; m._n = m.poseN; }
     if (m.dead) { m._act = null; m._down = (m._down || 0) + dt; } else m._down = 0;
     if (m._act) { /* the blow hangs for a breath as it lands */
       const q0 = m._act.t / LAST[m._act.a], big = m._act.a === 'strike' || m._act.a === 'shoot'; m._act.t += dt * (big && q0 > .4 && q0 < .5 ? .5 : 1); if (m._act.a === 'strike' && q0 < .4 && m._act.t / LAST.strike >= .4 && m.target && this.clash) this.clash(m.target, m.target.type, m.x, m.y, 1.6); if (m._act.t > LAST[m._act.a]) m._act = null; }
     /* a short memory of walking hides single still frames; the stride follows the distance covered */
     const went = m._x === undefined ? 0 : Math.hypot(m.x - m._x, m.y - m._y); m._x = m.x; m._y = m.y; m._stride = (m._stride || 0) + Math.min(.4, went) * 1.15; m._go = m.moving && went > 0 ? .1 : Math.max(0, (m._go || 0) - dt);
-    const vx = went > .0004 ? (m.x - (m._px0 === undefined ? m.x : m._px0)) / Math.max(dt, .008) : 0; m._px0 = m.x; const body = Art.body(m, time, m.face, m._go > 0 ? Math.max(-1, Math.min(1, vx * .8)) : 0);
+    const vx = went > .0004 ? (m.x - (m._px0 === undefined ? m.x : m._px0)) / Math.max(dt, .008) : 0; m._px0 = m.x; const body = Art.body(m, time, face, m._go > 0 ? Math.max(-1, Math.min(1, vx * .8)) : 0);
     if (m._go > 0 && !m.dead) this.tread(m, m._stride * 2, m.x, m.y + .02, 1);
     let act = 'idle', u = time * .55 % 1;
     if (m.dead) { act = 'fall'; u = m._down / LAST.fall; }
@@ -6558,7 +6547,7 @@ Art.endScene = function (win) {
     else if (m._go > 0) { act = 'walk'; u = m._stride % 1; }
     const px = X(m.x, m.y), py = Y(m.x, m.y) + 9 * k, lit = this.heroLit, pulse = .5 + .5 * Math.sin(time * (lit ? 8 : 2.4)), side = Art.side(body);
     /* fighters step into the blow, casters are pushed back by their own spell; between blows the weight shifts from foot to foot */
-    const hits = act === 'strike' && !m.dead, near = MELEE.has(m.id), go = !hits ? 0 : u < .36 ? -2.6 * Math.sin(u / .36 * Math.PI / 2) : u < .42 ? -2.6 + (near ? 9.6 : 4.4) * (u - .36) / .06 : (near ? 7 : 1.8) * Math.max(0, 1 - (u - .42) / .42), sway = act === 'idle' ? Math.sin(time * 1.3) : 0, ox = (m.face * go + body.x + sway * .5) * k, lean = m.face * go * .012 + body.a + sway * .008;
+    const hits = act === 'strike' && !m.dead, near = MELEE.has(m.id), go = !hits ? 0 : u < .36 ? -2.6 * Math.sin(u / .36 * Math.PI / 2) : u < .42 ? -2.6 + (near ? 9.6 : 4.4) * (u - .36) / .06 : (near ? 7 : 1.8) * Math.max(0, 1 - (u - .42) / .42), sway = act === 'idle' ? Math.sin(time * 1.3) : 0, ox = (face * go + body.x + sway * .5) * k, lean = face * go * .012 + body.a + sway * .008;
     c.save(); if (m.dead) c.globalAlpha = Math.max(.45, 1 - Math.max(0, m._down - 1) * .4);
     Art.contact(c, px, py, 19 * k, 6.6 * k);
     if (!m.dead) {
@@ -6585,7 +6574,7 @@ Art.endScene = function (win) {
     for (const f of sim.fxq) {
       if (f.k === 'hero') { add(f, Art.power(f) ? Art.powerLife(f) : f.aim ? 1.15 : 1); if (f.aim) shout({ x: f.x, y: f.y, c: f.c }, f.name.toUpperCase(), 1.9); else shout(f, f.name.toUpperCase(), 2); OMW.Audio.play(f.aim ? 'smite' : 'chain'); }
       else if (f.k === 'heroshot') add(f, f.wind + f.fly);
-      else if (f.k === 'herohit') { add(f, .3); this.burst(f.x, f.y - .2, f.big ? '#fff2c0' : f.c, f.big ? 16 : 6, f.big ? 3 : 1.8, .07); if (f.big && this.opts.shake) this.shake = Math.max(this.shake, 2.5); }
+      else if (f.k === 'herohit') { add(f, .3); this.burst(f.x, f.y - .2, f.big ? '#fff2c0' : f.c, f.big ? 9 : 4, f.big ? 2.6 : 1.8, .045); if (f.big && this.opts.shake) this.shake = Math.max(this.shake, 2.5); }
       else if (f.k === 'heroflag') { this.feats = (this.feats || []).filter(o => o.f.k !== 'heroflag'); add(f, 1.1); }
       else if (f.k === 'herorise') { add(f, .9); this.burst(f.x, f.y, f.c, 22, 2.6, .08); }
       else if (f.k === 'herolevel') { add(f, 1.2); this.burst(f.x, f.y, '#ffd86b', 34, 3.2, .09); shout({ ...f, c: '#ffd86b' }, 'LEVEL ' + f.level, 1.6); OMW.Audio.play('chain'); }
@@ -6627,7 +6616,7 @@ Art.endScene = function (win) {
       } else if (f.k === 'heroshot') {
         const p = (t - f.wind) / f.fly; if (p > 0) { const x1 = x, y1 = y - s * .55, x2 = X(f.x2, f.y2), y2 = Y(f.x2, f.y2) - s * .15, lob = f.id === 'alchemist' ? Math.sin(p * Math.PI) * s * .6 : 0, im = img(DART[f.id]), w = s * .7; if (im) { const h = w * im.naturalHeight / im.naturalWidth; c.translate(x1 + (x2 - x1) * p, y1 + (y2 - y1) * p - lob); c.globalCompositeOperation = 'lighter'; this.blob(f.c, 0, 0, s * .35, .6); c.globalCompositeOperation = 'source-over'; c.rotate(Math.atan2(y2 - y1, x2 - x1)); c.drawImage(im, -w * .7, -h / 2, w, h); } }
       } else if (f.k === 'herohit') {
-        c.globalCompositeOperation = 'lighter'; const r = s * (f.big ? .8 : .42) * (.5 + q * .7), yy = y - s * .25; this.blob(f.big ? '#fff2c0' : f.c, x, yy, r, (1 - q) * .5); if (f.big) ring(c, x, y, s * .9 * Math.sqrt(q), f.c, s * .025 * (1 - q) + .5, (1 - q) * .35);
+        c.globalCompositeOperation = 'lighter'; const r = s * (f.big ? .8 : .42) * (.5 + q * .7), yy = y - s * .25; this.blob(f.big ? '#fff2c0' : f.c, x, yy, r, (1 - q) * .32); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; if (!f.far && MELEE.has(f.id)) Art.swing(c, x - f.face * s * .22, yy, s * (f.big ? .62 : .46), f.face < 0 ? Math.PI : 0, q, f.big ? '#ffe2a6' : '#d4e0f0', f.big ? -1 : 1, .8); else { c.globalCompositeOperation = 'lighter'; Art.glint(c, x, yy, s * (f.big ? .5 : .3) * (.6 + q * .6), f.c, (1 - q) * .8, q * .6); }
       } else if (f.k === 'heroflag') { ring(c, x, y, s * (.55 - .3 * Math.min(1, t * 3)), '#fff4c8', 2, 1 - q); pic(c, 'o_flag', x + s * .1, y - s * .45 - Math.max(0, .15 - t) * s * 4, s * .8, 0, (1 - q) * 3); }
       else { const col = f.k === 'herolevel' ? '#ffd86b' : f.c; c.globalCompositeOperation = 'lighter'; column(c, x, y, s * .6 * (1 - q * .7), s * 4.5, col, (1 - q) * .9); for (const d of [0, .2]) { const p = (t - d) / .7; if (p > 0 && p < 1) ring(c, x, y, s * 1.5 * Math.sqrt(p), col, s * .1 * (1 - p) + 1, 1 - p); } }
       c.restore();
@@ -6867,14 +6856,15 @@ Art.endScene = function (win) {
   function flash(r, c, a) { const j = state(r); if (j.since < .35) return; j.since = 0; j.flash = a; j.flashC = c; }
 
   function explode(r, x, y, rad, col) {
-    light(r, x, y, rad * 2.4, col, .75, .45);
-    light(r, x, y, rad, '#fff4e0', .6, .12);
+    const snow = OMW.MAP.id === 'gorge' ? .45 : 1; /* white ground needs far less light */
+    light(r, x, y, rad * 2.1, col, .62 * snow, .45);
+    light(r, x, y, rad, '#ffe2b0', .4 * snow, .12);
     if (!Art.img('z_chip')) { ring(r, x, y, rad * 1.5, '#ffdcae', .34, .1); ring(r, x, y, rad * 1.1, col, .5, .07); }
-    spray(r, 16, x, y, .15, 'glow', ['#ffe9a0', col, '#ff5a1f'], rad * 2.2, 1.4, .2, .36, 0, 4);
+    spray(r, snow < 1 ? 7 : 16, x, y, .15, 'glow', ['#ffe9a0', col, '#ff5a1f'], rad * 2.2, 1.4, .2, .36, 0, 4);
     spray(r, 20, x, y, .1, 'spark', ['#ffffff', '#ffd27a', col], rad * 4.5, 3.4, .06, .55, 9, 1.5);
     spray(r, 9, x, y, .1, 'chunk', ['#4a3628', '#6e5640', '#2c221c'], rad * 2.4, 4, .075, .9, 12);
-    spray(r, 7, x, y, .2, 'smoke', ['#4a4048', '#2e2830'], rad * .7, .9, .26, 1.1, -.3, 2);
-    stain(r, x, y, rad * .45, '#120a06', 4);
+    spray(r, 7, x, y, .2, 'smoke', ['#8a7f76', '#a89c90', '#6e655e'], rad * .7, .9, .26, 1.2, -.3, 2);
+    stain(r, x, y, rad * .4, snow < 1 ? '#4c5468' : '#3a281a', 4);
     if (r.opts.shake) r.shake = Math.max(r.shake, Math.min(7, 2 + rad * 2.5));
   }
 
@@ -6908,7 +6898,7 @@ Art.endScene = function (win) {
       else if (f.k === 'bolt') { light(this, f.x2, f.y2, .8, f.c, .5, .14); spray(this, 3, f.x2, f.y2, .25, 'spark', [f.c, '#ffffff'], 2.6, 1.6, .04, .2, 4, 2); }
       else if (f.k === 'hex') { ring(this, f.x, f.y, f.r * 1.2, f.c, .5, .12); light(this, f.x, f.y, f.r * 1.6, f.c, .7, .4); }
       else if (f.k === 'clash') spray(this, 5, f.x, f.y, .3, 'spark', ['#ffffff', '#ffd27a'], 2.6, 2.4, .045, .25, 8, 2);
-      else if (f.k === 'num' && f.crit) { emit(this, { x: f.x, y: f.y, z: .35, kind: 'flare', c: '#fff3b0', s: .5, life: .22 }); light(this, f.x, f.y, .9, '#ffe36b', .6, .18); }
+      else if (f.k === 'num' && f.crit) { emit(this, { x: f.x, y: f.y, z: .35, kind: 'flare', c: '#ffd27a', s: .42, life: .24 }); light(this, f.x, f.y, .7, '#ffe36b', .4, .18); }
       else if (f.k === 'boss') { state(this).danger = 1; }
       else if (f.k === 'leak') {
         const x = OMW.MAP.cols - .6;
@@ -6935,8 +6925,11 @@ Art.endScene = function (win) {
       m.lv = lv; m.type = type;
     } else if (anim > m.anim + 1e-4 && type !== 'barracks' && type !== 'royalguard') {
       if (type === 'venom') spray(this, 5, t.x, t.y, z, 'drop', ['#6cc22a', '#a8e85a'], .9, 2, .035, .4, 9);
-      else if (type !== 'frost' && type !== 'gale') { light(this, t.x, t.y, 1, col, .55, .16);
-      emit(this, { x: t.x, y: t.y, z, kind: 'flare', c: col, s: .27, life: .12 });
+      else if (type === 'mortar' || type === 'goldcannon') { light(this, t.x, t.y, 1, '#ff9a4a', .5, .16); emit(this, { x: t.x, y: t.y, z, kind: 'puff', c: '#ff9a4a', s: .15, life: .13 }); /* pale powder smoke that climbs and thins out */ const ux = Math.cos(ang), uy = Math.sin(ang), mx = t.x + ux * .3, my = t.y + uy * .12, mz = z + .16 - uy * .2;
+        for (let i = 0; i < 7; i++) emit(this, { x: mx, y: my, z: mz, kind: 'smoke', c: ['#e4ded4', '#c4bdb2', '#d8d2c8'][i % 3], vx: ux * rand(.2, 2.2) + rand(-.25, .25), vy: uy * rand(.1, 1) , vz: rand(.35, 1) - uy * rand(0, 1), s: rand(.1, .19), life: rand(.7, 1.4), g: -.35, drag: 2.6 });
+        spray(this, 5, mx, my, mz, 'spark', ['#ffb45a', '#fff0c0'], 1.8, 1.4, .03, .3, 4, 2); }
+      else if (type !== 'frost' && type !== 'gale' && type !== 'ballista' && type !== 'chronos') { light(this, t.x, t.y, 1, col, .45, .16);
+      emit(this, { x: t.x, y: t.y, z, kind: 'puff', c: col, s: type === 'bone' || type === 'plaguecrypt' ? .13 : .19, life: .15 });
       spray(this, 3, t.x, t.y, z, 'spark', [col, '#ffffff'], 1.6, 1.2, .035, .25, 3, 2); }
     }
     m.anim = anim;
@@ -7019,17 +7012,16 @@ Art.endScene = function (win) {
         c.globalCompositeOperation = 'lighter'; c.globalAlpha = fade * (.45 + calm * .55); c.strokeStyle = p.c; c.lineWidth = Math.max(1, size * fade); c.lineCap = 'round';
         c.beginPath(); c.moveTo(x, y); c.lineTo(x - (tx - x), y - (ty - y)); c.stroke(); c.globalCompositeOperation = 'source-over';
         halo(x, y, size * 3, p.c, fade * .7);
-      } else if (p.kind === 'smoke') { Art.smoke(c, x, y, size * (.55 + k * 1.2), p.c, Math.min(1, k * 8) * fade * .72, p.spin); }
+      } else if (p.kind === 'smoke') { Art.smoke(c, x, y, size * (.55 + k * 1.2), p.c, Math.min(1, k * 8) * fade * .72 * (1 - .5 * (this.sky ? this.sky.lamp : 0)), p.spin); }
       else if (p.kind === 'drop') { c.globalAlpha = Math.min(1, fade * 2.5); c.fillStyle = p.c; c.beginPath(); c.arc(x, y, size, 0, TAU); c.fill(); c.fillStyle = '#ffffffb0'; c.beginPath(); c.arc(x - size * .3, y - size * .3, size * .32, 0, TAU); c.fill(); }
       else if (p.kind === 'chunk' || p.kind === 'shard') {
         const a = p.spin + p.t * 11, shard = p.kind === 'shard';
         c.globalAlpha = Math.min(1, fade * 2.5); Art.chip(c, x, y, size * (shard ? 1.25 : 1), p.c, a, shard);
       } else if (p.kind === 'coin') { c.globalAlpha = Math.min(1, fade * 3); Art.coin(c, x, y, size, p.spin + p.t * 14); halo(x, y, size * 2.2, '#ffd24a', fade * .3);
       } else if (p.kind === 'flare') {
-        const rr = size * (.6 + k * .8);
-        c.globalCompositeOperation = 'lighter'; c.globalAlpha = fade; c.fillStyle = '#ffffff'; c.beginPath();
-        for (let i = 0; i < 8; i++) { const a = i * TAU / 8 + p.spin, q = i % 2 ? rr * .16 : rr; c[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * q, y + Math.sin(a) * q); }
-        c.fill(); this.blob(p.c, x, y, rr * 1.4, fade * calm); c.globalCompositeOperation = 'source-over'; halo(x, y, rr * 2, p.c, fade);
+        c.globalCompositeOperation = 'lighter'; Art.glint(c, x, y, size * (.7 + k * .5), p.c, fade, p.spin * .1); c.globalCompositeOperation = 'source-over'; halo(x, y, size * 1.2, p.c, fade * .5);
+      } else if (p.kind === 'puff') { /* light at a muzzle: no star, only a breath of it */
+        c.globalCompositeOperation = 'lighter'; this.blob(p.c, x, y, size * (1 + k * .8), fade * .7 * calm); this.blob('#ffffff', x, y, size * .4, fade * .5); c.globalCompositeOperation = 'source-over'; halo(x, y, size * 1.6, p.c, fade * .5);
       } else if (p.kind === 'pillar') {
         const w = size * fade, h = s * 3.2, base = Y(p.x, p.y) + s * .2, gr = c.createLinearGradient(0, base - h, 0, base);
         gr.addColorStop(0, p.c + '00'); gr.addColorStop(1, p.c);
@@ -7043,7 +7035,7 @@ Art.endScene = function (win) {
 
     g.globalAlpha = 1;
     if (!j.bloom) return;
-    c.globalCompositeOperation = 'lighter'; c.globalAlpha = .52; c.imageSmoothingEnabled = true;
+    c.globalCompositeOperation = 'lighter'; c.globalAlpha = OMW.MAP.id === 'gorge' ? .16 + .34 * (this.sky ? this.sky.lamp : 0) : .52; /* snow in daylight is bright enough */ c.imageSmoothingEnabled = true;
     c.drawImage(this.bloomCv, 0, 0, this.W, this.H);
     c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
   };
@@ -7216,7 +7208,7 @@ Art.endScene = function (win) {
   Art.sheet = (c, name, f, x, y, z, a) => { const im = img(name), m = META[name]; if (!im) return false; const iw = im.naturalWidth / N, old = c.globalAlpha; if (a !== undefined) c.globalAlpha = old * a; c.drawImage(im, iw * f, 0, iw, im.naturalHeight, x - m[2] * z, y - m[3] * z, m[0] * z, m[1] * z); c.globalAlpha = old; return true; };
 
   /* ---------- bursts ---------- size is the width of the full painting in tiles; a wait lets a body lie before it goes */
-  R.playSheet = function (name, x, y, size, life, o) { const l = this.plays || (this.plays = []); if (img(name) && l.length < 34) l.push(Object.assign({ name, x, y, size, life, t: 0, dy: 0, flip: Math.random() < .5 }, o)); };
+  R.playSheet = function (name, x, y, size, life, o) { const l = this.plays || (this.plays = []); if (img(name) && l.length < 34) l.push(Object.assign({ name, x, y, size, life, t: name === 'explosion' ? life / N : 0, dy: 0, flip: Math.random() < .5 }, o)); };
   const consume = R.consume;
   R.consume = function (sim) {
     const busy = (this.plays || []).length / 34, some = p => Math.random() < p * (1 - busy * .7);
@@ -7233,7 +7225,6 @@ Art.endScene = function (win) {
       else if (f.k === 'boom') this.playSheet('explosion', f.x, f.y, Math.min(2.8, .9 + f.r * 1.2), .62, { dy: .2 });
       else if (f.k === 'storm') { if (!this.strip) this.playSheet('lightning', f.x, f.y, 2, .5, { dy: .2 }); this.playSheet('zap', f.x, f.y, 1.7, .5, { dy: .2 }); }
       else if (f.k === 'hex') this.playSheet('magic', f.x, f.y, Math.min(3, f.r * 1.7), .6, { dy: .3 });
-      else if (f.k === 'clash') { if (some(.9)) this.playSheet('sword', f.x, f.y, 1.15, .36, { dy: .15 }); }
       else if (f.k === 'coin') { if (some(.8)) this.playSheet('gold', f.x, f.y, 1.4, .8, { dy: .15 }); }
       else if (f.k === 'die') { if (f.boss) { for (let i = 0; i < 4; i++) this.playSheet('explosion', f.x + rand(-.7, .7), f.y + rand(-.4, .4), rand(1.8, 2.8), .7, { t: -i * .16 }); this.playSheet('gold', f.x, f.y, 3, 1, { t: -.3 }); } else if (some(1)) this.playSheet('puff', f.x, f.y, 1.45, .95, { t: Art.actCell('d_', f.type, 1) ? -1 : 0, dy: .3 }); }
     }
@@ -7265,7 +7256,8 @@ Art.endScene = function (win) {
     /* .1 is only the grip of the fighter in front of it */ if (e.holdT > .11 && !(e.frozen > 0)) Art.sheet(c, 'stun', f(10), px, foot - h * k * .98, (h * .3 + 20) * k / 440);
   };
   const ward = Art.ward;
-  Art.ward = function (c, x, y, r, frac, t) { ward.call(Art, c, x, y, r, frac * .55, t); Art.sheet(c, 'shield', Math.floor(t * 9 % N), x, y, r * 2.05 / 330, .35 + frac * .65); };
+  /* a thin film of light that lets the fighter show through; it flares for a moment when it takes a blow (hit 1..0) */
+  Art.ward = function (c, x, y, r, frac, t, hit) { hit = hit || 0; const a = c.globalAlpha; c.globalAlpha = a * (.16 + .5 * hit); ward.call(Art, c, x, y, r * (1 + hit * .04), frac, t); c.globalAlpha = a; Art.sheet(c, 'shield', Math.floor(t * 7 % N), x, y, r * 2.05 / 330, .2 + frac * .22 + hit * .5); };
 })();
 
 })();
@@ -7568,11 +7560,11 @@ Art.endScene = function (win) {
     /* what the battle leaves: scorched earth and stains that take half a minute to fade */
     for (const d of this.marks || []) { const k = (T - d.t) / 34; if (k > 1) continue; const x = this.sx(d.x, d.y), y = this.sy(d.x, d.y); if (x > -s && y > -s && x < this.W + s && y < this.H + s) Art.stain(c, x, y + s * .12, d.r * s, d.c, Math.min(1, (1 - k) * 2) * d.a); }
   };
-  const mark = (r, x, y, c, size, a) => { const m = r.marks || (r.marks = []); if (m.some(d => Math.hypot(d.x - x, d.y - y) < size * .6 && r.time - d.t < 6)) return; if (m.length > 70) m.shift(); m.push({ x, y, c, r: size, a, t: r.time }); };
+  const mark = (r, x, y, c, size, a) => { if (MAP.id === 'gorge') { c = c === '#2c4a10' ? '#4a6a4a' : '#59617a'; a *= .8; } /* soot on snow is grey */ const m = r.marks || (r.marks = []); if (m.some(d => Math.hypot(d.x - x, d.y - y) < size * .6 && r.time - d.t < 6)) return; if (m.length > 70) m.shift(); m.push({ x, y, c, r: size, a, t: r.time }); };
   const decal = R.addDecal;
-  R.addDecal = function (d) { if (MAP.big) { if (d.kind === 'crater') mark(this, d.x, d.y, '#1a0e08', d.r * .8, .75); else if (d.kind === 'scorch') mark(this, d.x, d.y, '#1a0e08', .26, .5); else if (d.kind === 'splat') mark(this, d.x, d.y, '#2c4a10', .22, .5); } return decal.call(this, d); };
+  R.addDecal = function (d) { if (MAP.big) { if (d.kind === 'crater') mark(this, d.x, d.y, '#3c2a1c', d.r * .66, .42); else if (d.kind === 'scorch') mark(this, d.x, d.y, '#3c2a1c', .2, .3); else if (d.kind === 'splat') mark(this, d.x, d.y, '#2c4a10', .2, .34); } return decal.call(this, d); };
   const consume = R.consume;
-  R.consume = function (sim) { if (MAP.big) for (const f of sim.fxq) if (f.k === 'die') mark(this, f.x, f.y, '#3a1d16', f.boss ? 1.1 : .24, .55); return consume.call(this, sim); };
+  R.consume = function (sim) { if (MAP.big) for (const f of sim.fxq) if (f.k === 'die') mark(this, f.x, f.y, '#3a1d16', f.boss ? .9 : .2, .32); return consume.call(this, sim); };
 
   /* ---------- the rift's haze ---------- enemies inside it take half damage, so its edge must be seen; pennants on the citadel */
   const portal = R.drawPortal;
@@ -8292,15 +8284,20 @@ Art.endScene = function (win) {
       b.vx += (-190 * b.x - 17 * b.vx) * h; b.vy += (-190 * b.y - 17 * b.vy) * h; b.va += (150 * (b.go * .085 - b.a) - 13 * b.va) * h; b.vs += (-320 * b.s - 19 * b.vs) * h; b.x += b.vx * h; b.y += b.vy * h; b.a += b.va * h; b.s += b.vs * h; }
     b.a = Math.max(-.42, Math.min(.42, b.a)); b.s = Math.max(-.12, Math.min(.16, b.s)); return b;
   };
-  /* never thinner than a quarter while turning */
-  Art.side = b => (Math.abs(b.turn) < .25 ? (b.turn < 0 ? -.25 : .25) : b.turn);
+  /* a turn is quick and never shows a figure as thin as paper */
+  Art.side = b => (Math.abs(b.turn) < .62 ? (b.turn < 0 ? -.62 : .62) : b.turn);
+  /* which way to look: at whoever is being fought, and never to and fro between two steps */
+  Art.facing = function (o, face, time) {
+    const t = o.target; if (t && !t.dead && Math.abs(t.x - o.x) < 1.7 && Math.abs(t.y - o.y) < 1.2) { if (Math.abs(t.x - o.x) < .12 && o._look) return o._look; face = t.x < o.x ? -1 : 1; }
+    if (!o._look || Math.abs(time - (o._lookT || 0)) > 3) o._look = face; if (face === o._look) o._lookT = time; else if (time - o._lookT > .18) { o._look = face; o._lookT = time; } return o._look;
+  };
   const shove = (o, dx, dy, p) => { const b = o._b; if (!b) return; const n = Math.hypot(dx, dy) || 1; b.vx += dx / n * p * 74; b.vy += dy / n * p * 34; b.va += (dx < 0 ? -1 : 1) * p * 2.5; b.vs += p * 1.5; };
 
   /* ---------- a blow lands ---------- from (x, y) on the fighter `o`; power 1 is a soldier's sword */
   R.clash = function (o, type, x, y, power) {
     if (!o) return; const give = type ? GIVE[type] || .8 : .8; shove(o, o.x - x, o.y - y, power * give);
     const d = Math.hypot(o.x - x, o.y - y) || 1, reach = Math.min(.3, d * .45), hx = o.x - (o.x - x) / d * reach, hy = o.y - (o.y - y) / d * reach - .34, soft = type && SOFT.has(type), l = this.chips || (this.chips = []), n = Math.round((soft ? 4 : 7) * Math.min(1.7, power)), dir = Math.atan2(hy + .34 - y, hx - x);
-    for (let i = 0; i < n && l.length < 150; i++) { const a = dir + rnd(-1.1, 1.1), v = rnd(.8, soft ? 1.9 : 3.4) * Math.min(1.4, .7 + power * .3); l.push({ x: hx, y: hy, vx: Math.cos(a) * v, vy: Math.sin(a) * v * .6 - rnd(.4, 1.5), t: 0, life: rnd(.16, soft ? .3 : .4), soft }); }
+    for (let i = 0; i < n && l.length < 150; i++) { const a = dir + rnd(-1.1, 1.1), v = rnd(.8, soft ? 1.9 : 3.4) * Math.min(1.4, .7 + power * .3); l.push({ x: hx + Math.cos(a) * .05, y: hy + Math.sin(a) * .05, vx: Math.cos(a) * v, vy: Math.sin(a) * v * .6 - rnd(.4, 1.5), t: 0, life: rnd(.16, soft ? .3 : .4), soft }); }
     if (!soft) l.push({ x: hx, y: hy, glow: Math.min(1.5, power), t: 0, life: .1 });
   };
 
@@ -8345,9 +8342,9 @@ Art.endScene = function (win) {
   R.drawImpacts = function (X, Y) {
     impacts.call(this, X, Y); const l = this.chips; if (!l || !l.length) return; const c = this.c, s = this.scale, now = this.time, dt = Math.max(0, Math.min(.05, now - (this._chipT || now))); this._chipT = now;
     c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
-    for (const p of l) { p.t += dt; const q = Math.min(1, p.t / p.life); if (p.glow) { this.blob('#ffe2a0', X(p.x, p.y), Y(p.x, p.y), s * .22 * p.glow * (.7 + q * .6), .75 * (1 - q)); continue; }
+    for (const p of l) { p.t += dt; const q = Math.min(1, p.t / p.life); if (p.glow) { this.blob('#ffe2a0', X(p.x, p.y), Y(p.x, p.y), s * .15 * p.glow * (.7 + q * .6), .5 * (1 - q)); continue; }
       p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 7 * dt; const x = X(p.x, p.y), y = Y(p.x, p.y); if (p.soft) { this.blob('#b99a72', x, y, s * .055 * (1 + q), .5 * (1 - q)); continue; }
-      c.globalAlpha = 1 - q * q; c.strokeStyle = q < .35 ? '#fff4d0' : '#ffb04a'; c.lineWidth = s * .02 * (1.2 - q * .7); c.beginPath(); c.moveTo(x, y); c.lineTo(x - p.vx * s * .035, y - p.vy * s * .035); c.stroke(); }
+      c.globalAlpha = 1 - q * q; c.strokeStyle = q < .2 ? '#ffe0a0' : '#ff9c3a'; c.lineWidth = Math.max(.6, s * .012 * (1.2 - q * .7)); const tail = .03 * Math.min(1, q * 6); c.beginPath(); c.moveTo(x, y); c.lineTo(x - p.vx * s * tail, y - p.vy * s * tail); c.stroke(); }
     c.restore(); this.chips = l.filter(p => p.t < p.life);
   };
   const wipe = R.clearFx; R.clearFx = function () { this.chips = []; this.puffs = []; this.prints = []; return wipe && wipe.apply(this, arguments); };
@@ -8382,6 +8379,79 @@ Art.endScene = function (win) {
   });
   /* i picks the leaf, t its tumbling */
   Art.leaf = (c, x, y, r, i, t) => { c.save(); c.translate(x, y); c.rotate(Math.sin(t * .9 + i) * .9 + i); c.scale(.35 + .65 * Math.abs(Math.sin(t * 1.3 + i * 2)), 1); c.drawImage(leaf(i % 4), -r, -r, r * 2, r * 2); c.restore(); };
+})();
+
+})();
+/* === art-finesse.js === */
+(function(){
+'use strict';
+/* === finesse === the small things a fight is made of, painted once as soft light and reused: the arc a blade leaves in the air, a glint,
+   the dial of Chronos lying on the ground, a flock that crosses the land. No hard outlines, no cartoon stars. Visual only. */
+(function () {
+  const OMW = globalThis.OMW, Art = OMW.Art, R = OMW.Renderer.prototype, TAU = Math.PI * 2, kept = {};
+  const bake = (key, w, h, paint) => { let v = kept[key]; if (v) return v; v = kept[key] = document.createElement('canvas'); v.width = w; v.height = h; paint(v.getContext('2d'), w, h); return v; };
+  const rgb = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16));
+
+  /* the path of a blade: a crescent, thin at both ends, faint where the swing began and bright at its edge. It opens to the right */
+  const arc = col => bake('arc' + col, 160, 160, (g, w) => {
+    const d = g.createImageData(w, w), [r, q, b] = rgb(col), SPAN = 2.5;
+    for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) {
+      const dx = x - w / 2, dy = y - w / 2, u = (Math.atan2(dy, dx) + SPAN / 2) / SPAN; if (u <= 0 || u >= 1) continue;
+      const wide = Math.sin(Math.PI * Math.pow(u, .8)) * 21, v = (76 - Math.hypot(dx, dy)) / Math.max(.01, wide); if (v <= 0 || v >= 1) continue;
+      const edge = Math.exp(-((v - .1) ** 2) / .012), body = Math.pow(1 - v, 1.7) * Math.min(1, v * 14), a = Math.pow(u, 1.25) * Math.min(1, (1 - u) * 9) * (body * .62 + edge * .75), i = (y * w + x) * 4, k = Math.min(1, edge * .95);
+      d.data[i] = r + (255 - r) * k; d.data[i + 1] = q + (255 - q) * k; d.data[i + 2] = b + (255 - b) * k; d.data[i + 3] = Math.min(255, a * 255);
+    }
+    g.putImageData(d, 0, 0);
+  });
+  /* x, y: centre of the swing; r: its radius; a: where it points; q: 0..1 through the swing; flat: how far it leans away from the eye */
+  Art.swing = function (c, x, y, r, a, q, col, side, flat) {
+    const im = arc(col || '#cfe2f6'), sweep = 1 - (1 - q) ** 3, z = r * (.86 + sweep * .2) * 2.1; c.save(); c.translate(x, y); c.rotate(a); c.scale(1, (side || 1) * (flat || 1)); c.rotate(-1.15 + sweep * 1.5); c.globalAlpha *= Math.min(1, q * 7 + .3) * (1 - q * q); c.drawImage(im, -z / 2, -z / 2, z, z); c.restore();
+  };
+  /* a four-pointed glint with hollow sides */
+  Art.glint = function (c, x, y, r, col, a, turn) {
+    const im = bake('glint' + col, 128, 128, (g, w) => { const d = g.createImageData(w, w), [p, q, b] = rgb(col); for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) { const u = Math.abs(x - 64) / 64, v = Math.abs(y - 64) / 64, m = Math.hypot(u, v), ray = Math.exp(-u * v * 420) * Math.max(0, 1 - m) ** 2.2, core = Math.exp(-m * m * 60), i = (y * w + x) * 4, k = Math.min(1, core * 1.6 + ray * .5); d.data[i] = p + (255 - p) * k; d.data[i + 1] = q + (255 - q) * k; d.data[i + 2] = b + (255 - b) * k; d.data[i + 3] = Math.min(255, (ray * .95 + core * .8) * 255); } g.putImageData(d, 0, 0); });
+    c.save(); c.translate(x, y); c.rotate(turn || 0); c.globalAlpha *= a; c.drawImage(im, -r, -r, r * 2, r * 2); c.restore();
+  };
+
+  /* ---------- steel on steel ---------- a sweep of light where a soldier's blade lands (the sparks are thrown by art-body.js) */
+  const consume = R.consume;
+  R.consume = function (sim) { for (const f of sim.fxq) if (f.k === 'clash') { const l = this.sweeps || (this.sweeps = []); if (l.length < 24) l.push({ x: f.x, y: f.y, side: Math.random() < .5 ? -1 : 1, a: f.x2 === undefined ? (Math.random() < .5 ? 0 : Math.PI) : Math.atan2(f.y2 - f.y, f.x2 - f.x || .01), r: .3 + Math.random() * .1, t: 0 }); } return consume.apply(this, arguments); };
+  const impacts = R.drawImpacts;
+  R.drawImpacts = function (X, Y) {
+    impacts.apply(this, arguments); const l = this.sweeps, now = this.time, dt = Math.max(0, Math.min(.05, now - (this._swAt === undefined ? now : this._swAt))); this._swAt = now; if (!l || !l.length) return;
+    const c = this.c, s = this.scale; for (const p of l) { p.t += dt; const q = p.t / .24; if (q < 1) { Art.swing(c, X(p.x, p.y), Y(p.x, p.y) - s * .24, p.r * s, p.a, q, '#c4d8ee', p.side, .8); if (q < .45) { c.save(); c.globalCompositeOperation = 'lighter'; Art.glint(c, X(p.x, p.y) + Math.cos(p.a) * s * .16, Y(p.x, p.y) - s * .24, s * .2, '#ffd890', 1 - q * 2.2, p.r * 9); c.restore(); } } } this.sweeps = l.filter(p => p.t < .24);
+  };
+  const wipe = R.clearFx; R.clearFx = function () { this.sweeps = []; return wipe && wipe.apply(this, arguments); };
+
+  /* ---------- Chronos ---------- a dial of teal light on the ground; its hands run backwards */
+  const DIAL = 320;
+  const dial = () => bake('dial', DIAL, DIAL, (g, w) => {
+    g.translate(w / 2, w / 2); const f = g.createRadialGradient(0, 0, 40, 0, 0, 150); f.addColorStop(0, '#2fc4a800'); f.addColorStop(.72, '#2fc4a81c'); f.addColorStop(.95, '#46dcc058'); f.addColorStop(1, '#46dcc000'); g.fillStyle = f; g.beginPath(); g.arc(0, 0, 150, 0, TAU); g.fill();
+    g.shadowColor = '#36e0c0'; g.shadowBlur = 11; g.strokeStyle = '#a8fff0'; g.lineCap = 'round';
+    for (const [r, t] of [[143, 2.6], [112, 1.3]]) { g.lineWidth = t; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.stroke(); }
+    for (let i = 0; i < 60; i++) { const a = i * TAU / 60, big = i % 5 === 0; g.lineWidth = big ? 2.4 : 1; g.globalAlpha = big ? 1 : .5; g.beginPath(); g.moveTo(Math.cos(a) * (big ? 121 : 133), Math.sin(a) * (big ? 121 : 133)); g.lineTo(Math.cos(a) * 138, Math.sin(a) * 138); g.stroke(); }
+    g.globalAlpha = 1; g.fillStyle = '#d8fff8'; for (let i = 0; i < 12; i += 3) { g.save(); g.rotate(i * TAU / 12); g.beginPath(); g.moveTo(108, 0); g.quadraticCurveTo(98, -2, 96, -7); g.quadraticCurveTo(94, -2, 80, 0); g.quadraticCurveTo(94, 2, 96, 7); g.quadraticCurveTo(98, 2, 108, 0); g.fill(); g.restore(); }
+  });
+  const hand = long => bake('hand' + long, 180, 40, g => { g.translate(20, 20); g.shadowColor = '#36e0c0'; g.shadowBlur = 9; g.fillStyle = '#d8fff8'; const L = long ? 104 : 66, w = long ? 4 : 5.5; g.beginPath(); g.moveTo(-12, 0); g.quadraticCurveTo(0, -w, L * .3, -w * .6); g.quadraticCurveTo(L * .8, -w, L, 0); g.quadraticCurveTo(L * .8, w, L * .3, w * .6); g.quadraticCurveTo(0, w, -12, 0); g.fill(); });
+  const decals = R.drawDecals;
+  R.drawDecals = function (X, Y) {
+    decals.apply(this, arguments); const c = this.c, s = this.scale;
+    for (const d of this.decals) { if (d.kind !== 'clock') continue; const k = d.t / d.life; if (k >= 1) continue; const r = d.r * s * (.45 + .55 * (1 - (1 - k) ** 3)), z = r / 143;
+      c.save(); c.translate(X(d.x, d.y), Y(d.x, d.y) + s * .16); c.scale(z, z * .58); c.globalAlpha = Math.min(1, k * 8) * Math.min(1, (1 - k) * 1.8) * .9; c.save(); c.rotate(-k * .5); c.drawImage(dial(), -DIAL / 2, -DIAL / 2); c.restore();
+      for (const long of [true, false]) { c.save(); c.rotate(-Math.PI / 2 - k * (long ? 8 : 2.2)); c.drawImage(hand(long), -20, -20); c.restore(); } c.restore(); }
+  };
+
+  /* ---------- a flock ---------- white birds over the autumn hills, dark ones over the snow; every wingbeat is painted */
+  Art.flock = function (r, T, dir, q, run, pale) {
+    const im = Art.img('a_raven'); if (!im) return; const n = Art.stepN('raven'), c = r.c, k = r.scale / Art.TILE, iw = im.naturalWidth / n, h = 46, w = Math.round(h * iw / im.naturalHeight);
+    const sheet = bake('flock' + pale, w * n, h, g => { g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, w * n, h); g.globalCompositeOperation = 'source-atop'; g.fillStyle = pale ? 'rgba(250,247,238,.8)' : 'rgba(70,84,112,.35)'; g.fillRect(0, 0, w * n, h); }), W = 17 * k, H = W * h / w;
+    for (let i = 0; i < 5; i++) {
+      const row = Math.ceil(i / 2), up = i % 2 ? -1 : 1, x = (dir > 0 ? q : 1 - q) * (r.W + 200 * k) - 100 * k - dir * (row * 17 + Math.sin(T * .7 + i * 2) * 3) * k, y = r.H * (.2 + run * .37 % .5) + (row * 11 * up + Math.sin(T * .9 + i * 1.7) * 4 + Math.sin(q * 5) * 9) * k, z = .84 + i * .37 % .3;
+      /* a few strong beats, then a glide on open wings */
+      const beat = (T * .55 + i * .23) % 1, f = beat < .72 ? Math.floor(beat / .72 * 3 * n) % n : 3 % n;
+      for (const shade of [1, 0]) { c.save(); c.translate(x + (shade ? 34 * k : 0), y + (shade ? 46 * k : 0)); c.scale(dir * z, z * (shade ? .5 : 1)); c.globalAlpha = shade ? .13 : .96; c.drawImage(shade ? bake('flockshade', w * n, h, g => { g.drawImage(sheet, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#141428'; g.fillRect(0, 0, w * n, h); }) : sheet, w * f, 0, w, h, -W / 2, -H / 2, W, H); c.restore(); }
+    }
+  };
 })();
 
 })();

@@ -17,15 +17,20 @@
       b.vx += (-190 * b.x - 17 * b.vx) * h; b.vy += (-190 * b.y - 17 * b.vy) * h; b.va += (150 * (b.go * .085 - b.a) - 13 * b.va) * h; b.vs += (-320 * b.s - 19 * b.vs) * h; b.x += b.vx * h; b.y += b.vy * h; b.a += b.va * h; b.s += b.vs * h; }
     b.a = Math.max(-.42, Math.min(.42, b.a)); b.s = Math.max(-.12, Math.min(.16, b.s)); return b;
   };
-  /* never thinner than a quarter while turning */
-  Art.side = b => (Math.abs(b.turn) < .25 ? (b.turn < 0 ? -.25 : .25) : b.turn);
+  /* a turn is quick and never shows a figure as thin as paper */
+  Art.side = b => (Math.abs(b.turn) < .62 ? (b.turn < 0 ? -.62 : .62) : b.turn);
+  /* which way to look: at whoever is being fought, and never to and fro between two steps */
+  Art.facing = function (o, face, time) {
+    const t = o.target; if (t && !t.dead && Math.abs(t.x - o.x) < 1.7 && Math.abs(t.y - o.y) < 1.2) { if (Math.abs(t.x - o.x) < .12 && o._look) return o._look; face = t.x < o.x ? -1 : 1; }
+    if (!o._look || Math.abs(time - (o._lookT || 0)) > 3) o._look = face; if (face === o._look) o._lookT = time; else if (time - o._lookT > .18) { o._look = face; o._lookT = time; } return o._look;
+  };
   const shove = (o, dx, dy, p) => { const b = o._b; if (!b) return; const n = Math.hypot(dx, dy) || 1; b.vx += dx / n * p * 74; b.vy += dy / n * p * 34; b.va += (dx < 0 ? -1 : 1) * p * 2.5; b.vs += p * 1.5; };
 
   /* ---------- a blow lands ---------- from (x, y) on the fighter `o`; power 1 is a soldier's sword */
   R.clash = function (o, type, x, y, power) {
     if (!o) return; const give = type ? GIVE[type] || .8 : .8; shove(o, o.x - x, o.y - y, power * give);
     const d = Math.hypot(o.x - x, o.y - y) || 1, reach = Math.min(.3, d * .45), hx = o.x - (o.x - x) / d * reach, hy = o.y - (o.y - y) / d * reach - .34, soft = type && SOFT.has(type), l = this.chips || (this.chips = []), n = Math.round((soft ? 4 : 7) * Math.min(1.7, power)), dir = Math.atan2(hy + .34 - y, hx - x);
-    for (let i = 0; i < n && l.length < 150; i++) { const a = dir + rnd(-1.1, 1.1), v = rnd(.8, soft ? 1.9 : 3.4) * Math.min(1.4, .7 + power * .3); l.push({ x: hx, y: hy, vx: Math.cos(a) * v, vy: Math.sin(a) * v * .6 - rnd(.4, 1.5), t: 0, life: rnd(.16, soft ? .3 : .4), soft }); }
+    for (let i = 0; i < n && l.length < 150; i++) { const a = dir + rnd(-1.1, 1.1), v = rnd(.8, soft ? 1.9 : 3.4) * Math.min(1.4, .7 + power * .3); l.push({ x: hx + Math.cos(a) * .05, y: hy + Math.sin(a) * .05, vx: Math.cos(a) * v, vy: Math.sin(a) * v * .6 - rnd(.4, 1.5), t: 0, life: rnd(.16, soft ? .3 : .4), soft }); }
     if (!soft) l.push({ x: hx, y: hy, glow: Math.min(1.5, power), t: 0, life: .1 });
   };
 
@@ -70,9 +75,9 @@
   R.drawImpacts = function (X, Y) {
     impacts.call(this, X, Y); const l = this.chips; if (!l || !l.length) return; const c = this.c, s = this.scale, now = this.time, dt = Math.max(0, Math.min(.05, now - (this._chipT || now))); this._chipT = now;
     c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
-    for (const p of l) { p.t += dt; const q = Math.min(1, p.t / p.life); if (p.glow) { this.blob('#ffe2a0', X(p.x, p.y), Y(p.x, p.y), s * .22 * p.glow * (.7 + q * .6), .75 * (1 - q)); continue; }
+    for (const p of l) { p.t += dt; const q = Math.min(1, p.t / p.life); if (p.glow) { this.blob('#ffe2a0', X(p.x, p.y), Y(p.x, p.y), s * .15 * p.glow * (.7 + q * .6), .5 * (1 - q)); continue; }
       p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 7 * dt; const x = X(p.x, p.y), y = Y(p.x, p.y); if (p.soft) { this.blob('#b99a72', x, y, s * .055 * (1 + q), .5 * (1 - q)); continue; }
-      c.globalAlpha = 1 - q * q; c.strokeStyle = q < .35 ? '#fff4d0' : '#ffb04a'; c.lineWidth = s * .02 * (1.2 - q * .7); c.beginPath(); c.moveTo(x, y); c.lineTo(x - p.vx * s * .035, y - p.vy * s * .035); c.stroke(); }
+      c.globalAlpha = 1 - q * q; c.strokeStyle = q < .2 ? '#ffe0a0' : '#ff9c3a'; c.lineWidth = Math.max(.6, s * .012 * (1.2 - q * .7)); const tail = .03 * Math.min(1, q * 6); c.beginPath(); c.moveTo(x, y); c.lineTo(x - p.vx * s * tail, y - p.vy * s * tail); c.stroke(); }
     c.restore(); this.chips = l.filter(p => p.t < p.life);
   };
   const wipe = R.clearFx; R.clearFx = function () { this.chips = []; this.puffs = []; this.prints = []; return wipe && wipe.apply(this, arguments); };

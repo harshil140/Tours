@@ -36,14 +36,14 @@
   const soldier = R.drawSoldier;
   R.drawSoldier = function (m, X, Y, time) {
     if (!m.hero) return soldier.call(this, m, X, Y, time);
-    const c = this.c, k = this.scale / Art.TILE, col = OMW.COMMANDERS[m.id].color, dt = m._at === undefined ? 0 : Math.max(0, Math.min(.05, time - m._at)); m._at = time;
+    const face = Art.facing ? Art.facing(m, m.face, time) : m.face, c = this.c, k = this.scale / Art.TILE, col = OMW.COMMANDERS[m.id].color, dt = m._at === undefined ? 0 : Math.max(0, Math.min(.05, time - m._at)); m._at = time;
     if (m.poseN !== m._n) { if (m._n !== undefined && m.poseN) m._act = { a: m.pose === 'strike' && m.shot ? 'shoot' : m.pose, t: 0 }; m._n = m.poseN; }
     if (m.dead) { m._act = null; m._down = (m._down || 0) + dt; } else m._down = 0;
     if (m._act) { /* the blow hangs for a breath as it lands */
       const q0 = m._act.t / LAST[m._act.a], big = m._act.a === 'strike' || m._act.a === 'shoot'; m._act.t += dt * (big && q0 > .4 && q0 < .5 ? .5 : 1); if (m._act.a === 'strike' && q0 < .4 && m._act.t / LAST.strike >= .4 && m.target && this.clash) this.clash(m.target, m.target.type, m.x, m.y, 1.6); if (m._act.t > LAST[m._act.a]) m._act = null; }
     /* a short memory of walking hides single still frames; the stride follows the distance covered */
     const went = m._x === undefined ? 0 : Math.hypot(m.x - m._x, m.y - m._y); m._x = m.x; m._y = m.y; m._stride = (m._stride || 0) + Math.min(.4, went) * 1.15; m._go = m.moving && went > 0 ? .1 : Math.max(0, (m._go || 0) - dt);
-    const vx = went > .0004 ? (m.x - (m._px0 === undefined ? m.x : m._px0)) / Math.max(dt, .008) : 0; m._px0 = m.x; const body = Art.body(m, time, m.face, m._go > 0 ? Math.max(-1, Math.min(1, vx * .8)) : 0);
+    const vx = went > .0004 ? (m.x - (m._px0 === undefined ? m.x : m._px0)) / Math.max(dt, .008) : 0; m._px0 = m.x; const body = Art.body(m, time, face, m._go > 0 ? Math.max(-1, Math.min(1, vx * .8)) : 0);
     if (m._go > 0 && !m.dead) this.tread(m, m._stride * 2, m.x, m.y + .02, 1);
     let act = 'idle', u = time * .55 % 1;
     if (m.dead) { act = 'fall'; u = m._down / LAST.fall; }
@@ -51,7 +51,7 @@
     else if (m._go > 0) { act = 'walk'; u = m._stride % 1; }
     const px = X(m.x, m.y), py = Y(m.x, m.y) + 9 * k, lit = this.heroLit, pulse = .5 + .5 * Math.sin(time * (lit ? 8 : 2.4)), side = Art.side(body);
     /* fighters step into the blow, casters are pushed back by their own spell; between blows the weight shifts from foot to foot */
-    const hits = act === 'strike' && !m.dead, near = MELEE.has(m.id), go = !hits ? 0 : u < .36 ? -2.6 * Math.sin(u / .36 * Math.PI / 2) : u < .42 ? -2.6 + (near ? 9.6 : 4.4) * (u - .36) / .06 : (near ? 7 : 1.8) * Math.max(0, 1 - (u - .42) / .42), sway = act === 'idle' ? Math.sin(time * 1.3) : 0, ox = (m.face * go + body.x + sway * .5) * k, lean = m.face * go * .012 + body.a + sway * .008;
+    const hits = act === 'strike' && !m.dead, near = MELEE.has(m.id), go = !hits ? 0 : u < .36 ? -2.6 * Math.sin(u / .36 * Math.PI / 2) : u < .42 ? -2.6 + (near ? 9.6 : 4.4) * (u - .36) / .06 : (near ? 7 : 1.8) * Math.max(0, 1 - (u - .42) / .42), sway = act === 'idle' ? Math.sin(time * 1.3) : 0, ox = (face * go + body.x + sway * .5) * k, lean = face * go * .012 + body.a + sway * .008;
     c.save(); if (m.dead) c.globalAlpha = Math.max(.45, 1 - Math.max(0, m._down - 1) * .4);
     Art.contact(c, px, py, 19 * k, 6.6 * k);
     if (!m.dead) {
@@ -78,7 +78,7 @@
     for (const f of sim.fxq) {
       if (f.k === 'hero') { add(f, Art.power(f) ? Art.powerLife(f) : f.aim ? 1.15 : 1); if (f.aim) shout({ x: f.x, y: f.y, c: f.c }, f.name.toUpperCase(), 1.9); else shout(f, f.name.toUpperCase(), 2); OMW.Audio.play(f.aim ? 'smite' : 'chain'); }
       else if (f.k === 'heroshot') add(f, f.wind + f.fly);
-      else if (f.k === 'herohit') { add(f, .3); this.burst(f.x, f.y - .2, f.big ? '#fff2c0' : f.c, f.big ? 16 : 6, f.big ? 3 : 1.8, .07); if (f.big && this.opts.shake) this.shake = Math.max(this.shake, 2.5); }
+      else if (f.k === 'herohit') { add(f, .3); this.burst(f.x, f.y - .2, f.big ? '#fff2c0' : f.c, f.big ? 9 : 4, f.big ? 2.6 : 1.8, .045); if (f.big && this.opts.shake) this.shake = Math.max(this.shake, 2.5); }
       else if (f.k === 'heroflag') { this.feats = (this.feats || []).filter(o => o.f.k !== 'heroflag'); add(f, 1.1); }
       else if (f.k === 'herorise') { add(f, .9); this.burst(f.x, f.y, f.c, 22, 2.6, .08); }
       else if (f.k === 'herolevel') { add(f, 1.2); this.burst(f.x, f.y, '#ffd86b', 34, 3.2, .09); shout({ ...f, c: '#ffd86b' }, 'LEVEL ' + f.level, 1.6); OMW.Audio.play('chain'); }
@@ -120,7 +120,7 @@
       } else if (f.k === 'heroshot') {
         const p = (t - f.wind) / f.fly; if (p > 0) { const x1 = x, y1 = y - s * .55, x2 = X(f.x2, f.y2), y2 = Y(f.x2, f.y2) - s * .15, lob = f.id === 'alchemist' ? Math.sin(p * Math.PI) * s * .6 : 0, im = img(DART[f.id]), w = s * .7; if (im) { const h = w * im.naturalHeight / im.naturalWidth; c.translate(x1 + (x2 - x1) * p, y1 + (y2 - y1) * p - lob); c.globalCompositeOperation = 'lighter'; this.blob(f.c, 0, 0, s * .35, .6); c.globalCompositeOperation = 'source-over'; c.rotate(Math.atan2(y2 - y1, x2 - x1)); c.drawImage(im, -w * .7, -h / 2, w, h); } }
       } else if (f.k === 'herohit') {
-        c.globalCompositeOperation = 'lighter'; const r = s * (f.big ? .8 : .42) * (.5 + q * .7), yy = y - s * .25; this.blob(f.big ? '#fff2c0' : f.c, x, yy, r, (1 - q) * .5); if (f.big) ring(c, x, y, s * .9 * Math.sqrt(q), f.c, s * .025 * (1 - q) + .5, (1 - q) * .35);
+        c.globalCompositeOperation = 'lighter'; const r = s * (f.big ? .8 : .42) * (.5 + q * .7), yy = y - s * .25; this.blob(f.big ? '#fff2c0' : f.c, x, yy, r, (1 - q) * .32); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; if (!f.far && MELEE.has(f.id)) Art.swing(c, x - f.face * s * .22, yy, s * (f.big ? .62 : .46), f.face < 0 ? Math.PI : 0, q, f.big ? '#ffe2a6' : '#d4e0f0', f.big ? -1 : 1, .8); else { c.globalCompositeOperation = 'lighter'; Art.glint(c, x, yy, s * (f.big ? .5 : .3) * (.6 + q * .6), f.c, (1 - q) * .8, q * .6); }
       } else if (f.k === 'heroflag') { ring(c, x, y, s * (.55 - .3 * Math.min(1, t * 3)), '#fff4c8', 2, 1 - q); pic(c, 'o_flag', x + s * .1, y - s * .45 - Math.max(0, .15 - t) * s * 4, s * .8, 0, (1 - q) * 3); }
       else { const col = f.k === 'herolevel' ? '#ffd86b' : f.c; c.globalCompositeOperation = 'lighter'; column(c, x, y, s * .6 * (1 - q * .7), s * 4.5, col, (1 - q) * .9); for (const d of [0, .2]) { const p = (t - d) / .7; if (p > 0 && p < 1) ring(c, x, y, s * 1.5 * Math.sqrt(p), col, s * .1 * (1 - p) + 1, 1 - p); } }
       c.restore();

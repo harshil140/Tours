@@ -68,13 +68,6 @@
         c.fill();
       } else if (d.kind === 'shock') {
         const r = d.r * s * (0.3 + 0.7 * Math.sqrt(k)); c.strokeStyle = d.c; c.globalAlpha = fade * .55; c.lineWidth = 1 + fade * 3; c.beginPath(); c.ellipse(0, 0, r, r * 0.7, 0, 0, TAU); c.stroke();
-      } else if (d.kind === 'clock') {
-        /* Chronos: a dial sweeps outwards and its hands run backwards */
-        const r = d.r * s * (0.35 + 0.65 * Math.sqrt(k));
-        c.strokeStyle = '#6ef2d0'; c.lineWidth = 2; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.stroke();
-        c.lineWidth = 1; c.beginPath(); c.arc(0, 0, r * 0.82, 0, TAU); c.stroke();
-        c.beginPath(); for (let i = 0; i < 12; i++) { const a = i * TAU / 12; c.moveTo(Math.cos(a) * r * 0.82, Math.sin(a) * r * 0.82); c.lineTo(Math.cos(a) * r, Math.sin(a) * r); } c.stroke();
-        c.lineWidth = 2.5; c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.sin(-k * 9) * r * 0.75, -Math.cos(-k * 9) * r * 0.75); c.moveTo(0, 0); c.lineTo(Math.sin(-k * 3) * r * 0.5, -Math.cos(-k * 3) * r * 0.5); c.stroke();
       } else if (d.kind === 'hex') {
         const r = d.r * s * Math.sqrt(k);
         c.strokeStyle = d.c; c.lineWidth = 1 + fade * 5;
@@ -92,7 +85,7 @@
         for (let i = 0; i < 5; i++) { const r = d.r * s * (0.25 + 0.75 * k) * (0.7 + (i % 3) * 0.15), a = i * TAU / 5 + k * 5; c.lineWidth = (fire ? 5 : 3) * fade + 0.5; c.beginPath(); c.arc(0, 0, r, a, a + 1.1); c.stroke(); }
         if (fire) this.blob('#ff6a1f', 0, 0, d.r * s * k, fade * 0.7);
       } else if (d.kind === 'clash') {
-        const cut = OMW.Art.img && !OMW.Art.img('z_sword') && OMW.Art.img('v_slash'); c.globalCompositeOperation = 'lighter'; this.blob('#fff0c0', 0, -s * .2, s * (.2 + k * .2), fade * .8);
+        const cut = OMW.Art.img && !OMW.Art.img('z_sword') && OMW.Art.img('v_slash'); c.globalCompositeOperation = 'lighter'; this.blob('#fff0c0', 0, -s * .2, s * (.14 + k * .14), fade * .35);
         if (cut) { c.save(); c.translate(0, -s * .22); c.rotate(-.7 + k * 1.1); c.drawImage(cut, -s * .4, -s * .17, s * .8, s * .34); c.restore(); } c.globalCompositeOperation = 'source-over';
       } else if (d.kind === 'storm') {
         c.globalAlpha = Math.min(1, fade * 2);
@@ -134,7 +127,7 @@
     else if (f.k === 'ray') this.addDecal({ kind: 'ray', x: f.x, y: f.y, x2: f.x2, y2: f.y2, w: f.w, c: f.c, mz: f.mz === undefined ? -19 : f.mz, life: f.life + 0.05 });
     else if (f.k === 'gust') this.addDecal({ kind: 'gust', x: f.x, y: f.y, r: f.r, c: f.c, life: 0.55 });
     else if (f.k === 'clash') this.addDecal({ kind: 'clash', x: f.x, y: f.y, x2: f.x2, y2: f.y2, c: f.c, life: 0.2 });
-    else if (f.k === 'pulse') this.addDecal({ kind: 'clock', x: f.x, y: f.y, r: 1.4, life: 0.6 });
+    else if (f.k === 'pulse') this.addDecal({ kind: 'clock', x: f.x, y: f.y, r: 1.5, life: 1.1 });
     else if (f.k === 'storm') this.addDecal({ kind: 'storm', x: f.x, y: f.y, life: 0.4 });
     else if (f.k === 'hex') this.addDecal({ kind: 'hex', x: f.x, y: f.y, r: f.r, c: f.c, life: 0.5 });
   };

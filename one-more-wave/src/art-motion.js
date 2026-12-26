@@ -45,14 +45,14 @@
     /* q runs 0..1 from the moment of impact */
     c.globalAlpha = 1 - q; c.lineCap = 'round';
     const line = (pts, w, s) => { c.strokeStyle = s; c.lineWidth = w; c.beginPath(); pts.forEach((p, i) => c[i ? 'lineTo' : 'moveTo'](p[0], p[1])); c.stroke(); };
-    if (kind === 'slash') { c.strokeStyle = '#ffffff'; c.lineWidth = 3 * (1 - q); c.beginPath(); c.arc(-3, 0, 9, -1.4 + q * .8, .7 + q * .8); c.stroke(); }
-    else if (kind === 'claw') for (const o of [-4, 0, 4]) line([[-5 + o, -7], [2 + o + q * 3, 6]], 2 * (1 - q), '#ffd0b0');
+    if (kind === 'slash') Art.swing(c, -5, 0, 13, 0, q, '#dfe6ee', 1, .85);
+    else if (kind === 'claw') for (const o of [-4.5, 0, 4.5]) Art.swing(c, -8 + o * .5, o, 11, .25, Math.min(1, q + Math.abs(o) * .012), '#ffb08a', 1, .5);
     else if (kind === 'slam') { /* dust driven out along the ground, no hard lines */
       const puff = (x, y, r, a) => { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(226,205,166,${a})`); g.addColorStop(.6, `rgba(206,182,140,${a * .45})`); g.addColorStop(1, 'rgba(206,182,140,0)'); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); }, out = 1 - (1 - q) * (1 - q);
       c.save(); c.translate(0, 9); c.scale(1, .5); for (let i = 0; i < 9; i++) { const a = i * TAU / 9 + .3, r = 4 + out * (10 + i % 3 * 3); puff(Math.cos(a) * r, Math.sin(a) * r - q * (2 + i % 2 * 4), 4 + out * 5, .5); } c.restore(); }
-    else if (kind === 'sting') { line([[-7 + q * 6, -2], [3 + q * 4, 1]], 2, '#e8ff8a'); line([[3, -3], [7, -6]], 1.2, '#e8ff8a'); line([[3, 3], [7, 6]], 1.2, '#e8ff8a'); }
-    else if (kind === 'bite') for (const s of [-1, 1]) { const y = s * (8 - Math.min(1, q * 2.5) * 6); line([[-7, y], [-3.5, y - s * 4], [0, y], [3.5, y - s * 4], [7, y]], 1.8, '#fff6e0'); }
-    else { c.strokeStyle = col; c.lineWidth = 2 * (1 - q); c.beginPath(); c.arc(0, 0, 3 + q * 11, 0, TAU); c.stroke(); c.fillStyle = col; for (let i = 0; i < 4; i++) { const a = i * TAU / 4 + q * 4; c.beginPath(); c.arc(Math.cos(a) * (4 + q * 9), Math.sin(a) * (4 + q * 9), 1.8 * (1 - q), 0, TAU); c.fill(); } }
+    else if (kind === 'sting') { const g = c.createLinearGradient(-10, 0, 6, 0); g.addColorStop(0, '#d8f08a00'); g.addColorStop(1, '#f4ffd0'); c.fillStyle = g; c.beginPath(); c.moveTo(-10 + q * 6, 0); c.quadraticCurveTo(0 + q * 4, -2.4, 6 + q * 4, 0); c.quadraticCurveTo(0 + q * 4, 2.4, -10 + q * 6, 0); c.fill(); }
+    else if (kind === 'bite') for (const o of [-1, 1]) Art.swing(c, -4, o * (7 - Math.min(1, q * 2.5) * 5), 9, o * .9, q, '#f2e2c4', o, .55);
+    else { c.globalCompositeOperation = 'lighter'; Art.glint(c, 0, 0, 7 + q * 8, col.length === 7 ? col : '#c8a0ff', .9, q * .8); c.globalCompositeOperation = 'source-over'; }
     c.globalAlpha = 1;
   }
 

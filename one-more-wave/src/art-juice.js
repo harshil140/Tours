@@ -32,14 +32,15 @@
   function flash(r, c, a) { const j = state(r); if (j.since < .35) return; j.since = 0; j.flash = a; j.flashC = c; }
 
   function explode(r, x, y, rad, col) {
-    light(r, x, y, rad * 2.4, col, .75, .45);
-    light(r, x, y, rad, '#fff4e0', .6, .12);
+    const snow = OMW.MAP.id === 'gorge' ? .45 : 1; /* white ground needs far less light */
+    light(r, x, y, rad * 2.1, col, .62 * snow, .45);
+    light(r, x, y, rad, '#ffe2b0', .4 * snow, .12);
     if (!Art.img('z_chip')) { ring(r, x, y, rad * 1.5, '#ffdcae', .34, .1); ring(r, x, y, rad * 1.1, col, .5, .07); }
-    spray(r, 16, x, y, .15, 'glow', ['#ffe9a0', col, '#ff5a1f'], rad * 2.2, 1.4, .2, .36, 0, 4);
+    spray(r, snow < 1 ? 7 : 16, x, y, .15, 'glow', ['#ffe9a0', col, '#ff5a1f'], rad * 2.2, 1.4, .2, .36, 0, 4);
     spray(r, 20, x, y, .1, 'spark', ['#ffffff', '#ffd27a', col], rad * 4.5, 3.4, .06, .55, 9, 1.5);
     spray(r, 9, x, y, .1, 'chunk', ['#4a3628', '#6e5640', '#2c221c'], rad * 2.4, 4, .075, .9, 12);
-    spray(r, 7, x, y, .2, 'smoke', ['#4a4048', '#2e2830'], rad * .7, .9, .26, 1.1, -.3, 2);
-    stain(r, x, y, rad * .45, '#120a06', 4);
+    spray(r, 7, x, y, .2, 'smoke', ['#8a7f76', '#a89c90', '#6e655e'], rad * .7, .9, .26, 1.2, -.3, 2);
+    stain(r, x, y, rad * .4, snow < 1 ? '#4c5468' : '#3a281a', 4);
     if (r.opts.shake) r.shake = Math.max(r.shake, Math.min(7, 2 + rad * 2.5));
   }
 
@@ -73,7 +74,7 @@
       else if (f.k === 'bolt') { light(this, f.x2, f.y2, .8, f.c, .5, .14); spray(this, 3, f.x2, f.y2, .25, 'spark', [f.c, '#ffffff'], 2.6, 1.6, .04, .2, 4, 2); }
       else if (f.k === 'hex') { ring(this, f.x, f.y, f.r * 1.2, f.c, .5, .12); light(this, f.x, f.y, f.r * 1.6, f.c, .7, .4); }
       else if (f.k === 'clash') spray(this, 5, f.x, f.y, .3, 'spark', ['#ffffff', '#ffd27a'], 2.6, 2.4, .045, .25, 8, 2);
-      else if (f.k === 'num' && f.crit) { emit(this, { x: f.x, y: f.y, z: .35, kind: 'flare', c: '#fff3b0', s: .5, life: .22 }); light(this, f.x, f.y, .9, '#ffe36b', .6, .18); }
+      else if (f.k === 'num' && f.crit) { emit(this, { x: f.x, y: f.y, z: .35, kind: 'flare', c: '#ffd27a', s: .42, life: .24 }); light(this, f.x, f.y, .7, '#ffe36b', .4, .18); }
       else if (f.k === 'boss') { state(this).danger = 1; }
       else if (f.k === 'leak') {
         const x = OMW.MAP.cols - .6;
@@ -100,8 +101,11 @@
       m.lv = lv; m.type = type;
     } else if (anim > m.anim + 1e-4 && type !== 'barracks' && type !== 'royalguard') {
       if (type === 'venom') spray(this, 5, t.x, t.y, z, 'drop', ['#6cc22a', '#a8e85a'], .9, 2, .035, .4, 9);
-      else if (type !== 'frost' && type !== 'gale') { light(this, t.x, t.y, 1, col, .55, .16);
-      emit(this, { x: t.x, y: t.y, z, kind: 'flare', c: col, s: .27, life: .12 });
+      else if (type === 'mortar' || type === 'goldcannon') { light(this, t.x, t.y, 1, '#ff9a4a', .5, .16); emit(this, { x: t.x, y: t.y, z, kind: 'puff', c: '#ff9a4a', s: .15, life: .13 }); /* pale powder smoke that climbs and thins out */ const ux = Math.cos(ang), uy = Math.sin(ang), mx = t.x + ux * .3, my = t.y + uy * .12, mz = z + .16 - uy * .2;
+        for (let i = 0; i < 7; i++) emit(this, { x: mx, y: my, z: mz, kind: 'smoke', c: ['#e4ded4', '#c4bdb2', '#d8d2c8'][i % 3], vx: ux * rand(.2, 2.2) + rand(-.25, .25), vy: uy * rand(.1, 1) , vz: rand(.35, 1) - uy * rand(0, 1), s: rand(.1, .19), life: rand(.7, 1.4), g: -.35, drag: 2.6 });
+        spray(this, 5, mx, my, mz, 'spark', ['#ffb45a', '#fff0c0'], 1.8, 1.4, .03, .3, 4, 2); }
+      else if (type !== 'frost' && type !== 'gale' && type !== 'ballista' && type !== 'chronos') { light(this, t.x, t.y, 1, col, .45, .16);
+      emit(this, { x: t.x, y: t.y, z, kind: 'puff', c: col, s: type === 'bone' || type === 'plaguecrypt' ? .13 : .19, life: .15 });
       spray(this, 3, t.x, t.y, z, 'spark', [col, '#ffffff'], 1.6, 1.2, .035, .25, 3, 2); }
     }
     m.anim = anim;
@@ -184,17 +188,16 @@
         c.globalCompositeOperation = 'lighter'; c.globalAlpha = fade * (.45 + calm * .55); c.strokeStyle = p.c; c.lineWidth = Math.max(1, size * fade); c.lineCap = 'round';
         c.beginPath(); c.moveTo(x, y); c.lineTo(x - (tx - x), y - (ty - y)); c.stroke(); c.globalCompositeOperation = 'source-over';
         halo(x, y, size * 3, p.c, fade * .7);
-      } else if (p.kind === 'smoke') { Art.smoke(c, x, y, size * (.55 + k * 1.2), p.c, Math.min(1, k * 8) * fade * .72, p.spin); }
+      } else if (p.kind === 'smoke') { Art.smoke(c, x, y, size * (.55 + k * 1.2), p.c, Math.min(1, k * 8) * fade * .72 * (1 - .5 * (this.sky ? this.sky.lamp : 0)), p.spin); }
       else if (p.kind === 'drop') { c.globalAlpha = Math.min(1, fade * 2.5); c.fillStyle = p.c; c.beginPath(); c.arc(x, y, size, 0, TAU); c.fill(); c.fillStyle = '#ffffffb0'; c.beginPath(); c.arc(x - size * .3, y - size * .3, size * .32, 0, TAU); c.fill(); }
       else if (p.kind === 'chunk' || p.kind === 'shard') {
         const a = p.spin + p.t * 11, shard = p.kind === 'shard';
         c.globalAlpha = Math.min(1, fade * 2.5); Art.chip(c, x, y, size * (shard ? 1.25 : 1), p.c, a, shard);
       } else if (p.kind === 'coin') { c.globalAlpha = Math.min(1, fade * 3); Art.coin(c, x, y, size, p.spin + p.t * 14); halo(x, y, size * 2.2, '#ffd24a', fade * .3);
       } else if (p.kind === 'flare') {
-        const rr = size * (.6 + k * .8);
-        c.globalCompositeOperation = 'lighter'; c.globalAlpha = fade; c.fillStyle = '#ffffff'; c.beginPath();
-        for (let i = 0; i < 8; i++) { const a = i * TAU / 8 + p.spin, q = i % 2 ? rr * .16 : rr; c[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * q, y + Math.sin(a) * q); }
-        c.fill(); this.blob(p.c, x, y, rr * 1.4, fade * calm); c.globalCompositeOperation = 'source-over'; halo(x, y, rr * 2, p.c, fade);
+        c.globalCompositeOperation = 'lighter'; Art.glint(c, x, y, size * (.7 + k * .5), p.c, fade, p.spin * .1); c.globalCompositeOperation = 'source-over'; halo(x, y, size * 1.2, p.c, fade * .5);
+      } else if (p.kind === 'puff') { /* light at a muzzle: no star, only a breath of it */
+        c.globalCompositeOperation = 'lighter'; this.blob(p.c, x, y, size * (1 + k * .8), fade * .7 * calm); this.blob('#ffffff', x, y, size * .4, fade * .5); c.globalCompositeOperation = 'source-over'; halo(x, y, size * 1.6, p.c, fade * .5);
       } else if (p.kind === 'pillar') {
         const w = size * fade, h = s * 3.2, base = Y(p.x, p.y) + s * .2, gr = c.createLinearGradient(0, base - h, 0, base);
         gr.addColorStop(0, p.c + '00'); gr.addColorStop(1, p.c);
@@ -208,7 +211,7 @@
 
     g.globalAlpha = 1;
     if (!j.bloom) return;
-    c.globalCompositeOperation = 'lighter'; c.globalAlpha = .52; c.imageSmoothingEnabled = true;
+    c.globalCompositeOperation = 'lighter'; c.globalAlpha = OMW.MAP.id === 'gorge' ? .16 + .34 * (this.sky ? this.sky.lamp : 0) : .52; /* snow in daylight is bright enough */ c.imageSmoothingEnabled = true;
     c.drawImage(this.bloomCv, 0, 0, this.W, this.H);
     c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
   };

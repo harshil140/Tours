@@ -28,6 +28,21 @@ def figures(im):                                        # whole figures, each on
         for x in range(4):
             mine = [i + 1 for i in range(n) if int(mid[i][0] // 512) == y and int((mid[i][1] - 150) // 512) == x]; win = np.s_[y * 512:y * 512 + 512, x * 512:x * 512 + 812]; f = a[win].copy(); f[..., 3] = np.where(np.isin(np.where(lab[win] > 0, lab[win], near[win]), mine), f[..., 3], 0); out.append(clean(Image.fromarray(f)))
     return out
+def headon(fr):                                         # the colossus was drawn losing his head as he falls: it is lifted off the ground and set back into the collar
+    from PIL import ImageDraw, ImageFilter
+    def mask(pts, soft=1.): m = Image.new('L', (3248, 2048)); ImageDraw.Draw(m).polygon([(4 * x, 4 * y) for x, y in pts], fill=255); return np.array(m.filter(ImageFilter.GaussianBlur(4 * soft)).resize((812, 512), Image.LANCZOS)).astype(float) / 255
+    z1 = lambda P: [(150 + 250 + x / 4, 160 + y / 4) for x, y in P]; z2 = lambda P: [(150 + 230 + (x - 720) / 4, 260 + y / 4) for x, y in P]; src = fr[4].astype(float)
+    hm = mask(z1([(345, 178), (366, 215), (412, 192), (425, 250), (476, 260), (468, 325), (432, 384), (396, 402), (402, 440), (362, 492), (300, 532), (264, 552), (228, 505), (204, 450), (212, 392), (240, 345), (262, 330), (252, 295), (284, 232)]), .6)
+    chin = z1([(268, 560)])[0]; to = z2([(1072, 372)])[0]; k = .9; t = np.radians(9); c, s = np.cos(t) / k, np.sin(t) / k
+    warp = lambda ch: np.array(Image.fromarray(ch.astype('float32')).transform((812, 512), Image.AFFINE, (c, s, chin[0] - c * to[0] - s * to[1], -s, c, chin[1] + s * to[0] - c * to[1]), Image.BICUBIC))
+    H_ = np.stack([warp(src[..., i]) for i in range(3)], -1); hm = np.clip(warp(hm * src[..., 3] / 255), 0, 1)[..., None]
+    lost = mask(z2([(972, 600), (1000, 575), (1040, 545), (1050, 495), (1080, 440), (1106, 470), (1140, 478), (1155, 522), (1208, 518), (1246, 565), (1240, 615), (1180, 690), (1120, 738), (1040, 758), (1000, 712), (974, 650)]), .3) > .5; cloth = mask(z2([(960, 590), (1080, 655), (1225, 698), (1225, 745), (1040, 762), (960, 720)]), .5)
+    for n in (5, 6):
+        f = fr[n].astype(float); red = (f[..., 0] > f[..., 1] * 1.9) & (f[..., 0] > 60) & (f[..., 3] > 200) & ~nd.binary_dilation(lost, iterations=3); red[:395] = False; near = nd.distance_transform_edt(~red, return_distances=False, return_indices=True)
+        r = np.random.default_rng(3); grain = nd.gaussian_filter(r.standard_normal(lost.shape), (3, .8)); grain = 1 + .13 * grain / grain.std(); C_ = np.stack([nd.gaussian_filter(f[..., i][tuple(near)], 1.5) * grain for i in range(3)], -1)
+        f[..., :3] = np.where(lost[..., None], C_, f[..., :3]); f[..., 3] = np.where(lost, cloth * 255, f[..., 3])
+        shade = np.clip(hm + 0, 0, 1); f[..., :3] = f[..., :3] * (1 - shade) + H_ * .92 * shade; f[..., 3] = np.maximum(f[..., 3], shade[..., 0] * 255); fr[n] = np.clip(f, 0, 255).astype('uint8')
+    return fr
 SETS = [(d, t) for d, ts in ((A1, ('ballista', 'inferno', 'frost', 'venom', 'tesla', 'mortar', 'barracks')), (A2, ('chronos', 'midas', 'parasite', 'reactor', 'mirror', 'gale', 'bone'))) if d != '-' for t in ts]
 if len(sys.argv) > 8 and sys.argv[8] != '-': SETS += [(sys.argv[8], t) for t in ('plaguefire', 'thunderstorm', 'goldcannon', 'overload', 'frozeninfection', 'royalguard', 'prism', 'cyclone', 'plaguecrypt')]        # two buildings each: fused and mastered
 for A, t in SETS:
@@ -55,7 +70,7 @@ for t in (('grunt', 'tank', 'regen', 'shield', 'splitter', 'support', 'runner', 
     for what, out in (('attack', 'x_'), ('fall', 'd_')):
         path = os.path.join(os.path.dirname(im_path(t)), f'{what}_{t}.png')
         if not os.path.exists(path): continue
-        fr = figures(sheet(path, t)); fr[7] = fr[0] if what == 'attack' else fr[6]; box = [(q[0], q[1] - 150) for q in (np.nonzero(f[..., 3] > 60) for f in fr)]; bot = [b[0].max() for b in box]; line = int(np.median(bot)); top = min(b[0].min() for b in box); mid = 256; half = max(max(mid - b[1].min(), b[1].max() - mid) for b in box) + 4; mid0 = (l + r) / 2
+        fr = figures(sheet(path, t)); fr = headon(fr) if (what, t) == ('fall', 'colossus') else fr; fr[7] = fr[0] if what == 'attack' else fr[6]; box = [(q[0], q[1] - 150) for q in (np.nonzero(f[..., 3] > 60) for f in fr)]; bot = [b[0].max() for b in box]; line = int(np.median(bot)); top = min(b[0].min() for b in box); mid = 256; half = max(max(mid - b[1].min(), b[1].max() - mid) for b in box) + 4; mid0 = (l + r) / 2
         cells = [shrink(np.pad(f, ((0, 0), (150, 150), (0, 0)))[top:line + 1, int(300 + mid0 - half - 20):int(300 + mid0 + half + 20)], round((2 * half + 40) * k), round((line + 1 - top) * k)) for f in fr]
         save(np.concatenate(cells, 1), out + t, 90); print(out + t, cells[0].shape[:2], [int(b) for b in bot])
 # soldiers (guard, knight = royal guard, spirit) become a_, x_ and d_<name> the same way; commanders: walk_, attack_ and fall_<id>.png become h_<id>, h_<id>_atk and h_<id>_fall at one scale, centred on the middle of the cell, feet on the lower edge

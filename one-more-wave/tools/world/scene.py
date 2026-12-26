@@ -69,6 +69,11 @@ GREEN = np.clip((PAD - .4 - .07 * field(.09, 41) - .06 * field(.3, 42)) / .2, 0,
 GREEN = GREEN * (1 - .55 * np.clip((1.1 - CLEARING - .1 * field(.35, 43)) / .35, 0, 1) * np.clip(.5 + .5 * field(.4, 44), 0, 1))
 if SNOW:                                                # bare earth shows only in ragged patches
     GREEN = np.clip((.62 * field(.5, 3) + .5 * field(.13, 4) - 1.0) / .3, 0, 1) * np.clip((PAD - .6) / .2, 0, 1) * np.clip((dRoad - .6) / .3, 0, 1) * np.clip((dRiver - 1.05) / .3, 0, 1)
+# the citadel (drawn by the game as a picture) stands here: 1 on the rim of its round terrace. Nothing below may change how often `rng` is asked, or the whole land would shift
+CX, CY = D['castle']; court = lambda x, y: np.hypot((np.asarray(x) - CX) / 1.32, (np.asarray(y) - CY - .02) / .62); COURT = court(gx, gy); cw = COURT + .1 * field(.16, 71) + .07 * field(.45, 72)
+FOOT = np.array([CX - .5, CY + .3]); FROM = np.array([CX - 1.75, CY + .52]); tq = np.clip(((gx - FROM[0]) * (FOOT - FROM)[0] + (gy - FROM[1]) * (FOOT - FROM)[1]) / ((FOOT - FROM) ** 2).sum(), 0, 1)
+WAY = np.hypot(gx - FROM[0] - tq * (FOOT - FROM)[0], gy - FROM[1] - tq * (FOOT - FROM)[1]) + .02 * field(.2, 74)      # the last stretch of road, up to the first step
+SHOWROAD = np.minimum(np.minimum(dRoad, WAY), np.clip((cw - .95) * .75, .02, None)); SHOWGREEN = GREEN * np.clip((cw - 1.15) / .5, 0, 1)
 ICE = np.max([np.clip((q - np.hypot((gx - x) * .8, (gy - y) * .55) + .12 * field(.25, 51)) / .16, 0, 1) for x, y, q in D['fords']], 0) if D.get('fords') else H * 0
 g = Sh('ground'); fine = g.noise(26., 4., rough=.7); mid = g.noise(3.4, 6., rough=.62); big = g.noise(.55, 3.)
 sand = g.mix(mid, C('#b89a6c'), C('#ead9b8')); sand = g.mix(g.ramp(big, .4, .68, 0, .55), sand, C('#c9a878')); sand = g.mix(g.ramp(fine, .56, .7, 0, .5), sand, C('#8d7350')); sand = g.mix(g.ramp(g.noise(12., 2.), .66, .72, 0, .8), sand, C('#f4ead2'))
@@ -100,7 +105,7 @@ if SNOW: H = H + .075 * np.exp(-((dRoad - .53 - .05 * field(.3, 61)) / .1) ** 2)
 H = H + .018 * np.clip((.46 - PAD) / .2, 0, 1)
 rough = nd.gaussian_filter(rng.standard_normal(H.shape), 1.2) * .045 * np.clip((steep - .8) / .5, 0, 1) + nd.gaussian_filter(rng.standard_normal(H.shape), 2.5) * .05 * np.clip((dRoad - .1) / .4, .25, 1)
 v = np.c_[gx.ravel(), -gy.ravel() / SE, ((H + rough) / CE).ravel()]; i = (yy[:-1, :-1] * n + xx[:-1, :-1]).ravel()
-put(mesh('ground', v, np.c_[i, i + n, i + n + 1, i + 1], ground, True, {'green': GREEN.ravel(), 'pad': PAD.ravel(), 'road': dRoad.ravel(), 'river': dRiver.ravel(), 'steep': steep.ravel()}))
+put(mesh('ground', v, np.c_[i, i + n, i + n + 1, i + 1], ground, True, {'green': SHOWGREEN.ravel(), 'pad': PAD.ravel(), 'road': SHOWROAD.ravel(), 'river': dRiver.ravel(), 'steep': steep.ravel()}))
 
 # ---------- rock: chiselled blocks ----------
 def icos(level):
@@ -161,7 +166,7 @@ for b in range(5):
     o = len(VV) * 3 * N; VV.append(np.stack([p0, p1, p2], 1).reshape(-1, 3)); FF.append(np.arange(3 * N).reshape(-1, 3) + o)
     k_ = rng.uniform(.65, 1.35, N)[:, None]; tip = (lush * hue + dry * (1 - hue)) * k_ * 1.25; root = tip * .5; CC.append(np.stack([root, root, tip], 1).reshape(-1, 3))
 b = Sh('blade'); cc = b.attr('tint', 'Color'); blade = b.end(b.n('MixShader', {0: .3, 1: b.n('BsdfDiffuse', {'Color': cc}), 2: b.n('BsdfTranslucent', {'Color': cc})}))
-put(mesh('grass', np.concatenate(VV), np.concatenate(FF), blade, False, {'tint': np.concatenate(CC)}))
+worn = np.tile(at(cw, x, y) > 1.12 + .3 * np.random.default_rng(73).random(N), 5); put(mesh('grass', np.concatenate(VV), np.concatenate(FF)[worn], blade, False, {'tint': np.concatenate(CC)}))
 
 # ---------- water ----------
 w = Sh('water'); dep = w.attr('deep'); flow = w.n('VectorMath', {0: w.pos(), 1: (1, .38, 1)}, operation='MULTIPLY')
@@ -402,7 +407,10 @@ spots = [(x, y, .5) for x, y in D['fires']] + [tuple(q) for q in D['clear']]
 for nm, *args in D['props']: MAKE[nm](*args)
 DRAFT = os.environ.get('OMW_TREES')                    # propose trees inside the board; keep the good ones in citadel.json, walkers go round them
 nt = 0; forest = field(1.6, 31); woods = []
-def tree(kind_, x, y, s_): global nt; plant(kind_, x, y, s_); woods.append((x, y, s_, kind_)); nt += 1
+def tree(kind_, x, y, s_):                              # what would stand in or right before the citadel is left out, but only after it was drawn by lot
+    global nt; n_ = len(COL.objects); plant(kind_, x, y, s_); u, v = x - CX, y - at(H, x, y)[0] - CY + at(H, CX, CY)[0]
+    if abs(u) < 1.75 and -.75 < v < (.95 if kind_.startswith('bush') else 2.6) and (v > 0 or abs(u) < 1.6): [bpy.data.objects.remove(o) for o in list(COL.objects)[n_:]]; print('no', kind_, round(x, 2), round(y - at(H, x, y)[0], 2)); return
+    woods.append((x, y, s_, kind_)); nt += 1
 for nm, x, y, s_ in D['trees']: tree(nm, x, y, s_); spots.append((x, y, s_ * .7))
 TREES = ['bare', 'bare', 'pine', 'bare', 'bare', 'bare', 'pine'] if SNOW else ['amber', 'gold', 'amber', 'gold', 'scarlet', 'green', 'pine']; BUSH = ['bush', 'bushfrost', 'bushfrost', 'bush', 'bushfrost', 'bushfrost'] if SNOW else ['bush', 'bush', 'bushwine', 'bushred', 'bush', 'bushgold']
 for _ in range(9000):
@@ -427,6 +435,26 @@ for _ in range(1500):                                  # stones strewn on the ba
     if at(GREEN, x, y)[0] > .4 or at(dRoad, x, y)[0] < .42 or at(dRiver, x, y)[0] < 1.: continue
     s_ = rng.choice([.03, .05, .09], p=[.55, .35, .1]); block(x, y, at(H, x, y)[0], s_ * 1.3, s_, s_ * .8, rng.uniform(0, 6), STONES)
 print('blocks', nb, 'trees', nt, 'objects', len(bpy.data.objects), flush=True)
+
+# ---------- the foot of the citadel: earth banked against its terrace, rubble, tufts, and the shadow of the walls ----------
+rng = np.random.default_rng(77); base = at(H, CX, CY)[0]; m = 220; ring = np.linspace(.5, 1.5, 26); a = np.linspace(0, 6.2832, m, endpoint=False); wob = nd.gaussian_filter1d(rng.standard_normal(m), 3, mode='wrap'); wob /= wob.std(); fine_ = nd.gaussian_filter1d(rng.standard_normal(m), 1.2, mode='wrap')
+bank_ = lambda q, i: (.11 + .035 * wob[i] + .03 * fine_[i]) * np.clip(1 - max(q - 1., 0) / .36, 0, 1) ** 1.3 * (1 if not SNOW else 1.25) * np.clip(abs(a[i] - 2.3) / .5 - .7, 0, 1)      # not over the steps
+bx = np.array([[CX + 1.32 * q * math.cos(t) for t in a] for q in ring]).ravel(); by = np.array([[CY + .02 + .62 * q * math.sin(t) for t in a] for q in ring]).ravel(); bl = at(H, bx, by) + np.array([[bank_(q, i) for i in range(m)] for q in ring]).ravel() - .012 + rng.normal(0, .004, len(bx))
+i = (np.arange(25)[:, None] * m + np.arange(m)).ravel(); j = (np.arange(25)[:, None] * m + (np.arange(m) + 1) % m).ravel(); one = np.ones(len(bx)); put(mesh('bank', np.c_[bx, -by / SE, bl / CE], np.c_[i, j, j + m, i + m][:, ::-1][~np.isin(i % m, np.flatnonzero((a > 1.85) & (a < 2.75)))], ground if not SNOW else snowm, True, {'green': np.array([[.12 if 1.75 < t < 3. else .45 + .16 * w_ for t, w_ in zip(a, wob)] for q in ring]).ravel(), 'pad': one * 9, 'road': one * 9, 'river': one * 9, 'steep': one * 0}))
+def tufts(n_, lo, hi, tall):
+    t = rng.uniform(0, 6.2832, n_ // 26); t = t[(t < 1.8) | (t > 2.85)]; q = rng.uniform(lo, hi, len(t)); t, q = np.repeat(t, 26), np.repeat(q, 26); x = CX + 1.32 * q * np.cos(t) + rng.normal(0, .035, len(t)); y = CY + .02 + .62 * q * np.sin(t) + rng.normal(0, .025, len(t)); k = len(x)
+    idx = np.clip((court(x, y) - .5) / 25 * 625, 0, 25); l = at(H, x, y) + nd.map_coordinates((bl - at(H, bx, by)).reshape(26, m), [idx, t / 6.2832 * m], order=1, mode='wrap'); f_ = rng.uniform(0, 6.28, k); w_ = .008 + .007 * rng.random(k); h = tall * rng.uniform(.5, 1.3, k); ln = rng.uniform(.02, .11, k)
+    p0 = np.c_[x - np.cos(f_) * w_, -y / SE - np.sin(f_) * w_, l / CE - .02]; p1 = np.c_[x + np.cos(f_) * w_, -y / SE + np.sin(f_) * w_, l / CE - .02]; p2 = np.c_[x - np.sin(f_) * ln, -y / SE + np.cos(f_) * ln, l / CE + h]; u = rng.random((k, 1)); tip = (lush * u + dry * (1 - u)) * rng.uniform(.7, 1.3, (k, 1)) * 1.2
+    put(mesh('tufts', np.stack([p0, p1, p2], 1).reshape(-1, 3), np.arange(3 * k).reshape(-1, 3), blade, False, {'tint': np.stack([tip * .5, tip * .5, tip], 1).reshape(-1, 3)}))
+tufts(6500 if not SNOW else 1500, .84, 1.16, .17); tufts(2600 if not SNOW else 900, 1.1, 1.5, .15)
+for _ in range(95):                                    # rubble and fallen facing stones
+    t = rng.uniform(0, 6.2832); q = 1.03 + abs(rng.normal(0, .2)); x, y = CX + 1.32 * q * math.cos(t), CY + .02 + .62 * q * math.sin(t); s_ = rng.choice([.025, .045, .075, .11], p=[.45, .3, .17, .08])
+    if 1.8 < t < 2.85 and s_ > .03: continue
+    block(x, y, at(H, x, y)[0] + (.05 if q < 1.15 else 0), s_ * 1.4, s_, s_ * .8, rng.uniform(0, 6), BLOCKS if s_ > .07 else STONES)
+def unseen(v, f): o = put(mesh('wall', v, f, bark, False)); o.visible_camera = False; o.visible_glossy = False
+def drum(x, y, rx, ry, z0, z1, n_=28): t = np.linspace(0, 6.2832, n_, endpoint=False); c_ = np.c_[x + rx * np.cos(t), -y / SE + ry * np.sin(t)]; v = np.r_[np.c_[c_, np.full(n_, z0)], np.c_[c_, np.full(n_, z1)], [[x, -y / SE, z1]]]; i = np.arange(n_); j = (i + 1) % n_; f = np.r_[np.c_[i, j, j + n_], np.c_[i, j + n_, i + n_], np.c_[i + n_, j + n_, np.full(n_, 2 * n_)]]; unseen(v, f)
+b0 = base / CE - .1; drum(CX + .02, CY - .1, .93, .55, b0, b0 + 3.3, 4 * 7)
+for u, v, z in ((-.8, -.05, 3.6), (-.15, -.42, 4.1), (.88, -.2, 3.9), (.3, .3, 3.3)): drum(CX + u, CY + v, .24, .24, b0, b0 + z, 12)
 
 MILL = os.environ.get('OMW_MILL')                      # the mill without its sails (bare), or the sails alone on nothing (sails): the game turns them
 if MILL:

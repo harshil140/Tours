@@ -75,7 +75,6 @@
       tx = this.sx(foe.x, foe.y); ty = this.sy(foe.x, foe.y);
       const len = Math.hypot(tx - px, ty - py) || 1, ux = (tx - px) / len, uy = (ty - py) / len;
       if (Math.abs(tx - px) > 1) e._face = tx < px ? -1 : 1;
-      e._lx = px;
       /* wind up, snap forward, settle back */
       const wind = q < .45 ? sin(q / .45 * Math.PI / 2) : q < .55 ? 1 - (q - .45) / .1 : 0;
       const go = q < .45 ? 0 : q < .55 ? (q - .45) / .1 : q < .9 ? 1 - (q - .55) / .35 : 0;

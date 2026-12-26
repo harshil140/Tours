@@ -17,7 +17,7 @@
   R.drawUnit = function (e, px, py, T) {
     const c = this.c, s = this.scale, k = s / Art.TILE;
     if (e.dash > 0 && !(e.frozen > 0)) { /* embers and dust thrown up behind it */
-      const f = (e._lx !== undefined && px < e._lx ? -1 : e._face || 1), a = Math.min(1, e.dash);
+      const f = (e._face || 1), a = Math.min(1, e.dash);
       for (let i = 1; i < 6; i++) { const q = (T * 5 + i * .37 + e.id * .13) % 1; this.blob(i % 2 ? '#ff7a2a' : '#c9a37a', px - f * (8 + i * 5 + q * 9) * k, py + (8 - q * 9 + (i % 3) * 2) * k, (4.5 - q * 2.5) * k, a * (1 - q) * .55); }
     }
     if (e.cast > 0) { /* the shade gathers power: rings of violet light draw in on it */

@@ -164,6 +164,30 @@
   /* attack (x_) and death (d_) strips share the scale of the walk strip and stand on their bottom edge */
   Art.actCell = (kind, type, H) => { const im = IMG[kind + type], base = walk(type); if (!im || !base || !has(kind + type)) return null; const k = H * 1.06 / base.naturalHeight; return [im.naturalWidth / 8 * k, im.naturalHeight * k, im]; };
   Art.drawAct = (g, kind, type, f, H) => { const [w, h, im] = Art.actCell(kind, type, H), iw = im.naturalWidth / 8; smooth(g); g.drawImage(im, iw * f, 0, iw, im.naturalHeight, -w / 2, -h, w, h); };
+  /* The painted steps differ in height and lean by up to a tenth, which shows as a jerk at every change. Between two steps the picture is
+     stretched and sheared a little about the feet, so that head and shoulders glide from one to the next. */
+  const gaits = new Map();
+  function measure(im) {
+    const h = 96, w = Math.max(8, Math.round(im.naturalWidth / 8 / im.naturalHeight * h)), v = document.createElement('canvas'); v.width = w * 8; v.height = h; const g = v.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, v.width, h);
+    const a = g.getImageData(0, 0, v.width, h).data, out = [];
+    for (let f = 0; f < 8; f++) {
+      const rows = []; let all = 0; for (let y = 0; y < h; y++) { let n = 0; for (let x = f * w; x < f * w + w; x++) n += a[(y * v.width + x) * 4 + 3]; rows.push(n); all += n; }
+      const at = q => { let n = 0; for (let y = 0; y < h; y++) { if (n + rows[y] >= all * q) return y + (all * q - n) / (rows[y] || 1); n += rows[y]; } return h; }, half = at(.4); let m = 0, n = 0;
+      for (let y = 0; y < half; y++) for (let x = 0; x < w; x++) { const p = a[(y * v.width + f * w + x) * 4 + 3]; m += p * x; n += p; }
+      out.push([1 - (at(.08) + at(.25)) / 2 / h, m / (n || 1) / h]); /* how high the shoulders are and where, in frame heights */
+    }
+    return out;
+  }
+  Art.gait = function (c, im, beat) {
+    let m = gaits.get(im); if (!m) gaits.set(im, m = measure(im));
+    const i = Math.floor(beat) % 8, q = beat - Math.floor(beat), o = m[i], n = m[(i + (q < .5 ? 7 : 1)) % 8], z = Math.abs(q - .5), up = o[0] + (n[0] - o[0]) * z, x = o[1] + (n[1] - o[1]) * z, sy = Math.max(.92, Math.min(1.09, up / o[0]));
+    c.transform(1, 0, Math.max(-.08, Math.min(.08, (o[1] - x) / o[0])), sy, 0, 0);
+  };
+  /* while many new pictures are being painted, a unit keeps its own last pose for a frame instead of borrowing somebody else's */
+  R.ownPose = function (who, group, base, key, w, h, ax, ay, paint) {
+    if (who._pose && !this.sprites.has(key) && this._made >= 3 && who._poseOf === group + this.scale) return who._pose;
+    who._poseOf = group + this.scale; return who._pose = this.budget(base, key, w, h, ax, ay, paint);
+  };
   function pose0(g, type, t, H) {
     const strip = walk(type);
     if (strip) { const iw = strip.naturalWidth / 8, [w, h] = cell(type, H); smooth(g); g.drawImage(strip, iw * (Math.floor(t * 8 + .01) % 8), 0, iw, strip.naturalHeight, -w / 2, -h, w, h); return w; }
@@ -193,17 +217,17 @@
   R.drawUnit = function (e, px, py, time) {
     if (!has(e.type)) return oldUnit.call(this, e, px, py, time);
     const c = this.c, k = this.scale / Art.TILE, type = e.type, H = U[type].h, W = H * IMG[type].naturalWidth / IMG[type].naturalHeight;
-    if (e._lx !== undefined && !(e.shove > .02) && Math.abs(px - e._lx) > .15) e._face = px < e._lx ? -1 : 1;
-    e._lx = px;
+    /* he faces where he walks, measured on the land: a dragged map must not turn him round */
+    const lx = (px - this.ox) / this.scale; if (e._lx === undefined || e.shove > .02 || (this.foes && this.foes.get(e))) e._lx = lx; else if (Math.abs(lx - e._lx) > .04) { e._face = lx < e._lx ? -1 : 1; e._lx = lx; }
     const face = e._face || 1, still = e.frozen > 0 || e.holdT > 0, stride = this.stride && this.stride(e), clock = this.simT === undefined ? time : this.simT;
     const strip = walk(type), N = strip ? 8 : 10, foe = this.foes && this.foes.get(e);
     /* in a fight: gather, then the long step of the lunge */
-    const f = e.frozen > 0 ? 0 : strip && foe ? (this.strikePhase(e) < .45 ? 1 : 0) : still && stride ? 2 : Math.floor((((stride ? e.d * stride : clock * .8) + e.id * .37) % 1) * N);
+    const beat = (((stride ? e.d * stride : clock * .8) + e.id * .37) % 1) * N, f = e.frozen > 0 ? 0 : strip && foe ? (this.strikePhase(e) < .45 ? 1 : 0) : still && stride ? 2 : Math.floor(beat);
     const ice = e.frozen > 0, cold = !ice && e.chillT > 0, rage = e.boss && e.hp < e.maxHp * .4;
     /* a painted attack: four frames of wind-up, the blow as strikePhase passes .5, three to recover */
     const act = strip && foe && !ice ? Art.actCell('x_', type, H) : null, sp = act ? this.strikePhase(e) : 0, af = act ? (sp < .5 ? Math.floor(sp * 8) : sp < .64 ? 4 : Math.min(7, 5 + Math.floor((sp - .64) / .12))) : 0;
     const w = (act ? act[0] : strip ? cell(type, H)[0] : W) + 12, h = (act ? act[1] : H * (strip ? 1.06 : 1)) + 10;
-    const img = this.budget('pu:' + type + rage + ice + cold + !!act, 'pu:' + type + ':' + (act ? 'x' + af : f) + rage + ice + cold, w, h, w / 2, h - 6, g => {
+    const img = this.ownPose(e, '' + rage + ice + cold + !!act, 'pu:' + type + rage + ice + cold + !!act, 'pu:' + type + ':' + (act ? 'x' + af : f) + rage + ice + cold, w, h, w / 2, h - 6, g => {
       const pose = act ? () => Art.drawAct(g, 'x_', type, af, H) : pose0;
       pose(g, type, f / N, H);
       /* lit a little brighter than painted, to stand clear of the road */
@@ -220,7 +244,7 @@
     if (e.def.fly) { c.fillStyle = 'rgba(0,0,0,.26)'; c.beginPath(); c.ellipse(px + 5 * k, foot + 26 * k, W * .2 * k, W * .08 * k, 0, 0, TAU); c.fill(); }
     else { c.fillStyle = 'rgba(0,0,0,.42)'; c.beginPath(); c.ellipse(px, foot - k, W * .4 * k, W * .13 * k, 0, 0, TAU); c.fill(); }
     if (this.iceBack) this.iceBack(e, px, foot, W, k);
-    c.save(); c.translate(px, foot); c.scale(face, 1); c.drawImage(img, -w / 2 * k, -(h - 6) * k, w * k, h * k); c.restore();
+    c.save(); c.translate(px, foot); c.scale(face, 1); if (strip && !act && !foe && !still) Art.gait(c, strip, beat); c.drawImage(img, -w / 2 * k, -(h - 6) * k, w * k, h * k); c.restore();
 if (ice && this.iceFront) this.iceFront(e, px, foot, W, k);
   };
 
@@ -232,6 +256,8 @@ if (ice && this.iceFront) this.iceFront(e, px, foot, W, k);
     for (let i = 0; i < n; i++) { const a = t * TAU + i * TAU / n; c.strokeStyle = i % 2 ? '#c98bff' : '#7a35e8'; c.lineWidth = rx * .1; c.globalAlpha = .75; c.beginPath(); for (let j = 0; j <= 10; j++) { const q = j / 10, b = a + q * 3.4, r = rx * (1 - q * .92); c[j ? 'lineTo' : 'moveTo'](Math.cos(b) * r, Math.sin(b) * r); } c.stroke(); }
     c.restore();
   }
+  /* the citadel stands a little up and to the right of the road's last point, so that the road ends at its steps (also "castle" in tools/world/*.json) */
+  const GATE = R.gateShift = [.2, -.36];
   const oldPortal = R.drawPortal;
   R.drawPortal = function (time) {
     if (!has('plot') || !has('gate')) return oldPortal.call(this, time);
@@ -258,17 +284,17 @@ if (ice && this.iceFront) this.iceFront(e, px, foot, W, k);
     };
     open(a, true); if (side) open(side.at[1], !asleep);
 
-    const GW = 72, GH = GW * IMG.gate.naturalHeight / IMG.gate.naturalWidth;
-    const gate = this.budget('pgate' + st, 'pgate' + st + gf + (gz > 1 ? 'b' : ''), 96 * gz, 112 * gz, 48 * gz, 98 * gz, g => {
+    const own = IMG['gate_' + MAP.id], castle = own || IMG.gate, GW = 72, GH = GW * castle.naturalHeight / castle.naturalWidth; /* own: set into this map's ground by tools/gate.py */
+    const gate = this.budget('pgate' + st, 'pgate' + st + gf + (own ? MAP.id : gz > 1 ? 'b' : ''), 96 * gz, 112 * gz, 48 * gz, 98 * gz, g => {
       g.scale(gz, gz);
-      const p = Pen(g); p.ell(2, 3, GW * .5, GW * .16, '#0008'); 
+      const p = Pen(g); if (!own) p.ell(2, 3, GW * .5, GW * .16, '#0008');
       const v = document.createElement('canvas'), z = g.getTransform().a; v.width = Math.ceil(GW * z); v.height = Math.ceil(GH * z);
-      const q = v.getContext('2d'); smooth(q); q.scale(z, z); q.drawImage(IMG.gate, 0, 0, GW, GH);
+      const q = v.getContext('2d'); smooth(q); q.scale(z, z); q.drawImage(castle, 0, 0, GW, GH);
       if (st) { q.globalCompositeOperation = 'source-atop'; q.fillStyle = st === 1 ? 'rgba(20,8,4,.22)' : 'rgba(40,8,2,.45)'; q.fillRect(0, 0, GW, GH); }
       g.drawImage(v, -GW / 2, 8 - GH, GW, GH);
       if (st) for (const [x, y, s] of st === 1 ? [[-21, -34, .8]] : [[-21, -36, 1.1], [20, -40, .9], [2, -52, 1.2], [-8, 4, .7]]) OMW.flame(p, x, y, 9 * s, 22 * s, ['#e8381a', '#ff9a1f', '#ffe9a0'], (gf / 8 + x * .13 + 9) % 1);
     });
-    const gx = fit(this.sx(MAP.cols - .5, z), 38, this.W - 38 * k), gy = fit(this.sy(MAP.cols - .5, z), 78, this.H - 21 * k) + 10 * k;
+    const gx = fit(this.sx(MAP.cols - .5, z), 38, this.W - 38 * k) + (own ? GATE[0] * this.scale : 0), gy = fit(this.sy(MAP.cols - .5, z), 78, this.H - 21 * k) + 10 * k + (own ? GATE[1] * this.scale : 0);
     c.globalCompositeOperation = 'lighter'; this.blob(st === 2 ? '#ff3a2a' : '#ffb45a', gx, gy - 24 * k, 50 * k, st === 2 ? .5 : .22); c.globalCompositeOperation = 'source-over';
     c.drawImage(gate, gx - 48 * k * gz, gy - 98 * k * gz, 96 * k * gz, 112 * k * gz);
   };

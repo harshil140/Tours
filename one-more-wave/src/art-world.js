@@ -156,6 +156,7 @@ R.draw = function (view, dt) { this._made = 0; this.squadDt = dt; if (this._scal
 /* framed sprite cache: more frames now, so allow more entries */
 R.sprite = function (key, w, h, ax, ay, paint) {
   let img = this.sprites.get(key);
+  if (img) { this.sprites.delete(key); this.sprites.set(key, img); } /* the longest unused goes first */
   if (!img) {
     if (this.sprites.size >= 900) this.sprites.delete(this.sprites.keys().next().value);
     this._made = (this._made || 0) + 1;

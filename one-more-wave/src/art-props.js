@@ -76,16 +76,18 @@
     const dt = a._at === undefined ? 0 : Math.max(0, Math.min(.05, time - a._at)); a._at = time;
     if (m.swing > 0 && !(a._was > 0)) a._blow = 0; a._was = m.swing;
     if (a._blow !== undefined) { a._blow += dt; if (a._blow > .46) a._blow = undefined; }
-    const b = a._blow, on = b !== undefined && hit, im = on || (m.engaged || !m.moving) && hit || base, f = on ? Math.min(7, 2 + Math.floor(b / .46 * 6)) : im === hit ? 0 : m.moving ? Math.floor((time * 1.6 + m.x * .3) % 1 * 8) : 6;
+    /* the stride follows the ground covered, and a short memory of walking hides single still frames */
+    const went = a._gx === undefined ? 0 : Math.hypot(m.x - a._gx, m.y - a._gy); a._gx = m.x; a._gy = m.y; a._stride = ((a._stride || 0) + Math.min(.4, went) * 1.25) % 1; a._go = m.moving && went > 0 ? .12 : Math.max(0, (a._go || 0) - dt);
+    const b = a._blow, on = b !== undefined && hit, walks = !m.engaged && a._go > 0, im = on || !walks && hit || base, f = on ? Math.min(7, 2 + Math.floor(b / .46 * 6)) : im === hit ? 0 : walks ? Math.floor(a._stride * 8) : 6;
     const s = H / base.naturalHeight, iw = im.naturalWidth / 8, W = iw * s, h0 = im.naturalHeight * s, w = W + 6, h = h0 + 6, foot = H * base.naturalWidth / 8 / base.naturalHeight, tag = 'gd' + !!m.gold + (im === hit);
-    const pic = this.budget(tag, tag + f, w, h, w / 2, h0 + 3, g => {
+    const pic = this.ownPose(a, tag, tag, tag + f, w, h, w / 2, h0 + 3, g => {
       const draw = () => g.drawImage(im, iw * f, 0, iw, im.naturalHeight, -W / 2, -h0, W, h0); g.imageSmoothingQuality = 'high'; draw(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = .16; draw(); g.globalAlpha = 1;
       if (m.gold && who === 'guard') { g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(255,190,50,.34)'; g.fillRect(-w, -h, w * 2, h * 2); }
     });
-    const breathe = m.moving ? 1 : 1 + Math.sin(time * 2.6 + m.x * 5) * .018;
+    const breathe = walks ? 1 : 1 + Math.sin(time * 2.6 + m.x * 5) * .018;
     c.fillStyle = 'rgba(0,0,0,.4)'; c.beginPath(); c.ellipse(px, py, foot * .36 * k, foot * .12 * k, 0, 0, TAU); c.fill();
     c.strokeStyle = m.gold ? 'rgba(255,205,80,.8)' : 'rgba(110,190,255,.65)'; c.lineWidth = 1.2 * k; c.beginPath(); c.ellipse(px, py, foot * .38 * k, foot * .14 * k, 0, 0, TAU); c.stroke();
-    c.save(); c.translate(px, py + 1.5 * k); c.scale(m.face, breathe); c.drawImage(pic, -w / 2 * k, -(h0 + 3) * k, w * k, h * k); c.restore();
+    c.save(); c.translate(px, py + 1.5 * k); c.scale(m.face, breathe); if (im === base && walks) Art.gait(c, base, a._stride * 8); c.drawImage(pic, -w / 2 * k, -(h0 + 3) * k, w * k, h * k); c.restore();
     if (m.hp < .999) { const bw = 16 * k, y = py - (H + 5) * k; this.bar(px, y, bw, 2.6 * k, m.hp, m.hp < .4 ? 'hurt' : 'ally'); }
   }
 

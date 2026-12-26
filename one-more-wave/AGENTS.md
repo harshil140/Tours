@@ -83,7 +83,7 @@ Balance knobs in `src/content.js`: `RISK_*` (how each damage type keeps pace on 
 - There is no early call of the next wave (the user had it removed). Fusing works during a wave too.
 
 ## Enemies that test the whole road
-- `raven` (flies along `MAP.sky`), `hound` (bolts when wounded), `pavise` (shield over its neighbours). Each map has its own list in `OMW.WAVES`. Art: `tools/world/raven.py`, `tools/recolour.py`, `src/art-foes.js`. The first of each kind in a run is announced (`NEWCOMER` in ui.js).
+- `raven` (flies along `MAP.sky`), `hound` (bolts when wounded), `pavise` (shield over its neighbours). Each map has its own list in `OMW.WAVES`. Art: `tools/world/raven.py`, `tools/slice_real.py` (ninth folder: the user's hound and pavise sheets), `src/art-foes.js`. The first of each kind in a run is announced (`NEWCOMER` in ui.js).
 
 ## Attacks made of light
 - `tools/slice_attacks.py <attacks_1> <attacks_2>` turns black-background sheets into see-through strips: `z_` hits and loops, `q_` shots, `b_` beams. `src/art-light.js` draws beams, flying shots, gusts and storm forks; the older drawings in `fx.js` are only a fallback.
@@ -93,5 +93,5 @@ Balance knobs in `src/content.js`: `RISK_*` (how each damage type keeps pace on 
 - `src/art-wind.js`: the Gale Spire's sails are a separate picture (`k1..k3_gale`, cut by `tools/slice_sails.py`) turned by `R.sailTurn`; the gust is fine threads, dust and leaves, never solid shapes. Pushes go through `sim.shove(e, n)`: the enemy slides back over about half a second and `drawUnit` leans it.
 - The stall has two sides: Cards and Skills (`openShop(still, skills)`). Skills are the battle items: `price` and `shelf` (how many per visit) in `OMW.ITEMS`, `Run.buyItem`, `run.taken` counts this visit. Keep them cheaper than any card.
 - Every upgrade widens a tower's circle by `OMW.GROW` (5%): `Run.widen`, used by both `sim.stats4` and `Run.reach`.
-- `src/art-light.js`: every thrown shot is a crystal shard in its tower's colour (`CUT`), flying in a straight line from muzzle to foe, mortars included. The Frost tower is the exception: it keeps its painted ice sheet (`q_frost`). The user asked for this: no arcs, no glass-clear shots.
+- `src/art-light.js`: how each tower strikes; the table above `CUT` lists which are lobbed, straight, breath, coin or beam. The user's rules: cannons throw round shot on a curve; bolts and shards fly straight and stay clearly visible; Tesla is one beam running from foe to foe; Frost keeps its painted ice sheet.
 - `src/audio.js`: medieval, meditative, all synthesised (wooden flute, low flute, soft held chords, few bells, frame drum in one stone hall). The user dislikes guitar-like sound: nothing plucked, in music or effects. Everything, effects included, stays in D dorian; battle adds a soft drum, never a new tempo; the hour picks who leads. `Audio.sketch` renders to an OfflineAudioContext for checking levels.

@@ -17,22 +17,29 @@
     c.drawImage(im, from, (n % 6) * h, need, h, 0, -wide / 2, len, wide); c.restore(); return true;
   };
 
-  /* ---------- lightning ---------- a hair of light that never stands still, forking from foe to foe */
-  const beams = R.drawBeams;
+  /* ---------- lightning ---------- one unbroken beam of light: it leaps out of the coil, runs from foe to foe, and pulses of charge keep racing down it */
+  const beams = R.drawBeams, HOP = .075;
   R.drawBeams = function (sim, run, X, Y, T) {
     if (!img('b_tesla')) return beams.apply(this, arguments);
-    const c = this.c, s = this.scale, k = s / Art.TILE, latest = new Map();
+    const c = this.c, s = this.scale, k = s / Art.TILE, latest = new Map(), clock = sim.active ? sim.time : T, lit = this._lit || (this._lit = new Map()), was = c.globalAlpha;
     for (const b of sim.beams) if (run.towers.includes(b.tower)) latest.set(b.tower, b);
     for (const b of latest.values()) {
-      const t = b.tower, clock = sim.active ? sim.time : T; let x = X(t.x, t.y), y = Y(t.x, t.y) + Art.muzzle(t.type) * k, i = 0;
-      c.save(); c.globalCompositeOperation = 'lighter'; this.blob(b.c, x, y, 11 * k, .5);
-      for (const n of b.nodes) {
-        if (n.e.dead) continue; const px = X(n.e.x, n.e.y), py = Y(n.e.x, n.e.y) - (n.e.def.fly ? 0 : 4 * k), first = !i++;
-        c.globalCompositeOperation = 'source-over'; this.strip('tesla', x, y, px, py, s * (first ? .95 : .72), clock, { rate: 15, seed: t.id + i, a: first ? 1 : .85 });
-        c.globalCompositeOperation = 'lighter'; this.strip('tesla', x, y, px, py, s * (first ? .7 : .55), clock, { rate: 11, seed: t.id + i + 9, a: .55 });
-        this.blob(b.c, px, py, (n.crit ? 15 : 10) * k, .34); x = px; y = py;
-        const at = this._zap || (this._zap = new WeakMap()); if (!(this.time - at.get(n.e) < .42) && this.playSheet) { at.set(n.e, this.time); this.playSheet('zap', n.e.x, n.e.y, n.crit ? 1.5 : 1.1, .42, { dy: .2 }); }
-      }
+      const t = b.tower; let on = lit.get(t.id); if (!on || clock - on.seen > .12 || clock < on.seen) lit.set(t.id, on = { from: clock }); on.seen = clock;
+      const pts = [[X(t.x, t.y), Y(t.x, t.y) + Art.muzzle(t.type) * k]], nodes = b.nodes.filter(n => !n.e.dead); for (const n of nodes) pts.push([X(n.e.x, n.e.y), Y(n.e.x, n.e.y) - (n.e.def.fly ? 0 : 4 * k)]);
+      const reach = (clock - on.from) / HOP, run_ = ((clock * 2.2 + t.id * .37) % 1) * (nodes.length + .6), big = t.type === 'overload' ? 1.25 : 1;
+      c.save(); c.lineCap = 'round'; c.globalCompositeOperation = 'lighter'; this.blob(b.c, pts[0][0], pts[0][1], 11 * k * big, .45);
+      nodes.forEach((n, i) => {
+        const part = Math.min(1, reach - i); if (part <= 0) return; const [x, y] = pts[i], [ex, ey] = pts[i + 1], x2 = x + (ex - x) * part, y2 = y + (ey - y) * part, thin = Math.max(.55, 1 - i * .1) * big, beat = .88 + .12 * Math.sin(clock * 23 + i * 2 + t.id);
+        /* the beam itself: a wide soft halo, the colour, a white heart */
+        c.globalCompositeOperation = 'lighter'; c.beginPath(); c.moveTo(x, y); c.lineTo(x2, y2);
+        for (const [w, col, al] of [[.24, b.c, .09], [.12, b.c, .2], [.05, b.c, .6], [.018, '#ffffff', .8]]) { c.globalAlpha = was * al * beat; c.strokeStyle = col; c.lineWidth = s * w * thin; c.stroke(); }
+        c.globalAlpha = was;
+        /* and fine lightning crawling along it */
+        this.strip('tesla', x, y, x2, y2, s * .8 * thin, clock, { rate: 14, seed: t.id + i, a: .95 });
+        const u = run_ - i; if (part === 1 && u > 0 && u < 1) { const px = x + (ex - x) * u, py = y + (ey - y) * u, back = Math.max(0, u - .22), g = c.createLinearGradient(x + (ex - x) * back, y + (ey - y) * back, px, py + .01); g.addColorStop(0, '#ffffff00'); g.addColorStop(1, '#ffffff'); c.globalCompositeOperation = 'lighter'; c.strokeStyle = g; c.lineWidth = s * .055 * thin; c.beginPath(); c.moveTo(x + (ex - x) * back, y + (ey - y) * back); c.lineTo(px, py); c.stroke(); this.blob('#ffffff', px, py, s * .11 * thin, .75); }
+        if (part === 1) { this.blob(b.c, ex, ey, (n.crit ? 15 : 10) * k, .32); const at = this._zap || (this._zap = new WeakMap()); if (!(this.time - at.get(n.e) < .42) && this.playSheet) { at.set(n.e, this.time); this.playSheet('zap', n.e.x, n.e.y, n.crit ? 1.5 : 1.1, .42, { dy: .2 }); } }
+        else this.blob('#ffffff', x2, y2, s * .16, .9);
+      });
       c.restore();
     }
   };
@@ -53,18 +60,19 @@
     c.save(); this.strip('drain', x1, y1, x2, y2, this.scale * .95, T, { rate: 8, flow: 9, a: Math.min(1, k * 1.7) }); c.globalCompositeOperation = 'lighter'; this.strip('drain', x1, y1, x2, y2, this.scale * .7, T, { rate: 7, flow: 13, seed: 3, a: Math.min(1, k * 1.7) * .6 }); c.restore();
   };
 
-  /* ---------- in flight ---------- every tower that throws something throws a shard, straight from its muzzle to the foe.
-     kind: [facets from light to deep, length and width in tiles, sheet burning round it, its length, its strength] */
+  /* ---------- in flight ---------- how each tower strikes decides what is drawn:
+       lobbed    Mortar, Golden Cannon             a round shot on a high curve, its shadow below, smoke behind
+       straight  Ballista, Venom, Bone, Crypt      a bolt or a shard (CUT) on a flat line from the muzzle
+       breath    Frost, Inferno, Plaguefire        a jet that pours out along the line
+       coin      Midas                             a coin turning over in the air
+       beam      Tesla, Overload (drawBeams), Sun Mirror, Prism (rays), Parasite (tendril)
+       around    Gale, Chronos, Thunderstorm       gusts, rings and bolts from above, drawn elsewhere
+     CUT: [facets from light to deep, length and width in tiles, sheet round it, its length, its strength] */
   const CUT = {
     venom: [['#c9f58a', '#4fae3a', '#1f7030', '#0b3a1c'], 1.05, .27],
-    plaguefire: [['#f0ff9a', '#a2cc2a', '#547c14', '#24400a'], .85, .24, 'gas', 1.4, .85],
     plaguecrypt: [['#eefac0', '#9cc85c', '#4a7434', '#1e3a1e'], .8, .2, 'soul', 1.2, .4],
     bone: [['#fffbec', '#d9cda8', '#94845f', '#4d4260'], .8, .2, 'soul', 1.2, .6],
-    flame: [['#fff2b8', '#ff9a34', '#c8421a', '#5e1608'], .8, .22, 'fire', 1.45, .95],
-    midas: [['#fff6c4', '#f4c23c', '#b07a14', '#5c3a06'], .75, .21],
-    bolt: [['#ffffff', '#c3ccd6', '#717c8a', '#343c48'], .5, .17],
-    mortar: [['#ffd9a0', '#8a7068', '#4a3c3c', '#1e1719'], .62, .34],
-    goldcannon: [['#fff3b0', '#e8b030', '#96640e', '#4a2e06'], .66, .34]
+    bolt: [['#ffffff', '#c3ccd6', '#717c8a', '#343c48'], .5, .17]
   }, cut = {};
   /* a long crystal with its tip to the right: four facets, light from above, a bright ridge, and the rear melting away */
   const gem = name => {
@@ -94,9 +102,29 @@
     const im = img('q_' + name), m = SHOT[name]; if (!im || !m) return; const c = this.c, iw = im.naturalWidth / m[2], h = wide * m[1] / m[0];
     c.save(); c.translate(x, y); c.rotate(a); c.scale(stretch || 1, Math.cos(a) < 0 ? -1 : 1); c.globalAlpha *= alpha; c.drawImage(im, iw * (Math.floor(f) % m[2]), 0, iw, im.naturalHeight, -wide * head, -h / 2, wide, h); c.restore();
   };
+  const THROWN = { mortar: 1, midas: 1, frost: 1, flame: 1, plaguefire: 1 }, BREATH = { flame: ['fire', '#ff7a2a'], plaguefire: ['gas', '#7ac030'] };
+  /* a cannonball: up, over and down, growing a little as it nears the eye at the top; the shadow keeps to the ground and tightens where it will land */
+  R.lob = function (x0, y0, tx, ty, q, whole, gold, gx, gy, T, seed) {
+    const c = this.c, s = this.scale, high = s * (.85 + whole * .26), at = u => [x0 + (tx - x0) * u, y0 + (ty - y0) * u - 4 * u * (1 - u) * high], up = 4 * q * (1 - q), [x, y] = at(q), r = s * (gold ? .17 : .145) * (1 + up * .28), base = c.globalAlpha;
+    c.fillStyle = `rgba(10,8,14,${.42 - up * .2})`; c.beginPath(); c.ellipse(gx, gy, s * (.13 + up * .09), s * (.065 + up * .045), 0, 0, Math.PI * 2); c.fill();
+    for (let i = 7; i > 0; i--) { const u = q - i * .042; if (u <= .01) continue; const [px, py] = at(u); if (gold) { c.save(); c.globalCompositeOperation = 'lighter'; this.blob('#ffc040', px, py, s * (.17 - i * .015), .42 - i * .05); c.restore(); } else Art.smoke(c, px, py - i * s * .012, s * (.09 + i * .017), i < 3 ? '#8a6a58' : '#6e6864', .66 - i * .075, i * 1.7 + seed); }
+    c.save(); c.globalCompositeOperation = 'lighter'; this.blob(gold ? '#ffd970' : '#ff7a2a', x, y, r * 1.9, .4); c.restore(); c.globalAlpha = base; Art.shot(c, x, y, r, gold);
+  };
+  /* fire poured along the line: small and tight at the muzzle, broad at the end */
+  R.breath = function (kind, x0, y0, tx, ty, a, q, whole, T, seed) {
+    const c = this.c, s = this.scale, [sheet, glow] = BREATH[kind], far = Math.hypot(tx - x0, ty - y0) / s;
+    for (let i = 4; i >= 0; i--) { const u = q - i * .17; if (u <= 0) continue; const x = x0 + (tx - x0) * u, y = y0 + (ty - y0) * u, wide = s * Math.min(.8 + u * .95, .5 + far * u); c.save(); c.globalCompositeOperation = 'lighter'; this.blob(glow, x, y, s * (.14 + u * .2), .3); c.restore(); this.dart(sheet, x, y, a + Math.sin(T * 13 + i * 2 + seed) * .05, wide, T * 18 + i * 2 + seed, .9, 1 - i * .1, 1.05); }
+  };
+  R.coin = function (x, y, a, T, seed) {
+    const c = this.c, s = this.scale, r = s * .135, turn = Math.cos(T * 15 + seed), w = Math.max(.16, Math.abs(turn)), dx = Math.cos(a), dy = Math.sin(a), g = c.createLinearGradient(x - dx * s * .9, y - dy * s * .9, x, y);
+    g.addColorStop(0, '#ffd24a00'); g.addColorStop(1, '#ffd24a88'); c.fillStyle = g; c.beginPath(); c.moveTo(x - dx * s * .9, y - dy * s * .9); c.lineTo(x - dy * r * .55, y + dx * r * .55); c.lineTo(x + dy * r * .55, y - dx * r * .55); c.closePath(); c.fill();
+    c.save(); c.translate(x, y); c.rotate(.35); c.fillStyle = '#6a4206'; c.beginPath(); c.ellipse(r * .16, 0, r * w, r, 0, 0, Math.PI * 2); c.fill();
+    const f = c.createLinearGradient(-r * w, -r, r * w, r); f.addColorStop(0, '#fff4b8'); f.addColorStop(.45, '#f2be34'); f.addColorStop(1, '#a8700e'); c.fillStyle = f; c.beginPath(); c.ellipse(0, 0, r * w, r, 0, 0, Math.PI * 2); c.fill(); c.strokeStyle = '#8a5a0a'; c.lineWidth = Math.max(.7, r * .1); c.beginPath(); c.ellipse(0, 0, r * w * .7, r * .7, 0, 0, Math.PI * 2); c.stroke(); c.restore();
+    if (w > .9) { c.save(); c.globalCompositeOperation = 'lighter'; this.blob('#fff2b0', x - r * .3, y - r * .3, r * 1.2, .7); c.restore(); }
+  };
   const shots = R.drawShots;
   R.drawShots = function (sim, X, Y, T) {
-    const rest = Object.create(sim), mine = []; rest.shots = sim.shots.filter(p => { if (CUT[p.kind] || p.kind === 'frost') { mine.push(p); return false; } return true; });
+    const rest = Object.create(sim), mine = []; rest.shots = sim.shots.filter(p => { if (CUT[p.kind] || THROWN[p.kind]) { mine.push(p); return false; } return true; });
     const c = this.c, s = this.scale, dt = Math.max(0, Math.min(.05, T - (this._attAt === undefined ? T : this._attAt))); this._attAt = T;
     for (const p of this.rays || []) {
       p.t += dt; const q = p.t / p.life; if (q >= 1) continue; const x = X(p.x, p.y), y = Y(p.x, p.y) + p.mz * s / Art.TILE, tx = X(p.x2, p.y2), ty = Y(p.x2, p.y2), a = Math.min(1, (1 - q) * 3) * (.5 + .4 * p.w), n = p.cold ? 'prism' : 'sun';
@@ -110,13 +138,15 @@
     }
     if (this.forks) this.forks = this.forks.filter(b => b.t < b.life);
     for (const p of mine) {
-      const name = CUT[p.tower.type] ? p.tower.type : p.kind, x0 = X(p.tower.x, p.tower.y), y0 = Y(p.tower.x, p.tower.y) + Art.muzzle(p.tower.type) * s / Art.TILE, tx = X(p.tx, p.ty), ty = Y(p.tx, p.ty);
-      const whole = Math.hypot(p.tx - p.tower.x, p.ty - p.tower.y) || 1, q = 1 - Math.min(1, Math.hypot(p.tx - p.x, p.ty - p.y) / whole);
-      const x = x0 + (tx - x0) * q, y = y0 + (ty - y0) * q, a = Math.atan2(ty - y0, tx - x0), out = Math.min(1, (p.kind === 'frost' ? .35 : .3) + q * whole * 1.3);
-      /* the user prefers the frost tower's painted ice and breath as it is */
-      if (p.kind === 'frost') this.dart('frost', x, y, a, 1.35 * s, T * 12 + p.tower.id * 3, .92, 1, out); else this.shard(name, x, y, a, T, p.tower.id * 3, out);
+      const type = p.tower.type, x0 = X(p.tower.x, p.tower.y), y0 = Y(p.tower.x, p.tower.y) + Art.muzzle(type) * s / Art.TILE, tx = X(p.tx, p.ty), ty = Y(p.tx, p.ty);
+      const whole = Math.hypot(p.tx - p.tower.x, p.ty - p.tower.y) || 1, q = 1 - Math.min(1, Math.hypot(p.tx - p.x, p.ty - p.y) / whole), x = x0 + (tx - x0) * q, y = y0 + (ty - y0) * q, a = Math.atan2(ty - y0, tx - x0), seed = p.tower.id * 3;
+      if (p.kind === 'mortar') this.lob(x0, y0, tx, ty, q, whole, type === 'goldcannon', X(p.x, p.y), Y(p.x, p.y), T, seed);
+      else if (BREATH[p.kind]) this.breath(p.kind, x0, y0, tx, ty, a, q, whole, T, seed);
+      else if (p.kind === 'midas') this.coin(x, y, a, T, seed);
+      else if (p.kind === 'frost') this.dart('frost', x, y, a, 1.35 * s, T * 12 + seed, .92, 1, Math.min(1, .35 + q * whole * 1.3)); /* the user prefers the painted ice and breath as it is */
+      else this.shard(CUT[type] ? type : p.kind, x, y, a, T, seed, Math.min(1, .3 + q * whole * 1.3));
     }
     return shots.call(this, rest, X, Y, T);
   };
-  const clear = R.clearFx; R.clearFx = function () { this.rays = []; this.forks = []; return clear.apply(this, arguments); };
+  const clear = R.clearFx; R.clearFx = function () { this.rays = []; this.forks = []; this._lit = null; return clear.apply(this, arguments); };
 })();

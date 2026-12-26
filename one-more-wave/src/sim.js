@@ -631,7 +631,7 @@
       } else if (kind === 'flame' || kind === 'plaguefire' || kind === 'frost' || kind === 'venom' || kind === 'midas') {
         fire(target, kind === 'midas' ? 11 : kind === 'venom' ? 10 : 9);
       } else if (kind === 'mortar') {
-        const flight = 0.55, v = target.frozen > 0 ? 0 : target.speed * (1 - (target.chillT > 0 ? target.slow : 0));
+        const flight = 0.7, v = target.frozen > 0 ? 0 : target.speed * (1 - (target.chillT > 0 ? target.slow : 0));
         const p = MAP.pos(Math.min(MAP.length, target.d + v * flight), {}, target.lane);
         this.shots.push({ x: t.x, y: t.y, sx: t.x, sy: t.y, tx: p.x, ty: p.y, t: 0, flight, tower: t, s, dmg: shot.dmg, kind, c: shot.golden ? '#ffd24a' : '#ff8a5a' });
       } else if (kind === 'chain' || kind === 'overload') {

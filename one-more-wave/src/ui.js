@@ -272,7 +272,7 @@
       this.show('commanders'); this.paintHall();
     },
     paintHall() {
-      const cv = $('#commanders .stage canvas'); if (!cv) return; const r = cv.parentNode.getBoundingClientRect(), z = Math.min(2, devicePixelRatio || 1), c = COMMANDERS[this.pick]; if (r.width < 4) return;
+      const cv = $('#commanders .stage canvas'); if (!cv) return; const r = cv.parentNode.getBoundingClientRect(), z = Math.min(3, devicePixelRatio || 1), c = COMMANDERS[this.pick]; if (r.width < 4) return;
       cv.width = Math.round(r.width * z); cv.height = Math.round(r.height * z); Art.hall(cv, this.pick, c ? c.color : '#d9b06a', c && c.starter, c ? EMBLEM[this.pick] : '');
     },
     startRun(commander, map, daily) {

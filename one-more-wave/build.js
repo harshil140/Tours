@@ -6,7 +6,7 @@ const JS = ['relief.js', 'core.js', 'towers.js', 'mutations.js', 'content.js', '
 const script = JS.map(f => '/* === ' + f + ' === */\n(function(){\n' + src(f).replace(/^'use strict';\n/, "'use strict';\n").replace(/^const OMW =/m, 'var OMW =') + '\n})();').join('\n');
 /* painted art travels inside the file too, ahead of the scripts that use it */
 const PAINT = path.join(__dirname, 'src', 'painted');
-const paint = fs.readdirSync(PAINT).filter(f => f.endsWith('.webp')).sort().map(f => JSON.stringify(f.slice(0, -5)) + ':"data:image/webp;base64,' + fs.readFileSync(path.join(PAINT, f)).toString('base64') + '"').join(',\n');
+const paint = fs.readdirSync(PAINT).filter(f => /\.(webp|avif)$/.test(f)).sort().map(f => JSON.stringify(f.slice(0, -5)) + ':"data:image/' + f.slice(-4) + ';base64,' + fs.readFileSync(path.join(PAINT, f)).toString('base64') + '"').join(',\n');
 /* core.js publishes OMW on globalThis; the other files read that global. */
 /* fonts (OFL, see src/fonts/OFL.txt) travel inside the file so the game stays self-contained */
 const face = (family, weight, file) => `@font-face{font-family:"${family}";font-weight:${weight};font-display:swap;src:url(data:font/woff2;base64,${fs.readFileSync(path.join(__dirname, 'src', 'fonts', file)).toString('base64')}) format("woff2")}`;

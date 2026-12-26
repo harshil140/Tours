@@ -15,7 +15,7 @@
     resize() {
       const box = this.cv.parentElement.getBoundingClientRect();
       const W = Math.max(50, box.width), H = Math.max(50, box.height);
-      this.dpr = Math.min(2, window.devicePixelRatio || 1);
+      this.dpr = Math.min(this.cap || OMW.SHARP, window.devicePixelRatio || 1);
       this.cv.width = Math.round(W * this.dpr); this.cv.height = Math.round(H * this.dpr);
       this.cv.style.width = W + 'px'; this.cv.style.height = H + 'px';
       this.W = W; this.H = H;
@@ -130,9 +130,9 @@
       let img = this.sprites.get(key);
       if (!img) {
         if (this.sprites.size > 420) this.sprites.clear();
-        const k = this.scale / Art.TILE * this.dpr;
+        const k = this.scale / Art.TILE * this.dpr * (this.grow || 1); /* grow: drawn larger than its nominal size, so painted larger too */
         img = document.createElement('canvas'); img.width = Math.ceil(w * k); img.height = Math.ceil(h * k);
-        const g = img.getContext('2d'); g.scale(k, k); g.translate(ax, ay); paint(g);
+        const g = img.getContext('2d'); g.imageSmoothingQuality = 'high'; g.scale(k, k); g.translate(ax, ay); paint(g);
         this.sprites.set(key, img);
       }
       return img;

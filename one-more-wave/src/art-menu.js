@@ -88,7 +88,7 @@
   const beams = () => { if (set.beams) return set.beams; const v = set.beams = document.createElement('canvas'); v.width = v.height = 512; const g = v.getContext('2d'), n = 9; g.translate(256, 256); for (let i = 0; i < n; i++) { const a = i * TAU / n + Math.sin(i * 5) * .2, w = .07 + (i * 7 % 5) * .022, q = g.createRadialGradient(0, 0, 20, 0, 0, 256); q.addColorStop(0, '#fff2b8a0'); q.addColorStop(1, '#ffd87000'); g.fillStyle = q; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 256, a - w, a + w); g.closePath(); g.fill(); } return v; };
   const petals = Array.from({ length: 34 }, (_, i) => ({ x: i * .618 % 1, y: i * .377 % 1, r: 1.6 + i % 5 * .5, v: .025 + i % 7 * .006, gold: i % 3 === 0 }));
   Art.dawn = function (cv, t, home) {
-    const W = window.innerWidth, H = window.innerHeight, z = Math.min(2, window.devicePixelRatio || 1), c = cv.getContext('2d'), ready = Art.img('end_win') && Art.img('m_meadow_ground') && Art.img('m_meadow_1') && Art.img('m_meadow_road');
+    const W = window.innerWidth, H = window.innerHeight, z = Math.min(3, window.devicePixelRatio || 1), c = cv.getContext('2d'), ready = Art.img('end_win') && Art.img('m_meadow_ground') && Art.img('m_meadow_1') && Art.img('m_meadow_road');
     if (cv.width !== Math.round(W * z) || cv.height !== Math.round(H * z)) { cv.width = Math.round(W * z); cv.height = Math.round(H * z); cv.style.width = W + 'px'; cv.style.height = H + 'px'; }
     if (!ready) { c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#5a4048'; c.fillRect(0, 0, cv.width, cv.height); return; }
     if (!set.s || set.s.key !== [W, H, z].join()) set.s = build(W, H, z);

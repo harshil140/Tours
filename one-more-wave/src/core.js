@@ -5,6 +5,7 @@ const OMW = (typeof globalThis !== 'undefined' ? globalThis : this).OMW = {};
 OMW.VERSION = 6;
 /* every tower keeps a circle of ground to itself, one tile across; towers whose centres are within LINK stand
    close by; what a tower links with is everything inside its own range (Run.reach) */
+OMW.SHARP = 3.5; /* canvas pixels per screen pixel at most: a phone's own sharpness. A slow device steps down by itself (art-alive.js) */
 OMW.SPACE = 1; OMW.LINK = 1.5; OMW.GRID = 4; /* GROW: how much each upgrade widens a tower's circle */ OMW.GROW = 0.05;
 OMW.apart = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 OMW.linked = (a, b) => OMW.apart(a, b) <= OMW.LINK + 1e-6;

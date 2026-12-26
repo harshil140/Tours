@@ -1353,6 +1353,7 @@ var OMW = (typeof globalThis !== 'undefined' ? globalThis : this).OMW = {};
 OMW.VERSION = 6;
 /* every tower keeps a circle of ground to itself, one tile across; towers whose centres are within LINK stand
    close by; what a tower links with is everything inside its own range (Run.reach) */
+OMW.SHARP = 3.5; /* canvas pixels per screen pixel at most: a phone's own sharpness. A slow device steps down by itself (art-alive.js) */
 OMW.SPACE = 1; OMW.LINK = 1.5; OMW.GRID = 4; /* GROW: how much each upgrade widens a tower's circle */ OMW.GROW = 0.05;
 OMW.apart = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 OMW.linked = (a, b) => OMW.apart(a, b) <= OMW.LINK + 1e-6;
@@ -3859,7 +3860,7 @@ OMW.useMap('citadel');
     resize() {
       const box = this.cv.parentElement.getBoundingClientRect();
       const W = Math.max(50, box.width), H = Math.max(50, box.height);
-      this.dpr = Math.min(2, window.devicePixelRatio || 1);
+      this.dpr = Math.min(this.cap || OMW.SHARP, window.devicePixelRatio || 1);
       this.cv.width = Math.round(W * this.dpr); this.cv.height = Math.round(H * this.dpr);
       this.cv.style.width = W + 'px'; this.cv.style.height = H + 'px';
       this.W = W; this.H = H;
@@ -3974,9 +3975,9 @@ OMW.useMap('citadel');
       let img = this.sprites.get(key);
       if (!img) {
         if (this.sprites.size > 420) this.sprites.clear();
-        const k = this.scale / Art.TILE * this.dpr;
+        const k = this.scale / Art.TILE * this.dpr * (this.grow || 1); /* grow: drawn larger than its nominal size, so painted larger too */
         img = document.createElement('canvas'); img.width = Math.ceil(w * k); img.height = Math.ceil(h * k);
-        const g = img.getContext('2d'); g.scale(k, k); g.translate(ax, ay); paint(g);
+        const g = img.getContext('2d'); g.imageSmoothingQuality = 'high'; g.scale(k, k); g.translate(ax, ay); paint(g);
         this.sprites.set(key, img);
       }
       return img;
@@ -7122,7 +7123,7 @@ Art.endScene = function (win) {
   const beams = () => { if (set.beams) return set.beams; const v = set.beams = document.createElement('canvas'); v.width = v.height = 512; const g = v.getContext('2d'), n = 9; g.translate(256, 256); for (let i = 0; i < n; i++) { const a = i * TAU / n + Math.sin(i * 5) * .2, w = .07 + (i * 7 % 5) * .022, q = g.createRadialGradient(0, 0, 20, 0, 0, 256); q.addColorStop(0, '#fff2b8a0'); q.addColorStop(1, '#ffd87000'); g.fillStyle = q; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 256, a - w, a + w); g.closePath(); g.fill(); } return v; };
   const petals = Array.from({ length: 34 }, (_, i) => ({ x: i * .618 % 1, y: i * .377 % 1, r: 1.6 + i % 5 * .5, v: .025 + i % 7 * .006, gold: i % 3 === 0 }));
   Art.dawn = function (cv, t, home) {
-    const W = window.innerWidth, H = window.innerHeight, z = Math.min(2, window.devicePixelRatio || 1), c = cv.getContext('2d'), ready = Art.img('end_win') && Art.img('m_meadow_ground') && Art.img('m_meadow_1') && Art.img('m_meadow_road');
+    const W = window.innerWidth, H = window.innerHeight, z = Math.min(3, window.devicePixelRatio || 1), c = cv.getContext('2d'), ready = Art.img('end_win') && Art.img('m_meadow_ground') && Art.img('m_meadow_1') && Art.img('m_meadow_road');
     if (cv.width !== Math.round(W * z) || cv.height !== Math.round(H * z)) { cv.width = Math.round(W * z); cv.height = Math.round(H * z); cv.style.width = W + 'px'; cv.style.height = H + 'px'; }
     if (!ready) { c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#5a4048'; c.fillRect(0, 0, cv.width, cv.height); return; }
     if (!set.s || set.s.key !== [W, H, z].join()) set.s = build(W, H, z);
@@ -7627,7 +7628,7 @@ Art.endScene = function (win) {
   R.resize = function () {
     if (!MAP.big) { this.cam = this.camOf = null; return resize.call(this); }
     const box = this.cv.parentElement.getBoundingClientRect(), W = Math.max(50, box.width), H = Math.max(50, box.height), was = this.scale && this._mid ? this.scale / this._mid : 1;
-    this.dpr = Math.min(this.cap || 2, window.devicePixelRatio || 1); this.cv.width = Math.round(W * this.dpr); this.cv.height = Math.round(H * this.dpr); this.cv.style.width = W + 'px'; this.cv.style.height = H + 'px';
+    this.dpr = Math.min(this.cap || OMW.SHARP, window.devicePixelRatio || 1); this.cv.width = Math.round(W * this.dpr); this.cv.height = Math.round(H * this.dpr); this.cv.style.width = W + 'px'; this.cv.style.height = H + 'px';
     this.W = W; this.H = H; this.portrait = false; this.pan.x = this.pan.y = 0;
     const z = this.zoomRange(), fresh = !this.cam || this.camOf !== MAP.id; this._mid = z.mid;
     this.scale = fresh ? z.mid : clamp(z.mid * was, z.min, z.max); if (fresh) { this.cam = { x: 8, y: 6 }; this.camOf = MAP.id; }
@@ -7714,8 +7715,9 @@ Art.endScene = function (win) {
   };
   /* the picture is cut once into small canvases: phones redraw those far faster than a corner of one huge image.
      A half-size set serves the zoomed-out view. */
-  const TILE = 512, sets = {};
+  const TILE = 512, sets = {}; let held = '';
   const cut = (p, half) => {
+    if (held !== MAP.id) { for (const k in sets) delete sets[k]; held = MAP.id; } /* one land in memory at a time */
     const key = MAP.id + half; if (sets[key]) return sets[key]; const z = half ? .5 : 1, step = TILE / z, l = [];
     for (let y = 0; y < p.naturalHeight; y += step) for (let x = 0; x < p.naturalWidth; x += step) {
       const w = Math.min(step + 2, p.naturalWidth - x), h = Math.min(step + 2, p.naturalHeight - y), v = document.createElement('canvas'); v.width = Math.ceil(w * z); v.height = Math.ceil(h * z); const g = v.getContext('2d', { alpha: false }); g.imageSmoothingQuality = 'high'; g.drawImage(p, x, y, w, h, 0, 0, w * z, h * z); l.push([v, x, y, w, h]);
@@ -7794,23 +7796,23 @@ Art.endScene = function (win) {
   Art.unitHeight = t => tall(t) * (big && !(OMW.ENEMIES[t] || {}).boss ? GROW : 1);
   R.drawUnit = function (e, px, py, T) {
     if (!MAP.big || e.boss) return drawUnit.call(this, e, px, py, T);
-    const c = this.c, f = py + 9 * this.scale / Art.TILE; c.save(); c.translate(px, f); c.scale(GROW, GROW); c.translate(-px, -f); drawUnit.call(this, e, px, py, T); c.restore();
+    const c = this.c, f = py + 9 * this.scale / Art.TILE; c.save(); c.translate(px, f); c.scale(GROW, GROW); c.translate(-px, -f); this.grow = GROW; try { drawUnit.call(this, e, px, py, T); } finally { this.grow = 1; } c.restore();
   };
   const draw = R.draw; R.draw = function (view, dt) {
     /* a phone that cannot keep 40 frames a second keeps its trees still */
-    if (MAP.big && dt > 0) { this.pace = (this.pace || .016) * .985 + Math.min(.1, dt) * .015; this.warm = (this.warm || 0) + 1; if (this.warm > 150 && this.pace > .025) { if (!this.calm) this.calm = true; else if ((this.cap || 2) > 1.1 && !(this.time - this.dragT < .4)) { this.cap = Math.max(1.1, Math.min(this.cap || 2, window.devicePixelRatio || 1) * .75); this.save_(); this.resize(); } this.warm = 60; this.pace = .02; } }
+    if (MAP.big && dt > 0) { this.pace = (this.pace || .016) * .985 + Math.min(.1, dt) * .015; this.warm = (this.warm || 0) + 1; if (this.warm > 150 && this.pace > .025) { if (!this.calm) this.calm = true; else if ((this.dpr || 2) > 1.1 && !(this.time - this.dragT < .4)) { this.cap = Math.max(1.1, this.dpr * .8); this.save_(); this.resize(); } this.warm = 60; this.pace = .02; } }
     big = !!MAP.big; try { return draw.apply(this, arguments); } finally { big = false; } };
 
   /* what this phone can manage is remembered, so the next visit starts smooth */
-  const KEY = 'omw.pace'; R.save_ = function () { try { localStorage.setItem(KEY, String(Math.max(1.5, this.cap))); } catch (e) { /* private mode */ } };
-  const size = R.resize; R.resize = function () { if (this.cap === undefined) { let v = 0; try { v = +localStorage.getItem(KEY); } catch (e) { /* private mode */ } this.cap = v >= 1.1 && v <= 2 ? v : 2; if (this.cap < 2) this.calm = true; } return size.apply(this, arguments); };
+  const KEY = 'omw.sharp'; R.save_ = function () { try { localStorage.setItem(KEY, String(Math.max(1.5, this.cap))); } catch (e) { /* private mode */ } };
+  const size = R.resize; R.resize = function () { if (this.cap === undefined) { let v = 0; try { v = +localStorage.getItem(KEY); } catch (e) { /* private mode */ } this.cap = v >= 1.1 && v < OMW.SHARP ? v : OMW.SHARP; if (this.cap < 2) this.calm = true; } return size.apply(this, arguments); };
 
   /* ---------- trees ---------- each crown is lifted from the picture through a soft mask and leans a little with the gusts */
   let black = null; const dark = im => { if (!black) { black = document.createElement('canvas'); black.width = im.naturalWidth; black.height = im.naturalHeight; const g = black.getContext('2d'); g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#0a0a18'; g.fillRect(0, 0, 9999, 9999); } return black; };
   const crowns = new Map(); let from = null;
   const crown = (p, i, t) => {
     let v = crowns.get(i); if (v) { crowns.delete(i); crowns.set(i, v); return v; }
-    const z = p.naturalWidth / VW, r = t[3] * z, n = Math.ceil(r * 2), k = Math.min(1, 150 / n); v = document.createElement('canvas'); v.width = v.height = Math.ceil(n * k); const g = v.getContext('2d'), m = v.width / 2;
+    const z = p.naturalWidth / VW, r = t[3] * z, n = Math.ceil(r * 2), k = Math.min(1, 320 / n); v = document.createElement('canvas'); v.width = v.height = Math.ceil(n * k); const g = v.getContext('2d'), m = v.width / 2;
     { const X0 = (t[0] - V.x0) * z - r, Y0 = (t[1] - V.y0) * z - r; for (const [im, x, y, w, h] of R.mapTiles()) if (x < X0 + n && y < Y0 + n && x + w > X0 && y + h > Y0) g.drawImage(im, (x - X0) * k, (y - Y0) * k, w * k, h * k); } g.globalCompositeOperation = 'destination-in'; const q = g.createRadialGradient(m, m, m * .5, m, m, m); q.addColorStop(0, '#000'); q.addColorStop(1, '#0000'); g.fillStyle = q; g.fillRect(0, 0, v.width, v.height);
     crowns.set(i, v); if (crowns.size > 110) crowns.delete(crowns.keys().next().value); return v;
   };
@@ -8389,7 +8391,7 @@ Art.endScene = function (win) {
   Art.hall = function (cv, id, col, tower, crest) {
     const W = cv.width, H = cv.height, c = cv.getContext('2d'), [map, fx, fy] = SPOT[id] || SPOT.random, im = Art.img('world_' + map); c.imageSmoothingQuality = 'high';
     c.fillStyle = '#2a2030'; c.fillRect(0, 0, W, H);
-    if (im) { const w = Math.min(im.naturalWidth, 760), z = Math.max(W / w, H / w), a = W / z, b = H / z; c.filter = `blur(${Math.max(1, W / 420)}px)`; c.drawImage(im, Math.max(0, Math.min(im.naturalWidth - a, fx * im.naturalWidth - a / 2)), Math.max(0, Math.min(im.naturalHeight - b, fy * im.naturalHeight - b / 2)), a, b, -4, -4, W + 8, H + 8); c.filter = 'none'; }
+    if (im) { const w = im.naturalWidth * .19, z = Math.max(W / w, H / w), a = W / z, b = H / z; c.filter = `blur(${Math.max(1, W / 420)}px)`; c.drawImage(im, Math.max(0, Math.min(im.naturalWidth - a, fx * im.naturalWidth - a / 2)), Math.max(0, Math.min(im.naturalHeight - b, fy * im.naturalHeight - b / 2)), a, b, -4, -4, W + 8, H + 8); c.filter = 'none'; }
     const X = W * (tower ? .6 : .5), foot = H * .87, z = Math.min(H * .84, W * .8);
     let g = c.createRadialGradient(X, H * .55, 0, X, H * .55, Math.max(W, H) * .75); g.addColorStop(0, '#0000'); g.addColorStop(.5, '#0a040820'); g.addColorStop(1, '#0a0408d0'); c.fillStyle = g; c.fillRect(0, 0, W, H);
     c.globalCompositeOperation = 'lighter'; g = c.createRadialGradient(X, H * .5, 0, X, H * .5, z * .6); g.addColorStop(0, col + '58'); g.addColorStop(1, col + '00'); c.fillStyle = g; c.fillRect(0, 0, W, H);
@@ -8893,7 +8895,7 @@ Art.endScene = function (win) {
       this.show('commanders'); this.paintHall();
     },
     paintHall() {
-      const cv = $('#commanders .stage canvas'); if (!cv) return; const r = cv.parentNode.getBoundingClientRect(), z = Math.min(2, devicePixelRatio || 1), c = COMMANDERS[this.pick]; if (r.width < 4) return;
+      const cv = $('#commanders .stage canvas'); if (!cv) return; const r = cv.parentNode.getBoundingClientRect(), z = Math.min(3, devicePixelRatio || 1), c = COMMANDERS[this.pick]; if (r.width < 4) return;
       cv.width = Math.round(r.width * z); cv.height = Math.round(r.height * z); Art.hall(cv, this.pick, c ? c.color : '#d9b06a', c && c.starter, c ? EMBLEM[this.pick] : '');
     },
     startRun(commander, map, daily) {

@@ -39,7 +39,7 @@
   R.resize = function () {
     if (!MAP.big) { this.cam = this.camOf = null; return resize.call(this); }
     const box = this.cv.parentElement.getBoundingClientRect(), W = Math.max(50, box.width), H = Math.max(50, box.height), was = this.scale && this._mid ? this.scale / this._mid : 1;
-    this.dpr = Math.min(this.cap || 2, window.devicePixelRatio || 1); this.cv.width = Math.round(W * this.dpr); this.cv.height = Math.round(H * this.dpr); this.cv.style.width = W + 'px'; this.cv.style.height = H + 'px';
+    this.dpr = Math.min(this.cap || OMW.SHARP, window.devicePixelRatio || 1); this.cv.width = Math.round(W * this.dpr); this.cv.height = Math.round(H * this.dpr); this.cv.style.width = W + 'px'; this.cv.style.height = H + 'px';
     this.W = W; this.H = H; this.portrait = false; this.pan.x = this.pan.y = 0;
     const z = this.zoomRange(), fresh = !this.cam || this.camOf !== MAP.id; this._mid = z.mid;
     this.scale = fresh ? z.mid : clamp(z.mid * was, z.min, z.max); if (fresh) { this.cam = { x: 8, y: 6 }; this.camOf = MAP.id; }
@@ -126,8 +126,9 @@
   };
   /* the picture is cut once into small canvases: phones redraw those far faster than a corner of one huge image.
      A half-size set serves the zoomed-out view. */
-  const TILE = 512, sets = {};
+  const TILE = 512, sets = {}; let held = '';
   const cut = (p, half) => {
+    if (held !== MAP.id) { for (const k in sets) delete sets[k]; held = MAP.id; } /* one land in memory at a time */
     const key = MAP.id + half; if (sets[key]) return sets[key]; const z = half ? .5 : 1, step = TILE / z, l = [];
     for (let y = 0; y < p.naturalHeight; y += step) for (let x = 0; x < p.naturalWidth; x += step) {
       const w = Math.min(step + 2, p.naturalWidth - x), h = Math.min(step + 2, p.naturalHeight - y), v = document.createElement('canvas'); v.width = Math.ceil(w * z); v.height = Math.ceil(h * z); const g = v.getContext('2d', { alpha: false }); g.imageSmoothingQuality = 'high'; g.drawImage(p, x, y, w, h, 0, 0, w * z, h * z); l.push([v, x, y, w, h]);

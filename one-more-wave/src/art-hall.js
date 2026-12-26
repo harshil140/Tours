@@ -21,7 +21,7 @@
   Art.hall = function (cv, id, col, tower, crest) {
     const W = cv.width, H = cv.height, c = cv.getContext('2d'), [map, fx, fy] = SPOT[id] || SPOT.random, im = Art.img('world_' + map); c.imageSmoothingQuality = 'high';
     c.fillStyle = '#2a2030'; c.fillRect(0, 0, W, H);
-    if (im) { const w = Math.min(im.naturalWidth, 760), z = Math.max(W / w, H / w), a = W / z, b = H / z; c.filter = `blur(${Math.max(1, W / 420)}px)`; c.drawImage(im, Math.max(0, Math.min(im.naturalWidth - a, fx * im.naturalWidth - a / 2)), Math.max(0, Math.min(im.naturalHeight - b, fy * im.naturalHeight - b / 2)), a, b, -4, -4, W + 8, H + 8); c.filter = 'none'; }
+    if (im) { const w = im.naturalWidth * .19, z = Math.max(W / w, H / w), a = W / z, b = H / z; c.filter = `blur(${Math.max(1, W / 420)}px)`; c.drawImage(im, Math.max(0, Math.min(im.naturalWidth - a, fx * im.naturalWidth - a / 2)), Math.max(0, Math.min(im.naturalHeight - b, fy * im.naturalHeight - b / 2)), a, b, -4, -4, W + 8, H + 8); c.filter = 'none'; }
     const X = W * (tower ? .6 : .5), foot = H * .87, z = Math.min(H * .84, W * .8);
     let g = c.createRadialGradient(X, H * .55, 0, X, H * .55, Math.max(W, H) * .75); g.addColorStop(0, '#0000'); g.addColorStop(.5, '#0a040820'); g.addColorStop(1, '#0a0408d0'); c.fillStyle = g; c.fillRect(0, 0, W, H);
     c.globalCompositeOperation = 'lighter'; g = c.createRadialGradient(X, H * .5, 0, X, H * .5, z * .6); g.addColorStop(0, col + '58'); g.addColorStop(1, col + '00'); c.fillStyle = g; c.fillRect(0, 0, W, H);

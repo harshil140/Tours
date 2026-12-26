@@ -29,23 +29,23 @@
   Art.unitHeight = t => tall(t) * (big && !(OMW.ENEMIES[t] || {}).boss ? GROW : 1);
   R.drawUnit = function (e, px, py, T) {
     if (!MAP.big || e.boss) return drawUnit.call(this, e, px, py, T);
-    const c = this.c, f = py + 9 * this.scale / Art.TILE; c.save(); c.translate(px, f); c.scale(GROW, GROW); c.translate(-px, -f); drawUnit.call(this, e, px, py, T); c.restore();
+    const c = this.c, f = py + 9 * this.scale / Art.TILE; c.save(); c.translate(px, f); c.scale(GROW, GROW); c.translate(-px, -f); this.grow = GROW; try { drawUnit.call(this, e, px, py, T); } finally { this.grow = 1; } c.restore();
   };
   const draw = R.draw; R.draw = function (view, dt) {
     /* a phone that cannot keep 40 frames a second keeps its trees still */
-    if (MAP.big && dt > 0) { this.pace = (this.pace || .016) * .985 + Math.min(.1, dt) * .015; this.warm = (this.warm || 0) + 1; if (this.warm > 150 && this.pace > .025) { if (!this.calm) this.calm = true; else if ((this.cap || 2) > 1.1 && !(this.time - this.dragT < .4)) { this.cap = Math.max(1.1, Math.min(this.cap || 2, window.devicePixelRatio || 1) * .75); this.save_(); this.resize(); } this.warm = 60; this.pace = .02; } }
+    if (MAP.big && dt > 0) { this.pace = (this.pace || .016) * .985 + Math.min(.1, dt) * .015; this.warm = (this.warm || 0) + 1; if (this.warm > 150 && this.pace > .025) { if (!this.calm) this.calm = true; else if ((this.dpr || 2) > 1.1 && !(this.time - this.dragT < .4)) { this.cap = Math.max(1.1, this.dpr * .8); this.save_(); this.resize(); } this.warm = 60; this.pace = .02; } }
     big = !!MAP.big; try { return draw.apply(this, arguments); } finally { big = false; } };
 
   /* what this phone can manage is remembered, so the next visit starts smooth */
-  const KEY = 'omw.pace'; R.save_ = function () { try { localStorage.setItem(KEY, String(Math.max(1.5, this.cap))); } catch (e) { /* private mode */ } };
-  const size = R.resize; R.resize = function () { if (this.cap === undefined) { let v = 0; try { v = +localStorage.getItem(KEY); } catch (e) { /* private mode */ } this.cap = v >= 1.1 && v <= 2 ? v : 2; if (this.cap < 2) this.calm = true; } return size.apply(this, arguments); };
+  const KEY = 'omw.sharp'; R.save_ = function () { try { localStorage.setItem(KEY, String(Math.max(1.5, this.cap))); } catch (e) { /* private mode */ } };
+  const size = R.resize; R.resize = function () { if (this.cap === undefined) { let v = 0; try { v = +localStorage.getItem(KEY); } catch (e) { /* private mode */ } this.cap = v >= 1.1 && v < OMW.SHARP ? v : OMW.SHARP; if (this.cap < 2) this.calm = true; } return size.apply(this, arguments); };
 
   /* ---------- trees ---------- each crown is lifted from the picture through a soft mask and leans a little with the gusts */
   let black = null; const dark = im => { if (!black) { black = document.createElement('canvas'); black.width = im.naturalWidth; black.height = im.naturalHeight; const g = black.getContext('2d'); g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#0a0a18'; g.fillRect(0, 0, 9999, 9999); } return black; };
   const crowns = new Map(); let from = null;
   const crown = (p, i, t) => {
     let v = crowns.get(i); if (v) { crowns.delete(i); crowns.set(i, v); return v; }
-    const z = p.naturalWidth / VW, r = t[3] * z, n = Math.ceil(r * 2), k = Math.min(1, 150 / n); v = document.createElement('canvas'); v.width = v.height = Math.ceil(n * k); const g = v.getContext('2d'), m = v.width / 2;
+    const z = p.naturalWidth / VW, r = t[3] * z, n = Math.ceil(r * 2), k = Math.min(1, 320 / n); v = document.createElement('canvas'); v.width = v.height = Math.ceil(n * k); const g = v.getContext('2d'), m = v.width / 2;
     { const X0 = (t[0] - V.x0) * z - r, Y0 = (t[1] - V.y0) * z - r; for (const [im, x, y, w, h] of R.mapTiles()) if (x < X0 + n && y < Y0 + n && x + w > X0 && y + h > Y0) g.drawImage(im, (x - X0) * k, (y - Y0) * k, w * k, h * k); } g.globalCompositeOperation = 'destination-in'; const q = g.createRadialGradient(m, m, m * .5, m, m, m); q.addColorStop(0, '#000'); q.addColorStop(1, '#0000'); g.fillStyle = q; g.fillRect(0, 0, v.width, v.height);
     crowns.set(i, v); if (crowns.size > 110) crowns.delete(crowns.keys().next().value); return v;
   };

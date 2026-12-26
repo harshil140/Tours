@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
+import android.view.Display;
 import android.view.View;
 import android.view.WindowManager;
 import android.webkit.ValueCallback;
@@ -29,6 +30,7 @@ public class GameActivity extends Activity {
             WindowManager.LayoutParams.class.getField("layoutInDisplayCutoutMode").setInt(p, 1);
             getWindow().setAttributes(p);
         } catch (Exception older) { /* no camera holes there */ }
+        smoothest();
         web = new WebView(this);
         web.setBackgroundColor(Color.rgb(19, 18, 26));
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
@@ -61,6 +63,17 @@ public class GameActivity extends Activity {
             return new WebResourceResponse(type, path.endsWith(".webp") ? null : "utf-8", getAssets().open(path));
         } catch (IOException missing) { /* below */ }
         return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", Collections.<String, String>emptyMap(), new ByteArrayInputStream(new byte[0]));
+    }
+
+    /** Many phones hold unknown apps at 60 pictures a second; ask for the fastest mode the screen has at its present size. */
+    void smoothest() {
+        Display d = getWindowManager().getDefaultDisplay();
+        Display.Mode best = d.getMode();
+        for (Display.Mode m : d.getSupportedModes())
+            if (m.getPhysicalWidth() == best.getPhysicalWidth() && m.getPhysicalHeight() == best.getPhysicalHeight() && m.getRefreshRate() > best.getRefreshRate()) best = m;
+        WindowManager.LayoutParams p = getWindow().getAttributes();
+        p.preferredDisplayModeId = best.getModeId();
+        getWindow().setAttributes(p);
     }
 
     void fullScreen() {

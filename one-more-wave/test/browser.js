@@ -217,6 +217,9 @@ async function run(browser, name, viewport, touch) {
   await tap('[data-a=restart]');
   check(await page.evaluate(() => OMW.App.run.wave === 1 && OMW.App.run.hp === 20), 'restart');
 
+  /* between two steps of the rules everyone glides, and is put back exactly */
+  check(await page.evaluate(() => { const m = { x: 1, y: 2, d: 3 }, sim = { enemies: [m], shots: [], minions: [], rts: new Map(), hero: null }; OMW.Art.mark(sim); m.x = 1.2; m.d = 3.2; let seen = 0; OMW.Art.between(sim, .5, () => { seen = m.x; }); return Math.abs(seen - 1.1) < 1e-9 && m.x === 1.2 && m.d === 3.2; }), 'figures glide between steps');
+  check(await page.evaluate(() => { const P = Object.assign({}, OMW.Pace, { gaps: [], every: 1, last: 0, done: 0, hold: 0, wait: 40, bad: 0 }); let t = 1, n = 0; for (let i = 0; i < 400; i++) { t += 1 / 120; P.beat(t); } const free = P.every === 1; for (let i = 0; i < 400; i++) { t += i % 4 ? 1 / 120 : 1 / 60; P.beat(t); } const calm = P.every === 2; for (let i = 0; i < 100; i++) { t += 1 / 120; n += P.beat(t); } return free && calm && Math.abs(n - 50) < 3; }), 'an uneven fast screen settles on an even pace');
   /* the picture: `best` never softens, `auto` softens on a slow phone and comes back on a rested one */
   check(await page.evaluate(() => { const r = OMW.App.r, was = r.quality, time = r.time, run = (dt, n) => { for (let i = 0; i < n; i++) { r.time += dt; r.watch(dt); } }, full = r.dpr; r.setQuality('best'); run(.05, 3000); const a = r.dpr === full && !r.calm; r.setQuality('auto'); run(.05, 3000); const b = r.calm && r.dpr >= Math.min(full, 2.4); run(.016, 15000); const c = !r.calm && r.dpr === full; localStorage.removeItem('omw.sharp2'); r.time = time; r.setQuality(was); return a && b && c; }), 'the picture stays sharp, or comes back');
   /* the phone's back button: closes what is open, pauses, resumes, and lets go only at the title */

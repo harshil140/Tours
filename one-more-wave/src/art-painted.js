@@ -18,7 +18,7 @@
   /* which building stands at an upgrade stage, and its size: feet of equal width, higher with every stage */
   const house = (type, st) => { const fused = TOWERS[type].fused, n = (fused ? [1, 1, 2, 2] : [1, 2, 2, 3])[st.stage], im = IMG['r' + n + '_' + type], k = fused ? Math.min(40 / 190, (68 + st.stage * 1.5) / im.naturalHeight) : Math.min(35 / 190, (52 + n * 4) / im.naturalHeight) * (st.stage === 1 && !fused ? .94 : 1); return { im, w: im.naturalWidth * k, h: im.naturalHeight * k, m: REAL[type][n - 1] }; };
   const has = n => IMG[n] && IMG[n].naturalWidth > 0;
-  Art.img = n => (has(n) ? IMG[n] : null);
+  Art.img = n => (has(n) ? IMG[n] : null); Art.store = IMG;
   const smooth = g => { g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; };
 
   /* ---------- towers ----------
@@ -179,7 +179,7 @@
   Art.drawAct = (g, kind, type, f, H) => { const [w, h, im] = Art.actCell(kind, type, H), iw = im.naturalWidth / acts(kind, type); smooth(g); g.drawImage(im, iw * f, 0, iw, im.naturalHeight, -w / 2, -h, w, h); };
   /* The painted steps differ in height and lean by up to a tenth, which shows as a jerk at every change. Between two steps the picture is
      stretched and sheared a little about the feet, so that head and shoulders glide from one to the next. */
-  const gaits = new Map();
+  const gaits = new WeakMap();
   function measure(im, cells) {
     const h = 96, w = Math.max(8, Math.round(im.naturalWidth / cells / im.naturalHeight * h)), v = document.createElement('canvas'); v.width = w * cells; v.height = h; const g = v.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, v.width, h);
     const a = g.getImageData(0, 0, v.width, h).data, out = [];
@@ -191,6 +191,7 @@
     }
     return out;
   }
+  Art.measured = (im, type) => { if (!gaits.has(im)) gaits.set(im, measure(im, type === 'guard' ? 9 : steps(type))); };
   Art.gait = function (c, im, beat, cells = 8, loop = cells) {
     let m = gaits.get(im); if (!m) gaits.set(im, m = measure(im, cells));
     const i = Math.floor(beat) % loop, q = beat - Math.floor(beat), o = m[i], n = m[(i + (q < .5 ? loop - 1 : 1)) % loop], z = Math.abs(q - .5), up = o[0] + (n[0] - o[0]) * z, x = o[1] + (n[1] - o[1]) * z, sy = Math.max(.92, Math.min(1.09, up / o[0]));

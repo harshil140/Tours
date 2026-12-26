@@ -19,6 +19,12 @@
     if (p.raw && !fresh) { fresh = true; const v = document.createElement('canvas'); v.width = p.raw.width; v.height = p.raw.height; v.getContext('2d', { alpha: false }).drawImage(p.raw, 0, 0); p.raw.close(); p.raw = null; p.v = v; }
     return p.v;
   };
+  /* does the sharp picture cover this part of the screen from edge to edge? then the softer one beneath need not be drawn */
+  R.sharpOver = function (l, t, r, b) {
+    if (land !== MAP.id || this.scale * this.dpr < 88) return false; const w = PW * this.scale, h = PH * this.scale, ox = this.ox + (V.x0 + .5) * this.scale, oy = this.oy + (V.y0 + .5) * this.scale;
+    for (let y = Math.floor((t - oy) / h); y <= Math.floor((b - oy - .01) / h); y++) for (let x = Math.floor((l - ox) / w); x <= Math.floor((r - ox - .01) / w); x++) { const p = pieces.get(MAP.id + '_' + x + '_' + y); if (!p || !p.v) return false; }
+    return true;
+  };
   R.drawSharp = function () {
     frame++; fresh = false; if (land !== MAP.id) { land = MAP.id; pieces.clear(); }
     const s = this.scale; if (s * this.dpr < 88) return; /* the softer picture already has every pixel the screen can show */

@@ -129,13 +129,16 @@
     sprite(key, w, h, ax, ay, paint) {
       let img = this.sprites.get(key);
       if (!img) {
-        if (this.sprites.size > 420) this.sprites.clear();
+        if (this.sprites.size > 640) { /* let go of what has not been seen for a while; dropping everything would mean painting everything again at once */
+          for (const [q, v] of this.sprites) if (this.time - v._seen > 4) this.sprites.delete(q);
+          for (const q of this.sprites.keys()) { if (this.sprites.size <= 560) break; this.sprites.delete(q); }
+        }
         const k = this.scale / Art.TILE * this.dpr * (this.grow || 1); /* grow: drawn larger than its nominal size, so painted larger too */
         img = document.createElement('canvas'); img.width = Math.ceil(w * k); img.height = Math.ceil(h * k);
         const g = img.getContext('2d'); g.imageSmoothingQuality = 'high'; g.scale(k, k); g.translate(ax, ay); paint(g);
         this.sprites.set(key, img);
       }
-      return img;
+      img._seen = this.time; return img;
     }
     drawTowerAt(t, type, angle, anim, time, tier) {
       const c = this.c, k = this.scale / Art.TILE, d = TOWERS[type];

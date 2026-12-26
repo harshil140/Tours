@@ -112,7 +112,7 @@
       if (window.ResizeObserver) new ResizeObserver(relayout).observe($('#field'));
       this.showMenu();
       let last = performance.now();
-      const frame = now => { const dt = Math.min(0.1, (now - last) / 1000); last = now; this.tick(dt); requestAnimationFrame(frame); };
+      const frame = now => { requestAnimationFrame(frame); if (!OMW.Pace.beat(now / 1000)) return; const dt = Math.max(0, Math.min(0.1, (now - last) / 1000)); last = now; this.tick(dt); };
       requestAnimationFrame(frame);
     },
     applySettings() {
@@ -139,7 +139,7 @@
         const max = 4 * this.speed + 2;
         let n = 0; const t0 = performance.now();
         while (this.acc >= OMW.DT && n < max && sim.active) {
-          sim.step(OMW.DT); this.acc -= OMW.DT; n++; simDt += OMW.DT;
+          Art.mark(sim); sim.step(OMW.DT); this.acc -= OMW.DT; n++; simDt += OMW.DT;
           if (performance.now() - t0 > 24) { this.acc = 0; break; } /* slow device: slow the game, keep frames */
         }
         if (this.acc > 0.5) this.acc = 0;
@@ -152,7 +152,9 @@
       this.r.squadLit = this.cmd && this.cmd.kind === 'rally' ? { t: this.cmd.t, r: sim.reach(this.cmd.t), c: TOWERS[this.cmd.t.type].color } : null;
       if (this.haul && this.haul.moved) this.edgeScroll(dt);
       this.r.heroAim = this.cmd && this.cmd.at || null; this.r.simActive = sim.active;
-      this.r.draw({ run: this.run, sim, cover: this.cover(), selected: this.sel, ghost: this.ghost, moving: this.moving, showGrid: !!(this.placing || this.moving) }, dt, simDt);
+      if (this.readyFor !== this.run.seed + ':' + this.run.wave) { this.readyFor = this.run.seed + ':' + this.run.wave; Art.ready(this.run, this.run.diff || 'normal'); }
+      const paint = () => this.r.draw({ run: this.run, sim, cover: this.cover(), selected: this.sel, ghost: this.ghost, moving: this.moving, showGrid: !!(this.placing || this.moving) }, dt, simDt);
+      if (sim.active) Art.between(sim, Math.max(0, Math.min(1, this.acc / OMW.DT)), paint); else paint();
       this.hud();
     },
     /* boss entrances, boss kills and huge chain reactions */

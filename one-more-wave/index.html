@@ -757,9 +757,11 @@ header.win h2,header.loss h2{color:#fff0c8;text-shadow:0 1px 2px #4a0a08}
 #herobar em{position:absolute;right:-6px;top:-8px;min-width:19px;height:19px;border-radius:10px;background:#ffd24a;color:#2a1608;font:900 13px/19px var(--head);box-shadow:0 0 0 2px #120a06,0 0 10px #ffd24a}#herobar em:empty{display:none}
 #buildToggle{position:relative;align-self:flex-end;width:70px;height:80px;margin:-16px 0 0;padding:0;border:0;background:var(--ui-btn-towers) 50% 100%/contain no-repeat;filter:drop-shadow(0 3px 4px #000a);flex:none;touch-action:manipulation}
 #buildToggle span{position:absolute;left:50%;top:88%;transform:translate(-50%,-50%);font-family:var(--head);font-weight:900;font-size:11.5px;line-height:15px;color:#ffe9b8;text-shadow:0 1px 2px #000,0 0 5px #000}
-#buildToggle.able{animation:able 1.8s ease-in-out infinite}@keyframes able{50%{filter:drop-shadow(0 3px 4px #000a) drop-shadow(0 0 9px #ffd86b)}}
+/* only opacity is animated: a glow that is redrawn every frame costs a phone more than the fight behind it */
+#buildToggle.able{filter:drop-shadow(0 3px 4px #000a) drop-shadow(0 0 7px #ffd86ba0);}
+#buildToggle.able::after,#shop.new::after{content:"";position:absolute;inset:-6px;border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,#ffe08a00 55%,#ffd86b66 78%,#ffd86b00);opacity:0;animation:able 1.8s ease-in-out infinite}@keyframes able{50%{opacity:1}}
 #buildToggle.lit{filter:drop-shadow(0 0 8px #ffd86b) brightness(1.12)}
-#shop{position:relative;width:46px;height:50px;margin:-8px 0 0;padding:0;border:0;background:var(--ui-btn-shop) 50% 100%/contain no-repeat;filter:drop-shadow(0 3px 4px #000a);flex:none;touch-action:manipulation}#shop.new{animation:able 1.4s ease-in-out infinite}#shop.shut{filter:brightness(.72) saturate(.8)}
+#shop{position:relative;width:46px;height:50px;margin:-8px 0 0;padding:0;border:0;background:var(--ui-btn-shop) 50% 100%/contain no-repeat;filter:drop-shadow(0 3px 4px #000a);flex:none;touch-action:manipulation}#shop.shut{filter:brightness(.72) saturate(.8)}
 #call .horn{flex:none;width:30px;height:24px;margin-left:-6px;background:var(--ui-btn-horn) 50%/contain no-repeat}
 #shop b{position:absolute;right:-3px;top:-3px;min-width:17px;height:17px;border-radius:9px;background:#b8262e;color:#fff;font:900 11px/17px var(--head);box-shadow:0 0 0 1.5px #ffd88a}#shop b:empty{display:none}
 #call{min-height:42px;min-width:150px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;padding:2px 15px!important;border-image-width:50% 18px}#call[hidden]{display:none}#call em{display:flex}#call .eicon{width:26px;height:26px;margin-left:-5px}
@@ -3645,13 +3647,16 @@ OMW.useMap('citadel');
     sprite(key, w, h, ax, ay, paint) {
       let img = this.sprites.get(key);
       if (!img) {
-        if (this.sprites.size > 420) this.sprites.clear();
+        if (this.sprites.size > 640) { /* let go of what has not been seen for a while; dropping everything would mean painting everything again at once */
+          for (const [q, v] of this.sprites) if (this.time - v._seen > 4) this.sprites.delete(q);
+          for (const q of this.sprites.keys()) { if (this.sprites.size <= 560) break; this.sprites.delete(q); }
+        }
         const k = this.scale / Art.TILE * this.dpr * (this.grow || 1); /* grow: drawn larger than its nominal size, so painted larger too */
         img = document.createElement('canvas'); img.width = Math.ceil(w * k); img.height = Math.ceil(h * k);
         const g = img.getContext('2d'); g.imageSmoothingQuality = 'high'; g.scale(k, k); g.translate(ax, ay); paint(g);
         this.sprites.set(key, img);
       }
-      return img;
+      img._seen = this.time; return img;
     }
     drawTowerAt(t, type, angle, anim, time, tier) {
       const c = this.c, k = this.scale / Art.TILE, d = TOWERS[type];
@@ -4956,7 +4961,7 @@ Art.card = function (id, tags) {
   /* which building stands at an upgrade stage, and its size: feet of equal width, higher with every stage */
   const house = (type, st) => { const fused = TOWERS[type].fused, n = (fused ? [1, 1, 2, 2] : [1, 2, 2, 3])[st.stage], im = IMG['r' + n + '_' + type], k = fused ? Math.min(40 / 190, (68 + st.stage * 1.5) / im.naturalHeight) : Math.min(35 / 190, (52 + n * 4) / im.naturalHeight) * (st.stage === 1 && !fused ? .94 : 1); return { im, w: im.naturalWidth * k, h: im.naturalHeight * k, m: REAL[type][n - 1] }; };
   const has = n => IMG[n] && IMG[n].naturalWidth > 0;
-  Art.img = n => (has(n) ? IMG[n] : null);
+  Art.img = n => (has(n) ? IMG[n] : null); Art.store = IMG;
   const smooth = g => { g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; };
 
   /* ---------- towers ----------
@@ -5117,7 +5122,7 @@ Art.card = function (id, tags) {
   Art.drawAct = (g, kind, type, f, H) => { const [w, h, im] = Art.actCell(kind, type, H), iw = im.naturalWidth / acts(kind, type); smooth(g); g.drawImage(im, iw * f, 0, iw, im.naturalHeight, -w / 2, -h, w, h); };
   /* The painted steps differ in height and lean by up to a tenth, which shows as a jerk at every change. Between two steps the picture is
      stretched and sheared a little about the feet, so that head and shoulders glide from one to the next. */
-  const gaits = new Map();
+  const gaits = new WeakMap();
   function measure(im, cells) {
     const h = 96, w = Math.max(8, Math.round(im.naturalWidth / cells / im.naturalHeight * h)), v = document.createElement('canvas'); v.width = w * cells; v.height = h; const g = v.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, v.width, h);
     const a = g.getImageData(0, 0, v.width, h).data, out = [];
@@ -5129,6 +5134,7 @@ Art.card = function (id, tags) {
     }
     return out;
   }
+  Art.measured = (im, type) => { if (!gaits.has(im)) gaits.set(im, measure(im, type === 'guard' ? 9 : steps(type))); };
   Art.gait = function (c, im, beat, cells = 8, loop = cells) {
     let m = gaits.get(im); if (!m) gaits.set(im, m = measure(im, cells));
     const i = Math.floor(beat) % loop, q = beat - Math.floor(beat), o = m[i], n = m[(i + (q < .5 ? loop - 1 : 1)) % loop], z = Math.abs(q - .5), up = o[0] + (n[0] - o[0]) * z, x = o[1] + (n[1] - o[1]) * z, sy = Math.max(.92, Math.min(1.09, up / o[0]));
@@ -7411,7 +7417,7 @@ Art.endScene = function (win) {
   R.drawGround = function () {
     const c = this.c, p = pic(); if (!p || !this.cam) return c.drawImage(this.bg, 0, 0, this.W, this.H);
     const s = this.scale, k = s / (p.naturalWidth / VW), ox = this.ox + (V.x0 + .5) * s, oy = this.oy + (V.y0 + .5) * s; c.imageSmoothingQuality = 'low';
-    for (const [v, x, y, w, h] of cut(p, k * this.dpr < .6)) { const a = ox + x * k, b = oy + y * k; if (a < this.W && b < this.H && a + w * k > 0 && b + h * k > 0) c.drawImage(v, a, b, w * k, h * k); }
+    for (const [v, x, y, w, h] of cut(p, k * this.dpr < .6)) { const a = ox + x * k, b = oy + y * k; if (a < this.W && b < this.H && a + w * k > 0 && b + h * k > 0 && !(this.sharpOver && this.sharpOver(Math.max(0, a), Math.max(0, b), Math.min(this.W, a + w * k), Math.min(this.H, b + h * k)))) c.drawImage(v, a, b, w * k, h * k); }
     if (this.drawSharp) this.drawSharp();
   };
   const hash = n => { const v = Math.sin(n * 127.1) * 43758.5; return v - Math.floor(v); };
@@ -7469,6 +7475,12 @@ Art.endScene = function (win) {
     p.at = frame;
     if (p.raw && !fresh) { fresh = true; const v = document.createElement('canvas'); v.width = p.raw.width; v.height = p.raw.height; v.getContext('2d', { alpha: false }).drawImage(p.raw, 0, 0); p.raw.close(); p.raw = null; p.v = v; }
     return p.v;
+  };
+  /* does the sharp picture cover this part of the screen from edge to edge? then the softer one beneath need not be drawn */
+  R.sharpOver = function (l, t, r, b) {
+    if (land !== MAP.id || this.scale * this.dpr < 88) return false; const w = PW * this.scale, h = PH * this.scale, ox = this.ox + (V.x0 + .5) * this.scale, oy = this.oy + (V.y0 + .5) * this.scale;
+    for (let y = Math.floor((t - oy) / h); y <= Math.floor((b - oy - .01) / h); y++) for (let x = Math.floor((l - ox) / w); x <= Math.floor((r - ox - .01) / w); x++) { const p = pieces.get(MAP.id + '_' + x + '_' + y); if (!p || !p.v) return false; }
+    return true;
   };
   R.drawSharp = function () {
     frame++; fresh = false; if (land !== MAP.id) { land = MAP.id; pieces.clear(); }
@@ -8693,6 +8705,68 @@ Art.endScene = function (win) {
 })();
 
 })();
+/* === art-smooth.js === */
+(function(){
+'use strict';
+/* === smooth play === the rules move everything 30 times a second; a phone shows 60 to 120 pictures. Here the pictures in between are found,
+   the paintings a wave will need are unpacked before it begins, and frames are kept at an even pace. Nothing here changes the rules. */
+(function () {
+  const OMW = globalThis.OMW, Art = OMW.Art, R = OMW.Renderer.prototype;
+
+  /* ---------- between two steps ---------- */
+  const movers = (sim, f) => { for (const l of [sim.enemies, sim.shots, sim.minions]) for (const m of l) f(m); if (sim.hero) f(sim.hero); for (const r of sim.rts.values()) for (const m of r.squad) f(m); };
+  /* just before a step: where everyone stands */
+  Art.mark = sim => movers(sim, m => { m._ix = m.x; m._iy = m.y; m._id = m.d; m._it = m.t; });
+  /* run `paint` with everyone k (0..1) of the way from there to where they are now, then put them back exactly */
+  Art.between = (sim, k, paint) => {
+    const back = [];
+    movers(sim, m => {
+      if (m._ix === undefined || (m._ix === m.x && m._iy === m.y && m._it === m.t)) return; const dx = m.x - m._ix, dy = m.y - m._iy; if (dx * dx + dy * dy > 2) return; /* carried off, not walking */
+      back.push(m, m.x, m.y, m.d, m.t); m.x = m._ix + dx * k; m.y = m._iy + dy * k; if (m.d !== undefined && m._id !== undefined) m.d = m._id + (m.d - m._id) * k; if (m.t !== undefined && m._it !== undefined && m.t > m._it) m.t = m._it + (m.t - m._it) * k;
+    });
+    try { return paint(); } finally { for (let i = 0; i < back.length; i += 5) { const m = back[i]; m.x = back[i + 1]; m.y = back[i + 2]; if (back[i + 3] !== undefined) m.d = back[i + 3]; if (back[i + 4] !== undefined) m.t = back[i + 4]; } }
+  };
+
+  /* ---------- unpacked before they are needed ---------- a picture is unpacked off the main thread and kept, so that nobody's first step holds up the fight */
+  const held = new Map(), jobs = []; let want = new Set();
+  const hold = (name, after) => {
+    const im = Art.store[name]; if (held.has(name) || !im || !im.src) return; held.set(name, null);
+    fetch(im.src).then(r => r.blob()).then(b => createImageBitmap(b)).then(b => {
+      if (!want.has(name)) { b.close(); held.delete(name); return; }
+      b.naturalWidth = b.width; b.naturalHeight = b.height; b.complete = true; held.set(name, im); jobs.push(() => { if (held.get(name) !== im) return; if (after) after(b); Art.store[name] = b; if (name.endsWith('_splitter')) Art.store[name.replace('splitter', 'shard')] = b; });
+    }).catch(() => held.delete(name));
+  };
+  /* the foes of this wave and the next, those they break into, the hero and the soldiers */
+  Art.ready = (run, diff) => {
+    const kinds = new Set(['swarm']); for (const n of [0, 1]) for (const g of OMW.wavePlan(run.seed, run.wave + n, diff)) kinds.add(g.type);
+    const h = 'h_' + run.commander, list = [...['a_', 'x_', 'd_'].flatMap(p => [...kinds, 'guard'].map(k => p + k)), h, h + '_atk', h + '_fall']; want = new Set(list);
+    for (const [name, im] of held) if (im && !want.has(name)) { Art.store[name] = im; if (name.endsWith('_splitter')) Art.store[name.replace('splitter', 'shard')] = im; held.delete(name); } /* the browser frees what nobody holds */
+    for (const n of list) hold(n, n.startsWith('h_') ? b => Art.finished(b) : n.startsWith('a_') ? b => Art.measured(b, n.slice(2)) : null);
+  };
+  Art.waiting = () => jobs.length + [...held.values()].filter(v => !v).length;
+
+  /* ---------- an even pace ---------- a screen of 90 or 120 pictures a second looks restless when every third one comes late: then every second one, always on time, is smoother.
+     Tried again after a while, more rarely each time. */
+  const Pace = OMW.Pace = {
+    gaps: [], every: 1, last: 0, done: 0, hold: 0, wait: 40, base: 1 / 60, bad: 0,
+    /* told of every beat of the screen (seconds); answers whether to draw on this one */
+    beat(now) {
+      const gap = now - this.last; this.last = now; if (gap > .25) { this.gaps.length = 0; this.done = now; return true; }
+      this.gaps.push(gap);
+      if (this.gaps.length >= 120) {
+        const l = this.gaps.sort((a, b) => a - b), base = l[12], late = l.filter(g => g > base * 1.5).length / l.length; this.gaps = []; if (this.every === 1) this.base = base;
+        if (this.every === 1 && base < .0125) { this.bad = late > .12 ? this.bad + 1 : 0; if (this.bad >= 2) { this.every = 2; this.bad = 0; this.hold = now + this.wait; this.wait = Math.min(600, this.wait * 2); } }
+        else if (this.every === 2 && now > this.hold) this.every = 1;
+      }
+      if (this.every === 1 || now - this.done > this.base * 1.5) { this.done = now; return true; } return false;
+    }
+  };
+
+  /* one waiting piece of work now and then, never two in one picture */
+  const draw = R.draw; let n = 0; R.draw = function (view) { const out = draw.apply(this, arguments); if (jobs.length && ++n % 4 === 0) jobs.shift()(); return out; };
+})();
+
+})();
 /* === ui.js === */
 (function(){
 'use strict';
@@ -8809,7 +8883,7 @@ Art.endScene = function (win) {
       if (window.ResizeObserver) new ResizeObserver(relayout).observe($('#field'));
       this.showMenu();
       let last = performance.now();
-      const frame = now => { const dt = Math.min(0.1, (now - last) / 1000); last = now; this.tick(dt); requestAnimationFrame(frame); };
+      const frame = now => { requestAnimationFrame(frame); if (!OMW.Pace.beat(now / 1000)) return; const dt = Math.max(0, Math.min(0.1, (now - last) / 1000)); last = now; this.tick(dt); };
       requestAnimationFrame(frame);
     },
     applySettings() {
@@ -8836,7 +8910,7 @@ Art.endScene = function (win) {
         const max = 4 * this.speed + 2;
         let n = 0; const t0 = performance.now();
         while (this.acc >= OMW.DT && n < max && sim.active) {
-          sim.step(OMW.DT); this.acc -= OMW.DT; n++; simDt += OMW.DT;
+          Art.mark(sim); sim.step(OMW.DT); this.acc -= OMW.DT; n++; simDt += OMW.DT;
           if (performance.now() - t0 > 24) { this.acc = 0; break; } /* slow device: slow the game, keep frames */
         }
         if (this.acc > 0.5) this.acc = 0;
@@ -8849,7 +8923,9 @@ Art.endScene = function (win) {
       this.r.squadLit = this.cmd && this.cmd.kind === 'rally' ? { t: this.cmd.t, r: sim.reach(this.cmd.t), c: TOWERS[this.cmd.t.type].color } : null;
       if (this.haul && this.haul.moved) this.edgeScroll(dt);
       this.r.heroAim = this.cmd && this.cmd.at || null; this.r.simActive = sim.active;
-      this.r.draw({ run: this.run, sim, cover: this.cover(), selected: this.sel, ghost: this.ghost, moving: this.moving, showGrid: !!(this.placing || this.moving) }, dt, simDt);
+      if (this.readyFor !== this.run.seed + ':' + this.run.wave) { this.readyFor = this.run.seed + ':' + this.run.wave; Art.ready(this.run, this.run.diff || 'normal'); }
+      const paint = () => this.r.draw({ run: this.run, sim, cover: this.cover(), selected: this.sel, ghost: this.ghost, moving: this.moving, showGrid: !!(this.placing || this.moving) }, dt, simDt);
+      if (sim.active) Art.between(sim, Math.max(0, Math.min(1, this.acc / OMW.DT)), paint); else paint();
       this.hud();
     },
     /* boss entrances, boss kills and huge chain reactions */

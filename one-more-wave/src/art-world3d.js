@@ -143,7 +143,7 @@
   R.drawGround = function () {
     const c = this.c, p = pic(); if (!p || !this.cam) return c.drawImage(this.bg, 0, 0, this.W, this.H);
     const s = this.scale, k = s / (p.naturalWidth / VW), ox = this.ox + (V.x0 + .5) * s, oy = this.oy + (V.y0 + .5) * s; c.imageSmoothingQuality = 'low';
-    for (const [v, x, y, w, h] of cut(p, k * this.dpr < .6)) { const a = ox + x * k, b = oy + y * k; if (a < this.W && b < this.H && a + w * k > 0 && b + h * k > 0) c.drawImage(v, a, b, w * k, h * k); }
+    for (const [v, x, y, w, h] of cut(p, k * this.dpr < .6)) { const a = ox + x * k, b = oy + y * k; if (a < this.W && b < this.H && a + w * k > 0 && b + h * k > 0 && !(this.sharpOver && this.sharpOver(Math.max(0, a), Math.max(0, b), Math.min(this.W, a + w * k), Math.min(this.H, b + h * k)))) c.drawImage(v, a, b, w * k, h * k); }
     if (this.drawSharp) this.drawSharp();
   };
   const hash = n => { const v = Math.sin(n * 127.1) * 43758.5; return v - Math.floor(v); };

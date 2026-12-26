@@ -92,11 +92,12 @@
       count: 1 + (d.count - 1) * Math.min(1, r), shield: d.shield * Math.min(1.4, r)
     });
   };
-  OMW.diffText = function (id, wave) {
+  /* what a risk adds to this wave, compared with the same wave called plainly in the same mode */
+  OMW.diffText = function (id, wave, mode) {
     if (id === 'normal') return OMW.DIFFICULTIES.normal.text;
-    const d = OMW.diffAt(id, wave), pct = v => Math.round((v - 1) * 100);
-    const parts = ['+' + pct(d.hp) + '% health', '+' + pct(d.speed) + '% speed'];
-    if (d.count > 1.005) parts.push('+' + pct(d.count) + '% numbers');
+    const d = OMW.diffAt(id, wave, mode), o = OMW.diffAt('normal', wave, mode), pct = v => Math.round((v - 1) * 100);
+    const parts = ['+' + pct(d.hp / o.hp) + '% health', '+' + pct(d.speed / o.speed) + '% speed'];
+    if (d.count / o.count > 1.005) parts.push('+' + pct(d.count / o.count) + '% numbers');
     if (d.shield > 0) parts.push(Math.round(d.shield * 100) + '% shields');
     return 'Now ' + parts.join(', ') + '. ' + OMW.DIFFICULTIES[id].text.replace(/\+\d+% gold/, '+' + pct(d.gold) + '% gold');
   };

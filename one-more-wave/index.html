@@ -1704,11 +1704,12 @@ OMW.useMap('citadel');
       count: 1 + (d.count - 1) * Math.min(1, r), shield: d.shield * Math.min(1.4, r)
     });
   };
-  OMW.diffText = function (id, wave) {
+  /* what a risk adds to this wave, compared with the same wave called plainly in the same mode */
+  OMW.diffText = function (id, wave, mode) {
     if (id === 'normal') return OMW.DIFFICULTIES.normal.text;
-    const d = OMW.diffAt(id, wave), pct = v => Math.round((v - 1) * 100);
-    const parts = ['+' + pct(d.hp) + '% health', '+' + pct(d.speed) + '% speed'];
-    if (d.count > 1.005) parts.push('+' + pct(d.count) + '% numbers');
+    const d = OMW.diffAt(id, wave, mode), o = OMW.diffAt('normal', wave, mode), pct = v => Math.round((v - 1) * 100);
+    const parts = ['+' + pct(d.hp / o.hp) + '% health', '+' + pct(d.speed / o.speed) + '% speed'];
+    if (d.count / o.count > 1.005) parts.push('+' + pct(d.count / o.count) + '% numbers');
     if (d.shield > 0) parts.push(Math.round(d.shield * 100) + '% shields');
     return 'Now ' + parts.join(', ') + '. ' + OMW.DIFFICULTIES[id].text.replace(/\+\d+% gold/, '+' + pct(d.gold) + '% gold');
   };
@@ -1798,16 +1799,16 @@ OMW.useMap('citadel');
    A mode toughens a whole battle and is chosen with the map; the risk of a single wave (OMW.DIFFICULTIES) comes on top of it.
    Gems are paid for bosses and victories and buy perks that stay. A run carries a copy of them in run.perks, taken when it begins. */
 (function () {
-  /* hp, speed and count climb with the battle exactly as the risk of a wave does; boss, win: gems */
+  /* hp, speed and count climb with the battle as the risk of a wave does, but earn the player no extra bite against held, chilled or poisoned foes (diff.risk): they are real. echo: a risky wave called in this mode is that much tougher still (a power of its own health); mercy: how much of that bonus a risky wave itself still brings; bite: how much harder foes hit soldiers and the hero; boss, win: gems */
   OMW.MODES = {
-    normal: { name: 'Normal', color: '#b9c2d0', hp: 1, speed: 1, count: 1, late: 1, boss: 1, win: 12, text: 'The war as it was meant to be fought.' },
-    reinforced: { name: 'Reinforced', color: '#4aa8ff', hp: 1.3, speed: 1.02, count: 1, late: 1, boss: 2, win: 20, text: 'Tougher enemies from start to end. A few perks help.' },
-    elite: { name: 'Elite', color: '#c46bff', hp: 1.75, speed: 1.05, count: 1.05, late: 1.02, boss: 3, win: 32, text: 'Much tougher and faster. Come with a grown perk tree.' },
-    nightmare: { name: 'Nightmare', color: '#ff4a5a', hp: 2.4, speed: 1.08, count: 1.1, late: 1.04, boss: 4, win: 50, text: 'Made for a full perk tree. Little hope without one.' }
+    normal: { name: 'Normal', color: '#b9c2d0', echo: 1, mercy: 1, bite: 1, hp: 1, speed: 1, count: 1, late: 1, boss: 1, win: 12, text: 'The war as it was meant to be fought.' },
+    reinforced: { name: 'Reinforced', color: '#4aa8ff', echo: 1.04, mercy: 0.85, bite: 1.15, hp: 1.24, speed: 1.02, count: 1, late: 1, boss: 2, win: 20, text: 'Tougher enemies from start to end. A few perks help.' },
+    elite: { name: 'Elite', color: '#c46bff', echo: 1.08, mercy: 0.7, bite: 1.35, hp: 2, speed: 1.05, count: 1.05, late: 1.04, boss: 3, win: 32, text: 'Much tougher and faster. Come with a grown perk tree.' },
+    nightmare: { name: 'Nightmare', color: '#ff4a5a', echo: 1.15, mercy: 0.5, bite: 1.6, hp: 3.2, speed: 1.08, count: 1.1, late: 1.07, boss: 4, win: 50, text: 'Made for a full perk tree. Little hope without one.' }
   };
   const plain = OMW.diffAt;
   OMW.diffAt = function (id, wave, mode) {
-    const d = plain(id, wave), m = OMW.MODES[mode]; if (!m || m === OMW.MODES.normal) return d;
+    const d = plain(id, wave), m = OMW.MODES[mode]; d.risk = Math.pow(d.hp, m ? m.mercy : 1); if (m) d.hp = Math.pow(d.hp, m.echo); d.bite = m ? m.bite : 1; if (!m || m === OMW.MODES.normal) return d;
     const r = OMW.riskRamp(wave), q = Math.min(1, r);
     d.hp *= (1 + (m.hp - 1) * r) * Math.pow(m.late, Math.max(0, wave - 9)); d.speed *= 1 + (m.speed - 1) * q; d.count *= 1 + (m.count - 1) * q; return d;
   };
@@ -2264,7 +2265,7 @@ OMW.useMap('citadel');
       for (const t of squads) for (const m of this.rt(t).squad) {
         const e = m.target;
         if (m.dead || !m.engaged || e.frozen > 0) continue;
-        m.hp -= (e.boss ? OMW.BOSS_HIT : (0.11 + 0.08 * e.def.leak) / e.engaged) * dt / m.tough; /* a boss sweeps them all at once */
+        m.hp -= (e.boss ? OMW.BOSS_HIT : (0.11 + 0.08 * e.def.leak) / e.engaged) * this.diff.bite * dt / m.tough; /* a boss sweeps them all at once */
         if (m.hp <= 0) { m.dead = true; m.respawn = 6; m.target = null; m.engaged = false; this.fx('clash', { x: m.x, y: m.y, x2: t.x, y2: t.y, c: '#ff5a5a' }); }
       }
     }
@@ -2364,12 +2365,12 @@ OMW.useMap('citadel');
       if (e.dead || !(amt > 0)) return 0;
       const type = info.type;
       /* poison and fire bite harder into toughened foes, so ailment builds keep pace on higher risk levels */
-      if (this.diff.hp > 1) {
-        if (info.dot) amt *= Math.pow(this.diff.hp, MAP.def.dot === undefined ? OMW.RISK_DOT : MAP.def.dot); /* a long road gives them time enough */
+      if (this.diff.risk > 1) {
+        if (info.dot) amt *= Math.pow(this.diff.risk, MAP.def.dot === undefined ? OMW.RISK_DOT : MAP.def.dot); /* a long road gives them time enough */
         /* soldiers who pin a foe find the gaps in its armour */
-        else if ((e.holdT > 0 && !e.boss) || (this.run.commander === 'marshal' && info.type === 'physical')) amt *= Math.pow(this.diff.hp, OMW.RISK_HELD);
+        else if ((e.holdT > 0 && !e.boss) || (this.run.commander === 'marshal' && info.type === 'physical')) amt *= Math.pow(this.diff.risk, OMW.RISK_HELD);
         /* cold makes toughened foes brittle; sunbeams focus well enough on their own */
-        else if (e.chillT > 0 || e.frozen > 0 || e.infectT > 0) amt *= Math.pow(this.diff.hp, type === 'light' ? OMW.RISK_LIGHT : type === 'blood' ? OMW.RISK_BLOOD : e.chillT > 0 || e.frozen > 0 ? OMW.RISK_COLD : 0);
+        else if (e.chillT > 0 || e.frozen > 0 || e.infectT > 0) amt *= Math.pow(this.diff.risk, type === 'light' ? OMW.RISK_LIGHT : type === 'blood' ? OMW.RISK_BLOOD : e.chillT > 0 || e.frozen > 0 ? OMW.RISK_COLD : 0);
       }
       for (const [m, n] of this.muts) if (m.taken) amt *= m.taken(this, e, info, n);
       if (this.commander.taken) amt *= this.commander.taken(this, e, info);
@@ -2801,7 +2802,7 @@ OMW.useMap('citadel');
         if (e.d >= MAP.length) {
           e.dead = true;
           this.stats.leaks++;
-          const toll = e.boss === 'devourer' ? Math.max(OMW.toll(e), this.run.maxHp) : OMW.toll(e), lost = Math.min(this.run.hp, toll);
+          const toll = OMW.toll(e) + (e.boss === 'devourer' ? this.pk.walls : 0) /* thicker walls do not stop the last one */, lost = Math.min(this.run.hp, toll);
           this.stats.hpLost += lost;
           this.run.hp -= toll;
           this.fx('leak', { x: e.x, y: e.y });
@@ -2997,7 +2998,7 @@ OMW.useMap('citadel');
         if ((e.x - h.x) ** 2 + (e.y - h.y) ** 2 <= 0.36) {
           h.engaged = true; if (Math.abs(e.x - h.x) > 0.02) h.face = e.x < h.x ? -1 : 1;
           e.holdT = Math.max(e.holdT, 0.1); /* a boss stops too, and only goes on over a beaten commander */
-          if (!(e.frozen > 0)) h.hp -= (e.boss ? OMW.BOSS_SMITE : 0.3 + 0.15 * e.def.leak) * dt / (TOUGH * (1 + 0.35 * rank(sim, 3)) * (1 + sim.pk.vigour));
+          if (!(e.frozen > 0)) h.hp -= (e.boss ? OMW.BOSS_SMITE : 0.3 + 0.15 * e.def.leak) * sim.diff.bite * dt / (TOUGH * (1 + 0.35 * rank(sim, 3)) * (1 + sim.pk.vigour));
           if (h.hp <= 0 && sim.pk.legend && !h.saved) { h.saved = true; h.hp = 1; Hero.act(h, 'rise'); sim.fx('herorise', { x: h.x, y: h.y, c: sim.commander.color }); }
           if (h.hp <= 0) { Object.assign(h, { dead: true, respawn: RESPAWN - 2 * rank(sim, 3) - sim.pk.return, target: null, engaged: false, blow: null, casts: [] }); sim.fx('herofall', { x: h.x, y: h.y, id: h.id, face: h.face, c: sim.commander.color }); sim.fx('label', { x: h.x, y: h.y, text: 'Commander down' }); return; }
         }
@@ -9650,7 +9651,7 @@ Art.endScene = function (win) {
       const plan = OMW.wavePlan(run.seed, run.wave, diff, run.mode), mode = MODES[run.mode] || MODES.normal;
       const foes = plan.map(g => { const e = ENEMIES[g.type]; return `<div class="foe ${g.boss ? 'boss' : ''}">${enemyImg(g.type)}<div><b>${e.name}${g.boss ? '' : ' ×' + g.count}</b><small>${e.note}</small></div></div>`; }).join('');
       const bonus = d => OMW.clearBonus(run.wave, d, run.commander);
-      const diffs = Object.entries(DIFFICULTIES).map(([id, d]) => `<button class="diff ${id === diff ? 'sel' : ''}" data-a="diff" data-v="${id}" style="--c:${d.color}"><b>${d.name}</b><small>${OMW.diffText(id, run.wave)}</small><i>Clear bonus ${bonus(d)} gold</i></button>`).join('');
+      const diffs = Object.entries(DIFFICULTIES).map(([id, d]) => `<button class="diff ${id === diff ? 'sel' : ''}" data-a="diff" data-v="${id}" style="--c:${d.color}"><b>${d.name}</b><small>${OMW.diffText(id, run.wave, run.mode)}</small><i>Clear bonus ${bonus(d)} gold</i></button>`).join('');
       const side = OMW.MAP.side, south = OMW.lanes(plan, run.wave).reduce((n, g) => n + (g.lane ? g.count : 0), 0), all = plan.reduce((n, g) => n + g.count, 0);
       const learnt = (OMW.mapDef(run.map).learns && run.learn ? `<p class="roads">The rift has learned: <b>${run.learn}</b> damage is ${Math.round(OMW.LEARNT * 100)}% weaker this wave. Mix your towers.</p>` : '') + (run.grants > 0 ? '<p class="roads">The crown sends builders: <b>your next tower is free</b>.</p>' : '');
       const roads = !side || run.wave < side.from - 2 ? '' : run.wave < side.from ? `<p class="roads">The ${side.name.toLowerCase()} opens at wave ${side.from}. Guard the lower road in time.</p>` : `<p class="roads"><b>${all - south}</b> by the north road <i></i> <b>${south}</b> by the south road</p>`;

@@ -3,16 +3,16 @@
    A mode toughens a whole battle and is chosen with the map; the risk of a single wave (OMW.DIFFICULTIES) comes on top of it.
    Gems are paid for bosses and victories and buy perks that stay. A run carries a copy of them in run.perks, taken when it begins. */
 (function () {
-  /* hp, speed and count climb with the battle exactly as the risk of a wave does; boss, win: gems */
+  /* hp, speed and count climb with the battle as the risk of a wave does, but earn the player no extra bite against held, chilled or poisoned foes (diff.risk): they are real. echo: a risky wave called in this mode is that much tougher still (a power of its own health); mercy: how much of that bonus a risky wave itself still brings; bite: how much harder foes hit soldiers and the hero; boss, win: gems */
   OMW.MODES = {
-    normal: { name: 'Normal', color: '#b9c2d0', hp: 1, speed: 1, count: 1, late: 1, boss: 1, win: 12, text: 'The war as it was meant to be fought.' },
-    reinforced: { name: 'Reinforced', color: '#4aa8ff', hp: 1.3, speed: 1.02, count: 1, late: 1, boss: 2, win: 20, text: 'Tougher enemies from start to end. A few perks help.' },
-    elite: { name: 'Elite', color: '#c46bff', hp: 1.75, speed: 1.05, count: 1.05, late: 1.02, boss: 3, win: 32, text: 'Much tougher and faster. Come with a grown perk tree.' },
-    nightmare: { name: 'Nightmare', color: '#ff4a5a', hp: 2.4, speed: 1.08, count: 1.1, late: 1.04, boss: 4, win: 50, text: 'Made for a full perk tree. Little hope without one.' }
+    normal: { name: 'Normal', color: '#b9c2d0', echo: 1, mercy: 1, bite: 1, hp: 1, speed: 1, count: 1, late: 1, boss: 1, win: 12, text: 'The war as it was meant to be fought.' },
+    reinforced: { name: 'Reinforced', color: '#4aa8ff', echo: 1.04, mercy: 0.85, bite: 1.15, hp: 1.24, speed: 1.02, count: 1, late: 1, boss: 2, win: 20, text: 'Tougher enemies from start to end. A few perks help.' },
+    elite: { name: 'Elite', color: '#c46bff', echo: 1.08, mercy: 0.7, bite: 1.35, hp: 2, speed: 1.05, count: 1.05, late: 1.04, boss: 3, win: 32, text: 'Much tougher and faster. Come with a grown perk tree.' },
+    nightmare: { name: 'Nightmare', color: '#ff4a5a', echo: 1.15, mercy: 0.5, bite: 1.6, hp: 3.2, speed: 1.08, count: 1.1, late: 1.07, boss: 4, win: 50, text: 'Made for a full perk tree. Little hope without one.' }
   };
   const plain = OMW.diffAt;
   OMW.diffAt = function (id, wave, mode) {
-    const d = plain(id, wave), m = OMW.MODES[mode]; if (!m || m === OMW.MODES.normal) return d;
+    const d = plain(id, wave), m = OMW.MODES[mode]; d.risk = Math.pow(d.hp, m ? m.mercy : 1); if (m) d.hp = Math.pow(d.hp, m.echo); d.bite = m ? m.bite : 1; if (!m || m === OMW.MODES.normal) return d;
     const r = OMW.riskRamp(wave), q = Math.min(1, r);
     d.hp *= (1 + (m.hp - 1) * r) * Math.pow(m.late, Math.max(0, wave - 9)); d.speed *= 1 + (m.speed - 1) * q; d.count *= 1 + (m.count - 1) * q; return d;
   };

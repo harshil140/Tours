@@ -264,6 +264,14 @@ async function run(browser, name, viewport, touch) {
     R.look(16, 7, R.zoomRange().mid, true); const x = b.left + b.width / 2, y = b.top + b.height / 2, ev = (t, dx) => el.dispatchEvent(new PointerEvent(t, { pointerId: 77, pointerType: 'touch', isPrimary: true, bubbles: true, clientX: x + dx, clientY: y })), at = () => R.cam.x * R.scale;
     let c = at(), even = true; ev('pointerdown', 0); for (const d of [2, 5, 9, 14, 30]) { ev('pointermove', d); if (Math.abs(at() - (c - d)) > .01) even = false; } ev('pointerup', 30); const drag = taps; ev('pointerdown', 0); ev('pointermove', 2); ev('pointerup', 2); A.onBoard = was; R.stopCam(); return even && drag === 0 && taps === 1;
   }), 'the map follows the finger from the first pixel, and a tap is still a tap');
+  /* dragging must not make new pictures: thrown-away map pieces once filled the phone's memory */
+  check(await page.evaluate(async () => {
+    const A = OMW.App, R = A.r, was = A.tick; if (!OMW.MAP.big || A.screen !== 'game' || !R.hasSharp()) return true; const wait = ms => new Promise(r => setTimeout(r, ms)), v = { run: A.run, sim: A.sim };
+    R.look(16, 7, R.zoomRange().mid, true); let st; for (let i = 0; i < 400; i++) { await wait(20); st = R.sharpState(); if (st.held >= 20 && st.at === st.held && (st.held === 40 || st.bytes > 7e7)) break; }
+    const o = CanvasRenderingContext2D.prototype.drawImage; let fresh = 0; A.tick = () => {}; CanvasRenderingContext2D.prototype.drawImage = function (im) { if (im instanceof ImageBitmap && im.width > 200 && im.width === Math.round((34.7 + 3.7) / 8 * 220 * st.level)) fresh++; return o.apply(this, arguments); };
+    try { for (let i = 0; i < 160; i++) { R.dragCam(i % 80 < 40 ? -14 : 14, 0); R.draw(v, 1 / 60, 0); if (i % 8 === 0) await wait(4); } } finally { CanvasRenderingContext2D.prototype.drawImage = o; A.tick = was; }
+    const end = R.sharpState(); return end.bytes < 1e8 && (st.held < 40 || fresh === 0) && st.held >= 12;
+  }), 'a drag unpacks nothing again, and the map stays within its share of memory');
   /* the user's wish: lightning never lights up the whole screen */
   check(await page.evaluate(() => {
     const A = OMW.App, R = A.r, c = R.c, real = c.fillRect; let big = 0;

@@ -142,7 +142,7 @@
     sprite(key, w, h, ax, ay, paint) {
       let img = this.sprites.get(key);
       if (!img) {
-        if (this.sprites.size > 640) { /* let go of what has not been seen for a while; dropping everything would mean painting everything again at once */
+        if (this.sprites.size > 380) { /* let go of what has not been seen for a while; dropping everything would mean painting everything again at once */
           for (const [q, v] of this.sprites) if (this.time - v._seen > 4) this.sprites.delete(q);
           for (const q of this.sprites.keys()) { if (this.sprites.size <= 560) break; this.sprites.delete(q); }
         }

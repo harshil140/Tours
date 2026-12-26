@@ -116,7 +116,7 @@
       if (window.ResizeObserver) new ResizeObserver(relayout).observe($('#field'));
       this.showMenu();
       let last = performance.now();
-      const frame = now => { requestAnimationFrame(frame); if (!OMW.Pace.beat(now / 1000)) return; const dt = Math.max(0, Math.min(0.1, (now - last) / 1000)); last = now; this.tick(dt); };
+      const frame = now => { requestAnimationFrame(frame); if (!OMW.Pace.beat(now / 1000)) return; const dt = Math.max(0, Math.min(0.1, (now - last) / 1000)); last = now; const t0 = performance.now(); this.tick(dt); this.work = (this.work || 0) * .95 + (performance.now() - t0) * .05; };
       requestAnimationFrame(frame);
     },
     applySettings() {
@@ -737,7 +737,7 @@
         ${bar('music', 'Music')}${bar('sound', 'Sound effects')}${row('numbers', 'Damage numbers')}${row('fx', 'Big effects')}
         <button class="toggle pick" data-a="quality"><span>Picture<small id="pace"></small></span><b>${QUALITY[s.quality]}</b></button></div>`);
       /* how the phone is doing, for whoever wants to choose */
-      const tell = () => { const e = $('#pace'), r = this.r; if (!e) return clearInterval(this.paceAt); e.textContent = this.run && r.pace && r.warm > 60 ? `${Math.min(120, Math.round(1 / r.pace))} frames a second, ${Math.round(100 * r.dpr / Math.min(OMW.SHARP, window.devicePixelRatio || 1))}% sharp` : 'Best, Auto or Smooth'; }; clearInterval(this.paceAt); this.paceAt = setInterval(tell, 500); tell();
+      const tell = () => { const e = $('#pace'), r = this.r; if (!e) return clearInterval(this.paceAt); e.textContent = this.run && r.pace && r.warm > 60 ? `${Math.min(120, Math.round(1 / r.pace))} frames a second, ${Math.round(100 * r.dpr / Math.min(OMW.SHARP, window.devicePixelRatio || 1))}% sharp, ${(this.work || 0).toFixed(1)} ms` : 'Best, Auto or Smooth'; }; clearInterval(this.paceAt); this.paceAt = setInterval(tell, 500); tell();
     },
     openHelp() {
       this.modal('help', `<header><h2>How to Play</h2><button class="x" data-a="close" aria-label="Close">${UIG.close}</button></header><div class="scroll prose">

@@ -6,6 +6,8 @@
   const OMW = globalThis.OMW, Art = OMW.Art, R = OMW.Renderer.prototype, TAU = Math.PI * 2, { Pen, TOWERS } = OMW;
   const IMG = {};
   for (const [name, src] of Object.entries(globalThis.OMW_PAINT || {})) { const i = new Image(); i.src = src; IMG[name] = i; }
+  /* settled once every picture can be measured */
+  Art.painted = () => Promise.all(Object.values(IMG).map(i => i.complete || new Promise(q => { i.addEventListener('load', q); i.addEventListener('error', q); })));
   /* the realistic set (tools/slice_real.py): three buildings for every tower type, and walks for the eight common enemies */
   const REAL = { ballista: [.17, .22, .22], inferno: [.12, .1, .1], frost: [.12, .12, .1], venom: [.08, .08, .07], tesla: [.07, .1, .1], mortar: [.21, .18, .16], barracks: [.3, .3, .3],
     chronos: [.17, .2, .24], midas: [.2, .2, .22], parasite: [.05, .03, .04], reactor: [.36, .42, .42], mirror: [-.03, -.06, -.05], gale: [.33, .33, .33], bone: [.17, .27, .25],

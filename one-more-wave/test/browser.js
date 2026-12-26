@@ -2,7 +2,8 @@
 /* End-to-end test in real Chromium with touch. Needs Playwright (dev only): node test/browser.js [screenshotDir] */
 const path = require('path'), fs = require('fs');
 const { chromium } = require('playwright');
-const url = 'file://' + path.join(__dirname, '..', 'index.html');
+let url = ''; /* set once tools/serve.js is up: the page fetches its pictures */
+const ready = page => page.waitForFunction(() => globalThis.OMW && OMW.App && OMW.App.r && !document.querySelector('#loading'), null, { timeout: 90000 });
 const out = process.argv[2];
 let failures = 0;
 const check = (ok, msg) => { console.log((ok ? '  ok   ' : '  FAIL ') + msg); if (!ok) failures++; };
@@ -39,7 +40,7 @@ async function run(browser, name, viewport, touch) {
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
-  await page.goto(url);
+  await page.goto(url); await ready(page);
   const tap = sel => (touch ? page.tap(sel) : page.click(sel));
   await layout(page, 'menu'); await shot(page, name + '-1menu');
   await tap('[data-a=new]'); await layout(page, 'commanders'); await shot(page, name + '-2commanders');
@@ -155,7 +156,7 @@ async function run(browser, name, viewport, touch) {
   await page.evaluate(() => { OMW.App.save(); });
   /* reload restores the same shop */
   const before = await page.evaluate(() => JSON.stringify([OMW.App.run.gold, OMW.App.run.shop, OMW.App.run.towers.length]));
-  await page.reload(); await tap('[data-a=continue]'); await tap('#shop'); await page.waitForTimeout(1200);
+  await page.reload(); await ready(page); await tap('[data-a=continue]'); await tap('#shop'); await page.waitForTimeout(1200);
   check(before === await page.evaluate(() => JSON.stringify([OMW.App.run.gold, OMW.App.run.shop, OMW.App.run.towers.length])), 'reload brings back the same cards');
   await page.evaluate(() => { OMW.App.run.gold += 500; OMW.App.openShop(true); }); await tap('[data-a=buycard][data-v="0"]'); await page.waitForTimeout(400); await shot(page, name + '-8bought');
   check(await page.evaluate(() => { const r = OMW.App.run; return r.shop[0].sold && r.wave === 2 && r.phase === 'build' && !!document.querySelector('.ware.sold strong'); }), 'a card is bought and stamped');
@@ -169,7 +170,7 @@ async function run(browser, name, viewport, touch) {
   check(await page.evaluate(h => !OMW.App.cmd && Math.hypot(OMW.App.run.hero.x - h.x, OMW.App.run.hero.y - h.y) > 1, home), 'the commander is sent on during a wave');
   await tap('[data-a=power][data-v="0"]'); await tapTile(page, to.x, to.y, touch);
   check(await page.evaluate(() => OMW.App.sim.hero.ready[0] > 10), 'an aimed power is cast where you tap');
-  await page.reload(); await tap('[data-a=continue]');
+  await page.reload(); await ready(page); await tap('[data-a=continue]');
   check(await page.evaluate(() => OMW.App.run.wave === 2 && !OMW.App.sim.active), 'mid-wave reload returns to the start of the wave');
 
   /* a mid/late-game board for visuals and performance */
@@ -236,7 +237,7 @@ async function run(browser, name, viewport, touch) {
 }
 
 (async () => {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(), server = await require('../tools/serve')(); url = server.url;
   /* an optional last argument picks one screen: land, port, small or desk */
   const only = process.argv[3], screens = [['land', 844, 390, true], ['port', 390, 844, true], ['small', 640, 360, true], ['desk', 1366, 768, false]];
   for (const [name, width, height, touch] of screens) if (!only || only === name) await run(browser, name, { width, height }, touch);

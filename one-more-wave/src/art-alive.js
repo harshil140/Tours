@@ -45,8 +45,8 @@
   const crowns = new Map(); let from = null;
   const crown = (p, i, t) => {
     let v = crowns.get(i); if (v) { crowns.delete(i); crowns.set(i, v); return v; }
-    const z = p.naturalWidth / VW, r = t[3] * z, n = Math.ceil(r * 2), k = Math.min(1, 320 / n); v = document.createElement('canvas'); v.width = v.height = Math.ceil(n * k); const g = v.getContext('2d'), m = v.width / 2;
-    { const X0 = (t[0] - V.x0) * z - r, Y0 = (t[1] - V.y0) * z - r; for (const [im, x, y, w, h] of R.mapTiles()) if (x < X0 + n && y < Y0 + n && x + w > X0 && y + h > Y0) g.drawImage(im, (x - X0) * k, (y - Y0) * k, w * k, h * k); } g.globalCompositeOperation = 'destination-in'; const q = g.createRadialGradient(m, m, m * .5, m, m, m); q.addColorStop(0, '#000'); q.addColorStop(1, '#0000'); g.fillStyle = q; g.fillRect(0, 0, v.width, v.height);
+    const z = p.naturalWidth / VW, r = t[3] * z, n = Math.ceil(r * 2), k = Math.min(2, 320 / n); v = document.createElement('canvas'); v.width = v.height = Math.ceil(n * k); const g = v.getContext('2d'), m = v.width / 2;
+    { const X0 = (t[0] - V.x0) * z - r, Y0 = (t[1] - V.y0) * z - r; for (const [im, x, y, w, h] of R.mapTiles()) if (x < X0 + n && y < Y0 + n && x + w > X0 && y + h > Y0) g.drawImage(im, (x - X0) * k, (y - Y0) * k, w * k, h * k); } v.soft = !R.sharpPatch(g, t[0], t[1], t[3], v.width); g.globalCompositeOperation = 'destination-in'; const q = g.createRadialGradient(m, m, m * .5, m, m, m); q.addColorStop(0, '#000'); q.addColorStop(1, '#0000'); g.fillStyle = q; g.fillRect(0, 0, v.width, v.height);
     crowns.set(i, v); if (crowns.size > 110) crowns.delete(crowns.keys().next().value); return v;
   };
   const ground = R.drawGround;
@@ -57,7 +57,8 @@
     /* no wind while the map is being dragged: nothing may compete with the finger */
     const moved = Math.abs(this.ox - (this._ox || 0)) + Math.abs(this.oy - (this._oy || 0)) > .5; this._ox = this.ox; this._oy = this.oy; if (moved) this.dragT = T; this.wind = (this.wind || 0) + ((T - this.dragT < .3 ? 0 : 1) - (this.wind || 0)) * .12;
     if (s > 30 && !this.calm && this.wind > .04) L.woods.forEach((t, i) => {
-      const r = t[3] * s, x = X(t[0]), y = Y(t[1]); if (x < -r || y < -r || x > this.W + r || y > this.H + r) return; if (!crowns.has(i) && (++made > 1 || moved)) return;
+      const r = t[3] * s, x = X(t[0]), y = Y(t[1]); if (x < -r || y < -r || x > this.W + r || y > this.H + r) return; const had = crowns.get(i); if (!had && (++made > 1 || moved)) return;
+      if (had && had.soft && !moved && !made && Math.random() < .03) { made++; crowns.delete(i); } /* painted before the sharp piece was here: once more */
       const im = crown(p, i, t), gust = .55 + .45 * Math.sin(T * .37 - t[0] * .22), a = (Math.sin(T * 1.5 - t[0] * .5 + i) * .7 + Math.sin(T * 2.9 + i * 2.1) * .3 + .35) * gust * .042 * this.wind;
       c.save(); c.translate(x, y + r); c.transform(1, 0, -a, 1 + a * .25, 0, 0); c.drawImage(im, -r, -r * 2, r * 2, r * 2); c.restore();
     });

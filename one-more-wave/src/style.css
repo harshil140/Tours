@@ -722,3 +722,10 @@ header.win h2,header.loss h2{color:#fff0c8;text-shadow:0 1px 2px #4a0a08}
 .skill.gone .skillbox{filter:grayscale(.4) brightness(.7)}.skill.gone .tag{filter:grayscale(1) brightness(.75);font-size:13px}
 @media (max-width:560px){.stalltabs button{min-width:62px;padding:0 8px;font-size:13.5px}.wares.skills{grid-template-columns:minmax(0,1fr);gap:6px}.skill{flex-direction:row;align-items:stretch}.skillbox{flex-direction:row;text-align:left;gap:9px;padding:4px 8px}.skillbox .coinart{width:52px;height:52px}.skill .tag{align-self:center;flex:none;width:94px;min-width:0;padding-inline:0;margin:0 0 0 2px}.skill .tag::before{display:none}.skillbox p{font-size:12px;line-height:1.18;margin:1px 0}}
 @media (orientation:landscape) and (max-height:480px){.stalltabs{margin:0 0 0 2px;padding:2px}.stalltabs button{min-width:52px;min-height:38px;padding:0 7px;font-size:12.5px}.wares.skills{gap:6px}.skillbox{padding:7px 6px 11px;gap:3px}.skillbox .coinart{width:46px;height:46px}.skillbox h3{font-size:11.5px;letter-spacing:-.02em}.skillbox p{font-size:11.5px;line-height:1.17}.skillbox small{font-size:11px}}
+
+/* while the pictures arrive */
+#loading{position:fixed;inset:0;z-index:99;display:grid;place-items:center;text-align:center;background:linear-gradient(#0d0a14b0,#0d0a14f0),var(--ui-wood) 50%/420px #1a100b;color:var(--parch);padding:20px}
+#loading h1{margin:0 0 18px;font:900 clamp(26px,8vmin,54px)/1.1 var(--head);letter-spacing:.05em;color:#ffdf94;text-shadow:0 2px 0 #3a1c08,0 0 26px #ffb02e66;text-wrap:balance}
+#loading b{display:block;width:min(74vw,360px);height:14px;margin:0 auto;padding:2px;border-radius:8px;background:#120a06;border:1px solid #c99a4e;box-shadow:0 2px 10px #000a}
+#loading i{display:block;height:100%;width:0;border-radius:6px;background:linear-gradient(#ffe9a0,#e0a13a 45%,#a8641c);transition:width .25s}
+#loading p{margin:12px 0 0;font:600 15px var(--body,inherit)}#loading .btn{display:block;margin:14px auto 0}

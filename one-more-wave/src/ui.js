@@ -877,5 +877,5 @@
     }
   };
   OMW.App = App;
-  if (typeof window !== 'undefined') window.addEventListener('load', () => App.init()); /* after the embedded pictures are ready */
+  /* src/loader.js calls App.init() once the pictures are here */
 })();

@@ -5,7 +5,7 @@ Enemies: walk_<name>.png (4 x 2 cells) become a_<name>.webp, eight frames in a r
 import sys, os, numpy as np
 from PIL import Image
 from scipy import ndimage as nd
-A1, A2, E1, E2 = sys.argv[1:5]; OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'painted')
+A1, A2, E1, E2 = sys.argv[1:5]; OUT = os.environ.get('OMW_OUT') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'painted')
 def clean(im, loose=False):                                          # keep the figure and whatever large belongs to it; stray marks and dust go
     a = np.array(im.convert('RGBA')); lab, n = nd.label(a[..., 3] > 70); size = nd.sum(np.ones_like(lab), lab, range(1, n + 1)); keep = np.isin(lab, 1 + np.flatnonzero(size > max(size) * (.002 if loose else .012)))
     # a mark at the lower right corner is never part of the figure
@@ -46,18 +46,18 @@ BOSS = ('colossus', 'brood', 'shade', 'devourer') if len(sys.argv) > 5 and sys.a
 for t in (('grunt', 'tank', 'regen', 'shield', 'splitter', 'support', 'runner', 'swarm') if E1 != '-' else ()) + BOSS + NEW:
     im = sheet(im_path(t), t); fr = [clean(im.crop((x * 512, y * 512, x * 512 + 512, y * 512 + 512))) for y in (0, 1) for x in range(4)]
     if t in NEW or t in BOSS and t != 'shade': fr[7] = fr[3]        # the last cell carries a mark; the fourth holds the same step
-    box = [(np.nonzero(f[..., 3] > 60)) for f in fr]; bot = [b[0].max() for b in box]; top = min(b[0].min() for b in box); l = min(b[1].min() for b in box); r = max(b[1].max() for b in box); ground = int(np.median(bot)); H = 280 if t in BOSS else {'runner': 118, 'swarm': 112, 'hound': 128}.get(t, 176); hh = ground + 1 - top; k = H / 1.06 / hh; pad = int(hh * .06)
+    box = [(np.nonzero(f[..., 3] > 60)) for f in fr]; bot = [b[0].max() for b in box]; top = min(b[0].min() for b in box); l = min(b[1].min() for b in box); r = max(b[1].max() for b in box); ground = int(np.median(bot)); H = 400 if t in BOSS else {'runner': 170, 'swarm': 126, 'hound': 192, 'pavise': 270}.get(t, 246); hh = ground + 1 - top; k = H / 1.06 / hh; pad = int(hh * .06)
     cells = []
     for f, b in zip(fr, bot):
         d = b - ground if abs(b - ground) > 14 and t != 'shade' else 0        # a frame that slipped off the line is put back
         g = np.zeros((hh + pad, r - l + 9, 4), 'uint8'); src = f[max(0, top - pad + d):ground + 1 + d, max(0, l - 4):r + 5]; g[-src.shape[0]:, :src.shape[1]] = src; cells.append(shrink(g, round(g.shape[1] * k), H))
-    save(np.concatenate(cells, 1), 'a_' + t, 86); f = cells[0]; ys, xs = np.nonzero(f[..., 3] > 60); save(f[ys.min():, xs.min():xs.max() + 1], t); print(t, cells[0].shape[:2], [int(b) for b in bot])
+    save(np.concatenate(cells, 1), 'a_' + t, 90); f = cells[0]; ys, xs = np.nonzero(f[..., 3] > 60); save(f[ys.min():, xs.min():xs.max() + 1], t); print(t, cells[0].shape[:2], [int(b) for b in bot])
     for what, out in (('attack', 'x_'), ('fall', 'd_')):
         path = os.path.join(os.path.dirname(im_path(t)), f'{what}_{t}.png')
         if not os.path.exists(path): continue
         fr = figures(sheet(path, t)); fr[7] = fr[0] if what == 'attack' else fr[6]; box = [(q[0], q[1] - 150) for q in (np.nonzero(f[..., 3] > 60) for f in fr)]; bot = [b[0].max() for b in box]; line = int(np.median(bot)); top = min(b[0].min() for b in box); mid = 256; half = max(max(mid - b[1].min(), b[1].max() - mid) for b in box) + 4; mid0 = (l + r) / 2
         cells = [shrink(np.pad(f, ((0, 0), (150, 150), (0, 0)))[top:line + 1, int(300 + mid0 - half - 20):int(300 + mid0 + half + 20)], round((2 * half + 40) * k), round((line + 1 - top) * k)) for f in fr]
-        save(np.concatenate(cells, 1), out + t, 86); print(out + t, cells[0].shape[:2], [int(b) for b in bot])
+        save(np.concatenate(cells, 1), out + t, 90); print(out + t, cells[0].shape[:2], [int(b) for b in bot])
 # soldiers (guard, knight = royal guard, spirit) become a_, x_ and d_<name> the same way; commanders: walk_, attack_ and fall_<id>.png become h_<id>, h_<id>_atk and h_<id>_fall at one scale, centred on the middle of the cell, feet on the lower edge
 for HD in [d for d in sys.argv[6:8] if d != '-']:
   MEN = len(sys.argv) > 7 and HD == sys.argv[7]

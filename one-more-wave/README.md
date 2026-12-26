@@ -3,7 +3,7 @@
 A mobile-first strategy roguelike: place towers, link them, mutate them, and build a combat engine that survives twenty waves (then keep going).
 
 ## Play
-Open `index.html` in any modern browser (Android Chrome or desktop). It is one self-contained file: no server, no downloads, no accounts. Progress is saved in the browser. Pick one of seven commanders and two battlefields, or take the Daily Challenge (same map, commander and seed for everyone that day).
+Run `node tools/serve.js` and open the address it prints in any modern browser (Android Chrome or desktop). No accounts, no outside services. Progress is saved in the browser. Pick one of seven commanders and two battlefields, or take the Daily Challenge (same map, commander and seed for everyone that day).
 
 Phone tip: landscape gives the biggest board; portrait works too (the battlefield rotates). "Add to Home screen" gives a near-fullscreen app.
 
@@ -18,13 +18,13 @@ Phone tip: landscape gives the biggest board; portrait works too (the battlefiel
 2. Repository **Settings → Pages → Build and deployment → Deploy from a branch**, choose the branch and `/ (root)`, then **Save**.
 3. The game is served at `https://<user>.github.io/<repository>/one-more-wave/`.
 
-It can also be hosted anywhere static: upload `index.html` alone.
+It can be hosted anywhere static: `node build.js --files` lists what to upload (`index.html`, the picture packs in `art/`, the lands in `src/painted`).
 
 ## Develop
 Sources are in `src/`; `index.html` is generated. Node 18+ and no packages needed for build, unit tests or balance runs.
 
 ```bash
-node build.js                 # regenerate index.html
+node build.js                 # regenerate index.html and art/
 node --test test/unit.test.js # engine, synergy, save/load, safety tests
 node tools/balance.js 16      # scripted-bot win rates (add: elite | nightmare)
 node tools/mutcheck.js 10     # single-tower spam and endless checks

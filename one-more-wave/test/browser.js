@@ -21,7 +21,7 @@ async function layout(page, label) {
     const W = innerWidth, H = innerHeight, out = [];
     if (document.documentElement.scrollWidth > W) out.push('horizontal overflow');
     for (const b of document.querySelectorAll('.screen.on button, #overlay.on footer button, #overlay.on header button')) {
-      if (b.closest('.scroll, .panel-body, .shopgrid, #menu')) continue;
+      if (b.closest('.scroll, .panel-body, .shopgrid, #menu, .maps')) continue;
       if (document.querySelector('#overlay.on') && !b.closest('#overlay')) continue;
       const r = b.getBoundingClientRect();
       if (!r.width) continue;
@@ -56,6 +56,7 @@ async function run(browser, name, viewport, touch) {
     await page.setViewportSize(was); await page.waitForTimeout(100); }
   await layout(page, 'commander'); await tap('.choose'); await layout(page, 'maps'); await shot(page, name + '-2maps');
   /* battle modes and the perk tree */
+  check(await page.evaluate(() => { const l = document.querySelector('.maps'), b = l.getBoundingClientRect(), z = l.lastElementChild; l.scrollTop = 1e4; const r = z.getBoundingClientRect(), ok = r.bottom <= Math.min(innerHeight, b.bottom) + 1 && r.height >= 38; l.scrollTop = 0; return ok; }), 'every battlefield can be reached');
   for (const m of ['nightmare', 'elite']) await tap(`[data-a=mode][data-v=${m}]`);
   check(await page.evaluate(() => OMW.App.settings.mode === 'elite' && !!document.querySelector('.modes .on[data-v=elite]')), 'a battle mode is chosen with the map');
   await tap('[data-a=map][data-v=gorge]'); check(await page.evaluate(() => OMW.App.run.mode === 'elite'), 'the battle begins in that mode');

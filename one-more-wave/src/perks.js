@@ -7,7 +7,7 @@
   OMW.MODES = {
     normal: { name: 'Normal', color: '#b9c2d0', echo: 1, mercy: 1, bite: 1, hp: 1, speed: 1, count: 1, late: 1, boss: 1, win: 12, text: 'The war as it was meant to be fought.' },
     reinforced: { name: 'Reinforced', color: '#4aa8ff', echo: 1.04, mercy: 0.85, bite: 1.15, hp: 1.24, speed: 1.02, count: 1, late: 1, boss: 2, win: 20, text: 'Tougher enemies from start to end. A few perks help.' },
-    elite: { name: 'Elite', color: '#c46bff', echo: 1.08, mercy: 0.7, bite: 1.35, hp: 2, speed: 1.05, count: 1.05, late: 1.04, boss: 3, win: 32, text: 'Much tougher and faster. Come with a grown perk tree.' },
+    elite: { name: 'Elite', color: '#c46bff', echo: 1.08, mercy: 0.7, bite: 1.35, hp: 1.75, speed: 1.05, count: 1.05, late: 1.03, boss: 3, win: 32, text: 'Much tougher and faster. Come with a grown perk tree.' },
     nightmare: { name: 'Nightmare', color: '#ff4a5a', echo: 1.15, mercy: 0.5, bite: 1.6, hp: 3.2, speed: 1.08, count: 1.1, late: 1.07, boss: 4, win: 50, text: 'Made for a full perk tree. Little hope without one.' }
   };
   const plain = OMW.diffAt;

@@ -255,7 +255,8 @@
         <div class="hall perks" style="--c:${B.color}"><div class="tree"><svg aria-hidden="true"></svg>${ids.map(node).join('')}</div>
         <div class="about"><h3>${p.name}</h3><em>${full ? 'Fully learned' : `Level ${lv} of ${p.max}`}</em>
           ${lv ? `<p class="now"><small>Now</small>${p.text(Math.round(lv * p.v * 1e4) / 1e4)}</p>` : ''}${full ? '' : `<p class="next"><small>${lv ? 'Next level' : 'First level'}</small>${p.text(Math.round((lv + 1) * p.v * 1e4) / 1e4)}</p>`}
-          <div class="deal">${Perks.spent(A) ? '<button class="btn small" data-a="perks-reset">Take all back</button>' : ''}<button class="btn primary choose" data-a="learn" data-v="${id}" ${Perks.can(A, id) ? '' : 'disabled'}>${full ? 'Learned' : wait.length ? `Needs ${wait.map(k => PERKS[k].name + (p.max === 1 ? ' full' : '')).join(' and ')}` : short > 0 ? `${UIG.gem}${price} · ${short} short` : `Learn ${UIG.gem}${price}`}</button></div>
+          ${wait.length ? `<p class="bars">Needs ${wait.map(k => PERKS[k].name).join(' and ')}${p.max === 1 ? ', fully learned' : ''} first</p>` : ''}
+          <div class="deal">${Perks.spent(A) ? '<button class="btn small" data-a="perks-reset">Reset</button>' : ''}<button class="btn primary choose" data-a="learn" data-v="${id}" ${Perks.can(A, id) ? '' : 'disabled'}>${full ? 'Learned' : wait.length ? 'Locked' : short > 0 ? `${UIG.gem}${price} · ${short} short` : `Learn ${UIG.gem}${price}`}</button></div>
           <p class="hint">Beat bosses and win battles to earn gems. Perks count from your next battle.</p></div></div>`;
       this.show('commanders'); this.paintTree();
     },
@@ -809,7 +810,7 @@
         case 'branch': this.showPerks(v); break;
         case 'perk': this.showPerks(this.branch, v); break;
         case 'learn': if (Perks.learn(this.perks, v)) { this.keepPerks(); Audio.play('reward'); this.showPerks(this.branch, v); const n = $(`#commanders .node[data-v="${v}"]`); if (n) n.classList.add('grown'); } break;
-        case 'perks-reset': if (!this.armed) { this.armed = true; b.textContent = 'Tap again'; setTimeout(() => (this.armed = false), 3000); return; } this.armed = false; Perks.reset(this.perks); this.keepPerks(); this.showPerks(); break;
+        case 'perks-reset': if (!this.armed) { this.armed = true; b.textContent = 'Sure?'; setTimeout(() => (this.armed = false), 3000); return; } this.armed = false; Perks.reset(this.perks); this.keepPerks(); this.showPerks(); break;
         case 'daily':
           if (this.savedRun() && !this.armed) { this.armed = true; b.innerHTML = 'Abandon saved run?<small>Tap again to confirm</small>'; setTimeout(() => (this.armed = false), 3000); return; }
           this.armed = false; this.startRun(null, null, this.today()); break;

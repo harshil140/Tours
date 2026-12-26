@@ -245,6 +245,12 @@ async function run(browser, name, viewport, touch) {
   check(await page.evaluate(() => { const r = OMW.App.r, was = r.quality, time = r.time, run = (dt, n) => { for (let i = 0; i < n; i++) { r.time += dt; r.watch(dt); } }, full = r.dpr; r.setQuality('best'); run(.05, 3000); const a = r.dpr === full && !r.calm; r.setQuality('auto'); run(.05, 3000); const b = r.calm && r.dpr >= Math.min(full, 2.4); run(.016, 15000); const c = !r.calm && r.dpr === full; localStorage.removeItem('omw.sharp2'); r.time = time; r.setQuality(was); return a && b && c; }), 'the picture stays sharp, or comes back');
   /* the phone's back button: closes what is open, pauses, resumes, and lets go only at the title */
   check(await page.evaluate(() => { const A = OMW.App; A.closeModal(); A.select(null); A.dockOpen = true; const a = A.back() && !A.dockOpen && !A.modalName, b = A.back() && A.modalName === 'pause', c = A.back() && !A.modalName; return a && b && c; }), 'back steps out one thing at a time');
+  /* damage numbers are written, readable, and share a small stock of canvases */
+  check(await page.evaluate(() => {
+    const r = OMW.App.r, c = r.c, v = document.createElement('canvas'), g = v.getContext('2d'), t = r.time; v.width = v.height = 300; r.c = g; r.digits = null; let ok = true;
+    try { for (let i = 0; i < 200; i++) { r.time += .1; g.clearRect(0, 0, 300, 300); r.drawNumber('' + (100 + i), '#fff', 14, 150, 150, 1); if (i % 50 === 0) { const d = g.getImageData(0, 0, 300, 300).data; let n = 0; for (let k = 0; k < d.length; k += 4) if (d[k + 3] > 200 && d[k] > 200) n++; ok = ok && n > 20; } } ok = ok && Object.values(r.digits)[0].size <= 40; } finally { r.c = c; r.time = t; r.digits = null; }
+    const n = []; r.nums = []; const was = r.drawNumber, on = r.opts.numbers; r.opts.numbers = true; r.drawNumber = function (x) { n.push(x); }; r.number({ x: 5, y: 5, v: 123 }); const made = r.nums.length; r.drawNumber = was; r.opts.numbers = on; r.nums = []; return ok && made === 1;
+  }), 'damage numbers can be read and cost no new canvases');
   /* music and every effect, at every hour, really make a sound */
   check(await page.evaluate(async () => {
     const A = OMW.Audio, loud = async (level, hour, name, map) => { const c = new OfflineAudioContext(2, 8000 * (name ? 2 : 8), 8000), b = await A.sketch(c, 8, level, hour, name, map); let p = 0; for (const v of b.getChannelData(0)) { if (!(v === v)) return 9; p = Math.max(p, Math.abs(v)); } return p; }, out = [];

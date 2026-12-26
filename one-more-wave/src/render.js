@@ -126,6 +126,18 @@
       const img = this.sprite('brazier' + frame, 120, 120, 60, 72, g => Art.brazier(g, 0, 0, Math.sin(frame / 12 * TAU), frame / 12));
       for (const [x, y, z] of spots) this.c.drawImage(img, x - 60 * k * z, y - 72 * k * z, 120 * k * z, 120 * k * z);
     }
+    /* damage numbers: hundreds of different ones a minute, so a small stock of canvases is written over again and again;
+       a new canvas for each would keep the browser busy clearing up in the middle of a fight. The one longest out of sight is reused first */
+    drawNumber(txt, color, z0, px, py, q) {
+      const k = this.scale / Art.TILE * this.dpr, h = z0 * 1.6, key = txt + color, size = z0.toFixed(1); if (!this.digits || this.digitsAt !== k) { this.digits = {}; this.digitsAt = k; }
+      const stock = this.digits[size] || (this.digits[size] = new Map()); let v = stock.get(key);
+      if (v) stock.delete(key);
+      else {
+        const [old, o] = stock.size >= 40 ? stock.entries().next().value : []; if (o && o._seen < this.time) { v = o; stock.delete(old); } else { v = document.createElement('canvas'); v.width = Math.ceil(z0 * 6 * k); v.height = Math.ceil(h * k); }
+        const g = v.getContext('2d'), was = this.c; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, v.width, v.height); g.setTransform(k, 0, 0, k, v.width / 2, v.height / 2); this.c = g; try { this.text(txt, 0, 0, z0, color); } finally { this.c = was; }
+      }
+      v._seen = this.time; stock.set(key, v); const w = v.width / k * q, t = v.height / k * q; this.c.drawImage(v, px - w / 2, py - t / 2, w, t);
+    }
     /* pre-rendered art, keyed by look; units are mock units (tile = Art.TILE) */
     sprite(key, w, h, ax, ay, paint) {
       let img = this.sprites.get(key);
@@ -416,8 +428,8 @@
         c.globalAlpha = Math.max(0, 1 - n.t / 0.8);
         /* written once and kept as a picture: outlined letters are slow to draw */
         const px = X(n.x, n.y), py = Y(n.x, n.y) - s * 0.35 - n.t * s * 0.6; if (!this.seen(px, py, s)) { c.globalAlpha = 1; continue; }
-        const txt = OMW.fmt(Math.max(1, n.v)) + (n.crit ? '!' : ''), u = Art.TILE / s, z0 = Math.max(10, s * (n.crit ? 0.36 : n.small ? 0.22 : 0.26)) * u, w = z0 * (txt.length * .68 + .9), h = z0 * 1.6;
-        const im = this.sprite('nm:' + txt + n.c + z0.toFixed(1), w, h, w / 2, h / 2, g => { const was = this.c; this.c = g; try { this.text(txt, 0, 0, z0, n.c); } finally { this.c = was; } }), q = size / z0; c.drawImage(im, px - w * q / 2, py - h * q / 2, w * q, h * q);
+        const txt = OMW.fmt(Math.max(1, n.v)) + (n.crit ? '!' : ''), u = Art.TILE / s, z0 = Math.max(10, s * (n.crit ? 0.36 : n.small ? 0.22 : 0.26)) * u;
+        this.drawNumber(txt, n.c, z0, px, py, size / z0);
         c.globalAlpha = 1;
       }
       this.nums = this.nums.filter(n => n.t < 0.8);

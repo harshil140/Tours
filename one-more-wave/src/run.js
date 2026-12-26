@@ -74,14 +74,16 @@
       if (p === 'emp') {
         const ready = def.fused || t.a + t.b >= 4;
         if (!ready || t.emp >= 8) return null;
-        return { name: 'Empower ' + (t.emp + 1), desc: '+35% damage (multiplies)', cost: Math.round(160 * Math.pow(1.6, t.emp)) };
+        return { name: 'Empower ' + (t.emp + 1), desc: '+35% damage (multiplies)', cost: Run.thrift(run, 160 * Math.pow(1.6, t.emp)) };
       }
       if (!def.paths[p]) return null;
       const tier = p ? t.b : t.a, other = p ? t.a : t.b;
       if (tier >= 3) return { max: true };
       if (tier >= 1 && other >= 2) return { locked: true, name: def.paths[p].tiers[tier].name };
-      return def.paths[p].tiers[tier];
+      const u = def.paths[p].tiers[tier], cost = Run.thrift(run, u.cost); return cost === u.cost ? u : Object.assign({}, u, { cost });
     },
+    thrift: (run, cost) => Math.round(cost * (1 - OMW.Perks.of(run, 'builder'))),
+    haggle: (run, cost) => Math.round(cost * (1 - OMW.Perks.of(run, 'haggle')) / 5) * 5,
     upgrade(run, t, p) {
       const u = Run.upgradeInfo(run, t, p);
       if (!u || u.max || u.locked || run.gold < u.cost) return false;
@@ -111,7 +113,7 @@
     reach(run, t) {
       const d = TOWERS[t.type]; let r = d.range; [t.a || 0, t.b || 0].forEach((n, p) => { for (let i = 0; i < n; i++) r += d.paths[p].tiers[i].mod.range || 0; });
       r += OMW.COMMANDERS[run.commander].far || 0; if (run.muts.isolation && !run.towers.some(o => o.id !== t.id && OMW.linked(o, t))) r += .5;
-      return r * Run.widen(t) * (r && MAP.high(t.x, t.y) ? 1 + MAP.HIGH : 1);
+      return r * Run.widen(t) * (1 + OMW.Perks.of(run, 'reach')) * (r && MAP.high(t.x, t.y) ? 1 + MAP.HIGH : 1);
     },
     inReach(run, t) { const r = Math.max(OMW.LINK, Run.reach(run, t)) + 1e-6; return run.towers.filter(o => o.id !== t.id && OMW.apart(o, t) <= r); },
     /* a pair can fuse when either one's range holds the other */
@@ -204,7 +206,7 @@
       T.maxChain = Math.max(T.maxChain, s.maxChain);
       const towers = Object.entries(s.dmgByTower).map(([id, r]) => ({ id: +id, type: r.type, dmg: r.dmg })).sort((a, b) => b.dmg - a.dmg);
       run.report = { wave: sim.wave, diff: sim.diffId, towers, types: s.dmgByType, total: dmg, crits: s.crits, gold: s.gold, syn: s.syn, synTotal: syn, maxChain: s.maxChain, kills: s.kills, leaks: s.leaks, hpLost: s.hpLost, hero: { dmg: s.heroDmg, kills: s.heroKills }, bonus: sim.bonus || 0, duration: s.duration, lost: sim.lost };
-      if (!sim.lost) { OMW.Hero.learn(run, sim); if (sim.wave % 5 === 0) OMW.Items.refill(run); }
+      if (!sim.lost) { OMW.Hero.learn(run, sim); if (sim.wave % 5 === 0) { OMW.Items.refill(run); run.hp = Math.min(run.maxHp, run.hp + OMW.Perks.of(run, 'mend')); } }
       for (const t of run.towers) delete t._pmax, delete t._bmax;
       /* some lands learn: whatever did more than half the damage works less well next wave. The crown also pays for a new tower now and then */
       const land = OMW.mapDef(run.map), worst = Object.entries(s.dmgByType).sort((a, b) => b[1] - a[1])[0];
@@ -221,11 +223,11 @@
       const boss = (run.wave - 1) % 5 === 0;
       run.shop = Run.rollCards(run, run.diff, run.diff === 'nightmare' ? 5 : 4);
       for (const c of run.shop) c.price = Run.cardPrice(run, c);
-      if (boss && run.diff === 'nightmare' && !run.rerolls) run.shop[0].price = 0;
+      if (boss && (run.diff === 'nightmare' || OMW.Perks.of(run, 'patron')) && !run.rerolls) run.shop[0].price = 0;
     },
     cardPrice(run, c) {
       const base = c.kind === 'mut' ? OMW.CARD_PRICE[MUT[c.id].rarity] : c.kind === 'token' ? TOWERS[c.type].cost * 0.65 : c.kind === 'heal' ? 45 : 95;
-      return Math.round(base * (c.kind === 'token' ? 1 : 1 + 0.045 * (run.wave - 2)) / 5) * 5;
+      return Run.haggle(run, base * (c.kind === 'token' ? 1 : 1 + 0.045 * (run.wave - 2)));
     },
     canBuy(run, i) { const c = run.shop && run.shop[i]; return !!c && !c.sold && run.phase === 'build' && run.gold >= c.price && !(c.kind === 'temper' && !run.towers.length); },
     buyCard(run, i) {
@@ -238,7 +240,7 @@
       return true;
     },
     /* one-time skills over the same counter: cheap, but only a few of each per visit, and the bag holds only so many */
-    itemPrice(run, id) { return Math.round(OMW.ITEMS[id].price * (1 + 0.04 * (run.wave - 2)) / 5) * 5; },
+    itemPrice(run, id) { return Run.haggle(run, OMW.ITEMS[id].price * (1 + 0.04 * (run.wave - 2))); },
     itemLeft(run, id) { return Math.max(0, OMW.ITEMS[id].shelf - ((run.taken || {})[id] || 0)); },
     itemFull(run, id) { return OMW.Items.stock(run)[id] >= OMW.Items.most(id); },
     canBuyItem(run, id) { return !!OMW.ITEMS[id] && OMW.ITEMS[id].price > 0 && run.phase === 'build' && !!run.shop && Run.itemLeft(run, id) > 0 && !Run.itemFull(run, id) && run.gold >= Run.itemPrice(run, id); },
@@ -247,12 +249,12 @@
       run.gold -= Run.itemPrice(run, id); OMW.Items.stock(run)[id]++; run.taken = Object.assign({}, run.taken, { [id]: ((run.taken || {})[id] || 0) + 1 }); return true;
     },
     rollCards(run, diffId, count) {
-      const d = DIFFICULTIES[diffId].rarity, w = run.wave;
+      const d = DIFFICULTIES[diffId].rarity, w = run.wave, luck = 1 + OMW.Perks.of(run, 'fortune');
       const weights = {
         common: Math.max(8, 68 - 2.2 * w) * Math.max(0.2, 1 - 0.22 * d),
         rare: 27 + w,
-        epic: (5 + 0.9 * w) * (1 + 0.6 * d),
-        legendary: (0.3 + 0.28 * w) * (1 + 0.7 * d)
+        epic: (5 + 0.9 * w) * (1 + 0.6 * d) * luck,
+        legendary: (0.3 + 0.28 * w) * (1 + 0.7 * d) * luck
       };
       const commander = COMMANDERS[run.commander];
       const owned = new Set(run.towers.map(t => t.type));
@@ -292,7 +294,7 @@
       }
       return out;
     },
-    rerollCost(run) { return 15 + run.wave * 2 + run.rerolls * 25; },
+    rerollCost(run) { return Math.round((15 + run.wave * 2 + run.rerolls * 25) * (1 - OMW.Perks.of(run, 'haggle'))); },
     reroll(run) {
       const c = Run.rerollCost(run);
       if (run.phase !== 'build' || !run.shop || run.gold < c) return false;

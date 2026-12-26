@@ -55,6 +55,22 @@ async function run(browser, name, viewport, touch) {
     check(!bad.length, `commander page fits ${w}x${h} ${bad}`); }
     await page.setViewportSize(was); await page.waitForTimeout(100); }
   await layout(page, 'commander'); await tap('.choose'); await layout(page, 'maps'); await shot(page, name + '-2maps');
+  /* battle modes and the perk tree */
+  for (const m of ['nightmare', 'elite']) await tap(`[data-a=mode][data-v=${m}]`);
+  check(await page.evaluate(() => OMW.App.settings.mode === 'elite' && !!document.querySelector('.modes .on[data-v=elite]')), 'a battle mode is chosen with the map');
+  await tap('[data-a=map][data-v=gorge]'); check(await page.evaluate(() => OMW.App.run.mode === 'elite'), 'the battle begins in that mode');
+  { const was = page.viewportSize(), sizes = [[was.width, was.height], [360, 643], [360, 580], [412, 860], [800, 330], [844, 390]];
+    await page.evaluate(() => { const A = OMW.App; A.perks = OMW.Perks.sound({ gems: 60, lv: {}, won: {} }); A.settings.mode = 'normal'; A.showPerks('arms', 'edge'); });
+    for (const [w, h] of sizes) { await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(150); const bad = [];
+      for (const b of ['arms', 'hero', 'gold', 'wall']) { await tap(`[data-a=branch][data-v=${b}]`); bad.push(...await page.evaluate(() => { const box = document.querySelector('.hall.perks').getBoundingClientRect(), n = [...document.querySelectorAll('.node')].map(e => [e.dataset.v, e.getBoundingClientRect(), e.querySelector('i').getBoundingClientRect()]), out = [], L = document.querySelector('.choose').getBoundingClientRect(), about = document.querySelector('.about');
+        for (const [k, r, i] of n) { if (r.top < box.top - 2 || r.left < box.left - 2 || r.right > box.right + 2) out.push(k + ' outside'); if (i.width < 40) out.push(k + ' small'); for (const [q, o] of n) if (q !== k && i.left < o.right - 1 && i.right > o.left + 1 && i.top < o.bottom - 1 && i.bottom > o.top + 1) out.push(k + ' over ' + q); }
+        if (L.bottom > innerHeight || L.height < 38 || about.scrollHeight > about.clientHeight + 2) out.push('learn button'); return out; })); }
+      check(!bad.length, `perk tree fits ${w}x${h} ${[...new Set(bad)]}`); }
+    await page.setViewportSize(was); await page.waitForTimeout(100); }
+  await tap('[data-a=branch][data-v=arms]'); await tap('[data-a=perk][data-v=edge]'); await tap('[data-a=learn]'); await tap('[data-a=perk][data-v=keen]'); await tap('[data-a=learn]'); await layout(page, 'perks'); await shot(page, name + '-2perks');
+  check(await page.evaluate(() => { const A = OMW.App, kept = JSON.parse(localStorage.getItem('omw.perks')); return A.perks.gems === 52 && kept.lv.edge === 1 && kept.lv.keen === 1; }), 'gems buy perks, and they are kept');
+  await tap('[data-a=perks-reset]'); await tap('[data-a=perks-reset]'); check(await page.evaluate(() => OMW.App.perks.gems === 60 && !Object.keys(OMW.App.perks.lv).length), 'perks can be taken back');
+  await page.evaluate(() => { localStorage.removeItem('omw.run'); OMW.App.showMaps('alchemist'); });
   await tap('[data-a=map][data-v=citadel]');
   check(await page.evaluate(() => OMW.App.run.towers.length === 1 && OMW.App.run.gold === 150 && OMW.App.run.hp === 20), 'run starts with 1 tower, 150 gold, 20 health');
   await page.waitForTimeout(300);

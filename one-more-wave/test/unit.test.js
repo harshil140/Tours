@@ -559,3 +559,34 @@ test('soldiers and commander take one enemy each, extras pass, and a boss is fou
   assert.equal(fighters().filter(m => m.target === next).length, 1, 'one of them turns to the newcomer'); assert.ok(fighters().some(m => m.target === boss));
   sim.hero.hp = 0; for (const m of r.squad) { m.dead = true; m.respawn = 99; } sim.hero.dead = true; sim.hero.respawn = 99; for (let i = 0; i < 40; i++) { sim.stepSquads(OMW.DT); sim.stepEnemies(OMW.DT); } assert.ok(boss.d > d + .1, 'once they are beaten he goes on');
 });
+
+/* ---------- battle modes, gems and perks ---------- */
+test('a harder mode toughens every wave, and its waves can still be called at a risk', () => {
+  const { Run, Sim, Perks } = OMW, hp = (mode, risk, wave) => { const r = Perks.equip(Run.create('marshal', 5, 'citadel'), mode, {}); r.wave = wave; r.phase = 'combat'; const s = new Sim(r); s.startWave(risk); return s.spawn('grunt', 1).maxHp; };
+  for (const w of [1, 10, 20]) { const l = Object.keys(OMW.MODES).map(m => hp(m, 'normal', w)); for (let i = 1; i < l.length; i++) assert.ok(l[i] > l[i - 1], 'wave ' + w); assert.ok(hp('nightmare', 'nightmare', w) > hp('nightmare', 'normal', w) && hp('nightmare', 'nightmare', w) > hp('normal', 'nightmare', w)); }
+  assert.strictEqual(OMW.diffAt('normal', 20, 'normal').hp, 1);
+});
+test('perks open level by level, cost gems and can all be taken back', () => {
+  const { Perks, PERKS } = OMW, a = Perks.sound(null, 3); assert.strictEqual(a.gems, 15);
+  assert.ok(!Perks.learn(a, 'keen'), 'the branch below comes first'); assert.ok(Perks.learn(a, 'edge')); assert.ok(Perks.learn(a, 'keen')); assert.ok(!Perks.learn(a, 'master'));
+  assert.strictEqual(a.gems, 15 - Perks.spent(a)); Perks.reset(a); assert.strictEqual(a.gems, 15); assert.ok(!Object.keys(a.lv).length);
+  a.gems = 1e5; for (let n = 0; n < 60; n++) for (const id in PERKS) Perks.learn(a, id); assert.deepEqual({ ...a.lv }, { ...Perks.full() });
+  for (const id in PERKS) { assert.ok(OMW.BRANCHES[PERKS[id].branch], id); for (const n of PERKS[id].need) assert.strictEqual(PERKS[n].branch, PERKS[id].branch); assert.ok(PERKS[id].text(PERKS[id].v).length > 10); }
+  const odd = Perks.sound({ gems: -4, lv: { edge: 99, nope: 2, keen: 'x' }, won: { 'citadel:normal': 2 } }); assert.strictEqual(odd.gems, 0); assert.strictEqual(odd.lv.edge, 5); assert.ok(!('nope' in odd.lv) && !('keen' in odd.lv));
+});
+test('gems: bosses pay a little, the first victory double, risky waves more, a lost battle keeps its boss gems', () => {
+  const { Perks, Run } = OMW, fight = (a, mode, risk) => { const r = Perks.equip(Run.create('marshal', 9, 'gorge'), mode, a.lv); for (let w = 1; w <= 20; w++) { r.phase = w === 20 ? 'won' : 'build'; r.report = { wave: w, diff: risk, lost: false }; Perks.earn(a, r); } return r; };
+  const a = Perks.sound(null, 0), m = OMW.MODES.elite;
+  assert.strictEqual(fight(a, 'elite', 'normal').gems, 3 * m.boss + 2 * m.win); assert.strictEqual(fight(a, 'elite', 'normal').gems, 3 * m.boss + m.win); assert.strictEqual(fight(a, 'elite', 'nightmare').gems, 3 * m.boss + 2 * m.win);
+  const r = Perks.equip(Run.create('marshal', 9, 'gorge'), 'normal', {}); r.report = { wave: 5, diff: 'normal', lost: true }; assert.strictEqual(Perks.earn(a, r), 0);
+});
+test('perks do in a battle what they say', () => {
+  const { Perks, Run, Sim } = OMW, make = lv => Perks.equip(Run.create('marshal', 4, 'citadel'), 'normal', lv), plain = make({}), full = make(Perks.full());
+  assert.strictEqual(plain.gold, 150); assert.strictEqual(plain.hp, 20); assert.strictEqual(full.gold, 225); assert.strictEqual(full.hp, 30); assert.strictEqual(OMW.Hero.level(full.heroXp), 4);
+  const s = new Sim(plain).stats4(plain.towers[0]), f = new Sim(full).stats4(full.towers[0]); assert.ok(f.damage > s.damage * 1.2 && f.crit > s.crit && f.cooldown < s.cooldown && f.range > s.range);
+  assert.ok(Math.abs(Run.reach(full, full.towers[0]) - f.range) < 1e-9, 'the drawn circle is the real one');
+  assert.ok(Run.upgradeInfo(full, full.towers[0], 0).cost < Run.upgradeInfo(plain, plain.towers[0], 0).cost); assert.ok(Run.itemPrice(full, 'heal') < Run.itemPrice(plain, 'heal') || Run.itemPrice(plain, 'heal') < 20);
+  /* the last stand: once, and only once */
+  full.phase = 'combat'; const q = new Sim(full); q.startWave('normal'); full.hp = 0; q.step(OMW.DT); assert.ok(q.active && full.hp === 5); full.hp = 0; q.step(OMW.DT); assert.ok(q.lost);
+  const again = Run.deserialize(Run.serialize(Object.assign(make({ edge: 2 }), { mode: 'elite' }))); assert.strictEqual(again.mode, 'elite'); assert.strictEqual(again.perks.edge, 2);
+});

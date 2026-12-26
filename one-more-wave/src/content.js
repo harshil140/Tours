@@ -155,9 +155,9 @@
     for (const g of plan) { const n = g.boss ? 0 : Math.round(g.count * share); if (g.count - n) out.push({ ...g, count: g.count - n, lane: 0 }); if (n) out.push({ ...g, count: n, lane: 1 }); }
     return out;
   };
-  OMW.wavePlan = function (seed, wave, diffId) {
+  OMW.wavePlan = function (seed, wave, diffId, mode) {
     const rng = new OMW.Rng(OMW.hash(seed + ':w' + wave));
-    const d = OMW.diffAt(diffId, wave);
+    const d = OMW.diffAt(diffId, wave, mode);
     const land = OMW.WAVES[OMW.MAP.def.land || OMW.MAP.id] || OMW.WAVES.citadel;
     let base;
     if (wave <= land.length) { const l = land[wave - 1]; base = l[l.length > 1 ? new OMW.Rng(OMW.hash(seed + ':v' + wave)).int(l.length) : 0].map(g => g.slice()); }

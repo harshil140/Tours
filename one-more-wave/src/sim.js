@@ -86,6 +86,7 @@
       const run = this.run;
       this.muts = Object.keys(run.muts).filter(id => OMW.MUT[id]).map(id => [OMW.MUT[id], run.muts[id]]);
       this.commander = OMW.COMMANDERS[run.commander];
+      const pk = this.pk = {}; for (const id in OMW.PERKS) pk[id] = OMW.Perks.of(run, id); /* what the player's lasting perks are worth */
       this.bus = new Bus();
       for (const k in INTRINSIC) this.bus.on(k, INTRINSIC[k], 1);
       for (const [m, n] of this.muts) if (m.on) for (const k in m.on) this.bus.on(k, m.on[k], n);
@@ -150,6 +151,7 @@
       s.add += t.perm || 0;
       if (t.emp) s.mul *= 1 + 0.35 * t.emp;
       s.mul *= 1 + this.inspired(t);
+      const pk = this.pk; s.mul *= (1 + pk.edge) * (OMW.TOWERS[t.type].fused ? 1 + pk.master : 1) * (OMW.TOWERS[t.type].kind === 'guard' ? 1 + pk.drill : 1); s.rate += pk.swift; s.critMul += pk.cruel; if (s.dmg) s.crit += pk.keen;
       for (const [m, n] of this.muts) if (m.mod) m.mod(s, { sim: this, tower: t, n });
       if (this.commander.mod) this.commander.mod(s, { sim: this, tower: t });
       /* the strongest clock in reach counts in full, every further one half of the one before */
@@ -159,7 +161,7 @@
       if (r && r.boost > 0) { s.rate += r.boostRate; s.add += r.boostDmg; }
       if (s.ex.freezeNeed) s.ex.freezeNeed = Math.max(2, s.ex.freezeNeed);
       if (s.ex.souls !== undefined) s.ex.souls = Math.max(2, s.ex.souls);
-      s.range *= OMW.Run ? OMW.Run.widen(t) : 1;
+      s.range *= (OMW.Run ? OMW.Run.widen(t) : 1) * (1 + pk.reach);
       if (s.range && MAP.high(t.x, t.y)) s.range *= 1 + MAP.HIGH;
       s.damage = safe(s.dmg * (1 + s.add) * s.mul);
       s.cooldown = Math.max(0.1, s.cd / (1 + Math.min(s.rate, 4)));
@@ -169,7 +171,7 @@
     /* ---------- waves ---------- */
     /* the enemies of the current wave, from `from` seconds on */
     line(from) {
-      const queue = [], plan = OMW.lanes(OMW.wavePlan(this.run.seed, this.wave, this.diffId), this.wave);
+      const queue = [], plan = OMW.lanes(OMW.wavePlan(this.run.seed, this.wave, this.diffId, this.run.mode), this.wave);
       let at = 0.6, at2 = 1.6;
       for (const g of plan) {
         const gap = { swarm: 0.17, runner: 0.38, hound: 0.6, tank: 1.0, raven: 0.7 }[g.type] || 0.65;
@@ -189,7 +191,7 @@
       OMW.useMap(run.map);
       this.wave = run.wave;
       this.diffId = diffId || 'normal';
-      this.diff = OMW.diffAt(this.diffId, run.wave);
+      this.diff = OMW.diffAt(this.diffId, run.wave, run.mode);
       this.refresh();
       this.rng = new OMW.Rng(OMW.hash(run.seed + ':sim' + run.wave + this.diffId));
       this.stats = this.emptyStats();
@@ -213,7 +215,7 @@
       const e = {
         id: this.nextEnemy++, type, def: d, boss: d.boss || null, lane: lane ? 1 : 0, d: Math.max(dist || 0, MAP.start(lane)), out: 0, rush: 1, rushT: 0, x: 0, y: 0,
         hp, maxHp: hp, baseHp: hp / diff.hp, shield: hp * ((d.shield || 0) + diff.shield), armor: d.armor * (1 + 0.14 * (this.wave - 1)),
-        speed: d.speed * OMW.PACE * diff.speed * (0.95 + this.rng.next() * 0.1),
+        speed: d.speed * OMW.PACE * diff.speed * (1 - this.pk.mire) * (0.95 + this.rng.next() * 0.1),
         burnN: 0, burnT: 0, burnDps: 0, burnSrc: null, poisonN: 0, poisonT: 0, poisonDps: 0, poisonSrc: null, poisonMax: 60,
         chillT: 0, chillN: 0, slow: 0, frozen: 0, freezes: 0, freezeSrc: null, mark: 0, markGold: 0, infectT: 0, infectSrc: null, pyreT: 0,
         guard: false, hurry: false, holdT: 0, claim: 0, engaged: 0, reelT: 0, shove: 0, pushes: 0, adapt: null, seen: {}, timer: 0, timer2: 0, haste: 0, phase: 0, dot: 0, numAcc: 0, flash: 0, dead: false
@@ -340,7 +342,7 @@
           if (this.time < 0.2) { const m = r.squad[r.squad.length - 1]; this.post(r.rally, r.squad.length - 1, m); m.wait = 0; } } /* already on duty when the wave begins */
         for (let i = 0; i < r.squad.length; i++) {
           const m = r.squad[i];
-          m.tough = s.ex.holdDur / 0.8; m.engaged = false; m.moving = false;
+          m.tough = s.ex.holdDur / 0.8 * (1 + this.pk.drill); m.engaged = false; m.moving = false;
           if (m.swing > 0) m.swing -= dt;
           if (m.dead) {
             if ((m.respawn -= dt) > 0) continue;
@@ -523,7 +525,7 @@
       OMW.Hero.fell(this, e, info);
       const t = info.tower;
       if (t) t.kills = (t.kills || 0) + 1;
-      let g = e.def.bounty * OMW.BOUNTY * this.diff.gold * (1 + 0.025 * (this.wave - 1)) + (e.mark > 0 ? e.markGold : 0);
+      let g = (1 + this.pk.bounty) * e.def.bounty * OMW.BOUNTY * this.diff.gold * (1 + 0.025 * (this.wave - 1)) + (e.mark > 0 ? e.markGold : 0);
       if (info.loot) g += 2;
       this.goldFrac += g;
       const whole = Math.floor(this.goldFrac);
@@ -839,12 +841,18 @@
       this.booms = later.concat(this.booms);
 
       this.enemies = this.enemies.filter(e => !e.dead);
-      if (this.run.hp <= 0) { this.run.hp = 0; this.lost = true; this.active = false; return; }
+      if (this.run.hp <= 0 && !this.lastStand()) { this.run.hp = 0; this.lost = true; this.active = false; return; }
       if (this.qi >= this.queue.length && !this.enemies.length && !this.booms.length) this.endWave();
       /* hard stop: a wave can never run forever */
-      else if (this.time > this.limit) { for (const e of this.enemies) this.run.hp -= OMW.toll(e); this.enemies = []; this.queue = []; this.qi = 0; if (this.run.hp <= 0) { this.run.hp = 0; this.lost = true; this.active = false; } else this.endWave(); }
+      else if (this.time > this.limit) { for (const e of this.enemies) this.run.hp -= OMW.toll(e); this.enemies = []; this.queue = []; this.qi = 0; if (this.run.hp <= 0 && !this.lastStand()) { this.run.hp = 0; this.lost = true; this.active = false; } else this.endWave(); }
     }
 
+    /* the Last Stand perk: the citadel holds once in a battle, and the road freezes over */
+    lastStand() {
+      if (!this.pk.stand || this.run.stood) return false; this.run.stood = true; this.run.hp = this.pk.stand;
+      for (const e of [...this.enemies]) if (!e.dead) { this.applyChill(e, 0.6, null, 1, 1); if (!e.dead) e.frozen = Math.max(e.frozen, e.boss ? 2 : 4); }
+      this.fx('frostbomb', { left: 4 }); this.fx('label', { x: MAP.cols - 2, y: MAP.way[MAP.way.length - 1][1], text: 'Last Stand' }); return true;
+    }
     /* nobody lingers where nothing can hurt them: with no tower, soldier or commander near, enemies break into a run */
     hurried(e) {
       const h = this.hero; if (h && !h.dead && (h.x - e.x) ** 2 + (h.y - e.y) ** 2 < 9) return false;
@@ -901,7 +909,7 @@
         if (e.d >= MAP.length) {
           e.dead = true;
           this.stats.leaks++;
-          const toll = OMW.toll(e), lost = Math.min(this.run.hp, toll);
+          const toll = OMW.toll(e) + (e.boss === 'devourer' ? this.pk.walls : 0) /* thicker walls do not stop the last one */, lost = Math.min(this.run.hp, toll);
           this.stats.hpLost += lost;
           this.run.hp -= toll;
           this.fx('leak', { x: e.x, y: e.y });
@@ -945,7 +953,7 @@
 
     payWave() {
       this.bus.emit('onWaveEnd', this, { wave: this.wave });
-      const bonus = OMW.clearBonus(this.wave, this.diff, this.run.commander) + OMW.levy(this.wave);
+      const bonus = Math.round(OMW.clearBonus(this.wave, this.diff, this.run.commander) * (1 + this.pk.bounty)) + OMW.levy(this.wave);
       this.gold(bonus, null);
       this.bonus = bonus;
     }

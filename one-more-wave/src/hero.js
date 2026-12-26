@@ -62,7 +62,7 @@
     level: xp => 1 + Math.min(4 * MAXR, Math.floor(xp + 1e-6)),
     points: run => Math.max(0, Hero.level(run.heroXp) - 1 - run.heroSk.reduce((a, b) => a + b, 0)),
     train(run, i) { if (run.phase === 'combat' || !(run.heroSk[i] < MAXR) || Hero.points(run) < 1) return false; run.heroSk[i]++; return true; },
-    cooldown: (run, i) => OMW.HEROES[run.commander].powers[i].cd - 3 * run.heroSk[i],
+    cooldown: (run, i) => (OMW.HEROES[run.commander].powers[i].cd - 3 * run.heroSk[i]) * (1 - OMW.Perks.of(run, 'focus')),
     skills(run) {
       const def = OMW.HEROES[run.commander], sk = run.heroSk;
       return [
@@ -89,7 +89,7 @@
       return h;
     },
     /* a new wave: rested, both powers ready */
-    muster(sim) { Object.assign(sim.hero, { hp: 1, dead: false, respawn: 0, target: null, engaged: false, beat: 0.3, swing: 0, ready: [0, 0], casts: [], blow: null, blows: 0, xp: 0 }); },
+    muster(sim) { Object.assign(sim.hero, { hp: 1, saved: false, dead: false, respawn: 0, target: null, engaged: false, beat: 0.3, swing: 0, ready: [0, 0], casts: [], blow: null, blows: 0, xp: 0 }); },
     order(sim, x, y) { sim.run.hero = MAP.stand(x, y, sim.run.towers); sim.hero.target = null; sim.hero.march = true; sim.hero.blow = null; sim.fx('heroflag', { ...sim.run.hero, c: OMW.COMMANDERS[sim.run.commander].color }); },
     act(h, pose) { h.pose = pose; h.poseN++; }, /* tells the painter to start an animation */
     /* the power is thrown now and lands FLY seconds later, when its picture arrives */
@@ -109,7 +109,7 @@
     step(sim, dt) {
       const h = sim.hero, def = OMW.HEROES[h.id];
       for (let i = 0; i < 2; i++) if (h.ready[i] > 0) h.ready[i] = Math.max(0, h.ready[i] - dt);
-      for (let i = h.casts.length - 1; i >= 0; i--) { const q = h.casts[i]; if ((q.t -= dt) > 0) continue; h.casts.splice(i, 1); const k = rank(sim, q.i); def.powers[q.i].cast(sim, h, q.x, q.y, Hero.unit(sim) * (1 + 0.3 * k), k); }
+      for (let i = h.casts.length - 1; i >= 0; i--) { const q = h.casts[i]; if ((q.t -= dt) > 0) continue; h.casts.splice(i, 1); const k = rank(sim, q.i); def.powers[q.i].cast(sim, h, q.x, q.y, Hero.unit(sim) * (1 + 0.3 * k) * (1 + sim.pk.valor), k); }
       if (h.swing > 0) h.swing -= dt;
       h.engaged = h.moving = false;
       const home = sim.run.hero;
@@ -130,15 +130,16 @@
         if ((e.x - h.x) ** 2 + (e.y - h.y) ** 2 <= 0.36) {
           h.engaged = true; if (Math.abs(e.x - h.x) > 0.02) h.face = e.x < h.x ? -1 : 1;
           e.holdT = Math.max(e.holdT, 0.1); /* a boss stops too, and only goes on over a beaten commander */
-          if (!(e.frozen > 0)) h.hp -= (e.boss ? OMW.BOSS_SMITE : 0.3 + 0.15 * e.def.leak) * dt / (TOUGH * (1 + 0.35 * rank(sim, 3)));
-          if (h.hp <= 0) { Object.assign(h, { dead: true, respawn: RESPAWN - 2 * rank(sim, 3), target: null, engaged: false, blow: null, casts: [] }); sim.fx('herofall', { x: h.x, y: h.y, id: h.id, face: h.face, c: sim.commander.color }); sim.fx('label', { x: h.x, y: h.y, text: 'Commander down' }); return; }
+          if (!(e.frozen > 0)) h.hp -= (e.boss ? OMW.BOSS_SMITE : 0.3 + 0.15 * e.def.leak) * dt / (TOUGH * (1 + 0.35 * rank(sim, 3)) * (1 + sim.pk.vigour));
+          if (h.hp <= 0 && sim.pk.legend && !h.saved) { h.saved = true; h.hp = 1; Hero.act(h, 'rise'); sim.fx('herorise', { x: h.x, y: h.y, c: sim.commander.color }); }
+          if (h.hp <= 0) { Object.assign(h, { dead: true, respawn: RESPAWN - 2 * rank(sim, 3) - sim.pk.return, target: null, engaged: false, blow: null, casts: [] }); sim.fx('herofall', { x: h.x, y: h.y, id: h.id, face: h.face, c: sim.commander.color }); sim.fx('label', { x: h.x, y: h.y, text: 'Commander down' }); return; }
         }
       } else { Hero.walk(sim, h, home, dt); h.hp = Math.min(1, h.hp + 0.12 * dt); }
       /* the weapon lands a moment after the swing begins */
       if (h.blow && (h.blow.t -= dt) <= 0) {
         const b = h.blow, o = b.e; h.blow = null;
         if (!o.dead && (b.far || (o.x - h.x) ** 2 + (o.y - h.y) ** 2 <= 1)) {
-          const u = Hero.unit(sim) * (def.range ? 0.8 : 1) * (def.might || 1) * (1 + 0.3 * rank(sim, 2)), big = ++h.blows % 4 === 0;
+          const u = Hero.unit(sim) * (def.range ? 0.8 : 1) * (def.might || 1) * (1 + 0.3 * rank(sim, 2)) * (1 + sim.pk.valor), big = ++h.blows % 4 === 0;
           sim.fx('herohit', { x: o.x, y: o.y, face: h.face, id: h.id, c: sim.commander.color, big, far: b.far });
           if (big) def.special.hit(sim, h, o, u);
           sim.damage(o, u * (big ? 1.5 : 1), { type: 'physical', hero: true, pierce: 5 + sim.wave });

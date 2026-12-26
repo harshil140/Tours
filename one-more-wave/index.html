@@ -961,6 +961,34 @@ header.win h2,header.loss h2{color:#fff0c8;text-shadow:0 1px 2px #4a0a08}
 .gain{position:absolute;z-index:9;left:calc(110px + var(--sal));top:calc(46px + var(--sat));font:900 24px var(--head);color:#ffd95e;text-shadow:0 2px 3px #000,0 0 10px #ffb02e;pointer-events:none;animation:gain 1.3s ease-out forwards}@keyframes gain{0%{opacity:0;transform:translateY(22px) scale(.7)}20%{opacity:1;transform:none}70%{opacity:1}100%{opacity:0;transform:translateY(-14px)}}
 /* after a wave: the shop on the left, the map on the right, also on a narrow phone */
 footer.pair{flex-wrap:nowrap!important;gap:8px}@media (orientation:portrait){footer.pair .btn{flex:1 1 0;min-width:0;padding-inline:12px!important;font-size:12.5px;letter-spacing:0;white-space:nowrap}}
+/* === battle modes, gems and perks === */
+.modes{flex:none;width:calc(100% - 28px);max-width:720px;margin:6px auto 2px}.modes nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.modes button{min-height:40px;padding:4px 2px;border-radius:10px;border:1.5px solid color-mix(in srgb,var(--c) 45%,#6e5128);background:linear-gradient(#0c0604a0,#0c0604c0),var(--ui-wood) 50%/380px;color:color-mix(in srgb,var(--c) 70%,#fff);font:700 clamp(11.5px,3.3vmin,15px)/1.1 var(--head);text-shadow:0 1px 2px #000}
+.modes .on{border-color:var(--c);background:linear-gradient(color-mix(in srgb,var(--c) 42%,#0000),color-mix(in srgb,var(--c) 14%,#0008)),var(--ui-wood) 50%/380px;color:#fff;box-shadow:0 0 0 1px var(--c),0 0 16px -3px var(--c)}
+.modes p{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 12px;margin-top:5px;font-size:13px;line-height:1.3;color:#eadcc0;text-shadow:0 1px 3px #000}.modes p b{display:inline-flex;align-items:center;gap:4px;color:#a8dcff;font-weight:700}.modes .gem,.choose .gem{width:18px;height:18px;margin:0}
+.crowns{display:flex;justify-content:center;gap:7px;padding:2px 0 3px}.crowns i{width:9px;height:9px;transform:rotate(45deg);border:1.5px solid color-mix(in srgb,var(--c) 60%,#000);background:#0c0604;border-radius:2px}.crowns .won{background:var(--c);border-color:#fff8;box-shadow:0 0 7px var(--c)}
+#htitle i{display:none;font:700 11px var(--head);color:var(--c);margin-left:8px;text-shadow:0 1px 2px #000}@media (min-width:780px){#htitle i{display:inline}}
+.orb.gems i{position:relative}.orb.gems .gem{width:27px;height:27px;margin:0}.orb.gems em{position:absolute;right:-7px;top:-3px;min-width:18px;padding:0 4px;border-radius:9px;background:#123a5c;border:1px solid #7cc4f4;color:#e4f5ff;font:700 11px/16px var(--head);font-style:normal;text-align:center}.orb.gems.new em{background:#2a7a3a;border-color:#a8f0b0}
+.spoils{display:flex;gap:10px;margin-right:8px;font-family:var(--head);color:var(--gold);white-space:nowrap}.spoils b{display:inline-flex;align-items:center;gap:3px}.spoils .medal{width:20px;height:20px;margin:0}
+.prize{display:flex;align-items:center;gap:10px;margin:8px 0;padding:8px 10px;border:1px solid #4a90c0;border-radius:10px;background:linear-gradient(90deg,#123a5cb0,#0c101cb0)}.prize>.medal{width:40px;height:40px;margin:0;flex:none}.prize>div{flex:1;min-width:0}.prize div b{font-family:var(--head);color:#bfe6ff;font-size:17px}.prize p{display:flex;flex-wrap:wrap;gap:0 12px;font-size:12.5px;line-height:1.35;color:#d8d4cc}.prize p b{font-size:12.5px}.prize .btn{flex:none}
+#commanders .hallhead:has(.gempurse){grid-template-columns:74px 1fr 74px}.gempurse{justify-self:end;display:flex;align-items:center;gap:4px;padding:4px 10px 4px 6px;border-radius:99px;border:1px solid #4a90c0;background:#0c1826d0;font:700 17px var(--head);color:#d4efff}.gempurse .medal{width:24px;height:24px;margin:0}
+.branches{flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;width:calc(100% - 28px);max-width:720px;margin:6px auto 2px}
+.branches button{position:relative;display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:3px 4px;border-radius:10px;border:1.5px solid #6e5128;background:linear-gradient(#0c0604a0,#0c0604c0),var(--ui-wood) 50%/380px;color:#d8c49a;font:700 13px var(--head)}.branches img{width:28px;height:28px;object-fit:contain}.branches small{color:var(--c);font:700 12px var(--head)}
+.branches .on{border-color:var(--c);color:#fff;background:linear-gradient(color-mix(in srgb,var(--c) 34%,#0000),#0c060470),var(--ui-wood) 50%/380px;box-shadow:0 0 14px -4px var(--c)}
+.hall.perks{grid-template-columns:minmax(0,1fr) minmax(0,38%);animation:none;margin-bottom:8px}
+.tree{position:relative;min-height:0;display:grid;grid-template:"r a c k" 1fr "r b d k" 1fr/1fr 1fr 1fr 1fr;place-items:center;padding:4px}
+.tree svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.tree path{fill:none;stroke-linecap:round}.bark{stroke:#1a0d06;stroke-width:9}.dry{stroke:#5a4630;stroke-width:4}.sap{stroke:color-mix(in srgb,var(--c) 80%,#fff);stroke-width:4}
+.node{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;width:100%;max-width:118px;padding:2px 0;background:none;border:0;color:#eadcc0}.n0{grid-area:r}.n1{grid-area:a}.n2{grid-area:b}.n3{grid-area:c}.n4{grid-area:d}.n5{grid-area:k}
+.node i{--n:clamp(44px,8.2vmax,74px);width:var(--n);height:var(--n);display:grid;place-items:center;border-radius:50%;border:2.5px solid #8a6a3a;background:radial-gradient(circle at 50% 32%,color-mix(in srgb,var(--c) 34%,#241409),#0e0604 78%);box-shadow:0 3px 8px #000b,inset 0 0 8px #000c}.node img{width:70%;height:70%;object-fit:contain}.node.top i{border-radius:26%;border-color:#e8bd5e}
+.node b{font:700 clamp(11px,2.9vmin,14px)/1.1 var(--head);text-shadow:0 1px 2px #000,0 0 5px #000;text-align:center}.node s{display:flex;gap:4px;margin-top:-7px;padding:3px 5px;border-radius:9px;background:#0e0604e0;text-decoration:none;position:relative}.node u{width:7px;height:7px;transform:rotate(45deg);background:#6ac8ff;box-shadow:0 0 5px #6ac8ff}.node .no{background:#46382a;box-shadow:none}
+.node.shut img{opacity:.38}.node.shut b{color:#9a8b72}.node.can i{border-color:#8fe08a}.node.full i{border-color:var(--c);box-shadow:0 0 16px -2px var(--c),inset 0 0 8px #000c}.node.sel i{outline:2px solid #fff3cf;outline-offset:2px}.node.grown i{animation:grown .6s ease-out}@keyframes grown{0%{box-shadow:0 0 0 0 #fff}100%{box-shadow:0 0 0 26px #fff0}}
+.perks .about{border-left:1px solid #b98a4255;padding:8px 14px 8px 16px}.perks .about p{font-size:clamp(13px,3.5vmin,17px);line-height:1.28;color:#f0e4c8;margin-top:7px}.perks .about p small{display:block;font:700 11px var(--head);letter-spacing:.05em;color:#c9a860}.perks .about .next{color:#bff0b8}.perks .about .hint{font-size:12px;color:#b8a888;order:9;margin-top:6px}
+.perks .deal{margin-top:auto;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;padding-top:8px}.perks .about .choose{margin:0;flex:1 1 auto;padding:4px 14px;font-size:clamp(12.5px,3.5vmin,17px);line-height:1.15;display:flex;flex-flow:row nowrap;align-items:center;justify-content:center;gap:5px;white-space:nowrap}.perks .choose .gem{flex:none;display:inline-block}.perks .choose[disabled]{white-space:normal}.perks .deal .small{min-height:44px;font-size:12px}
+@media (orientation:portrait){.modes p{flex-direction:column}.branches button{flex-direction:column;gap:0;padding:4px 2px;font-size:12px;line-height:1.2}.branches small{position:absolute;right:7px;top:4px}
+.hall.perks{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;max-height:none}.tree{grid-template:"r r" 1fr "a b" 1fr "c d" 1fr "k k" 1fr/1fr 1fr}.perks .about{border-left:0;border-top:1px solid #b98a4255;padding:8px 14px 8px;min-height:176px}.perks .about h3{font-size:21px}.perks .about em{font-size:13px}.perks .about p{font-size:14.5px;margin-top:4px}.perks .about p small{display:inline-block;min-width:76px}}
+@media (orientation:portrait) and (max-height:720px){.node i{--n:46px}.perks .about{min-height:150px}.perks .about .hint{display:none}}
+@media (orientation:landscape) and (max-height:480px){.modes{margin:0 auto}.modes button{min-height:36px}.modes p{margin-top:2px;font-size:12px}.branches{margin:2px auto 0}.branches button{min-height:38px;padding:1px 4px}.branches img{width:24px;height:24px}.hall.perks{margin-bottom:2px}.node i{--n:clamp(44px,14vh,58px)}.perks .about h3{font-size:18px}.perks .about .hint{display:none}.perks .about p{margin-top:4px;font-size:13.5px}.crowns{padding:0 0 1px}}
+@media (max-width:400px){.orbs{gap:10px!important}.modes nav{gap:4px}.modes button{font-size:10.8px;letter-spacing:-.01em}}
 
 </style>
 </head>
@@ -1739,9 +1767,9 @@ OMW.useMap('citadel');
     for (const g of plan) { const n = g.boss ? 0 : Math.round(g.count * share); if (g.count - n) out.push({ ...g, count: g.count - n, lane: 0 }); if (n) out.push({ ...g, count: n, lane: 1 }); }
     return out;
   };
-  OMW.wavePlan = function (seed, wave, diffId) {
+  OMW.wavePlan = function (seed, wave, diffId, mode) {
     const rng = new OMW.Rng(OMW.hash(seed + ':w' + wave));
-    const d = OMW.diffAt(diffId, wave);
+    const d = OMW.diffAt(diffId, wave, mode);
     const land = OMW.WAVES[OMW.MAP.def.land || OMW.MAP.id] || OMW.WAVES.citadel;
     let base;
     if (wave <= land.length) { const l = land[wave - 1]; base = l[l.length > 1 ? new OMW.Rng(OMW.hash(seed + ':v' + wave)).int(l.length) : 0].map(g => g.slice()); }
@@ -1760,6 +1788,103 @@ OMW.useMap('citadel');
       return { type, count, boss };
     });
   };
+})();
+
+})();
+/* === perks.js === */
+(function(){
+'use strict';
+/* === the long war === battle modes, gems and the perk tree. DOM-free like the rest of the rules.
+   A mode toughens a whole battle and is chosen with the map; the risk of a single wave (OMW.DIFFICULTIES) comes on top of it.
+   Gems are paid for bosses and victories and buy perks that stay. A run carries a copy of them in run.perks, taken when it begins. */
+(function () {
+  /* hp, speed and count climb with the battle exactly as the risk of a wave does; boss, win: gems */
+  OMW.MODES = {
+    normal: { name: 'Normal', color: '#b9c2d0', hp: 1, speed: 1, count: 1, late: 1, boss: 1, win: 12, text: 'The war as it was meant to be fought.' },
+    reinforced: { name: 'Reinforced', color: '#4aa8ff', hp: 1.3, speed: 1.02, count: 1, late: 1, boss: 2, win: 20, text: 'Tougher enemies from start to end. A few perks help.' },
+    elite: { name: 'Elite', color: '#c46bff', hp: 1.75, speed: 1.05, count: 1.05, late: 1.02, boss: 3, win: 32, text: 'Much tougher and faster. Come with a grown perk tree.' },
+    nightmare: { name: 'Nightmare', color: '#ff4a5a', hp: 2.4, speed: 1.08, count: 1.1, late: 1.04, boss: 4, win: 50, text: 'Made for a full perk tree. Little hope without one.' }
+  };
+  const plain = OMW.diffAt;
+  OMW.diffAt = function (id, wave, mode) {
+    const d = plain(id, wave), m = OMW.MODES[mode]; if (!m || m === OMW.MODES.normal) return d;
+    const r = OMW.riskRamp(wave), q = Math.min(1, r);
+    d.hp *= (1 + (m.hp - 1) * r) * Math.pow(m.late, Math.max(0, wave - 9)); d.speed *= 1 + (m.speed - 1) * q; d.count *= 1 + (m.count - 1) * q; return d;
+  };
+
+  /* each branch is a small tree: a root, two arms of two, and a crown above both. A perk opens once `need` has a level; the crown wants both arms' ends full.
+     v: worth of one level; cost: gems for the first level, more: added for each further one */
+  const P = (branch, name, art, max, cost, more, v, need, text) => ({ branch, name, art, max, cost, more, v, need, text });
+  const pct = v => Math.round(v * 1000) / 10 + '%';
+  OMW.BRANCHES = { arms: { name: 'Towers', art: 'r_anvil', color: '#ff9a4a' }, hero: { name: 'Hero', art: 'u_swords', color: '#ff6a7a' }, gold: { name: 'Fortune', art: 'r_war_chest', color: '#ffd24a' }, wall: { name: 'Citadel', art: 'r_rampart', color: '#6ac8ff' } };
+  OMW.PERKS = {
+    edge: P('arms', 'Sharpened Arms', 'r_anvil', 5, 3, 1, 0.05, [], v => `Towers deal ${pct(v)} more damage`),
+    keen: P('arms', 'Keen Eye', 'r_lens', 4, 5, 2, 0.025, ['edge'], v => `Towers have ${pct(v)} more critical chance`),
+    swift: P('arms', 'Swift Hands', 'r_golden_ammo', 4, 5, 2, 0.04, ['edge'], v => `Towers attack ${pct(v)} faster`),
+    cruel: P('arms', 'Cruel Blows', 'r_crit_evolution', 3, 8, 3, 0.2, ['keen'], v => `Critical hits deal ${pct(v)} more damage`),
+    reach: P('arms', 'Long Reach', 'r_ambush', 3, 8, 3, 0.03, ['swift'], v => `Tower circles are ${pct(v)} wider`),
+    master: P('arms', 'Masterwork', 'r_apex', 1, 30, 0, 0.25, ['cruel', 'reach'], v => `Fused towers deal ${pct(v)} more damage`),
+
+    valor: P('hero', 'Valour', 'u_swords', 5, 3, 1, 0.12, [], v => `Your hero hits ${pct(v)} harder, powers included`),
+    vigour: P('hero', 'Iron Will', 'u_shield', 4, 5, 2, 0.2, ['valor'], v => `Your hero has ${pct(v)} more health`),
+    focus: P('hero', 'Focus', 'u_clock', 4, 5, 2, 0.06, ['valor'], v => `Hero powers are ready ${pct(v)} sooner`),
+    return: P('hero', 'Quick Return', 'o_flag', 3, 8, 3, 2, ['vigour'], v => `A fallen hero is back ${v} seconds sooner`),
+    veteran: P('hero', 'Veteran', 'u_up', 3, 8, 3, 1, ['focus'], v => `Your hero starts a battle with ${v} skill point${v > 1 ? 's' : ''}`),
+    legend: P('hero', 'Living Legend', 'u_crown', 1, 30, 0, 1, ['return', 'veteran'], () => 'Once every wave your hero rises at once instead of falling'),
+
+    purse: P('gold', 'Full Purse', 'u_coins', 5, 3, 1, 15, [], v => `Start every battle with ${v} more gold`),
+    bounty: P('gold', 'Bounty', 'r_interest', 4, 5, 2, 0.03, ['purse'], v => `Enemies and cleared waves pay ${pct(v)} more gold`),
+    haggle: P('gold', 'Haggle', 'r_portfolio', 4, 5, 2, 0.05, ['purse'], v => `Everything in the shop costs ${pct(v)} less`),
+    fortune: P('gold', 'Good Fortune', 'r_salvage', 3, 8, 3, 0.2, ['bounty'], v => `Epic and Legendary cards turn up ${pct(v)} more often`),
+    builder: P('gold', 'Master Builder', 'r_blueprint', 3, 8, 3, 0.03, ['haggle'], v => `Tower upgrades cost ${pct(v)} less`),
+    patron: P('gold', 'Royal Patron', 'r_war_chest', 1, 30, 0, 1, ['fortune', 'builder'], () => 'After every boss the first card in the shop is free'),
+
+    walls: P('wall', 'Thick Walls', 'r_rampart', 5, 3, 1, 2, [], v => `The citadel has ${v} more health`),
+    drill: P('wall', 'Drill Yard', 'r_drill', 4, 5, 2, 0.12, ['walls'], v => `Soldiers are ${pct(v)} tougher and hit ${pct(v)} harder`),
+    mire: P('wall', 'Muddy Roads', 'i_cold_front', 4, 5, 2, 0.015, ['walls'], v => `Enemies walk ${pct(v)} slower`),
+    arsenal: P('wall', 'Arsenal', 'i_catapult_strike', 3, 8, 3, 0.25, ['drill'], v => `Battle items hit ${pct(v)} harder`),
+    mend: P('wall', 'Masons', 'u_heart', 3, 8, 3, 1, ['mire'], v => `The citadel recovers ${v} health after every boss`),
+    stand: P('wall', 'Last Stand', 'o_halo', 1, 30, 0, 5, ['arsenal', 'mend'], v => `Once a battle a lost citadel holds on with ${v} health, and every enemy freezes`)
+  };
+  const PERKS = OMW.PERKS, DARE = { normal: 0, reinforced: 1, elite: 2, nightmare: 3 };
+
+  const Perks = {
+    /* what all levels of one perk are worth in this battle */
+    of(run, id) { const n = run && run.perks && run.perks[id] || 0; return n ? Math.min(n, PERKS[id].max) * PERKS[id].v : 0; },
+    /* the lasting account: { gems, lv: { perk: level }, won: { 'map:mode': times } }. Whatever is read is made sound first */
+    sound(a, wins) {
+      const n = v => (v >= 0 && v < 1e6 ? Math.floor(v) : 0), old = a && typeof a === 'object' && a.lv, out = { gems: old ? n(a.gems) : 0, lv: {}, won: {} };
+      if (old) { for (const id in PERKS) { const l = Math.min(PERKS[id].max, n(a.lv[id])); if (l) out.lv[id] = l; } for (const k in a.won || {}) if (n(a.won[k])) out.won[k] = n(a.won[k]); }
+      else out.gems = 5 * Math.min(8, n(wins)); /* victories from before there were gems count a little */
+      return out;
+    },
+    price(id, lv) { const p = PERKS[id]; return p.cost + p.more * lv; },
+    spent(a) { let s = 0; for (const id in a.lv) for (let i = 0; i < a.lv[id]; i++) s += Perks.price(id, i); return s; },
+    /* what still bars the way to a perk: names of the perks it waits for */
+    waits(a, id) { const p = PERKS[id]; return p.need.filter(k => (a.lv[k] || 0) < (p.max === 1 ? PERKS[k].max : 1)); },
+    can(a, id) { const l = a.lv[id] || 0; return l < PERKS[id].max && !Perks.waits(a, id).length && a.gems >= Perks.price(id, l); },
+    learn(a, id) { if (!Perks.can(a, id)) return false; a.gems -= Perks.price(id, a.lv[id] || 0); a.lv[id] = (a.lv[id] || 0) + 1; return true; },
+    reset(a) { a.gems += Perks.spent(a); a.lv = {}; },
+    half() { const o = {}; for (const id in PERKS) o[id] = [0, 0, 0, 1, 2, 3][PERKS[id].max]; return o; },
+    full() { const o = {}; for (const id in PERKS) o[id] = PERKS[id].max; return o; },
+
+    /* a run is fitted out once, when it begins */
+    equip(run, mode, lv) {
+      run.mode = OMW.MODES[mode] ? mode : 'normal'; run.perks = Object.assign({}, lv); run.dare = 0; run.gems = 0;
+      run.gold += Perks.of(run, 'purse'); run.hp = run.maxHp += Perks.of(run, 'walls'); run.heroXp = Perks.of(run, 'veteran'); return run;
+    },
+    /* gems for the wave that has just ended, put into the account: bosses pay a little, a victory pays well, more when its waves were called at a risk, and double the first time on this map in this mode */
+    earn(a, run) {
+      const rep = run.report, m = OMW.MODES[run.mode] || OMW.MODES.normal; if (!rep || rep.lost) return 0;
+      if (rep.wave <= OMW.WIN_WAVE) run.dare = (run.dare || 0) + (DARE[rep.diff] || 0);
+      let g = 0; if (run.phase === 'won') {
+        const key = run.map + ':' + (run.mode || 'normal'), risk = Math.round(m.win * Math.min(1, run.dare / (3 * OMW.WIN_WAVE))), first = a.won[key] ? 0 : m.win;
+        a.won[key] = (a.won[key] || 0) + 1; g = m.win + risk + first; run.prize = { win: m.win, risk, first, bosses: run.gems || 0 };
+      } else if (rep.wave % 5 === 0) g = m.boss;
+      run.gems = (run.gems || 0) + g; a.gems += g; return g;
+    }
+  };
+  OMW.Perks = Perks;
 })();
 
 })();
@@ -1853,6 +1978,7 @@ OMW.useMap('citadel');
       const run = this.run;
       this.muts = Object.keys(run.muts).filter(id => OMW.MUT[id]).map(id => [OMW.MUT[id], run.muts[id]]);
       this.commander = OMW.COMMANDERS[run.commander];
+      const pk = this.pk = {}; for (const id in OMW.PERKS) pk[id] = OMW.Perks.of(run, id); /* what the player's lasting perks are worth */
       this.bus = new Bus();
       for (const k in INTRINSIC) this.bus.on(k, INTRINSIC[k], 1);
       for (const [m, n] of this.muts) if (m.on) for (const k in m.on) this.bus.on(k, m.on[k], n);
@@ -1917,6 +2043,7 @@ OMW.useMap('citadel');
       s.add += t.perm || 0;
       if (t.emp) s.mul *= 1 + 0.35 * t.emp;
       s.mul *= 1 + this.inspired(t);
+      const pk = this.pk; s.mul *= (1 + pk.edge) * (OMW.TOWERS[t.type].fused ? 1 + pk.master : 1) * (OMW.TOWERS[t.type].kind === 'guard' ? 1 + pk.drill : 1); s.rate += pk.swift; s.critMul += pk.cruel; if (s.dmg) s.crit += pk.keen;
       for (const [m, n] of this.muts) if (m.mod) m.mod(s, { sim: this, tower: t, n });
       if (this.commander.mod) this.commander.mod(s, { sim: this, tower: t });
       /* the strongest clock in reach counts in full, every further one half of the one before */
@@ -1926,7 +2053,7 @@ OMW.useMap('citadel');
       if (r && r.boost > 0) { s.rate += r.boostRate; s.add += r.boostDmg; }
       if (s.ex.freezeNeed) s.ex.freezeNeed = Math.max(2, s.ex.freezeNeed);
       if (s.ex.souls !== undefined) s.ex.souls = Math.max(2, s.ex.souls);
-      s.range *= OMW.Run ? OMW.Run.widen(t) : 1;
+      s.range *= (OMW.Run ? OMW.Run.widen(t) : 1) * (1 + pk.reach);
       if (s.range && MAP.high(t.x, t.y)) s.range *= 1 + MAP.HIGH;
       s.damage = safe(s.dmg * (1 + s.add) * s.mul);
       s.cooldown = Math.max(0.1, s.cd / (1 + Math.min(s.rate, 4)));
@@ -1936,7 +2063,7 @@ OMW.useMap('citadel');
     /* ---------- waves ---------- */
     /* the enemies of the current wave, from `from` seconds on */
     line(from) {
-      const queue = [], plan = OMW.lanes(OMW.wavePlan(this.run.seed, this.wave, this.diffId), this.wave);
+      const queue = [], plan = OMW.lanes(OMW.wavePlan(this.run.seed, this.wave, this.diffId, this.run.mode), this.wave);
       let at = 0.6, at2 = 1.6;
       for (const g of plan) {
         const gap = { swarm: 0.17, runner: 0.38, hound: 0.6, tank: 1.0, raven: 0.7 }[g.type] || 0.65;
@@ -1956,7 +2083,7 @@ OMW.useMap('citadel');
       OMW.useMap(run.map);
       this.wave = run.wave;
       this.diffId = diffId || 'normal';
-      this.diff = OMW.diffAt(this.diffId, run.wave);
+      this.diff = OMW.diffAt(this.diffId, run.wave, run.mode);
       this.refresh();
       this.rng = new OMW.Rng(OMW.hash(run.seed + ':sim' + run.wave + this.diffId));
       this.stats = this.emptyStats();
@@ -1980,7 +2107,7 @@ OMW.useMap('citadel');
       const e = {
         id: this.nextEnemy++, type, def: d, boss: d.boss || null, lane: lane ? 1 : 0, d: Math.max(dist || 0, MAP.start(lane)), out: 0, rush: 1, rushT: 0, x: 0, y: 0,
         hp, maxHp: hp, baseHp: hp / diff.hp, shield: hp * ((d.shield || 0) + diff.shield), armor: d.armor * (1 + 0.14 * (this.wave - 1)),
-        speed: d.speed * OMW.PACE * diff.speed * (0.95 + this.rng.next() * 0.1),
+        speed: d.speed * OMW.PACE * diff.speed * (1 - this.pk.mire) * (0.95 + this.rng.next() * 0.1),
         burnN: 0, burnT: 0, burnDps: 0, burnSrc: null, poisonN: 0, poisonT: 0, poisonDps: 0, poisonSrc: null, poisonMax: 60,
         chillT: 0, chillN: 0, slow: 0, frozen: 0, freezes: 0, freezeSrc: null, mark: 0, markGold: 0, infectT: 0, infectSrc: null, pyreT: 0,
         guard: false, hurry: false, holdT: 0, claim: 0, engaged: 0, reelT: 0, shove: 0, pushes: 0, adapt: null, seen: {}, timer: 0, timer2: 0, haste: 0, phase: 0, dot: 0, numAcc: 0, flash: 0, dead: false
@@ -2107,7 +2234,7 @@ OMW.useMap('citadel');
           if (this.time < 0.2) { const m = r.squad[r.squad.length - 1]; this.post(r.rally, r.squad.length - 1, m); m.wait = 0; } } /* already on duty when the wave begins */
         for (let i = 0; i < r.squad.length; i++) {
           const m = r.squad[i];
-          m.tough = s.ex.holdDur / 0.8; m.engaged = false; m.moving = false;
+          m.tough = s.ex.holdDur / 0.8 * (1 + this.pk.drill); m.engaged = false; m.moving = false;
           if (m.swing > 0) m.swing -= dt;
           if (m.dead) {
             if ((m.respawn -= dt) > 0) continue;
@@ -2290,7 +2417,7 @@ OMW.useMap('citadel');
       OMW.Hero.fell(this, e, info);
       const t = info.tower;
       if (t) t.kills = (t.kills || 0) + 1;
-      let g = e.def.bounty * OMW.BOUNTY * this.diff.gold * (1 + 0.025 * (this.wave - 1)) + (e.mark > 0 ? e.markGold : 0);
+      let g = (1 + this.pk.bounty) * e.def.bounty * OMW.BOUNTY * this.diff.gold * (1 + 0.025 * (this.wave - 1)) + (e.mark > 0 ? e.markGold : 0);
       if (info.loot) g += 2;
       this.goldFrac += g;
       const whole = Math.floor(this.goldFrac);
@@ -2606,12 +2733,18 @@ OMW.useMap('citadel');
       this.booms = later.concat(this.booms);
 
       this.enemies = this.enemies.filter(e => !e.dead);
-      if (this.run.hp <= 0) { this.run.hp = 0; this.lost = true; this.active = false; return; }
+      if (this.run.hp <= 0 && !this.lastStand()) { this.run.hp = 0; this.lost = true; this.active = false; return; }
       if (this.qi >= this.queue.length && !this.enemies.length && !this.booms.length) this.endWave();
       /* hard stop: a wave can never run forever */
-      else if (this.time > this.limit) { for (const e of this.enemies) this.run.hp -= OMW.toll(e); this.enemies = []; this.queue = []; this.qi = 0; if (this.run.hp <= 0) { this.run.hp = 0; this.lost = true; this.active = false; } else this.endWave(); }
+      else if (this.time > this.limit) { for (const e of this.enemies) this.run.hp -= OMW.toll(e); this.enemies = []; this.queue = []; this.qi = 0; if (this.run.hp <= 0 && !this.lastStand()) { this.run.hp = 0; this.lost = true; this.active = false; } else this.endWave(); }
     }
 
+    /* the Last Stand perk: the citadel holds once in a battle, and the road freezes over */
+    lastStand() {
+      if (!this.pk.stand || this.run.stood) return false; this.run.stood = true; this.run.hp = this.pk.stand;
+      for (const e of [...this.enemies]) if (!e.dead) { this.applyChill(e, 0.6, null, 1, 1); if (!e.dead) e.frozen = Math.max(e.frozen, e.boss ? 2 : 4); }
+      this.fx('frostbomb', { left: 4 }); this.fx('label', { x: MAP.cols - 2, y: MAP.way[MAP.way.length - 1][1], text: 'Last Stand' }); return true;
+    }
     /* nobody lingers where nothing can hurt them: with no tower, soldier or commander near, enemies break into a run */
     hurried(e) {
       const h = this.hero; if (h && !h.dead && (h.x - e.x) ** 2 + (h.y - e.y) ** 2 < 9) return false;
@@ -2668,7 +2801,7 @@ OMW.useMap('citadel');
         if (e.d >= MAP.length) {
           e.dead = true;
           this.stats.leaks++;
-          const toll = OMW.toll(e), lost = Math.min(this.run.hp, toll);
+          const toll = e.boss === 'devourer' ? Math.max(OMW.toll(e), this.run.maxHp) : OMW.toll(e), lost = Math.min(this.run.hp, toll);
           this.stats.hpLost += lost;
           this.run.hp -= toll;
           this.fx('leak', { x: e.x, y: e.y });
@@ -2712,7 +2845,7 @@ OMW.useMap('citadel');
 
     payWave() {
       this.bus.emit('onWaveEnd', this, { wave: this.wave });
-      const bonus = OMW.clearBonus(this.wave, this.diff, this.run.commander) + OMW.levy(this.wave);
+      const bonus = Math.round(OMW.clearBonus(this.wave, this.diff, this.run.commander) * (1 + this.pk.bounty)) + OMW.levy(this.wave);
       this.gold(bonus, null);
       this.bonus = bonus;
     }
@@ -2796,7 +2929,7 @@ OMW.useMap('citadel');
     level: xp => 1 + Math.min(4 * MAXR, Math.floor(xp + 1e-6)),
     points: run => Math.max(0, Hero.level(run.heroXp) - 1 - run.heroSk.reduce((a, b) => a + b, 0)),
     train(run, i) { if (run.phase === 'combat' || !(run.heroSk[i] < MAXR) || Hero.points(run) < 1) return false; run.heroSk[i]++; return true; },
-    cooldown: (run, i) => OMW.HEROES[run.commander].powers[i].cd - 3 * run.heroSk[i],
+    cooldown: (run, i) => (OMW.HEROES[run.commander].powers[i].cd - 3 * run.heroSk[i]) * (1 - OMW.Perks.of(run, 'focus')),
     skills(run) {
       const def = OMW.HEROES[run.commander], sk = run.heroSk;
       return [
@@ -2823,7 +2956,7 @@ OMW.useMap('citadel');
       return h;
     },
     /* a new wave: rested, both powers ready */
-    muster(sim) { Object.assign(sim.hero, { hp: 1, dead: false, respawn: 0, target: null, engaged: false, beat: 0.3, swing: 0, ready: [0, 0], casts: [], blow: null, blows: 0, xp: 0 }); },
+    muster(sim) { Object.assign(sim.hero, { hp: 1, saved: false, dead: false, respawn: 0, target: null, engaged: false, beat: 0.3, swing: 0, ready: [0, 0], casts: [], blow: null, blows: 0, xp: 0 }); },
     order(sim, x, y) { sim.run.hero = MAP.stand(x, y, sim.run.towers); sim.hero.target = null; sim.hero.march = true; sim.hero.blow = null; sim.fx('heroflag', { ...sim.run.hero, c: OMW.COMMANDERS[sim.run.commander].color }); },
     act(h, pose) { h.pose = pose; h.poseN++; }, /* tells the painter to start an animation */
     /* the power is thrown now and lands FLY seconds later, when its picture arrives */
@@ -2843,7 +2976,7 @@ OMW.useMap('citadel');
     step(sim, dt) {
       const h = sim.hero, def = OMW.HEROES[h.id];
       for (let i = 0; i < 2; i++) if (h.ready[i] > 0) h.ready[i] = Math.max(0, h.ready[i] - dt);
-      for (let i = h.casts.length - 1; i >= 0; i--) { const q = h.casts[i]; if ((q.t -= dt) > 0) continue; h.casts.splice(i, 1); const k = rank(sim, q.i); def.powers[q.i].cast(sim, h, q.x, q.y, Hero.unit(sim) * (1 + 0.3 * k), k); }
+      for (let i = h.casts.length - 1; i >= 0; i--) { const q = h.casts[i]; if ((q.t -= dt) > 0) continue; h.casts.splice(i, 1); const k = rank(sim, q.i); def.powers[q.i].cast(sim, h, q.x, q.y, Hero.unit(sim) * (1 + 0.3 * k) * (1 + sim.pk.valor), k); }
       if (h.swing > 0) h.swing -= dt;
       h.engaged = h.moving = false;
       const home = sim.run.hero;
@@ -2864,15 +2997,16 @@ OMW.useMap('citadel');
         if ((e.x - h.x) ** 2 + (e.y - h.y) ** 2 <= 0.36) {
           h.engaged = true; if (Math.abs(e.x - h.x) > 0.02) h.face = e.x < h.x ? -1 : 1;
           e.holdT = Math.max(e.holdT, 0.1); /* a boss stops too, and only goes on over a beaten commander */
-          if (!(e.frozen > 0)) h.hp -= (e.boss ? OMW.BOSS_SMITE : 0.3 + 0.15 * e.def.leak) * dt / (TOUGH * (1 + 0.35 * rank(sim, 3)));
-          if (h.hp <= 0) { Object.assign(h, { dead: true, respawn: RESPAWN - 2 * rank(sim, 3), target: null, engaged: false, blow: null, casts: [] }); sim.fx('herofall', { x: h.x, y: h.y, id: h.id, face: h.face, c: sim.commander.color }); sim.fx('label', { x: h.x, y: h.y, text: 'Commander down' }); return; }
+          if (!(e.frozen > 0)) h.hp -= (e.boss ? OMW.BOSS_SMITE : 0.3 + 0.15 * e.def.leak) * dt / (TOUGH * (1 + 0.35 * rank(sim, 3)) * (1 + sim.pk.vigour));
+          if (h.hp <= 0 && sim.pk.legend && !h.saved) { h.saved = true; h.hp = 1; Hero.act(h, 'rise'); sim.fx('herorise', { x: h.x, y: h.y, c: sim.commander.color }); }
+          if (h.hp <= 0) { Object.assign(h, { dead: true, respawn: RESPAWN - 2 * rank(sim, 3) - sim.pk.return, target: null, engaged: false, blow: null, casts: [] }); sim.fx('herofall', { x: h.x, y: h.y, id: h.id, face: h.face, c: sim.commander.color }); sim.fx('label', { x: h.x, y: h.y, text: 'Commander down' }); return; }
         }
       } else { Hero.walk(sim, h, home, dt); h.hp = Math.min(1, h.hp + 0.12 * dt); }
       /* the weapon lands a moment after the swing begins */
       if (h.blow && (h.blow.t -= dt) <= 0) {
         const b = h.blow, o = b.e; h.blow = null;
         if (!o.dead && (b.far || (o.x - h.x) ** 2 + (o.y - h.y) ** 2 <= 1)) {
-          const u = Hero.unit(sim) * (def.range ? 0.8 : 1) * (def.might || 1) * (1 + 0.3 * rank(sim, 2)), big = ++h.blows % 4 === 0;
+          const u = Hero.unit(sim) * (def.range ? 0.8 : 1) * (def.might || 1) * (1 + 0.3 * rank(sim, 2)) * (1 + sim.pk.valor), big = ++h.blows % 4 === 0;
           sim.fx('herohit', { x: o.x, y: o.y, face: h.face, id: h.id, c: sim.commander.color, big, far: b.far });
           if (big) def.special.hit(sim, h, o, u);
           sim.damage(o, u * (big ? 1.5 : 1), { type: 'physical', hero: true, pierce: 5 + sim.wave });
@@ -2940,7 +3074,7 @@ OMW.useMap('citadel');
     use(sim, id, x, y) {
       if (!OMW.Items.can(sim, id)) return false; const d = OMW.ITEMS[id];
       if (d.road) { const p = MAP.pos(near(x, y), {}); x = p.x; y = p.y; }
-      sim.run.items[id]--; const u = OMW.Hero.unit(sim);
+      sim.run.items[id]--; const u = OMW.Hero.unit(sim) * (1 + OMW.Perks.of(sim.run, 'arsenal'));
       if (d.show) { sim.drops.push({ t: FALL, d, x, y, u }); sim.fx('hero', { x, y, art: OMW.HEROES[d.show[0]].powers[d.show[1]].art, r: d.r, c: '#ffd86b', name: d.name, x0: x, y0: y - 3, aim: true, id: d.show[0], i: d.show[1], fly: FALL }); } else d.use(sim, x, y, u);
       return true;
     },
@@ -3038,14 +3172,16 @@ OMW.useMap('citadel');
       if (p === 'emp') {
         const ready = def.fused || t.a + t.b >= 4;
         if (!ready || t.emp >= 8) return null;
-        return { name: 'Empower ' + (t.emp + 1), desc: '+35% damage (multiplies)', cost: Math.round(160 * Math.pow(1.6, t.emp)) };
+        return { name: 'Empower ' + (t.emp + 1), desc: '+35% damage (multiplies)', cost: Run.thrift(run, 160 * Math.pow(1.6, t.emp)) };
       }
       if (!def.paths[p]) return null;
       const tier = p ? t.b : t.a, other = p ? t.a : t.b;
       if (tier >= 3) return { max: true };
       if (tier >= 1 && other >= 2) return { locked: true, name: def.paths[p].tiers[tier].name };
-      return def.paths[p].tiers[tier];
+      const u = def.paths[p].tiers[tier], cost = Run.thrift(run, u.cost); return cost === u.cost ? u : Object.assign({}, u, { cost });
     },
+    thrift: (run, cost) => Math.round(cost * (1 - OMW.Perks.of(run, 'builder'))),
+    haggle: (run, cost) => Math.round(cost * (1 - OMW.Perks.of(run, 'haggle')) / 5) * 5,
     upgrade(run, t, p) {
       const u = Run.upgradeInfo(run, t, p);
       if (!u || u.max || u.locked || run.gold < u.cost) return false;
@@ -3075,7 +3211,7 @@ OMW.useMap('citadel');
     reach(run, t) {
       const d = TOWERS[t.type]; let r = d.range; [t.a || 0, t.b || 0].forEach((n, p) => { for (let i = 0; i < n; i++) r += d.paths[p].tiers[i].mod.range || 0; });
       r += OMW.COMMANDERS[run.commander].far || 0; if (run.muts.isolation && !run.towers.some(o => o.id !== t.id && OMW.linked(o, t))) r += .5;
-      return r * Run.widen(t) * (r && MAP.high(t.x, t.y) ? 1 + MAP.HIGH : 1);
+      return r * Run.widen(t) * (1 + OMW.Perks.of(run, 'reach')) * (r && MAP.high(t.x, t.y) ? 1 + MAP.HIGH : 1);
     },
     inReach(run, t) { const r = Math.max(OMW.LINK, Run.reach(run, t)) + 1e-6; return run.towers.filter(o => o.id !== t.id && OMW.apart(o, t) <= r); },
     /* a pair can fuse when either one's range holds the other */
@@ -3168,7 +3304,7 @@ OMW.useMap('citadel');
       T.maxChain = Math.max(T.maxChain, s.maxChain);
       const towers = Object.entries(s.dmgByTower).map(([id, r]) => ({ id: +id, type: r.type, dmg: r.dmg })).sort((a, b) => b.dmg - a.dmg);
       run.report = { wave: sim.wave, diff: sim.diffId, towers, types: s.dmgByType, total: dmg, crits: s.crits, gold: s.gold, syn: s.syn, synTotal: syn, maxChain: s.maxChain, kills: s.kills, leaks: s.leaks, hpLost: s.hpLost, hero: { dmg: s.heroDmg, kills: s.heroKills }, bonus: sim.bonus || 0, duration: s.duration, lost: sim.lost };
-      if (!sim.lost) { OMW.Hero.learn(run, sim); if (sim.wave % 5 === 0) OMW.Items.refill(run); }
+      if (!sim.lost) { OMW.Hero.learn(run, sim); if (sim.wave % 5 === 0) { OMW.Items.refill(run); run.hp = Math.min(run.maxHp, run.hp + OMW.Perks.of(run, 'mend')); } }
       for (const t of run.towers) delete t._pmax, delete t._bmax;
       /* some lands learn: whatever did more than half the damage works less well next wave. The crown also pays for a new tower now and then */
       const land = OMW.mapDef(run.map), worst = Object.entries(s.dmgByType).sort((a, b) => b[1] - a[1])[0];
@@ -3185,11 +3321,11 @@ OMW.useMap('citadel');
       const boss = (run.wave - 1) % 5 === 0;
       run.shop = Run.rollCards(run, run.diff, run.diff === 'nightmare' ? 5 : 4);
       for (const c of run.shop) c.price = Run.cardPrice(run, c);
-      if (boss && run.diff === 'nightmare' && !run.rerolls) run.shop[0].price = 0;
+      if (boss && (run.diff === 'nightmare' || OMW.Perks.of(run, 'patron')) && !run.rerolls) run.shop[0].price = 0;
     },
     cardPrice(run, c) {
       const base = c.kind === 'mut' ? OMW.CARD_PRICE[MUT[c.id].rarity] : c.kind === 'token' ? TOWERS[c.type].cost * 0.65 : c.kind === 'heal' ? 45 : 95;
-      return Math.round(base * (c.kind === 'token' ? 1 : 1 + 0.045 * (run.wave - 2)) / 5) * 5;
+      return Run.haggle(run, base * (c.kind === 'token' ? 1 : 1 + 0.045 * (run.wave - 2)));
     },
     canBuy(run, i) { const c = run.shop && run.shop[i]; return !!c && !c.sold && run.phase === 'build' && run.gold >= c.price && !(c.kind === 'temper' && !run.towers.length); },
     buyCard(run, i) {
@@ -3202,7 +3338,7 @@ OMW.useMap('citadel');
       return true;
     },
     /* one-time skills over the same counter: cheap, but only a few of each per visit, and the bag holds only so many */
-    itemPrice(run, id) { return Math.round(OMW.ITEMS[id].price * (1 + 0.04 * (run.wave - 2)) / 5) * 5; },
+    itemPrice(run, id) { return Run.haggle(run, OMW.ITEMS[id].price * (1 + 0.04 * (run.wave - 2))); },
     itemLeft(run, id) { return Math.max(0, OMW.ITEMS[id].shelf - ((run.taken || {})[id] || 0)); },
     itemFull(run, id) { return OMW.Items.stock(run)[id] >= OMW.Items.most(id); },
     canBuyItem(run, id) { return !!OMW.ITEMS[id] && OMW.ITEMS[id].price > 0 && run.phase === 'build' && !!run.shop && Run.itemLeft(run, id) > 0 && !Run.itemFull(run, id) && run.gold >= Run.itemPrice(run, id); },
@@ -3211,12 +3347,12 @@ OMW.useMap('citadel');
       run.gold -= Run.itemPrice(run, id); OMW.Items.stock(run)[id]++; run.taken = Object.assign({}, run.taken, { [id]: ((run.taken || {})[id] || 0) + 1 }); return true;
     },
     rollCards(run, diffId, count) {
-      const d = DIFFICULTIES[diffId].rarity, w = run.wave;
+      const d = DIFFICULTIES[diffId].rarity, w = run.wave, luck = 1 + OMW.Perks.of(run, 'fortune');
       const weights = {
         common: Math.max(8, 68 - 2.2 * w) * Math.max(0.2, 1 - 0.22 * d),
         rare: 27 + w,
-        epic: (5 + 0.9 * w) * (1 + 0.6 * d),
-        legendary: (0.3 + 0.28 * w) * (1 + 0.7 * d)
+        epic: (5 + 0.9 * w) * (1 + 0.6 * d) * luck,
+        legendary: (0.3 + 0.28 * w) * (1 + 0.7 * d) * luck
       };
       const commander = COMMANDERS[run.commander];
       const owned = new Set(run.towers.map(t => t.type));
@@ -3256,7 +3392,7 @@ OMW.useMap('citadel');
       }
       return out;
     },
-    rerollCost(run) { return 15 + run.wave * 2 + run.rerolls * 25; },
+    rerollCost(run) { return Math.round((15 + run.wave * 2 + run.rerolls * 25) * (1 - OMW.Perks.of(run, 'haggle'))); },
     reroll(run) {
       const c = Run.rerollCost(run);
       if (run.phase !== 'build' || !run.shop || run.gold < c) return false;
@@ -8864,13 +9000,13 @@ Art.endScene = function (win) {
 'use strict';
 /* Screens, HUD, contextual panels, input and the main loop. */
 (function () {
-  const { TOWERS, MUT, MUTATIONS, RARITY, COMMANDERS, DIFFICULTIES, ENEMIES, FUSIONS, Run, Sim, Art, Audio, MAP, fmt } = OMW;
+  const { TOWERS, MUT, MUTATIONS, RARITY, COMMANDERS, DIFFICULTIES, ENEMIES, FUSIONS, Run, Sim, Art, Audio, MAP, fmt, MODES, PERKS, BRANCHES, Perks } = OMW;
   const $ = sel => document.querySelector(sel);
 /* the same note from several neighbours is written once, with a count */
   const once = links => [...links.reduce((m, l) => m.set(l.text, { kind: l.kind, text: l.text, n: (m.get(l.text) || { n: 0 }).n + 1 }), new Map()).values()].map(l => ({ kind: l.kind, text: l.text + (l.n > 1 ? ' ×' + l.n : '') }));
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const QUALITY = { best: 'Best', auto: 'Auto', smooth: 'Smooth' };
-  const KEY = { run: 'omw.run', settings: 'omw.settings', stats: 'omw.stats' };
+  const KEY = { run: 'omw.run', settings: 'omw.settings', stats: 'omw.stats', perks: 'omw.perks' };
   const store = {
     get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } },
@@ -8889,7 +9025,7 @@ Art.endScene = function (win) {
   };
   /* painted icons where the art is there */
   const gem = (name, or) => { const src = (globalThis.OMW_PAINT || {})['u_' + name]; return src ? `<img class="medal gem" alt="" src="${src}">` : or; };
-  UIG.heart = gem('heart', UIG.heart); UIG.coin = gem('coins', UIG.coin); UIG.wave = gem('swords', UIG.wave);
+  UIG.gem = gem('rune', medal('<path d="M16 8l6 8-6 9-6-9z" fill="#4ab8ff"/>')); UIG.heart = gem('heart', UIG.heart); UIG.coin = gem('coins', UIG.coin); UIG.wave = gem('swords', UIG.wave);
   const NOTE_COLORS = { Overcharge: '#4ac8ff', 'Overload Discharge': '#d06bff', 'Plague Eruption': '#c8f03a', 'Spore Burst': '#8fb8ff', 'Forked Ice': '#9fb4ff', Rewind: '#6ef2d0', 'Siege Choir Volley': '#ff9a3a' };
   const noteColor = name => { const m = MUTATIONS.find(x => x.name === name); return NOTE_COLORS[name] || (m && Art.TAGCOL[m.tags[0]]) || '#c99c58'; };
 
@@ -8921,9 +9057,11 @@ Art.endScene = function (win) {
     speed: 1, paused: false, feed: new Map(), screen: 'menu', dockOpen: false, acc: 0, lastHud: '', modalName: null, confirmSell: false,
     settings: json(KEY.settings, { numbers: true, fx: true, speed: 1 }),
     stats: json(KEY.stats, { runs: 0, wins: 0, bestWave: 0, kills: 0, damage: 0, maxChain: 0, fusions: 0, byCommander: {} }),
+    perks: null, branch: 'arms', perk: 'edge',
 
     init() {
       this.r = new OMW.Renderer($('#board'));
+      { let a = null; try { a = JSON.parse(store.get(KEY.perks)); } catch (e) { /* unreadable: a new account */ } this.perks = Perks.sound(a, this.stats.wins); store.set(KEY.perks, JSON.stringify(this.perks)); }
       this.applySettings();
       if (document.fonts) document.fonts.load('900 16px "OMW Head"');
       this.speed = this.settings.speed || 1;
@@ -8969,7 +9107,7 @@ Art.endScene = function (win) {
       document.addEventListener('pointerdown', () => Audio.unlock(), { once: false, passive: true });
       document.addEventListener('keydown', e => this.onKey(e));
       document.addEventListener('visibilitychange', () => { Audio.hush(document.hidden); if (document.hidden && this.sim && this.sim.active) this.openPause(); });
-      const relayout = () => { if (this.screen === 'game') this.r.resize(); else if (this.screen === 'commanders') this.paintHall(); };
+      const relayout = () => { if (this.screen === 'game') this.r.resize(); else if (this.screen === 'commanders') { this.paintHall(); this.paintTree(); } };
       window.addEventListener('resize', relayout);
       window.addEventListener('orientationchange', () => setTimeout(relayout, 200));
       if (window.ResizeObserver) new ResizeObserver(relayout).observe($('#field'));
@@ -9081,9 +9219,9 @@ Art.endScene = function (win) {
       const record = st.runs ? `<div class="record"><span><b>${st.bestWave}</b>Best wave</span><span><b>${st.wins}</b>Victories</span><span><b>${fmt(st.kills)}</b>Defeated</span></div>` : '';
       const round = (a, icon, text) => `<button class="orb" data-a="${a}"><i>${Art.ui(icon)}</i><span>${text}</span></button>`;
       $('#menu').innerHTML = `<div class="title">${(globalThis.OMW_PAINT || {}).logo ? `<h1><img class="logo" alt="One More Wave" src="${globalThis.OMW_PAINT.logo}"></h1>` : '<h1><span>ONE MORE</span><b>WAVE</b></h1>'}</div>
-        <nav>${s ? `<button class="btn primary resume play" data-a="continue">${emblem(s.commander)}<div><b>Continue</b><small>${esc(COMMANDERS[s.commander].name)} · Wave ${s.wave}${s.endless ? ' · Endless' : ''}</small><s><u style="width:${Math.min(100, s.wave / OMW.WIN_WAVE * 100)}%"></u></s></div>${Art.ui('play')}</button>` : `<button class="btn primary play" data-a="new">${label('play', 'Play')}</button>`}
+        <nav>${s ? `<button class="btn primary resume play" data-a="continue">${emblem(s.commander)}<div><b>Continue</b><small>${esc(COMMANDERS[s.commander].name)} · Wave ${s.wave}${s.endless ? ' · Endless' : ''}${s.mode && s.mode !== 'normal' ? ' · ' + MODES[s.mode].name : ''}</small><s><u style="width:${Math.min(100, s.wave / OMW.WIN_WAVE * 100)}%"></u></s></div>${Art.ui('play')}</button>` : `<button class="btn primary play" data-a="new">${label('play', 'Play')}</button>`}
         <div class="row">${s ? `<button class="btn small" data-a="new">${label('swords', 'New Run')}</button>` : ''}<button class="btn small" data-a="daily">${label('sun', 'Daily Battle')}<small>${this.dailyNote()}</small></button></div>
-        <div class="orbs">${round('codex', 'book', 'Codex')}${round('stats', 'cup', 'Records')}${round('help', 'help', 'Guide')}${round('settings', 'gear', 'Settings')}</div></nav>${record}`;
+        <div class="orbs"><button class="orb gems${Object.keys(PERKS).some(k => Perks.can(this.perks, k)) ? ' new' : ''}" data-a="perks"><i>${UIG.gem}<em>${this.perks.gems}</em></i><span>Perks</span></button>${round('codex', 'book', 'Codex')}${round('stats', 'cup', 'Records')}${round('help', 'help', 'Guide')}${round('settings', 'gear', 'Settings')}</div></nav>${record}`;
       this.show('menu');
     },
     today() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); },
@@ -9095,11 +9233,36 @@ Art.endScene = function (win) {
     },
     showMaps(commander) {
       this.pickedCommander = commander;
-      const best = this.stats.byMap || {};
-      $('#commanders').innerHTML = `<header class="hallhead"><button class="hbtn back" data-a="new-back" aria-label="Back"></button><h2>Choose your Battlefield</h2></header><div class="maps">` +
-        OMW.MAPS.map(m => `<button class="mapcard" data-a="map" data-v="${m.id}"><img alt="" src="${Art.mapThumb(m.id)}"><h3>${m.name}</h3><p>${m.note}</p><span>${best[m.id] ? 'Best: wave ' + best[m.id] : 'Unplayed'}</span></button>`).join('') +
+      const best = this.stats.byMap || {}, mode = this.mode = MODES[this.settings.mode] ? this.settings.mode : 'normal', M = MODES[mode], won = this.perks.won;
+      const at = $('#commanders .maps') ? $('#commanders .maps').scrollTop : 0;
+      $('#commanders').innerHTML = `<header class="hallhead"><button class="hbtn back" data-a="new-back" aria-label="Back"></button><h2>Choose your Battlefield</h2></header>
+        <div class="modes" style="--c:${M.color}"><nav>${Object.entries(MODES).map(([k, m]) => `<button data-a="mode" data-v="${k}" class="${k === mode ? 'on' : ''}" style="--c:${m.color}">${m.name}</button>`).join('')}</nav><p><span>${M.text}</span><b>${UIG.gem}${M.win} for a victory</b></p></div><div class="maps">` +
+        OMW.MAPS.map(m => `<button class="mapcard" data-a="map" data-v="${m.id}"><img alt="" src="${Art.mapThumb(m.id)}"><h3>${m.name}</h3><p>${m.note}</p><span>${best[m.id] ? 'Best: wave ' + best[m.id] : 'Unplayed'}</span><div class="crowns" aria-label="Won in ${Object.keys(MODES).filter(k => won[m.id + ':' + k]).map(k => MODES[k].name).join(', ') || 'no mode yet'}">${Object.entries(MODES).map(([k, q]) => `<i class="${won[m.id + ':' + k] ? 'won' : ''}${k === mode ? ' on' : ''}" style="--c:${q.color}"></i>`).join('')}</div></button>`).join('') +
         `<button class="mapcard fate" data-a="map" data-v="random">${Art.ui('dice')}<h3>Random</h3><span>Let fate choose</span></button></div>`;
-      this.show('commanders');
+      this.show('commanders'); $('#commanders .maps').scrollTop = at;
+    },
+    /* ---------- the perk tree ---------- gems for good: pick a perk to read it, then learn it */
+    keepPerks() { store.set(KEY.perks, JSON.stringify(this.perks)); },
+    showPerks(branch, perk) {
+      this.closeModal(); this.sim = null; this.run = null; const A = this.perks, paint = globalThis.OMW_PAINT || {};
+      this.branch = branch || this.branch; const ids = Object.keys(PERKS).filter(k => PERKS[k].branch === this.branch); this.perk = perk || (ids.includes(this.perk) ? this.perk : ids[0]);
+      const B = BRANCHES[this.branch], id = this.perk, p = PERKS[id], lv = A.lv[id] || 0, full = lv >= p.max, wait = Perks.waits(A, id), price = Perks.price(id, lv), short = price - A.gems, level = k => A.lv[k] || 0;
+      const node = (k, i) => { const q = PERKS[k], l = level(k), shut = Perks.waits(A, k).length; return `<button data-a="perk" data-v="${k}" class="node n${i}${k === id ? ' sel' : ''}${shut ? ' shut' : ''}${l >= q.max ? ' full' : ''}${Perks.can(A, k) ? ' can' : ''}${q.max === 1 ? ' top' : ''}" aria-label="${q.name}, level ${l} of ${q.max}"><i><img alt="" src="${paint[q.art] || ''}"></i><s>${'<u></u>'.repeat(l)}${'<u class="no"></u>'.repeat(q.max - l)}</s><b>${q.name}</b></button>`; };
+      const sum = b => Object.keys(PERKS).reduce((n, k) => n + (PERKS[k].branch === b ? level(k) : 0), 0);
+      $('#commanders').innerHTML = `<header class="hallhead"><button class="hbtn back" data-a="menu" aria-label="Back"></button><h2>Perks</h2><span class="gempurse">${UIG.gem}<b>${A.gems}</b></span></header>
+        <nav class="branches">${Object.entries(BRANCHES).map(([k, b]) => `<button data-a="branch" data-v="${k}" class="${k === this.branch ? 'on' : ''}" style="--c:${b.color}"><img alt="" src="${paint[b.art] || ''}"><span>${b.name}</span><small>${sum(k)}</small></button>`).join('')}</nav>
+        <div class="hall perks" style="--c:${B.color}"><div class="tree"><svg aria-hidden="true"></svg>${ids.map(node).join('')}</div>
+        <div class="about"><h3>${p.name}</h3><em>${full ? 'Fully learned' : `Level ${lv} of ${p.max}`}</em>
+          ${lv ? `<p class="now"><small>Now</small>${p.text(Math.round(lv * p.v * 1e4) / 1e4)}</p>` : ''}${full ? '' : `<p class="next"><small>${lv ? 'Next level' : 'First level'}</small>${p.text(Math.round((lv + 1) * p.v * 1e4) / 1e4)}</p>`}
+          <div class="deal">${Perks.spent(A) ? '<button class="btn small" data-a="perks-reset">Take all back</button>' : ''}<button class="btn primary choose" data-a="learn" data-v="${id}" ${Perks.can(A, id) ? '' : 'disabled'}>${full ? 'Learned' : wait.length ? `Needs ${wait.map(k => PERKS[k].name + (p.max === 1 ? ' full' : '')).join(' and ')}` : short > 0 ? `${UIG.gem}${price} · ${short} short` : `Learn ${UIG.gem}${price}`}</button></div>
+          <p class="hint">Beat bosses and win battles to earn gems. Perks count from your next battle.</p></div></div>`;
+      this.show('commanders'); this.paintTree();
+    },
+    /* the branches between the perks, drawn to wherever the page has put them */
+    paintTree() {
+      const box = $('#commanders .tree'); if (!box) return; const o = box.getBoundingClientRect(), mid = k => { const r = box.querySelector(`[data-v="${k}"] i`).getBoundingClientRect(); return [r.left + r.width / 2 - o.left, r.top + r.height / 2 - o.top]; }, wide = o.width > o.height; let h = '';
+      for (const k in PERKS) if (PERKS[k].branch === this.branch) for (const n of PERKS[k].need) { const [x, y] = mid(n), [X, Y] = mid(k), open = !Perks.waits(this.perks, k).includes(n), d = wide ? `M${x} ${y}C${(x + X) / 2} ${y} ${(x + X) / 2} ${Y} ${X} ${Y}` : `M${x} ${y}C${x} ${(y + Y) / 2} ${X} ${(y + Y) / 2} ${X} ${Y}`; h += `<path d="${d}" class="bark"/><path d="${d}" class="${open ? 'sap' : 'dry'}"/>`; }
+      const v = box.querySelector('svg'); v.setAttribute('viewBox', `0 0 ${o.width} ${o.height}`); v.innerHTML = h;
     },
     /* one commander at a time on the big panel, all of them as medallions below */
     showCommanders(pick) {
@@ -9118,16 +9281,17 @@ Art.endScene = function (win) {
       const cv = $('#commanders .stage canvas'); if (!cv) return; const r = cv.parentNode.getBoundingClientRect(), z = Math.min(3, devicePixelRatio || 1), c = COMMANDERS[this.pick]; if (r.width < 4) return;
       cv.width = Math.round(r.width * z); cv.height = Math.round(r.height * z); Art.hall(cv, this.pick, c ? c.color : '#d9b06a', c && c.starter, c ? EMBLEM[this.pick] : '');
     },
-    startRun(commander, map, daily) {
+    startRun(commander, map, daily, mode) {
       store.del(KEY.run);
       this.run = daily ? Run.daily(daily) : Run.create(commander, undefined, map);
+      Perks.equip(this.run, daily ? 'normal' : mode, this.perks.lv); mode = this.run.mode;
       commander = this.run.commander;
       this.stats.runs++;
       this.stats.byCommander[commander] = (this.stats.byCommander[commander] || 0) + 1;
       store.set(KEY.stats, JSON.stringify(this.stats));
       this.enterGame();
       this.save();
-      this.banner((daily ? 'Daily · ' : '') + OMW.mapDef(this.run.map).name);
+      this.banner((daily ? 'Daily · ' : '') + OMW.mapDef(this.run.map).name + (mode === 'normal' ? '' : ' · ' + MODES[mode].name));
     },
     enterGame() {
       this.closeModal();
@@ -9153,7 +9317,7 @@ Art.endScene = function (win) {
       const sig = [Math.ceil(run.hp), run.maxHp, Math.floor(run.gold), run.wave, sim.active, this.paused, this.speed, left, this.dockOpen].join();
       if (sig !== this.lastHud) {
         this.lastHud = sig;
-        $('#htitle').innerHTML = `<span>${OMW.mapDef(run.map).name}</span>`;
+        $('#htitle').innerHTML = `<span>${OMW.mapDef(run.map).name}</span>${run.mode && run.mode !== 'normal' ? `<i style="--c:${MODES[run.mode].color}">${MODES[run.mode].name}</i>` : ''}`;
         $('#hp').innerHTML = `${UIG.heart}<b>${Math.max(0, Math.ceil(run.hp))}</b><i>/${run.maxHp}</i>`;
         $('#gold').innerHTML = `${UIG.coin}<b>${run.gold < 1e4 ? Math.floor(run.gold) : fmt(run.gold)}</b>`;
         $('#wave').innerHTML = `${UIG.wave}<b>${run.wave}</b><i>${run.endless ? ' ∞' : '/' + OMW.WIN_WAVE}</i>${sim.active ? `<i class="left">${left} left</i>` : ''}`;
@@ -9436,7 +9600,7 @@ Art.endScene = function (win) {
       this.feed.clear(); this.clearBanner();
       this.sim.startWave(diff);
       this.dockHtml = null; this.renderDock();
-      const boss = OMW.wavePlan(run.seed, run.wave, diff).find(g => g.boss);
+      const boss = OMW.wavePlan(run.seed, run.wave, diff, run.mode).find(g => g.boss);
       const rift = OMW.MAP.side;
       if (rift && run.wave === rift.from) { /* show the player where the new road begins, then give the camera back */
         const v = { ...this.r.cam }, s = this.r.scale; this.card('boss', rift.name + ' opens', 'Enemies now come down two roads'); Audio.play('horn'); this.r.look(rift.at[0] + 4, rift.at[1] - 1); const g = this.r.glide;
@@ -9450,6 +9614,7 @@ Art.endScene = function (win) {
       this.r.consume(sim);
       Run.finishWave(run, sim);
       const st = this.stats, rep = run.report;
+      rep.gems = Perks.earn(this.perks, run); if (rep.gems) this.keepPerks();
       st.kills += rep.kills; st.damage = OMW.safe(st.damage + rep.total); st.maxChain = Math.max(st.maxChain, rep.maxChain);
       st.bestWave = Math.max(st.bestWave, rep.lost ? rep.wave - 1 : rep.wave);
       const cleared = rep.lost ? rep.wave - 1 : rep.wave;
@@ -9482,14 +9647,14 @@ Art.endScene = function (win) {
     openWarroom(diff) {
       const run = this.run;
       diff = diff || run.diff || 'normal';
-      const plan = OMW.wavePlan(run.seed, run.wave, diff);
+      const plan = OMW.wavePlan(run.seed, run.wave, diff, run.mode), mode = MODES[run.mode] || MODES.normal;
       const foes = plan.map(g => { const e = ENEMIES[g.type]; return `<div class="foe ${g.boss ? 'boss' : ''}">${enemyImg(g.type)}<div><b>${e.name}${g.boss ? '' : ' ×' + g.count}</b><small>${e.note}</small></div></div>`; }).join('');
       const bonus = d => OMW.clearBonus(run.wave, d, run.commander);
       const diffs = Object.entries(DIFFICULTIES).map(([id, d]) => `<button class="diff ${id === diff ? 'sel' : ''}" data-a="diff" data-v="${id}" style="--c:${d.color}"><b>${d.name}</b><small>${OMW.diffText(id, run.wave)}</small><i>Clear bonus ${bonus(d)} gold</i></button>`).join('');
       const side = OMW.MAP.side, south = OMW.lanes(plan, run.wave).reduce((n, g) => n + (g.lane ? g.count : 0), 0), all = plan.reduce((n, g) => n + g.count, 0);
       const learnt = (OMW.mapDef(run.map).learns && run.learn ? `<p class="roads">The rift has learned: <b>${run.learn}</b> damage is ${Math.round(OMW.LEARNT * 100)}% weaker this wave. Mix your towers.</p>` : '') + (run.grants > 0 ? '<p class="roads">The crown sends builders: <b>your next tower is free</b>.</p>' : '');
       const roads = !side || run.wave < side.from - 2 ? '' : run.wave < side.from ? `<p class="roads">The ${side.name.toLowerCase()} opens at wave ${side.from}. Guard the lower road in time.</p>` : `<p class="roads"><b>${all - south}</b> by the north road <i></i> <b>${south}</b> by the south road</p>`;
-      this.modal('war', `<header><h2>Wave ${run.wave} · ${OMW.mapDef(run.map).name}</h2><button class="x" data-a="close" aria-label="Close">${UIG.close}</button></header>
+      this.modal('war', `<header><h2>Wave ${run.wave} · ${mode === MODES.normal ? OMW.mapDef(run.map).name : mode.name + ' mode'}</h2><button class="x" data-a="close" aria-label="Close">${UIG.close}</button></header>
         <div class="scroll war"><div class="foes">${roads}${learnt}${foes}</div><div class="diffs">${diffs}</div></div>
         <footer><button class="btn primary wide" data-a="go" data-v="${diff}">Start Wave · ${DIFFICULTIES[diff].name}</button></footer>`);
     },
@@ -9513,7 +9678,7 @@ Art.endScene = function (win) {
     },
     openReport() {
       const p = this.run.report;
-      this.modal('report', `<header><h2>Wave ${p.wave} cleared</h2><span class="gain">+${p.bonus} gold</span></header><div class="scroll">${this.reportHtml()}</div>
+      this.modal('report', `<header><h2>Wave ${p.wave} cleared</h2><span class="spoils">${p.gems && this.run.phase !== 'won' ? `<b>${UIG.gem}+${p.gems}</b>` : ''}<b>${UIG.coin}+${p.bonus}</b></span></header><div class="scroll">${this.reportHtml()}</div>
         <footer class="pair">${this.run.phase === 'won' ? '<button class="btn primary wide" data-a="end-win">Claim Victory</button>' : '<button class="btn primary" data-a="shop">Visit the shop</button><button class="btn" data-a="close">To the map</button>'}</footer>`);
     },
     /* ---------- the merchant's stall ---------- cards for gold, a new choice after every wave */
@@ -9577,8 +9742,10 @@ Art.endScene = function (win) {
         <p><b>Use the land.</b> On the Citadel Walk and in The Gorge, towers on high ground reach 18% further. In The Gorge your hero and soldiers can also cross the river on the two sheets of ice. Enemies hurry where nothing guards the road. Enemies fresh out of a rift are wrapped in purple haze and take half damage, so fight them further along. If one damage type does more than half the work, the rift learns it and resists it next wave. After waves 6, 9, 12, 15 and 18 the crown pays for a tower.</p>
         <p><b>Bosses.</b> One comes every fifth wave, and you are warned a wave ahead. The more you wear it down, the less it costs if it reaches the citadel. The Hollow Shade stops to gather power before it shrugs off your fire and poison: freeze it in that moment to break the spell.</p>
         <p><b>Fused towers</b> inspire the plain towers inside their circle, which then hit much harder. Build around them.</p>
-        <p><b>Battlefields.</b> Seven roads, each with its own shape. The Daily Challenge gives everyone the same map, commander and seed for the day.</p>
+        <p><b>Battlefields.</b> Three lands, each with its own road. The Daily Challenge gives everyone the same map, commander and seed for the day.</p>
         <p><b>Your commander.</b> Fights beside your towers and blocks the road. Tap the commander, then tap anywhere to send them there: they walk straight across country and use the bridges. During a wave the buttons at the bottom left use two powers: tap one, then tap or drag to aim if it asks for a target. Enemies that fall nearby raise the commander's level; each level gives a skill point to spend between waves. A fallen commander returns after a short rest.</p>
+        <p><b>Four modes.</b> Normal, Reinforced, Elite and Nightmare toughen the whole battle; you choose one with the map. The risk you may take on each wave comes on top.</p>
+        <p><b>Gems and perks.</b> Bosses pay a few gems, a victory pays many: more in a harder mode, double the first time you win a map in that mode, and up to double again for calling its waves at a risk. Spend them under Perks in the main menu. Perks stay for good, count from your next battle, and can be taken back at any time for all their gems.</p>
         <p><b>Call the wave.</b> See who is coming and pick a risk level. Risk grows with the run. Above Normal, burn and poison bite harder, and chilled, frozen or infected enemies take extra damage. Harder waves pay more gold and bring better cards to the shop.</p>
         <p><b>The merchant.</b> After every wave the stall at the bottom of the screen has new cards. They change how towers interact: poison that spreads, crits that power reactors, frozen enemies that explode. The rarer the card, the higher its price. A card you leave may come back; one you buy is yours for the run.</p>
         <p><b>Know the enemy.</b> Storm Ravens fly straight to the citadel, over every bend, and mortars and soldiers cannot reach them. Dire Hounds bolt when wounded, so guard the road further along as well. Pavise Bearers hold a golden shield over everyone beside them for a few seconds; explosions crack it sooner.</p>
@@ -9602,12 +9769,18 @@ Art.endScene = function (win) {
         ${tile('Runs', s.runs)}${tile('Victories', s.wins)}${tile('Best wave', s.bestWave)}${tile('Enemies defeated', fmt(s.kills))}${tile('Total damage', fmt(s.damage))}${tile('Longest chain', s.maxChain)}${tile('Fusions forged', s.fusions)}
         </div></div>`);
     },
+    /* what the battle brought for the perk tree */
+    prizeHtml(win) {
+      const run = this.run, z = run.prize, m = MODES[run.mode] || MODES.normal, li = (n, t) => (n ? `<span>${t} <b>+${n}</b></span>` : ''); if (!(run.gems > 0) && win) return '';
+      return `<div class="prize">${UIG.gem}<div><b>${run.gems > 0 ? '+' + run.gems + ' gems' : 'No gems this time'}</b><p>${win && z ? li(z.win, m.name + ' victory') + li(z.first, 'First on this map') + li(z.risk, 'Risky waves') + li(z.bosses, 'Bosses') : run.gems > 0 ? 'For the bosses you beat.' : 'The first boss comes at wave 5 and pays some.'}</p></div><button class="btn small" data-a="perks">Perks</button></div>`;
+    },
     openEnd(win) {
       const run = this.run, T = run.totals;
       const tile = (k, v) => `<div><b>${v}</b><span>${k}</span></div>`;
       const towers = run.towers.slice().sort((a, b) => b.dealt - a.dealt).slice(0, 8).map(t => `<span>${towerImg(t.type)}<small>${fmt(t.dealt)}</small></span>`).join('');
-      this.modal('end', `<header class="${win ? 'win' : 'loss'}"><h2>${win ? 'Victory' : 'The Gate Has Fallen'}</h2><span>Wave ${win ? run.report.wave : run.wave} · ${COMMANDERS[run.commander].name}</span></header><div class="scroll">
+      this.modal('end', `<header class="${win ? 'win' : 'loss'}"><h2>${win ? 'Victory' : 'The Gate Has Fallen'}</h2><span>Wave ${win ? run.report.wave : run.wave} · ${COMMANDERS[run.commander].name}${run.mode && run.mode !== 'normal' ? ' · ' + MODES[run.mode].name : ''}</span></header><div class="scroll">
         <img class="endart" alt="" src="${Art.endScene(win)}">
+        ${this.prizeHtml(win)}
         <div class="tiles">${tile('Total damage', fmt(T.dmg))}${tile('Defeated', T.kills)}${tile('Gold earned', fmt(T.gold))}${tile('Synergy triggers', fmt(T.syn))}${tile('Longest chain', T.maxChain)}${tile('Leaked', T.leaks)}</div>
         ${towers ? `<h4 class="sub">Your towers · damage dealt</h4><div class="roster">${towers}</div>` : ''}
         <div class="chips">${Object.keys(run.muts).map(id => `<span style="border-color:${RARITY[MUT[id].rarity].color}">${MUT[id].name}</span>`).join('')}</div>
@@ -9629,7 +9802,13 @@ Art.endScene = function (win) {
         case 'crest': Audio.play('tap'); this.showCommanders(v); break;
         case 'new-back': this.showCommanders(); break;
         case 'zoom': this.r.wholeMap(); break;
-        case 'map': this.startRun(this.pickedCommander, v === 'random' ? OMW.MAPS[Math.floor(Math.random() * OMW.MAPS.length)].id : v); break;
+        case 'map': this.startRun(this.pickedCommander, v === 'random' ? OMW.MAPS[Math.floor(Math.random() * OMW.MAPS.length)].id : v, null, this.mode); break;
+        case 'mode': this.settings.mode = v; store.set(KEY.settings, JSON.stringify(this.settings)); this.showMaps(this.pickedCommander); break;
+        case 'perks': this.showPerks(); break;
+        case 'branch': this.showPerks(v); break;
+        case 'perk': this.showPerks(this.branch, v); break;
+        case 'learn': if (Perks.learn(this.perks, v)) { this.keepPerks(); Audio.play('reward'); this.showPerks(this.branch, v); const n = $(`#commanders .node[data-v="${v}"]`); if (n) n.classList.add('grown'); } break;
+        case 'perks-reset': if (!this.armed) { this.armed = true; b.textContent = 'Tap again'; setTimeout(() => (this.armed = false), 3000); return; } this.armed = false; Perks.reset(this.perks); this.keepPerks(); this.showPerks(); break;
         case 'daily':
           if (this.savedRun() && !this.armed) { this.armed = true; b.innerHTML = 'Abandon saved run?<small>Tap again to confirm</small>'; setTimeout(() => (this.armed = false), 3000); return; }
           this.armed = false; this.startRun(null, null, this.today()); break;
@@ -9692,7 +9871,7 @@ Art.endScene = function (win) {
         case 'endless': Run.goEndless(run); this.changed(); this.openShop(); break;
         case 'restart': {
           if (run.phase !== 'over' && !this.armed) { this.armed = true; b.textContent = 'Tap again to restart'; setTimeout(() => (this.armed = false), 3000); return; }
-          this.armed = false; this.startRun(run.commander, run.map, run.daily); break;
+          this.armed = false; this.startRun(run.commander, run.map, run.daily, run.mode); break;
         }
         case 'pause': if (this.sim.active) { this.paused = !this.paused; this.feedAt = 0; } break;
         case 'speed': this.speed = this.speed === 1 ? 2 : this.speed === 2 ? 4 : 1; this.settings.speed = this.speed; store.set(KEY.settings, JSON.stringify(this.settings)); break;

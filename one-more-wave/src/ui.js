@@ -52,7 +52,7 @@
   /* enemies that ask for something new get a word of warning the first time they come */
   /* told while there is still time to build for it */
   const COUNSEL = { colossus: 'Armoured. Explosions crack its plates. It charges when wounded', brood: 'Mites pour out of her. Bring towers that hit many at once', shade: 'It stops to gather power, then shrugs off fire and poison. Freeze it then to break the spell', devourer: 'It learns your strongest damage. Bring two or three kinds' };
-  const NEWCOMER = { raven: 'They fly straight to the citadel. Mortars and soldiers cannot reach them', hound: 'Wounded, they bolt past your first towers. Guard the road further along', pavise: 'Its shield covers everyone beside it for a while. Explosions crack it' };
+  const NEWCOMER = { raven: 'They fly straight to the citadel. Mortars and soldiers cannot reach them', hound: 'Wounded, they roll past your first towers at speed. Guard the road further along', pavise: 'Its shield covers everyone beside it for a while. Explosions crack it' };
   const App = {
     run: null, sim: null, r: null, sel: null, placing: null, ghost: null, moving: null,
     speed: 1, paused: false, feed: new Map(), screen: 'menu', dockOpen: false, acc: 0, lastHud: '', modalName: null, confirmSell: false,
@@ -750,7 +750,7 @@
         <p><b>Gems and perks.</b> Bosses pay a few gems, a victory pays many: more in a harder mode, double the first time you win a map in that mode, and up to double again for calling its waves at a risk. Spend them under Perks in the main menu. Perks stay for good, count from your next battle, and can be taken back at any time for all their gems.</p>
         <p><b>Call the wave.</b> See who is coming and pick a risk level. Risk grows with the run. Above Normal, burn and poison bite harder, and chilled, frozen or infected enemies take extra damage. Harder waves pay more gold and bring better cards to the shop.</p>
         <p><b>The merchant.</b> After every wave the stall at the bottom of the screen has new cards. They change how towers interact: poison that spreads, crits that power reactors, frozen enemies that explode. The rarer the card, the higher its price. A card you leave may come back; one you buy is yours for the run.</p>
-        <p><b>Know the enemy.</b> Storm Ravens fly straight to the citadel, over every bend, and mortars and soldiers cannot reach them. Dire Hounds bolt when wounded, so guard the road further along as well. Pavise Bearers hold a golden shield over everyone beside them for a few seconds; explosions crack it sooner.</p>
+        <p><b>Know the enemy.</b> Storm Ravens fly straight to the citadel, over every bend, and mortars and soldiers cannot reach them. Crystal Urchins roll off at speed when wounded, so guard the road further along as well. Pavise Bearers hold a golden shield over everyone beside them for a few seconds; explosions crack it sooner.</p>
         <p><b>Links.</b> A tower links with every tower inside its range circle. Chronos hastes them, Reactors feed on their attacks, and matching pairs can fuse.</p>
         <p><b>Fusion.</b> Place two partner towers side by side, give each 2 upgrades, then open either one and fuse.</p>
         <p><b>Survive 20 waves</b>, with a boss every fifth. Then keep going in Endless.</p></div>`);

@@ -53,8 +53,8 @@
 
   const E = (name, hp, speed, bounty, extra) => Object.assign({ name, hp, speed, bounty, armor: 0, leak: 1, size: 0.26 }, extra);
   OMW.ENEMIES = {
-    grunt: E('Husk', 36, 1.0, 4, { color: '#a89078', note: 'Standard infantry' }),
-    runner: E('Skitter', 24, 1.9, 4, { color: '#e0a040', size: 0.22, note: 'Very fast' }),
+    grunt: E('Puffcap', 36, 1.0, 4, { color: '#3fa39a', note: 'A round mushroom that shuffles along on its roots' }),
+    runner: E('Ember Ball', 24, 1.9, 4, { color: '#ff7a2a', size: 0.22, note: 'Hot rock that rolls very fast' }),
     tank: E('Bulwark', 130, 0.65, 10, { color: '#7c8798', armor: 4, leak: 2, size: 0.34, note: 'Armoured: reduces each hit' }),
     swarm: E('Mite', 11, 1.3, 1.4, { color: '#9a5f8f', size: 0.16, note: 'Comes in hordes' }),
     regen: E('Troll', 80, 0.9, 7, { color: '#4f9a62', regen: 0.045, size: 0.3, note: 'Regenerates (poison halves it)' }),
@@ -64,7 +64,7 @@
     support: E('Hierophant', 95, 0.8, 10, { color: '#e8d27a', aura: 1.6, size: 0.3, leak: 2, note: 'Nearby allies take 25% less damage and move faster' }),
     /* fly: straight from the rift to the citadel, over every bend. bolt: seconds of a wild dash after its first wound. wall: seconds its shield stands under fire, for itself and all within `cover` */
     raven: E('Storm Raven', 28, 0.8, 5, { color: '#5a6a8c', fly: true, size: 0.26, note: 'Flies straight to the citadel. Mortars and soldiers cannot reach it' }),
-    hound: E('Dire Hound', 46, 1.25, 6, { color: '#8a3a2a', bolt: 3, size: 0.25, note: 'Bolts when wounded, right past your first towers. Chill slows it' }),
+    hound: E('Crystal Urchin', 46, 1.25, 6, { color: '#4a68e0', bolt: 3, size: 0.25, note: 'Rolls off at speed when wounded, right past your first towers. Chill slows it' }),
     pavise: E('Pavise Bearer', 100, 0.92, 11, { color: '#d8a84a', armor: 2, leak: 2, wall: 8, cover: 1.5, size: 0.34, note: 'Its shield stops most damage to all beside it, then breaks. Explosions crack it sooner' }),
     colossus: E('Iron Colossus', 1080, 0.5, 90, { boss: 'colossus', color: '#9aa4b8', armor: 5, leak: 7, size: 0.55, note: 'Heavy plating that explosions crack. Wounded, it calls guards and charges.' }),
     brood: E('The Broodmother', 1600, 0.48, 120, { boss: 'brood', color: '#a4447e', leak: 7, size: 0.6, note: 'Births Mites without end, faster once wounded. Area damage matters.' }),

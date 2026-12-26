@@ -4,7 +4,7 @@
   const TAU = Math.PI * 2, R = OMW.Renderer.prototype, Art = OMW.Art;
   /* height of each weapon above the middle of its tile, in board units */
   const MUZZLE = { ballista: 13, inferno: 16, frost: 19, venom: 14, tesla: 23, mortar: 20, chronos: 17, midas: 19, parasite: 16, reactor: 17, mirror: 19, gale: 18, bone: 18,
-    plaguefire: 17, thunderstorm: 23, goldcannon: 21, overload: 18, frozeninfection: 17, prism: 20, cyclone: 18, plaguecrypt: 18 };
+    plaguefire: 17, thunderstorm: 23, goldcannon: 21, overload: 18, frozeninfection: 17, prism: 20, cyclone: 18, plaguecrypt: 18, dragonbow: 13, winterbow: 13, stormlance: 13, serpentbow: 13 };
   Art.muzzle = type => -((Art.muzzleOf && Art.muzzleOf(type)) || MUZZLE[type] || 14);
   /* how long one attack reads, in seconds */
   const DUR = 0.36;
@@ -87,7 +87,7 @@
   const SOFT = { inferno: ['burn', 34, 7, '#ff8a2a'], plaguefire: ['poison', 40, 8, '#8ad040'], venom: ['acid', 30, 2, '#4a9a30'], tesla: ['zap', 34, 0, '#b58cff'], overload: ['zap', 42, 0, '#d06bff'], thunderstorm: ['zap', 40, 0, '#9fb4ff'], mortar: ['chip', 46, -6, '#ff9a4a'], goldcannon: ['chip', 50, -6, '#ffc84a'],
     midas: ['gold', 34, 4, '#ffd24a'], mirror: ['sun', 26, 3, '#ffe27a'], prism: ['zap', 30, 0, '#bff4ff'], bone: ['magic', 26, 5, '#8a70d8'], parasite: ['magic', 28, 4, '#c0407c'], frozeninfection: ['magic', 28, 4, '#6a90e0'], plaguecrypt: ['poison', 40, 8, '#8ad040'] };
   /* casters swell, gunners kick back against their aim */
-  const RECOIL = { ballista: 3.2, mortar: 2, goldcannon: 2.4 };
+  const RECOIL = { ballista: 3.2, dragonbow: 3.2, winterbow: 3.2, stormlance: 3.2, serpentbow: 3.2, mortar: 2, goldcannon: 2.4 };
   const SPIN = { gale: 1, cyclone: 1 };
 
   const drawTowerAt = R.drawTowerAt;

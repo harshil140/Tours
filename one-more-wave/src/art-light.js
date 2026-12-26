@@ -62,7 +62,7 @@
 
   /* ---------- in flight ---------- how each tower strikes decides what is drawn:
        lobbed    Mortar, Golden Cannon             a round shot on a high curve, its shadow below, smoke behind
-       straight  Ballista, Venom, Bone, Crypt      a bolt or a shard (CUT) on a flat line from the muzzle
+       straight  Ballista, Venom, Bone, Crypt      an arrow of its own kind (R.arrow) or a shard (CUT) on a flat line from the muzzle
        breath    Frost, Inferno, Plaguefire        a jet that pours out along the line
        coin      Midas                             a coin turning over in the air
        beam      Tesla, Overload (drawBeams), Sun Mirror, Prism (rays), Parasite (tendril)
@@ -71,8 +71,7 @@
   const CUT = {
     venom: [['#c9f58a', '#4fae3a', '#1f7030', '#0b3a1c'], 1.05, .27],
     plaguecrypt: [['#eefac0', '#9cc85c', '#4a7434', '#1e3a1e'], .8, .2, 'soul', 1.2, .4],
-    bone: [['#fffbec', '#d9cda8', '#94845f', '#4d4260'], .8, .2, 'soul', 1.2, .6],
-    bolt: [['#ffffff', '#c3ccd6', '#717c8a', '#343c48'], .5, .17]
+    bone: [['#fffbec', '#d9cda8', '#94845f', '#4d4260'], .8, .2, 'soul', 1.2, .6]
   }, cut = {};
   /* a long crystal with its tip to the right: four facets, light from above, a bright ridge, and the rear melting away */
   const gem = name => {
@@ -92,11 +91,58 @@
     /* its wake: a straight, fading streak and a few splinters */
     c.save(); c.globalCompositeOperation = 'lighter'; this.blob(col, -L * .3, 0, H * 1.5, .3); c.restore();
     const w = c.createLinearGradient(-L * 2 * grow, 0, -L * .4, 0); w.addColorStop(0, col + '00'); w.addColorStop(1, col + '78'); c.fillStyle = w; c.beginPath(); c.moveTo(-L * 2 * grow, 0); c.lineTo(-L * .4, -H * .3); c.lineTo(-L * .4, H * .3); c.closePath(); c.fill();
-    if (name === 'bolt') { /* an iron head on an ash shaft with three feathers */
-      c.lineCap = 'round'; c.strokeStyle = '#2a1a0e'; c.lineWidth = s * .062; c.beginPath(); c.moveTo(-L * 1.7, 0); c.lineTo(-L * .5, 0); c.stroke(); c.strokeStyle = '#b98a54'; c.lineWidth = s * .036; c.stroke();
-      for (const m of [-1, 1]) { c.fillStyle = m < 0 ? '#c8463c' : '#7e2026'; c.beginPath(); c.moveTo(-L * 1.32, 0); c.lineTo(-L * 1.56, m * s * .085); c.lineTo(-L * 1.86, m * s * .085); c.lineTo(-L * 1.7, 0); c.closePath(); c.fill(); }
-    } else for (let i = 0; i < 3; i++) { const q = (T * 3.1 + i / 3 + seed * .37) % 1, z = 1 - q * .7; c.globalAlpha = base * (1 - q) * .8; c.drawImage(im, -L * (.75 + q * .95), (i - 1) * H * (.34 + q * .5) - H * .14 * z, L * .3 * z, H * .28 * z); }
+    for (let i = 0; i < 3; i++) { const q = (T * 3.1 + i / 3 + seed * .37) % 1, z = 1 - q * .7; c.globalAlpha = base * (1 - q) * .8; c.drawImage(im, -L * (.75 + q * .95), (i - 1) * H * (.34 + q * .5) - H * .14 * z, L * .3 * z, H * .28 * z); }
     c.globalAlpha = base; c.drawImage(im, -L, -H / 2, L, H); c.restore();
+  };
+  /* ---------- the ballista's arrows ---------- every one is a thing of its own, not one arrow in five colours:
+     plain   a slender ash shaft, a narrow steel leaf, brass bands, low swept feathers
+     fire    a charred shaft, the head wrapped in burning cloth, flames streaming back
+     frost   one long lance of ice with splinters for feathers, powder snow behind it
+     storm   a dark rod wound with coils, a two-pronged fork for a head, a spark running along it
+     venom   a barbed snake-green head with a glass bulb of poison behind it, dripping */
+  const quiver = {}, LONG = { ballista: 1.02, dragonbow: 1.05, winterbow: 1.12, stormlance: 1.08, serpentbow: 1.05 };
+  const arrowOf = type => {
+    if (quiver[type]) return quiver[type]; const v = document.createElement('canvas'), g = v.getContext('2d'), Y0 = 40; v.width = 512; v.height = 80; g.lineCap = 'round'; g.lineJoin = 'round';
+    const bar = (x0, x1, y, w, col) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke(); };
+    const poly = (pts, col, line) => { g.beginPath(); pts.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x, y)); g.closePath(); if (line) { g.strokeStyle = line; g.lineWidth = 5; g.stroke(); } g.fillStyle = col; g.fill(); };
+    const vane = (m, col, out) => { g.fillStyle = col; g.beginPath(); g.moveTo(128, Y0); g.quadraticCurveTo(84, Y0 + m * 9, 46, Y0 + m * out); g.lineTo(18, Y0 + m * (out - 2)); g.lineTo(34, Y0); g.closePath(); g.fill(); g.strokeStyle = '#1a121088'; g.lineWidth = 1.6; g.stroke(); };
+    const shaft = (to, wood, lit, f1, f2, out = 19) => { bar(22, to, Y0, 13, '#120c0a'); if (f1) { vane(-1, f1, out); vane(1, f2, out); } bar(22, to, Y0, 8.5, wood); bar(30, to - 2, Y0 - 2, 3, lit); if (f1) bar(30, 126, Y0, 3.2, f1); };
+    if (type === 'dragonbow') {
+      shaft(400, '#3a2018', '#8a4a2c', '#e0542a', '#8a1f16', 21); bar(404, 470, Y0, 27, '#1c0c08'); bar(404, 468, Y0, 21, '#a83a14'); bar(410, 470, Y0 - 1, 13, '#ff8a24'); bar(424, 474, Y0 - 1, 6, '#ffe79a');
+      for (const x of [398, 418, 438]) { g.strokeStyle = '#3a140a'; g.lineWidth = 4; g.beginPath(); g.moveTo(x, Y0 - 12); g.lineTo(x + 9, Y0 + 12); g.stroke(); } poly([[470, Y0 - 10], [510, Y0], [470, Y0 + 10]], '#ffd27a', '#4a1a0a');
+    } else if (type === 'winterbow') {
+      poly([[20, Y0], [150, Y0 - 9], [380, Y0 - 13], [430, Y0 - 21], [510, Y0], [420, Y0 + 19], [360, Y0 + 11], [150, Y0 + 8]], '#5aa8d8', '#163a5a'); poly([[20, Y0], [150, Y0 - 9], [380, Y0 - 13], [430, Y0 - 21], [510, Y0], [380, Y0 - 1]], '#c4ecff'); poly([[160, Y0 - 7], [380, Y0 - 11], [428, Y0 - 17], [470, Y0 - 8], [360, Y0 - 5]], '#ffffff');
+      for (const [x, m, l] of [[40, -1, 74], [84, -1, 60], [54, 1, 70], [100, 1, 52]]) poly([[x + 44, Y0 + m * 5], [x + 26, Y0 + m * 15], [x + 44 - l, Y0 + m * 29], [x + 12, Y0 + m * 6]], m < 0 ? '#e4f8ff' : '#84c4ea', '#1c4a6e');
+      for (const x of [210, 268, 322]) { g.strokeStyle = '#ffffffb0'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, Y0 - 10); g.lineTo(x + 18, Y0 + 9); g.stroke(); }
+    } else if (type === 'stormlance') {
+      shaft(420, '#2a2648', '#7a6cc0'); for (const m of [-1, 1]) { poly([[60, Y0 + m * 4], [34, Y0 + m * 22], [6, Y0 + m * 22], [28, Y0 + m * 4]], m < 0 ? '#e0a83a' : '#9a6a1c', '#1a1024'); }
+      for (let x = 230; x < 400; x += 17) { bar(x, x + 7, Y0, 25, '#241a10'); bar(x + 1, x + 6, Y0, 20, '#d89a4a'); bar(x + 2, x + 5, Y0 - 5, 6, '#ffe0a0'); }
+      for (const m of [-1, 1]) { poly([[404, Y0], [420, Y0 + m * 22], [462, Y0 + m * 20], [510, Y0 + m * 11], [456, Y0 + m * 9], [436, Y0 + m * 2]], m < 0 ? '#e8e0ff' : '#8f7ad8', '#17122c'); } bar(420, 436, Y0, 12, '#c8b4ff');
+    } else if (type === 'serpentbow') {
+      shaft(438, '#33401e', '#8aa04a', '#a8c84a', '#4a6a22', 22); g.fillStyle = '#10200c'; g.beginPath(); g.ellipse(372, Y0, 38, 21, 0, 0, 7); g.fill(); let q = g.createRadialGradient(364, Y0 - 7, 2, 372, Y0, 34); q.addColorStop(0, '#f2ffb0'); q.addColorStop(.35, '#a8f03a'); q.addColorStop(1, '#2c7a1c'); g.fillStyle = q; g.beginPath(); g.ellipse(372, Y0, 33, 16, 0, 0, 7); g.fill(); for (const x of [334, 410]) bar(x, x, Y0 - 9, 8, '#c89a3a'), bar(x, x, Y0 + 9, 8, '#8a641c');
+      for (const m of [-1, 1]) poly([[510, Y0], [452, Y0 + m * 13], [404, Y0 + m * 31], [432, Y0 + m * 11], [420, Y0]], m < 0 ? '#e4ecc0' : '#7e9a4a', '#142010'); bar(436, 490, Y0 - 1, 3, '#fbffe0');
+    } else {
+      shaft(430, '#6b4426', '#c99a63', '#f2ead6', '#b9ab8c'); for (const x of [136, 412]) bar(x, x + 9, Y0, 11, '#d8a93c');
+      poly([[414, Y0], [446, Y0 - 15], [511, Y0], [446, Y0 + 15]], '#12151a'); poly([[420, Y0], [447, Y0 - 11.5], [505, Y0]], '#b8c2cc'); poly([[420, Y0], [447, Y0 + 11.5], [505, Y0]], '#55606c'); poly([[430, Y0 - 1.5], [448, Y0 - 9.5], [496, Y0 - 1]], '#ffffff');
+    }
+    return (quiver[type] = v);
+  };
+  const TRAIL = { ballista: ['#efe6d2', 1.6, '38'], dragonbow: ['#ff7a1f', 1.9, '60'], winterbow: ['#bfeaff', 2, '70'], stormlance: ['#a88cff', 2, '58'], serpentbow: ['#8fd83a', 1.8, '50'] };
+  R.arrow = function (type, x, y, a, T, seed, grow, side) {
+    const c = this.c, s = this.scale, L = LONG[type] * s * (side ? .86 : 1), H = L * 80 / 512, base = c.globalAlpha, [col, far, faint] = TRAIL[type], blob = (col, x, y, r, a) => { this.blob(col, x, y, r, a); };
+    c.save(); c.translate(x, y); c.rotate(a);
+    const from = -L * far * grow, w = c.createLinearGradient(from, 0, -L * .5, 0); w.addColorStop(0, col + '00'); w.addColorStop(.7, col + faint); w.addColorStop(1, col + '00'); c.fillStyle = w; c.beginPath(); c.moveTo(from, 0); c.lineTo(-L * .5, -H * .16); c.lineTo(-L * .5, H * .16); c.closePath(); c.fill();
+    if (type === 'winterbow') { /* powder snow that hangs back and sinks */
+      for (let i = 0; i < 6; i++) { const q = (T * 2.2 + i / 6 + seed * .17) % 1; c.fillStyle = `rgba(240,250,255,${base * (1 - q) * .85})`; c.beginPath(); c.arc(-L * (.7 + q * .9), Math.sin(i * 2.4) * H * (.15 + q * .45), s * .022 * (1.3 - q), 0, 7); c.fill(); } }
+    if (type === 'serpentbow') /* drops that fall off, whichever way it flies */
+      for (let i = 0; i < 4; i++) { const q = (T * 1.9 + i / 4 + seed * .21) % 1, d = q * q * s * .22; c.fillStyle = i % 2 ? `rgba(168,240,58,${base * (1 - q)})` : `rgba(70,150,40,${base * (1 - q)})`; c.beginPath(); c.arc(-L * (.32 + q * .8) + Math.sin(a) * d, Math.cos(a) * d, s * .026 * (1.2 - q * .6), 0, 7); c.fill(); }
+    c.imageSmoothingQuality = 'high'; c.globalAlpha = base; c.drawImage(arrowOf(type), -L, -H / 2, L, H);
+    if (type === 'dragonbow') { /* flames licking back from the head */
+      c.globalCompositeOperation = 'lighter'; for (let i = 0; i < 6; i++) { const q = (T * 4 + i / 6 + seed * .13) % 1; blob(q < .3 ? '#ffd86a' : q < .65 ? '#ff8a24' : '#d83a10', -L * (.06 + q * .62), Math.sin(T * 17 + i * 2.1) * H * .16 * (.4 + q), H * (.62 - q * .34), .62 * (1 - q)); } }
+    else if (type === 'stormlance') { /* one thin spark along the rod */
+      c.globalCompositeOperation = 'lighter'; const n = Math.floor(T * 14) + seed; c.strokeStyle = '#d8ccff'; c.lineWidth = Math.max(.6, s * .014); c.lineJoin = 'round'; c.beginPath(); for (let i = 0; i <= 9; i++) { const q = i / 9, z = i && i < 9 ? Math.sin(n * 12.9898 + i * 78.233) * H * .42 : 0; c[i ? 'lineTo' : 'moveTo'](-L * (.02 + q * .86), z); } c.stroke(); blob('#a88cff', -L * .06, 0, H * .8, .4); }
+    else if (type !== 'ballista') { c.globalCompositeOperation = 'lighter'; blob(col, -L * (type === 'serpentbow' ? .27 : .1), 0, H * .7, .34); }
+    c.restore(); c.globalAlpha = base;
   };
   R.dart = function (name, x, y, a, wide, f, head, alpha, stretch) {
     const im = img('q_' + name), m = SHOT[name]; if (!im || !m) return; const c = this.c, iw = im.naturalWidth / m[2], h = wide * m[1] / m[0];
@@ -124,7 +170,7 @@
   };
   const shots = R.drawShots;
   R.drawShots = function (sim, X, Y, T) {
-    const rest = Object.create(sim), mine = []; rest.shots = sim.shots.filter(p => { if (CUT[p.kind] || THROWN[p.kind]) { mine.push(p); return false; } return true; });
+    const rest = Object.create(sim), mine = []; rest.shots = sim.shots.filter(p => { if (p.kind === 'bolt' || CUT[p.kind] || THROWN[p.kind]) { mine.push(p); return false; } return true; });
     const c = this.c, s = this.scale, dt = Math.max(0, Math.min(.05, T - (this._attAt === undefined ? T : this._attAt))); this._attAt = T;
     for (const p of this.rays || []) {
       p.t += dt; const q = p.t / p.life; if (q >= 1) continue; const x = X(p.x, p.y), y = Y(p.x, p.y) + p.mz * s / Art.TILE, tx = X(p.x2, p.y2), ty = Y(p.x2, p.y2), a = Math.min(1, (1 - q) * 3) * (.5 + .4 * p.w), n = p.cold ? 'prism' : 'sun';
@@ -144,6 +190,7 @@
       else if (BREATH[p.kind]) this.breath(p.kind, x0, y0, tx, ty, a, q, whole, T, seed);
       else if (p.kind === 'midas') this.coin(x, y, a, T, seed);
       else if (p.kind === 'frost') this.dart('frost', x, y, a, 1.35 * s, T * 12 + seed, .92, 1, Math.min(1, .35 + q * whole * 1.3)); /* the user prefers the painted ice and breath as it is */
+      else if (p.kind === 'bolt') this.arrow(LONG[type] ? type : 'ballista', x, y, a, T, seed, Math.min(1, .3 + q * whole * 1.3), p.side);
       else this.shard(CUT[type] ? type : p.kind, x, y, a, T, seed, Math.min(1, .3 + q * whole * 1.3));
     }
     return shots.call(this, rest, X, Y, T);

@@ -155,9 +155,9 @@
     }
     drawTowerAt(t, type, angle, anim, time, tier) {
       const c = this.c, k = this.scale / Art.TILE, d = TOWERS[type];
-      const aims = type === 'mirror' || type === 'ballista' || type === 'mortar' || type === 'goldcannon' || type === 'parasite' || type === 'frozeninfection';
+      const aims = type === 'mirror' || d.kind === 'bolt' || type === 'mortar' || type === 'goldcannon' || type === 'parasite' || type === 'frozeninfection';
       const bucket = aims ? ((Math.round(angle / TAU * 16) % 16) + 16) % 16 : 0;
-      const frame = type === 'ballista' || type === 'mortar' || type === 'goldcannon' ? 0 : Math.floor((time * 0.8 % 1) * 8);
+      const frame = d.kind === 'bolt' || type === 'mortar' || type === 'goldcannon' ? 0 : Math.floor((time * 0.8 % 1) * 8);
       const img = this.sprite(type + ':' + Math.min(4, tier) + ':' + bucket + ':' + frame, 84, 92, 42, 54, g => Art.drawTower(g, type, bucket / 16 * TAU, frame / 8, tier));
       /* firing: a quick squash and stretch from the base */
       const kick = anim > 0 ? anim / 0.18 : 0, sx = 1 + kick * 0.09, sy = 1 - kick * 0.07;
@@ -361,7 +361,7 @@
         march(e.def.fly ? Infinity : Y(e.x, e.y));
         /* nothing shows until it steps out of the rift */
         if (e.dead || e.out < 0.6) continue;
-        const px = X(e.x, e.y) + (this.brace ? this.brace(e, T) * s : 0), py = Y(e.x, e.y), r = e.def.size * s; if (!this.seen(px, py, s * (e.boss ? 4 : 2.2) + (e.def.aura || 0) * s)) continue;
+        const px = X(e.x, e.y) + (this.brace ? this.brace(e, T) * s : 0), py = Y(e.x, e.y), r = e.def.size * s * (Art.SMALL ? Art.SMALL(e.type) : 1); if (!this.seen(px, py, s * (e.boss ? 4 : 2.2) + (e.def.aura || 0) * s)) continue;
         if (e.def.aura) { const q = e.def.aura * s, g = c.createRadialGradient(0, 0, q * .5, 0, 0, q); g.addColorStop(0, '#ffd86b00'); g.addColorStop(.9, '#ffd86b2c'); g.addColorStop(1, '#ffd86b00'); c.save(); c.translate(px, py); c.scale(1, .8); c.fillStyle = g; c.beginPath(); c.arc(0, 0, q, 0, TAU); c.fill(); c.restore(); }
         if (e.burnN > 0) this.blob('#ff6a1f', px, py, r * 1.9, 0.65 + Math.sin(T * 20 + e.id) * 0.15);
         if (e.poisonN > 0) this.blob('#5cc41e', px, py, r * (1.5 + Math.min(1, e.poisonN / 40)), 0.7);

@@ -11,7 +11,8 @@
   /* the realistic set (tools/slice_real.py): three buildings for every tower type, and walks for the eight common enemies */
   const REAL = { ballista: [.17, .22, .22], inferno: [.12, .1, .1], frost: [.12, .12, .1], venom: [.08, .08, .07], tesla: [.07, .1, .1], mortar: [.21, .18, .16], barracks: [.3, .3, .3],
     chronos: [.17, .2, .24], midas: [.2, .2, .22], parasite: [.05, .03, .04], reactor: [.36, .42, .42], mirror: [-.03, -.06, -.05], gale: [.33, .33, .33], bone: [.17, .27, .25],
-    plaguefire: [.14, .14], thunderstorm: [.1, .1], goldcannon: [.25, .25], overload: [.15, .15], frozeninfection: [.22, .22], royalguard: [.3, .3], prism: [.13, .13], cyclone: [.14, .14], plaguecrypt: [.22, .22] };
+    plaguefire: [.14, .14], thunderstorm: [.1, .1], goldcannon: [.25, .25], overload: [.15, .15], frozeninfection: [.22, .22], royalguard: [.3, .3], prism: [.13, .13], cyclone: [.14, .14], plaguecrypt: [.22, .22],
+    dragonbow: [.22, .22], winterbow: [.22, .22], stormlance: [.22, .22], serpentbow: [.22, .22] };
   const WALK = ['grunt', 'tank', 'regen', 'shield', 'splitter', 'support', 'runner', 'swarm', 'shard', 'colossus', 'brood', 'shade', 'devourer', 'raven', 'hound', 'pavise'];
   for (const t in REAL) { IMG[t] = IMG['r1_' + t]; if (IMG['rw_' + t]) IMG['w_' + t] = IMG['rw_' + t]; }
   IMG.shard = IMG.splitter; IMG.a_shard = IMG.a_splitter; Art.real = t => !!REAL[t] || WALK.includes(t);
@@ -33,7 +34,8 @@
     gale: { w: 39, m: .2, sway: .36 }, bone: { w: 37, m: .24, glow: '#b8a8ff' },
     plaguefire: { w: 40, m: .24, sway: .34, glow: '#b8f02a' }, thunderstorm: { w: 40, m: .14, sway: .2, glow: '#8fa4ff' }, goldcannon: { w: 48, m: .22, gun: [31, 'flip'] },
     overload: { w: 46, m: .12, glow: '#d06bff' }, frozeninfection: { w: 45, m: .17, gun: [29, 'flip'] }, royalguard: { w: 50, m: .3, sway: .14 },
-    prism: { w: 41, m: .17, glow: '#e8d8ff' }, cyclone: { w: 43, m: .16, sway: .4, glow: '#ff7a1f' }, plaguecrypt: { w: 45, m: .24, glow: '#9ae83a' }
+    prism: { w: 41, m: .17, glow: '#e8d8ff' }, cyclone: { w: 43, m: .16, sway: .4, glow: '#ff7a1f' }, plaguecrypt: { w: 45, m: .24, glow: '#9ae83a' },
+    dragonbow: { w: 42, m: .2, gun: [34, 'turn'], glow: '#ff7a1f' }, winterbow: { w: 42, m: .2, gun: [34, 'turn'], glow: '#7fd8ff' }, stormlance: { w: 42, m: .2, gun: [34, 'turn'], glow: '#a86aff' }, serpentbow: { w: 42, m: .2, gun: [34, 'turn'], glow: '#8ee04a' }
   };
   const FOOT = 18; /* the front stone rests this far below the middle of the tile */
   const height = type => T[type].w * IMG[type].naturalHeight / IMG[type].naturalWidth;
@@ -122,6 +124,7 @@
         if (was !== undefined) { const turn = Math.atan2(Math.sin(angle - was), Math.cos(angle - was)); a = was + turn * .22; }
         this.aims.set(t.id, a);
       }
+      if (d.glow) { c.globalCompositeOperation = 'lighter'; this.blob(d.glow, px, py - up * k, 13 * k, .22 + Math.sin(time * 2) * .06); c.globalCompositeOperation = 'source-over'; }
       c.save(); c.translate(px, py - up * k); c.scale(k, k); gun(c, type, a, this._kick || 0, st); c.restore();
     } else if (d.glow) {
       const a = .2 + st.stage * .07 + Math.sin(time * 2.6) * .08;
@@ -143,23 +146,30 @@
   /* ---------- enemies ---------- h: height on the board; legs: hip line and how many strides fit across the feet;
      robe: hem line that billows instead of stepping */
   const U = {
-    grunt: { h: 33, legs: [.62, 1.1], lift: .1 }, runner: { h: 25, legs: [.5, 1.7], lift: .2 }, tank: { h: 36, legs: [.66, 1], lift: .08 },
+    grunt: { h: 29, legs: [.62, 1.1], lift: .1 }, runner: { h: 29, robe: .5 }, tank: { h: 36, legs: [.66, 1], lift: .08 },
     swarm: { h: 18, legs: [.45, 2.4], lift: .22 }, regen: { h: 38, legs: [.68, 1.1], lift: .09 }, shield: { h: 36, legs: [.66, 1.1], lift: .09 },
-    splitter: { h: 36, legs: [.72, 1], lift: .08 }, shard: { h: 18, legs: [.45, 2.4], lift: .22 }, support: { h: 41, robe: .62 }, raven: { h: 39, robe: .5 }, hound: { h: 28, legs: [.5, 1.7], lift: .2 }, pavise: { h: 41, legs: [.66, 1.1], lift: .09 },
+    splitter: { h: 36, legs: [.72, 1], lift: .08 }, shard: { h: 18, legs: [.45, 2.4], lift: .22 }, support: { h: 41, robe: .62 }, raven: { h: 39, robe: .5 }, hound: { h: 31, robe: .5 }, pavise: { h: 41, legs: [.66, 1.1], lift: .09 },
     colossus: { h: 74, legs: [.66, 1], lift: .06 }, brood: { h: 64, legs: [.5, 2.4], lift: .12 }, shade: { h: 82, robe: .45 }, devourer: { h: 70, robe: .8 }
   };
+  /* everybody but the bosses is drawn a little smaller, which leaves more road to see; the little ones shrink less, to stay easy to spot */
+  Art.SMALL = t => (OMW.ENEMIES[t] && OMW.ENEMIES[t].boss ? 1 : t === 'swarm' || t === 'shard' ? .93 : .85);
+  for (const t in U) U[t].h *= Art.SMALL(t);
   const oldEnemy = Art.drawEnemy, oldEnemyIcon = Art.enemyIcon, oldScale = Art.unitScale, oldHeight = Art.unitHeight;
   Art.unitHeight = t => (has(t) && U[t] ? U[t].h : oldHeight(t));
 
   /* one pose of the walk, feet at y = 0 */
   const walk = type => (has('a_' + type) ? IMG['a_' + type] : null);
   /* full walk cycles, one per so many tiles so the feet keep to the ground */
-  const PACE = { grunt: .8, runner: .6, tank: .75, swarm: 1.1, regen: .7, shield: .75, splitter: .75, shard: 1.3, support: .85, raven: .75, hound: .55, pavise: .7, colossus: .5, brood: .7, shade: .55, devourer: .6 };
+  const PACE = { grunt: 1.25, runner: 1.2, tank: .75, swarm: 1.1, regen: .7, shield: .75, splitter: .75, shard: 1.3, support: .85, raven: .75, hound: 1.2, pavise: .7, colossus: .5, brood: .7, shade: .55, devourer: .6 };
   Art.walkPace = type => (walk(type) ? PACE[type] * (OMW.ENEMIES[type].boss ? 1.45 : 1.2) : 0); /* a calm march in shorter steps, so that legs never stand still between two pictures */
   /* size of one frame when the monster itself is H tall */
   /* strips from the sixteen-frame sheets (tools/slice_smooth.py): n pictures of the walk (six: one step, played twice), x of a blow with the hit on the eighth, drawn at xb and db px for the height of a walk strip */
-  const BOSS = { n: 8, x: 15, d: 15 }, CUT = { colossus: BOSS, brood: BOSS, devourer: BOSS, shade: BOSS, grunt: { n: 6, x: 15, xb: 300, db: 246 }, shield: { n: 6, x: 12, xb: 300, db: 246 }, support: { n: 6, x: 15, xb: 300, db: 246 }, tank: { n: 12, x: 15, xb: 300, db: 246 }, hound: { n: 12, x: 15, xb: 220, db: 192 }, raven: { n: 12, x: 15 }, pavise: { n: 6, x: 15, xb: 300, db: 270 }, regen: { n: 6, x: 15, xb: 300, db: 246 }, splitter: { n: 12, x: 15, xb: 300, db: 246 }, runner: { n: 12, x: 15, xb: 220, db: 170 }, swarm: { n: 12, x: 15, xb: 220, db: 126 } };
+  const BOSS = { n: 8, x: 15, d: 15 }, ROUND = { n: 12, x: 15, d: 15, xb: 260, db: 260 }, BALL = { n: 1, x: 15, d: 15, xb: 240, db: 240 }, CUT = { colossus: BOSS, brood: BOSS, devourer: BOSS, shade: BOSS, grunt: ROUND, shield: { n: 6, x: 12, xb: 300, db: 246 }, support: { n: 6, x: 15, xb: 300, db: 246 }, tank: { n: 12, x: 15, xb: 300, db: 246 }, hound: BALL, raven: { n: 12, x: 15 }, pavise: { n: 6, x: 15, xb: 300, db: 270 }, regen: { n: 12, x: 15, xb: 300, db: 246 }, splitter: { n: 12, x: 15, xb: 300, db: 246 }, runner: BALL, swarm: { n: 12, x: 15, xb: 220, db: 126 } };
   const steps = type => (CUT[type] ? CUT[type].n : 8), acts = (kind, type) => (CUT[type] && CUT[type][kind[0]]) || 8; Art.fallN = type => acts('d_', type); Art.stepN = type => steps(type);
+  /* round creatures have no left or right: they never turn over on a bend, only a blow points at whoever is hit. A ball is one picture that rolls */
+  const round = type => CUT[type] === ROUND, rolls = type => CUT[type] === BALL;
+  /* the sun stays where it is while the ball turns beneath it */
+  let sun = null; const sunlight = () => { if (sun) return sun; sun = document.createElement('canvas'); sun.width = sun.height = 96; const g = sun.getContext('2d'); let q = g.createRadialGradient(36, 32, 14, 48, 48, 46); q.addColorStop(0, 'rgba(16,10,34,0)'); q.addColorStop(.55, 'rgba(16,10,34,.12)'); q.addColorStop(.86, 'rgba(16,10,34,.46)'); q.addColorStop(1, 'rgba(16,10,34,0)'); g.fillStyle = q; g.fillRect(0, 0, 96, 96); q = g.createRadialGradient(33, 27, 0, 33, 27, 27); q.addColorStop(0, 'rgba(255,240,205,.42)'); q.addColorStop(1, 'rgba(255,240,205,0)'); g.fillStyle = q; g.fillRect(0, 0, 96, 96); return sun; };
   const cell = (type, H) => { const im = walk(type), h = H * 1.06; return [h * im.naturalWidth / steps(type) / im.naturalHeight, h]; };
   /* attack (x_) and death (d_) strips share the scale of the walk strip and stand on their bottom edge */
   Art.actCell = (kind, type, H) => { const im = IMG[kind + type], base = walk(type); if (!im || !base || !has(kind + type)) return null; const q = CUT[type], k = H * 1.06 / ((q && (kind === 'x_' ? q.xb : q.db)) || base.naturalHeight); return [im.naturalWidth / acts(kind, type) * k, im.naturalHeight * k, im]; };
@@ -239,7 +249,9 @@
     const beat = (((stride ? e.d * stride : clock * .8) + e.id * .37) * legs % 1) * N, f = e.frozen > 0 ? 0 : strip && foe ? (this.strikePhase(e) < .45 ? 1 : 0) : still && stride ? 2 : Math.floor(beat);
     const ice = e.frozen > 0, cold = !ice && e.chillT > 0, rage = e.boss && e.hp < e.maxHp * .4;
     /* a painted attack: four frames of wind-up, the blow as strikePhase passes .5, three to recover */
-    const act = strip && foe && !ice ? Art.actCell('x_', type, H) : null, sp = act ? this.strikePhase(e) : 0, af = !act ? 0 : acts('x_', type) > 8 ? (sp < .5 ? Math.floor(sp * 14) : sp < .62 ? 7 : Math.min(acts('x_', type) - 1, 8 + Math.floor((sp - .62) / .38 * (acts('x_', type) - 8)))) : (sp < .5 ? Math.floor(sp * 8) : sp < .64 ? 4 : Math.min(7, 5 + Math.floor((sp - .64) / .12)));
+    /* a ball rolls by the road it has covered; in a fight it first comes to rest the right way up */
+    const ball = !!strip && rolls(type); if (ball) { if (e._rd !== undefined && Math.abs(e.d - e._rd) < 1) e._roll += (e.d - e._rd) * Art.TILE / (H * .5) * face; else if (e._roll === undefined) e._roll = e.id * 1.7; e._rd = e.d; if (foe && !ice) { const full = Math.round(e._roll / TAU) * TAU, dt = Math.max(0, Math.min(.05, time - (e._rt || time))); e._roll += (full - e._roll) * Math.min(1, dt * 9); if (Math.abs(full - e._roll) < .06) e._roll = full; } e._rt = time; }
+    const act = strip && foe && !ice && !(ball && e._roll % TAU) ? Art.actCell('x_', type, H) : null, sp = act ? this.strikePhase(e) : 0, af = !act ? 0 : acts('x_', type) > 8 ? (sp < .5 ? Math.floor(sp * 14) : sp < .62 ? 7 : Math.min(acts('x_', type) - 1, 8 + Math.floor((sp - .62) / .38 * (acts('x_', type) - 8)))) : (sp < .5 ? Math.floor(sp * 8) : sp < .64 ? 4 : Math.min(7, 5 + Math.floor((sp - .64) / .12)));
     const w = (act ? act[0] : strip ? cell(type, H)[0] : W) + 12, h = (act ? act[1] : H * (strip ? 1.06 : 1)) + 10;
     const img = this.ownPose(e, '' + rage + ice + cold + !!act, 'pu:' + type + rage + ice + cold + !!act, 'pu:' + type + ':' + (act ? 'x' + af : f) + rage + ice + cold, w, h, w / 2, h - 6, g => {
       const pose = act ? () => Art.drawAct(g, 'x_', type, af, H) : pose0;
@@ -258,8 +270,8 @@
     if (e.def.fly) { c.fillStyle = 'rgba(0,0,0,.26)'; c.beginPath(); c.ellipse(px + 5 * k, foot + 26 * k, W * .2 * k, W * .08 * k, 0, 0, TAU); c.fill(); }
     else { Art.contact(c, px, foot - k, W * .5 * k, W * .15 * k); }
     if (this.iceBack) this.iceBack(e, px, foot, W, k);
-    const side = e._b ? Art.side(e._b) : face; if (this.shadowOf && !e.def.fly) this.shadowOf(img, px, foot - 1.5 * k, side, -w / 2 * k, -(h - 6) * k, w * k, h * k);
-    c.save(); c.translate(px, foot); c.scale(side, 1); if (strip && !act && !foe && !still) Art.gait(c, strip, beat, N); c.drawImage(img, -w / 2 * k, -(h - 6) * k, w * k, h * k); c.restore();
+    const side = round(type) && !act || ball && !act ? 1 : e._b ? Art.side(e._b) : face; e._side = side; if (this.shadowOf && !e.def.fly) this.shadowOf(img, px, foot - 1.5 * k, side, -w / 2 * k, -(h - 6) * k, w * k, h * k);
+    c.save(); c.translate(px, foot); c.scale(side, 1); if (ball && !act) { const mid = H * .53 * k; c.translate(0, -mid); c.rotate(e._roll); c.drawImage(img, -w / 2 * k, mid - (h - 6) * k, w * k, h * k); c.rotate(-e._roll); const r = H * .345 * k; c.drawImage(sunlight(), -r, -r, r * 2, r * 2); } else { if (strip && !act && !foe && !still) Art.gait(c, strip, beat, N); c.drawImage(img, -w / 2 * k, -(h - 6) * k, w * k, h * k); } c.restore();
 if (ice && this.iceFront) this.iceFront(e, px, foot, W, k);
   };
 

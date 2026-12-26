@@ -70,8 +70,8 @@
         }
       } else if (f.k === 'coin') { spray(this, 4, f.x, f.y, .3, 'coin', ['#ffd24a'], 1.1, 4, .085, .75, 13); light(this, f.x, f.y, .6, '#ffd24a', .5, .3); }
       else if (f.k === 'freeze') { spray(this, 9, f.x, f.y, .3, 'shard', ['#e8fbff', '#8fe4ff'], 2.4, 3, .11, .7, 9); ring(this, f.x, f.y, .8, '#cdf4ff', .35, .08); light(this, f.x, f.y, 1.3, '#7fd8ff', .7, .35); }
-      else if (f.k === 'storm') { light(this, f.x, f.y, 2.4, '#bcd0ff', .9, .25); spray(this, 14, f.x, f.y, .1, 'spark', ['#ffffff', '#9fe6ff'], 4.5, 3, .06, .4, 8, 2); flash(this, '#cfe0ff', .12); }
-      else if (f.k === 'bolt') { light(this, f.x2, f.y2, .8, f.c, .5, .14); spray(this, 3, f.x2, f.y2, .25, 'spark', [f.c, '#ffffff'], 2.6, 1.6, .04, .2, 4, 2); }
+      else if (f.k === 'storm') { light(this, f.x, f.y, 1.1, '#bcd0ff', .3, .3); spray(this, 14, f.x, f.y, .1, 'spark', ['#ffffff', '#9fe6ff'], 4.5, 3, .06, .4, 8, 2); /* no flash of the whole screen: the user's wish for lightning */ }
+      else if (f.k === 'bolt') { light(this, f.x2, f.y2, .55, f.c, .18, .2); spray(this, 3, f.x2, f.y2, .25, 'spark', [f.c, '#ffffff'], 2.6, 1.6, .04, .2, 4, 2); }
       else if (f.k === 'hex') { ring(this, f.x, f.y, f.r * 1.2, f.c, .5, .12); light(this, f.x, f.y, f.r * 1.6, f.c, .7, .4); }
       else if (f.k === 'clash') spray(this, 5, f.x, f.y, .3, 'spark', ['#ffffff', '#ffd27a'], 2.6, 2.4, .045, .25, 8, 2);
       else if (f.k === 'num' && f.crit) { emit(this, { x: f.x, y: f.y, z: .35, kind: 'flare', c: '#ffd27a', s: .42, life: .24 }); light(this, f.x, f.y, .7, '#ffe36b', .4, .18); }
@@ -107,7 +107,7 @@
       else if (type === 'mortar' || type === 'goldcannon') { light(this, t.x, t.y, 1, '#ff9a4a', .5, .16); emit(this, { x: t.x, y: t.y, z, kind: 'puff', c: '#ff9a4a', s: .15, life: .13 }); /* pale powder smoke that climbs and thins out */ const ux = Math.cos(ang), uy = Math.sin(ang), mx = t.x + ux * .3, my = t.y + uy * .12, mz = z + .16 - uy * .2;
         for (let i = 0; i < 7; i++) emit(this, { x: mx, y: my, z: mz, kind: 'smoke', c: ['#e4ded4', '#c4bdb2', '#d8d2c8'][i % 3], vx: ux * rand(.2, 2.2) + rand(-.25, .25), vy: uy * rand(.1, 1) , vz: rand(.35, 1) - uy * rand(0, 1), s: rand(.1, .19), life: rand(.7, 1.4), g: -.35, drag: 2.6 });
         spray(this, 5, mx, my, mz, 'spark', ['#ffb45a', '#fff0c0'], 1.8, 1.4, .03, .3, 4, 2); }
-      else if (type !== 'frost' && type !== 'gale' && type !== 'ballista' && type !== 'chronos') { light(this, t.x, t.y, 1, col, .45, .16);
+      else if (type !== 'frost' && type !== 'gale' && OMW.TOWERS[type].kind !== 'bolt' && type !== 'chronos') { light(this, t.x, t.y, 1, col, .45, .16);
       emit(this, { x: t.x, y: t.y, z, kind: 'puff', c: col, s: type === 'bone' || type === 'plaguecrypt' ? .13 : .19, life: .15 });
       spray(this, 3, t.x, t.y, z, 'spark', [col, '#ffffff'], 1.6, 1.2, .035, .25, 3, 2); }
     }

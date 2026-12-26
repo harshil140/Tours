@@ -105,7 +105,7 @@
     for (const t of run.towers) { const st = Art.stage.of(t.type, t.a, t.b, t.emp); cast('sh:' + t.type + st.a + st.b + st.stage, 84, 100, 42, 86, this.sx(t.x, t.y), this.sy(t.x, t.y) + 11 * k, .42, g => { g.translate(0, -11); Art.drawTower(g, t.type, -.4, .1, 0, false, st); }); }
     if (sim.active && (this.calm || !this.sky || !this.shadowOf)) /* otherwise everyone brings a shadow of their own shape: art-body.js */ for (const e of sim.enemies) if (!e.dead && e.out > .75 && !e.def.fly) { const h = Art.unitHeight(e.type), w = h * 1.7; cast('sh:' + e.type, w, h + 16, w / 2, h + 8, this.sx(e.x, e.y), this.sy(e.x, e.y) + 9 * k, .34, g => { g.translate(0, -8); Art.drawEnemy(g, e.type, 0, { bare: true }); }); }
     const man = (x, y, h) => { c.save(); c.globalAlpha = .32 * (this.sky ? this.sky.shade : 1); c.fillStyle = '#1a1830'; c.translate(this.sx(x, y), this.sy(x, y) + 8 * k); c.rotate(Math.atan2(SUN[1], SUN[0])); c.beginPath(); c.ellipse(h * .62 * k, 0, h * .66 * k, h * .15 * k, 0, 0, TAU); c.fill(); c.restore(); };
-    if (sim.hero && !sim.hero.dead) man(sim.hero.x, sim.hero.y, 34);
+    if (sim.hero && !sim.hero.dead) man(sim.hero.x, sim.hero.y, 28);
     for (const t of run.towers) if (OMW.TOWERS[t.type].kind === 'guard') for (const m of sim.rt(t).squad) if (!m.dead) man(m.x, m.y, 24);
   };
   /* ---------- what is happening off screen ---------- arrows at the edge: a boss, whoever is closest to the gate, whoever leads from the second rift */

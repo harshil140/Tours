@@ -636,7 +636,8 @@
         if (r.last === target.id) r.ramp = Math.min(ex.rampMax, r.ramp + 1); else { r.ramp = 0; r.last = target.id; }
         shot.dmg *= 1 + r.ramp * ex.ramp;
         fire(target, 15);
-        if (ex.pierce) { const o = list.filter(e => e !== target).sort((a, b) => b.d - a.d)[0]; if (o) fire(o, 15); }
+        /* split arrows: the others in range, the furthest along first, get an arrow each */
+        if (ex.split) for (const o of list.filter(e => e !== target).sort((a, b) => b.d - a.d).slice(0, ex.split)) fire(o, 15, { dmg: shot.dmg * OMW.SPLIT, side: true });
       } else if (kind === 'flame' || kind === 'plaguefire' || kind === 'frost' || kind === 'venom' || kind === 'midas') {
         fire(target, kind === 'midas' ? 11 : kind === 'venom' ? 10 : 9);
       } else if (kind === 'mortar') {
@@ -737,7 +738,14 @@
       if (!e) return;
       this.fx('impact', { x: e.x, y: e.y, kind: p.kind });
       if (p.kind === 'bone') { this.hit(t, e, p.dmg, s, { type: 'death' }); if (e.boss) { const r = this.rt(t); if (++r.souls >= s.ex.souls) { r.souls = 0; this.raise(t, s); } } if (ex.poison) this.applyPoison(e, ex.poison, ex.poisonDps + this.wave * 0.2, t, ex.poisonDur); }
-      if (p.kind === 'bolt') this.hit(t, e, p.dmg, s, { type: 'physical' });
+      if (p.kind === 'bolt') {
+        const own = OMW.TOWERS[t.type].fused, near = own && ex.leap && !p.side ? this.enemiesNear(e.x, e.y, 1.7, e).slice(0, ex.leap) : [];
+        this.hit(t, e, p.dmg * (own && ex.brittle && e.frozen > 0 ? 1 + ex.brittle : 1), s, { type: 'physical' });
+        if (own && ex.burn) this.applyBurn(e, ex.burn, ex.burnDps * (1 + s.add * 0.5) * Math.sqrt(s.mul), t);
+        if (own && ex.slow) this.applyChill(e, ex.slow, t, ex.freezeNeed, ex.freezeDur);
+        if (own && ex.poison) { this.applyPoison(e, ex.poison, ex.poisonDps * (1 + s.add * 0.6) * Math.sqrt(s.mul), t, ex.poisonDur); if (e.poisonN >= ex.spill) for (const o of this.enemiesNear(e.x, e.y, 1.1, e).slice(0, 3)) this.applyPoison(o, 1, ex.poisonDps, t, ex.poisonDur, true); }
+        for (const o of near) { this.fx('bolt', { x: e.x, y: e.y, x2: o.x, y2: o.y, c: '#b9a4ff' }); this.hit(t, o, p.dmg * ex.leapDmg, s, { type: 'lightning' }); }
+      }
       else if (p.kind === 'midas') { e.mark = 9; e.markGold = Math.max(e.markGold, ex.bounty); this.hit(t, e, p.dmg, s, { type: 'gold' }); }
       else if (p.kind === 'flame' || p.kind === 'plaguefire') {
         this.applyBurn(e, ex.burn, ex.burnDps * (1 + s.add * 0.5) * Math.sqrt(s.mul), t);

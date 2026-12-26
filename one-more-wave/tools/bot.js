@@ -25,6 +25,8 @@ const STRATEGIES = {
     likes: ['jetstream', 'wildfire', 'kindling', 'contagion', 'honed', 'toxic_flame'] },
   necro: { commander: 'necromancer', build: ['bone', 'venom', 'bone', 'frost', 'venom', 'chronos', 'bone', 'tesla', 'venom'], fuse: ['plaguecrypt'],
     likes: ['ossuary', 'aftershock', 'necrotic_bloom', 'contagion', 'doomsday', 'shrapnel'] },
+  archer: { commander: 'marshal', build: ['ballista', 'inferno', 'ballista', 'frost', 'ballista', 'tesla', 'ballista', 'venom', 'chronos', 'ballista'], fuse: ['dragonbow', 'winterbow', 'stormlance', 'serpentbow'],
+    likes: ['honed', 'apex', 'lens', 'critical_mass', 'aftershock', 'brittle'] },
   ballistaspam: { commander: 'merchant', build: ['ballista', 'ballista', 'ballista', 'ballista', 'ballista', 'ballista', 'ballista', 'ballista', 'ballista', 'ballista', 'ballista'], fuse: [], likes: [] },
   nomut: { commander: 'engineer', build: ['tesla', 'ballista', 'inferno', 'tesla', 'venom', 'mortar', 'frost', 'ballista'], fuse: [], likes: [], skip: true }
 };

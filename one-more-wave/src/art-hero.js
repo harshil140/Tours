@@ -2,7 +2,7 @@
 /* === the commander on the field === the figures come from art-rig.js. A painted hero replaces the drawn one as soon as it exists:
    src/painted/h_<id>.webp (walk), h_<id>_atk.webp and h_<id>_fall.webp, eight frames each, facing right. */
 (function () {
-  const OMW = globalThis.OMW, Art = OMW.Art, R = OMW.Renderer.prototype, TAU = Math.PI * 2, img = n => Art.img(n), TALL = 54;
+  const OMW = globalThis.OMW, Art = OMW.Art, R = OMW.Renderer.prototype, TAU = Math.PI * 2, img = n => Art.img(n), TALL = 45; /* a soldier is 39 */
   const LAST = { strike: .5, shoot: .46, cast: .62, rise: .55, fall: .8 };
 
   /* one frame of an action at u = 0..1, drawn with the feet at 0, 0 (k = pixels per art unit) */
@@ -53,13 +53,13 @@
     /* fighters step into the blow, casters are pushed back by their own spell; between blows the weight shifts from foot to foot */
     const hits = act === 'strike' && !m.dead, near = MELEE.has(m.id), go = !hits ? 0 : u < .36 ? -2.6 * Math.sin(u / .36 * Math.PI / 2) : u < .42 ? -2.6 + (near ? 9.6 : 4.4) * (u - .36) / .06 : (near ? 7 : 1.8) * Math.max(0, 1 - (u - .42) / .42), sway = act === 'idle' ? Math.sin(time * 1.3) : 0, ox = (face * go + body.x + sway * .5) * k, lean = face * go * .012 + body.a + sway * .008;
     c.save(); if (m.dead) c.globalAlpha = Math.max(.45, 1 - Math.max(0, m._down - 1) * .4);
-    Art.contact(c, px, py, 19 * k, 6.6 * k);
+    Art.contact(c, px, py, 16 * k, 5.6 * k);
     if (!m.dead) {
-      c.globalCompositeOperation = 'lighter'; this.blob(col, px, py, (22 + pulse * 3) * k, lit ? .7 : .3); c.globalCompositeOperation = 'source-over';
-      c.strokeStyle = lit ? '#fff' : 'rgba(255,216,107,.75)'; c.lineWidth = 1.2 * k; c.beginPath(); c.ellipse(px, py, 16 * k, 5.8 * k, 0, 0, TAU); c.stroke();
+      c.globalCompositeOperation = 'lighter'; this.blob(col, px, py, (18.5 + pulse * 2.5) * k, lit ? .7 : .3); c.globalCompositeOperation = 'source-over';
+      c.strokeStyle = lit ? '#fff' : 'rgba(255,216,107,.75)'; c.lineWidth = 1.2 * k; c.beginPath(); c.ellipse(px, py, 13.4 * k, 4.9 * k, 0, 0, TAU); c.stroke();
     }
     c.save(); c.translate(px + ox, py + k + body.y * k); c.rotate(lean); c.scale(side * (1 + body.s), 1 - body.s); c.imageSmoothingQuality = 'high'; Art.heroFrame(c, m.id, act, u, k); c.restore(); c.restore();
-    const bw = 28 * k, y = py - (TALL + 9) * k, bh = 3.4 * k;
+    const bw = 24 * k, y = py - (TALL + 9) * k, bh = 3.4 * k;
     if (m.dead) { /* how long until the return */
       const q = Math.max(0, m.respawn); c.font = `900 ${Math.max(11, 11 * k)}px ${this.headFont || 'Cinzel, serif'}`; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = '#120a06'; c.fillStyle = '#ffd86b'; const t = Math.ceil(q) + 's'; c.strokeText(t, px, py - 18 * k); c.fillText(t, px, py - 18 * k); return;
     }

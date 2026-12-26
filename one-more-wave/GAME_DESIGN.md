@@ -29,7 +29,7 @@ Commander → starter tower, 150 gold, 20 health → build → pick difficulty �
 
 Two upgrade paths of 3 tiers; after one passes tier 1 with the other at 2, it locks. At 4 tiers (or fused) a repeatable Mastery upgrade (+35%, max 8) opens.
 
-**Fusions** (adjacent, 2+ upgrades each, 120g): Plaguefire (poison multiplies burn; eruptions), Thunderstorm (multi-strike; frozen targets fork), Golden Cannon (coin ammo; damage from treasury; loot), Overload Engine (field-wide discharge; permanent growth), Frozen Infection (spore bursts that re-infect), Royal Guard (Barracks + Midas), Prism (Sun Mirror + Frost), Fire Cyclone (Gale + Inferno), Plague Crypt (Bone + Venom).
+**Fusions** (adjacent, 2+ upgrades each, 120g): Plaguefire (poison multiplies burn; eruptions), Thunderstorm (multi-strike; frozen targets fork), Golden Cannon (coin ammo; damage from treasury; loot), Overload Engine (field-wide discharge; permanent growth), Frozen Infection (spore bursts that re-infect), Royal Guard (Barracks + Midas), Prism (Sun Mirror + Frost), Fire Cyclone (Gale + Inferno), Plague Crypt (Bone + Venom), and the four bows, each with an arrow of its own (`R.arrow`) and three arrows a shot: Fire Bow (`dragonbow`, Ballista + Inferno, burns), Frost Bow (`winterbow`, + Frost, freezes; double damage to the frozen), Storm Bow (`stormlance`, + Tesla, leaps), Venom Bow (`serpentbow`, + Venom, poison that spills over). The Ballista's Rapid path splits its shot into 3, then 5 arrows.
 
 ## Commanders
 - **Alchemist** (Venom): burn/poison +20%; two ailments → +20% damage taken.
@@ -74,7 +74,7 @@ Seven roads on the same 12×7 board (`OMW.MAPS` in `src/core.js`): Citadel Walk,
 **Daily challenge:** the date picks seed, commander and map; the best wave per date is kept in records.
 
 ## Enemies
-Husk, Skitter, Bulwark (armour), Mite (swarm), Troll (regen), Warden (shield), Mitosis (splits), Hierophant (support aura). Bosses: Iron Colossus (armour, guards), Broodmother (spawns), Hollow Shade (cleanses, reshields), Aeon Devourer (40% resistance to your top damage type, stuns). No immunities.
+Puffcap (`grunt`), Ember Ball (`runner`), Bulwark (armour), Mite (swarm), Troll (regen), Warden (`shield`), Crystal Urchin (`hound`, bolts), Pavise Bearer (shelters others), Mitosis (splits), Hierophant (support aura). Bosses: Iron Colossus (armour, guards), Broodmother (spawns), Hollow Shade (cleanses, reshields), Aeon Devourer (40% resistance to your top damage type, stuns). No immunities.
 
 ## Balance
 Health scale: `1.1^(w-1) · (1+0.16(w-1)) · 1.11^max(0,w-10)` (×1.12 per wave past 20). Gentle while the engine is assembled, steep once it should be running. Tower price rises 22% per copy owned.

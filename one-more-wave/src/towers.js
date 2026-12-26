@@ -6,12 +6,12 @@
   OMW.TOWERS = {
     ballista: {
       name: 'Ballista', cost: 60, color: '#d9b27c', kind: 'bolt', tags: ['physical'],
-      dmg: 15, cd: 0.85, range: 3.2, crit: 0.08, ex: { ramp: 0.12, rampMax: 8, pierce: 0, armorPen: 0 },
+      dmg: 15, cd: 0.85, range: 3.2, crit: 0.08, ex: { ramp: 0.12, rampMax: 8, split: 0, armorPen: 0 },
       desc: 'Heavy bolts. Each repeat hit on the same enemy deals more.',
-      good: 'Bosses and single tough targets', bad: 'Swarms', target: 'strong',
+      good: 'Bosses and tough targets; split arrows for groups', bad: 'Large swarms', target: 'strong',
       paths: [
         { name: 'Siege', tiers: [T('Barbed Bolts', '+40% damage', 50, { dmg: 0.4 }), T('Armour Piercer', 'Ignores 10 armour, +30% damage', 90, { dmg: 0.3, ex: { armorPen: 10 } }), T('Giant Slayer', 'Ramp grows twice as fast and higher', 180, { dmg: 0.5, ex: { ramp: 0.12, rampMax: 8 } })] },
-        { name: 'Rapid', tiers: [T('Windlass', '+30% attack speed', 50, { rate: 0.3 }), T('Twin Bolts', 'Bolts pierce a second enemy', 100, { rate: 0.2, ex: { pierce: 1 } }), T('Repeater', '+60% attack speed', 180, { rate: 0.6 })] }
+        { name: 'Rapid', tiers: [T('Windlass', '+30% attack speed', 50, { rate: 0.3 }), T('Split Arrows', 'Each shot splits into 3 arrows at 3 enemies', 100, { rate: 0.2, ex: { split: 2 } }), T('Arrow Rain', '5 arrows at 5 enemies, +40% attack speed', 180, { rate: 0.4, ex: { split: 2 } })] }
       ]
     },
     inferno: {
@@ -191,6 +191,26 @@
       name: 'Plague Crypt', cost: 0, color: '#a8d86a', kind: 'bone', fused: true, tags: ['death', 'poison', 'explosive', 'status'],
       dmg: 32, cd: 0.7, range: 2.9, crit: 0.1, ex: { souls: 5, skull: 5, radius: 1.2, poison: 3, poisonDps: 1.2, poisonDur: 6, poisonMax: 100 },
       desc: 'Raises rotting dead whose blasts poison everything around them.', good: 'Endless hordes', bad: 'Lone bosses', target: 'first', paths: []
+    },
+    dragonbow: {
+      name: 'Fire Bow', cost: 0, color: '#ff8a3a', kind: 'bolt', fused: true, tags: ['physical', 'fire', 'status'],
+      dmg: 46, cd: 0.8, range: 3.6, crit: 0.1, ex: { ramp: 0.12, rampMax: 12, split: 2, armorPen: 12, burn: 3, burnDps: 5, burnMax: 40 },
+      desc: 'Fire arrows cut through armour and set three enemies alight with every shot. Repeat hits deal more.', good: 'Bosses and armour', bad: 'Large swarms', target: 'strong', paths: []
+    },
+    winterbow: {
+      name: 'Frost Bow', cost: 0, color: '#a8e2ff', kind: 'bolt', fused: true, tags: ['physical', 'frost', 'status'],
+      dmg: 52, cd: 0.85, range: 3.7, crit: 0.1, ex: { ramp: 0.1, rampMax: 10, split: 2, armorPen: 4, slow: 0.35, freezeNeed: 3, freezeDur: 1.3, brittle: 1 },
+      desc: 'Ice arrows slow and freeze three enemies at a time. Frozen enemies take double damage from them.', good: 'Tough enemies on a long road', bad: 'Large swarms', target: 'strong', paths: []
+    },
+    stormlance: {
+      name: 'Storm Bow', cost: 0, color: '#b9a4ff', kind: 'bolt', fused: true, tags: ['physical', 'lightning', 'crit'],
+      dmg: 42, cd: 0.8, range: 3.6, crit: 0.2, ex: { ramp: 0.1, rampMax: 10, split: 2, armorPen: 6, leap: 4, leapDmg: 0.4 },
+      desc: 'Electric arrows at three enemies. The main one also leaps on to four more near its target, for half its damage.', good: 'A strong enemy with company', bad: 'Lone targets', target: 'strong', paths: []
+    },
+    serpentbow: {
+      name: 'Venom Bow', cost: 0, color: '#9ee04a', kind: 'bolt', fused: true, tags: ['physical', 'poison', 'status'],
+      dmg: 40, cd: 0.8, range: 3.6, crit: 0.1, ex: { ramp: 0.1, rampMax: 10, split: 2, armorPen: 4, poison: 3, poisonDps: 1.6, poisonDur: 6, poisonMax: 100, spill: 9 },
+      desc: 'Poison arrows at three enemies. The venom stacks, and from a badly poisoned enemy it spills on to those close by.', good: 'Healthy, slow enemies', bad: 'Quick kills', target: 'strong', paths: []
     }
   };
 
@@ -205,8 +225,13 @@
     { result: 'royalguard', a: 'barracks', b: 'midas' },
     { result: 'prism', a: 'mirror', b: 'frost' },
     { result: 'cyclone', a: 'gale', b: 'inferno' },
-    { result: 'plaguecrypt', a: 'bone', b: 'venom' }
+    { result: 'plaguecrypt', a: 'bone', b: 'venom' },
+    { result: 'dragonbow', a: 'ballista', b: 'inferno' },
+    { result: 'winterbow', a: 'ballista', b: 'frost' },
+    { result: 'stormlance', a: 'ballista', b: 'tesla' },
+    { result: 'serpentbow', a: 'ballista', b: 'venom' }
   ];
+  OMW.SPLIT = 0.45;          /* what each further arrow of a split shot deals */
   OMW.FUSION_COST = 120;
   OMW.FUSION_TIERS = 2;      /* upgrade tiers each ingredient needs */
 })();

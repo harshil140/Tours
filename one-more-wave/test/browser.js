@@ -251,6 +251,20 @@ async function run(browser, name, viewport, touch) {
     try { for (let i = 0; i < 200; i++) { r.time += .1; g.clearRect(0, 0, 300, 300); r.drawNumber('' + (100 + i), '#fff', 14, 150, 150, 1); if (i % 50 === 0) { const d = g.getImageData(0, 0, 300, 300).data; let n = 0; for (let k = 0; k < d.length; k += 4) if (d[k + 3] > 200 && d[k] > 200) n++; ok = ok && n > 20; } } ok = ok && Object.values(r.digits)[0].size <= 40; } finally { r.c = c; r.time = t; r.digits = null; }
     const n = []; r.nums = []; const was = r.drawNumber, on = r.opts.numbers; r.opts.numbers = true; r.drawNumber = function (x) { n.push(x); }; r.number({ x: 5, y: 5, v: 123 }); const made = r.nums.length; r.drawNumber = was; r.opts.numbers = on; r.nums = []; return ok && made === 1;
   }), 'damage numbers can be read and cost no new canvases');
+  /* the balls roll with the road, one picture for every angle; round creatures never turn over on a bend */
+  check(await page.evaluate(() => {
+    const A = OMW.App, R = A.r, foe = (type, d, face) => ({ type, def: OMW.ENEMIES[type], id: 4, d, x: 5, y: 5, hp: 9, maxHp: 9, out: 2, frozen: 0, holdT: 0, chillT: 0, _face: face });
+    R.foes = new Map(); const ball = foe('hound', 3, 1), back = foe('runner', 3, -1), shell = foe('grunt', 3, -1), at = e => { R.drawUnit(e, R.sx(5, 5), R.sy(5, 5), R.time); };
+    at(ball); at(back); at(shell); const a = ball._roll, b = back._roll, n = R.sprites.size; for (let i = 0; i < 40; i++) { ball.d += .05; back.d += .05; at(ball); at(back); } at(shell);
+    return ball._roll - a > 2 && back._roll - b < -2 && R.sprites.size - n <= 2 && shell._side === 1 && OMW.Art.stepN('hound') === 1 && OMW.Art.fallN('hound') === 15;
+  }), 'balls roll with the road and round creatures never flip');
+  /* the user's wish: lightning never lights up the whole screen */
+  check(await page.evaluate(() => {
+    const A = OMW.App, R = A.r, c = R.c, real = c.fillRect; let big = 0;
+    c.fillRect = function (x, y, w, h) { if (w >= R.W * .9 && h >= R.H * .9 && c.globalCompositeOperation === 'lighter') big++; return real.apply(this, arguments); };
+    A.sim.fxq.push({ k: 'storm', x: 5, y: 5 }, { k: 'bolt', x: 5, y: 5, x2: 6, y2: 5, c: '#b58cff' });
+    for (let i = 0; i < 4; i++) A.tick(.0167); delete c.fillRect; return big === 0;
+  }), 'lightning does not flash the screen');
   /* music and every effect, at every hour, really make a sound */
   check(await page.evaluate(async () => {
     const A = OMW.Audio, loud = async (level, hour, name, map) => { const c = new OfflineAudioContext(2, 8000 * (name ? 2 : 8), 8000), b = await A.sketch(c, 8, level, hour, name, map); let p = 0; for (const v of b.getChannelData(0)) { if (!(v === v)) return 9; p = Math.max(p, Math.abs(v)); } return p; }, out = [];

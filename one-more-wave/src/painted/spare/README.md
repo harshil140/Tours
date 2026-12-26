@@ -1,0 +1,15 @@
+# Hidden figures
+Not shipped: `build.js` only reads the pictures directly in `src/painted`. In each folder `a.webp` is the walk, `x.webp` the blow, `d.webp` the fall, `icon.webp` the still picture.
+
+To bring one back in place of an enemy `<type>`: copy the four files to `src/painted/a_<type>.webp`, `x_<type>.webp`, `d_<type>.webp`, `<type>.webp`, then set its line in `CUT`, `U` and `PACE` (src/art-painted.js), its blow in `ATTACK` (src/art-motion.js) and its name in src/content.js, and run `node build.js`. For a wholly new enemy add a new type to `ENEMIES` too.
+
+| folder | was | CUT | U h | PACE | ATTACK |
+|---|---|---|---|---|---|
+| swordsman | `grunt`, "Husk" | n 6, x 15, xb 300, db 246 | 33 | .8 | .7, 7, slash |
+| red_wolf | `runner`, "Skitter" | n 12, x 15, xb 220, db 170 | 25 | .6 | .45, 9, claw |
+| grey_wolf | `hound`, "Dire Hound" | n 12, x 15, xb 220, db 192 | 28 | .55 | .45, 9, claw |
+| runeback | not used yet | ROUND | 30 | 1.2 | 1, 6, claw |
+| bronze_dome | not used yet | ROUND | 35 | 1 | 1.1, 6, claw |
+| thorn_star | not used yet | n 12, x 15, xb 220, db 220 | 24 | 1 | .9, 7, bite |
+| lantern_jelly | not used yet, floats | ROUND | 38 | .8 | 1, 6, spell |
+| watcher | not used yet, floats | ROUND | 38 | .6 | 1.1, 6, spell |

@@ -590,3 +590,14 @@ test('perks do in a battle what they say', () => {
   full.phase = 'combat'; const q = new Sim(full); q.startWave('normal'); full.hp = 0; q.step(OMW.DT); assert.ok(q.active && full.hp === 5); full.hp = 0; q.step(OMW.DT); assert.ok(q.lost);
   const again = Run.deserialize(Run.serialize(Object.assign(make({ edge: 2 }), { mode: 'elite' }))); assert.strictEqual(again.mode, 'elite'); assert.strictEqual(again.perks.edge, 2);
 });
+test('split arrows give each enemy an arrow of its own, and every fused bow has its element', () => {
+  const field = (type, b) => {
+    const run = Run.create('engineer', 5, 'temple'); run.wave = 5; run.towers = []; run.hero = { x: 1, y: 7 }; const q = OMW.MAP.pos(8, {}), n = Run.nearest(run, q.x, q.y - 1.2), t = Run.newTower(run, type, n.x, n.y, 60); t.b = b; run.towers.push(t);
+    const sim = new Sim(run); const fx = sim.fx; sim.fx = function (k) { if (k === 'bolt') leaps++; return fx.apply(this, arguments); }; let leaps = 0; sim.startWave('normal'); sim.queue = []; const foes = Array.from({ length: 7 }, (_, i) => { const e = sim.spawn('tank', 7 + i * .35, 0); e.rushT = 0; e.out = 1; e.hp = e.maxHp = 1e7; e.armor = 0; e.speed = 0; return e; }), seen = new Set(); let volley = 0, fire = 0, poison = 0, cold = 0;
+    for (let i = 0; i < 5 / OMW.DT; i++) { sim.step(OMW.DT); volley = Math.max(volley, new Set(sim.shots.map(p => p.target)).size); for (const e of foes) { if (e.hp < e.maxHp) seen.add(e); fire = Math.max(fire, e.burnN); poison = Math.max(poison, e.poisonN); if (e.frozen > 0 || e.chillT > 0) cold++; } }
+    return { volley, hurt: seen.size, fire, poison, cold, leaps };
+  };
+  assert.equal(field('ballista', 0).volley, 1); assert.equal(field('ballista', 2).volley, 3); assert.equal(field('ballista', 3).volley, 5);
+  const [f, w, l, v] = ['dragonbow', 'winterbow', 'stormlance', 'serpentbow'].map(t => field(t, 0)); for (const o of [f, w, l, v]) assert.ok(o.volley === 3 && o.hurt >= 3);
+  assert.ok(f.fire > 0 && !f.poison && w.cold > 0 && !w.fire && l.leaps > 0 && !w.leaps && v.poison > 0 && !v.cold);
+});

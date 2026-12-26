@@ -1,5 +1,5 @@
 'use strict';
-/* === artpack: what sets the newer foes apart === the dome of the pavise bearer, the dash of the hound */
+/* === artpack: what sets the newer foes apart === the dome of the pavise bearer, the dash of the crystal urchin */
 (function () {
   const OMW = globalThis.OMW, Art = OMW.Art, R = OMW.Renderer.prototype, TAU = Math.PI * 2;
   /* a pane of golden light, painted once: clear in the middle, bright along the rim, faint facets */
@@ -18,7 +18,7 @@
     const c = this.c, s = this.scale, k = s / Art.TILE;
     if (e.dash > 0 && !(e.frozen > 0)) { /* embers and dust thrown up behind it */
       const f = (e._face || 1), a = Math.min(1, e.dash);
-      for (let i = 1; i < 6; i++) { const q = (T * 5 + i * .37 + e.id * .13) % 1; this.blob(i % 2 ? '#ff7a2a' : '#c9a37a', px - f * (8 + i * 5 + q * 9) * k, py + (8 - q * 9 + (i % 3) * 2) * k, (4.5 - q * 2.5) * k, a * (1 - q) * .55); }
+      for (let i = 1; i < 6; i++) { const q = (T * 5 + i * .37 + e.id * .13) % 1; this.blob(i % 2 ? '#7a9cff' : '#c9a37a', px - f * (8 + i * 5 + q * 9) * k, py + (8 - q * 9 + (i % 3) * 2) * k, (4.5 - q * 2.5) * k, a * (1 - q) * .55); }
     }
     if (e.cast > 0) { /* the shade gathers power: rings of violet light draw in on it */
       const q = 1 - e.cast / 1.3; c.save(); c.globalCompositeOperation = 'lighter'; this.blob('#8a6bff', px, py - 12 * k, s * (.5 + q * .7), .35 + q * .4);

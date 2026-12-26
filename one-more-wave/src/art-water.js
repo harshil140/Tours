@@ -8,6 +8,8 @@
     citadel: { box: [[13.62, .45, 15.25, 2.2], [13.1, 3.31, 15.41, 6.55], [12.98, 7.25, 14.93, 11.35], [11.54, 12.16, 13.87, 17.9]], run: [-.12, .62], fall: [13.93, .87, -3.1, -.4] },
     gorge: { box: [[28.17, 5.47, 33.89, 7.2], [7.52, 5.58, 16.41, 7.85], [-3.7, 5.77, 6, 7.74], [18.19, 5.77, 27.12, 7.3]], run: [.5, .05] },
     blossom: { box: [[5.42, 8.2, 11.62, 11.43], [5.1, 12.58, 6.85, 14.87], [4.88, 15.08, 6.35, 17.95]], run: [-.05, .16] }, /* a pond: hardly any current */
+    /* open sea on every side. fine: how sharp the moving light is painted; so much water at full sharpness would be too much for a phone. The picture holds its own depths */
+    lagoon: { box: [[-6.15, -3.1, 13.05, 17.9]], run: [.05, .09], fine: 20, plain: true },
     /* clip: the part of this fall that no leaf hides */
     temple: { box: [[17.12, -.21, 19.52, 2.49], [13.44, 3.02, 18.04, 17.95]], run: [-.22, .6], fall: [18.6, 1.42, -3.1, -.4], clip: [[18.65, -3.1], [19.99, -3.1], [19.95, -2.35], [19.15, -2.12], [19.14, -1.69], [19.45, -1.46], [19.59, -1.17], [20.05, -0.94], [20.0, -0.42], [18.61, -0.42], [18.83, -0.96], [19.08, -1.65], [19.01, -2.12], [18.88, -2.37]] }
   };
@@ -47,12 +49,12 @@
   const ground = R.drawGround;
   R.drawGround = function () {
     ground.call(this); const L = Art.flows() && RIVER[MAP.id], M = L && mask(MAP.id); if (!M || !this.cam || this.opts.water === false) return; /* Settings, Moving water: without it the river stays as the land's picture shows it */ if (!net) paint();
-    const c = this.c, s = this.scale, T = this.time, X = x => this.ox + (x + .5) * s, Y = y => this.oy + (y + .5) * s, z = Math.min(64, s * Math.min(2, this.dpr) * .7), night = this.sky ? 1 - this.sky.lamp : 1;
+    const c = this.c, s = this.scale, T = this.time, X = x => this.ox + (x + .5) * s, Y = y => this.oy + (y + .5) * s, z = Math.min(L.fine || 64, s * Math.min(2, this.dpr) * .7), night = this.sky ? 1 - this.sky.lamp : 1;
     if (!this.calm) for (const [bx0, by0, bx1, by1] of L.box) {
       /* only the part on the screen */
       const x0 = Math.max(bx0, -this.ox / s - .5), y0 = Math.max(by0, -this.oy / s - .5), x1 = Math.min(bx1, (this.W - this.ox) / s - .5), y1 = Math.min(by1, (this.H - this.oy) / s - .5); if (x1 - x0 < .1 || y1 - y0 < .1) continue;
       const w = Math.ceil((x1 - x0) * z), h = Math.ceil((y1 - y0) * z), kx = M.w / (V.x1 - V.x0), ky = M.h / (V.y1 - V.y0), cut = [(x0 - V.x0) * kx, (y0 - V.y0) * ky, (x1 - x0) * kx, (y1 - y0) * ky, 0, 0, w, h], [rx, ry] = L.run;
-      c.drawImage(M.deep, cut[0] / 2, cut[1] / 2, cut[2] / 2, cut[3] / 2, X(x0), Y(y0), (x1 - x0) * s, (y1 - y0) * s);
+      if (!L.plain) c.drawImage(M.deep, cut[0] / 2, cut[1] / 2, cut[2] / 2, cut[3] / 2, X(x0), Y(y0), (x1 - x0) * s, (y1 - y0) * s);
       work.forEach((v, i) => { if (v.width < w || v.height < h) { v.width = Math.max(v.width, w); v.height = Math.max(v.height, h); } const g = v.getContext('2d'); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, v.width, v.height);
         if (!i) { fill(g, net, z, T * rx - x0, T * ry - y0, w, h, 2.1); g.globalCompositeOperation = 'destination-in'; fill(g, mist, z, T * rx * .35 - x0 + Math.sin(T * .3) * .2, T * ry * .4 - y0, w, h, 3.9); g.drawImage(M.wet, ...cut); }
         else { g.drawImage(M.bank, ...cut); /* lace of foam, not mist */ g.globalCompositeOperation = 'destination-in'; fill(g, net, z, T * rx * .7 - x0, T * ry * .7 - y0 + Math.sin(T * .9) * .07, w, h, 1.2); } });

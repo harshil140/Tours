@@ -42,6 +42,7 @@
     temple: { lamps: [], glow: [[9.45, 5.6, .9, .1, '#4affdc'], [9.45, 4.95, .7, .08, '#4affdc'], [6.6, 8.75, .7, .07, '#4affdc'], [12.1, 8.75, .7, .07, '#4affdc'], [12.6, 15.1, 1, 0], [16.3, 15.6, 1, 0], [29.4, 14, 1, 0]] },
     /* stone: lanterns of the picture that need no lamp post beside them, [foot x, y] */
     blossom: { lamps: [], stone: [[0.9,3.75],[7.4,1.85],[10.2,1.35],[12.1,5.2],[9.0,7.95],[5.4,7.95],[0.45,9.8],[3.4,11.2],[7.4,13.35],[10.6,11.7],[9.0,14.9]], glow: [[10.4, 14.35, .8, .1], [10.4, 13.8, .7, .1], [1.25, 14.95, .7, .06], [2.15, 14.95, .7, .06]] },
+    lagoon: { lamps: [], glow: [[5.1, -2.35, 1.5, .14], [11.2, 3.75, .9, .05], [-4.2, 7.55, .9, .05], [7.7, 15.45, .8, .05]] },
     citadel: { lamps: [], glow: [[19.98, 10.7, 1.3, .2], [6.15, 4.4, .8, 0]] }
   };
   let posts = null, of = '';
@@ -51,8 +52,8 @@
     if (!(LIVE[MAP.id] || {}).stone) for (const lane of MAP.side ? [0, 1] : [0]) for (let d = MAP.start(lane) + 3, side = 1; d < (lane ? MAP.side.join : MAP.length - 2); d += .5) {
       MAP.pos(d, p, lane); MAP.pos(d + .1, q, lane); const l = Math.hypot(q.x - p.x, q.y - p.y) || 1, nx = -(q.y - p.y) / l, ny = (q.x - p.x) / l;
       for (const k of [side, -side]) {
-        const x = p.x + nx * k * .74, y = p.y + ny * k * .74; if (x < 1 || x > MAP.cols - 2.6 || out.some(o => Math.hypot(o.x - x, o.y - y) < 4.3)) continue;
-        if (MAP.away(x, y) < .68 || MAP.river && MAP.away(x, y, MAP.river) < 1.3 || MAP.crag(x, y) || MAP.crag(x, y - .4) || MAP.crag(x, y + .3) || MAP.relief && MAP.relief.trees && MAP.relief.trees.some(t => Math.hypot(x - t[0], y - t[1]) < t[2] + .25)) continue;
+        const x = p.x + nx * k * .74, y = p.y + ny * k * .74; if (x < 1 || x > MAP.cols - (MAP.def.fit ? 1 : 2.6) || out.some(o => Math.hypot(o.x - x, o.y - y) < 4.3)) continue;
+        if (MAP.away(x, y) < .68 || MAP.sea(x, y) || MAP.sea(x + .3, y) || MAP.sea(x - .3, y) || MAP.sea(x, y + .3) || MAP.river && MAP.away(x, y, MAP.river) < 1.3 || MAP.crag(x, y) || MAP.crag(x, y - .4) || MAP.crag(x, y + .3) || MAP.relief && MAP.relief.trees && MAP.relief.trees.some(t => Math.hypot(x - t[0], y - t[1]) < t[2] + .25)) continue;
         out.push({ x, y, bx: .2 * (nx * k > 0 ? -1 : 1), by: .45, flip: nx * k > 0 }); side = -k; break;
       }
     }

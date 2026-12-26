@@ -9,7 +9,7 @@ from scipy.spatial import cKDTree
 WORK = sys.argv[1]; HERE = os.path.dirname(os.path.abspath(__file__)); SRC = os.path.join(HERE, '..', '..', 'src')
 MAP = os.environ.get('OMW_MAP', 'citadel'); D = json.load(open(os.path.join(HERE, MAP + '.json')))
 RES = 16                                   # samples per tile
-X0, Y0, X1, Y1 = -5.0, -6.0, 36.0, 21.0    # a little more than the picture shows
+X0, Y0, X1, Y1 = (-5.0, -6.0, 36.0, 21.0) if not D.get('islands') else (float(np.floor(D['view'][0] - 1.5)), -6.0, float(np.ceil(D['view'][2] + 1.5)), 21.0)    # a little more than the picture shows
 nx, ny = int((X1 - X0) * RES) + 1, int((Y1 - Y0) * RES) + 1
 xs, ys = np.linspace(X0, X1, nx), np.linspace(Y0, Y1, ny); XX, YY = np.meshgrid(xs, ys)
 rng = np.random.default_rng(7)
@@ -47,6 +47,11 @@ def poly_mask(poly):
     return m
 wobX, wobY = noise(1.6, 1) * .16 + noise(.5, 21) * .05, noise(1.6, 2) * .16 + noise(.5, 22) * .05
 
+SEA = bool(D.get('islands'))
+if SEA:                                    # islands in the sea: the distance to the shore takes the place of the river's (.65 on the shore line, less out in the water)
+    land = np.zeros(XX.shape, bool)
+    for p in D['islands']: land |= poly_mask(p)
+    dRiver = nd.gaussian_filter(.65 + (nd.distance_transform_edt(land) - nd.distance_transform_edt(~land)) / RES, 1.5)
 H = noise(5, 3, 2) * .05
 for p in D['plateaus']:                    # sheer where the edge faces the viewer, a soft hillside where it faces away
     m = poly_mask(p['edge']); sd = (nd.distance_transform_edt(m) - nd.distance_transform_edt(~m)) / RES
@@ -64,7 +69,8 @@ rh = np.r_[nd.gaussian_filter1d(rh[:main], 26, mode='nearest'), nd.gaussian_filt
 cut = smooth(1 - (dRoad - .5) / 1.05)
 H = H * (1 - cut) + rh[iRoad] * cut
 H = H - .05 * smooth(1 - dRoad / .5)                                                   # worn into the ground
-bed = smooth(1 - (dRiver - .42) / .42) * keep; H = H * (1 - bed) + (-.62) * bed
+bed = smooth(1 - (dRiver - .42) / .42) * keep if not SEA else smooth((1.0 - dRiver) / 1.05); H = H * (1 - bed) + (-.62) * bed
+if SEA: H = H - 1.1 * smooth((-.1 - dRiver) / 2.4) + noise(1.3, 9) * .07 * smooth((.4 - dRiver) / .6)
 steep = np.hypot(*np.gradient(H)) * RES
 
 # what the game needs: heights every quarter tile, over the tiles and one more each side
@@ -72,7 +78,7 @@ G = 4; gx0, gy0, gw, gh = -2, -2, (D['cols'] + 3) * G + 1, (D['rows'] + 3) * G +
 px, py = np.meshgrid(gx0 + np.arange(gw) / G, gy0 + np.arange(gh) / G)
 S = lambda A: nd.map_coordinates(A, [(py - Y0) * RES, (px - X0) * RES], order=1)
 walk = np.where(dRiver < .9, np.maximum(H, .1), H); lift = np.clip(np.round(S(nd.gaussian_filter(walk, 1.5)) * 25) + 8, 0, 89).astype(int)
-cliff = nd.maximum_filter(steep, 5) > 1.15; cliff &= dRiver > .85; crag = S(cliff.astype(float)) > .4
+cliff = nd.maximum_filter(steep, 5) > 1.15; cliff &= dRiver > (.85 if not SEA else 1.0); crag = S(cliff.astype(float)) > .4
 text = ''.join(chr(35 + v if 35 + v < 92 else 36 + v) for v in lift.ravel())
 rocks = ''.join('1' if v else '0' for v in crag.ravel())
 bits = ''.join('%x' % int(rocks[i:i + 4].ljust(4, '0'), 2) for i in range(0, len(rocks), 4))
@@ -82,11 +88,13 @@ def crowns():                                            # where a tree covers w
         cy, r = y - (.9 if k == 'pine' else 1.) * q, (.5 if k == 'pine' else .75) * q
         if r > .28: out.append([round(x, 2), round(cy, 2), round(float(r), 2)])
     return out
+sea = ''
+if SEA: wet = ''.join('1' if v else '0' for v in (S(dRiver) < .55).ravel()); sea = ", sea: '%s'" % ''.join('%x' % int(wet[i:i + 4].ljust(4, '0'), 2) for i in range(0, len(wet), 4))      # open water, every quarter tile
 RELIEF = os.path.join(SRC, 'relief.js'); lines = [l for l in open(RELIEF) if l.startswith('OMW_RELIEF.') and not l.startswith('OMW_RELIEF.%s ' % MAP)]
-lines.append("OMW_RELIEF.%s = { x: %d, y: %d, w: %d, h: %d, g: %d, lift: %s, crag: '%s', trees: %s };\n" % (MAP, gx0, gy0, gw, gh, G, json.dumps(text), bits, json.dumps(crowns(), separators=(',', ':'))))
+lines.append("OMW_RELIEF.%s = { x: %d, y: %d, w: %d, h: %d, g: %d, lift: %s, crag: '%s', trees: %s%s };\n" % (MAP, gx0, gy0, gw, gh, G, json.dumps(text), bits, json.dumps(crowns(), separators=(',', ':')), sea))
 open(RELIEF, 'w').write("'use strict';\n/* Written by tools/world/terrain.py, one line per rendered map: heights and cliffs, every quarter tile. Do not edit. */\nglobalThis.OMW_RELIEF = {};\n" + ''.join(sorted(lines)))
 np.savez(os.path.join(WORK, MAP + '.npz'), H=H, steep=steep, dRoad=dRoad, iRoad=iRoad, dRiver=dRiver, road=road, river=river, rh=rh, main=main, x0=X0, y0=Y0, res=RES, keep=keep)
 from PIL import Image
-light = np.clip(.62 + (-np.gradient(H)[1] * .7 - np.gradient(H)[0] * .7) * 5, 0, 1); im = np.dstack([light * 130, light * 170, light * 80]); im[dRoad < .33] = [215, 180, 120]; im[(dRiver < .75)] = [60, 140, 190]; im[steep > 1.15] = im[steep > 1.15] * .5 + 50
+light = np.clip(.62 + (-np.gradient(H)[1] * .7 - np.gradient(H)[0] * .7) * 5, 0, 1); im = np.dstack([light * 130, light * 170, light * 80]); im[dRoad < .33] = [215, 180, 120]; im[(dRiver < (.55 if SEA else .75))] = [60, 140, 190]; im[steep > 1.15] = im[steep > 1.15] * .5 + 50
 Image.fromarray(im.astype('uint8')).resize((nx * 2, ny * 2)).save(os.path.join(WORK, 'plan.png'))
 print('lift %.2f..%.2f  road %.1f tiles' % (H.min(), H.max(), len(road) * .05))

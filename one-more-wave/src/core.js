@@ -63,7 +63,11 @@ OMW.MAPS = [
   /* rendered, half as large as the others: `view` is what its picture shows, in tiles. See tools/world/blossom.json */
   { id: 'blossom', name: 'Blossom Vale', note: 'A short spring road round a quiet pond. One red bridge.', big: true, view: [-3.7,-3.1,15.5,17.9], cols: 13, rows: 16, hp: 1.15, late: .95, dot: .47, boss: 0.26, haze: 5, learns: true, grants: [6, 9, 12, 15, 18], zones: [[5.0,4.75,2.2,0.65],[9.0,4.7,0.9,0.75],[0.8,5.6,1.0,1.0],[4.2,9.5,1.7,1.1],[12.1,8.0,0.8,1.1],[3.6,0.9,2.0,0.65],[8.6,0.7,1.4,0.55],[12.3,2.0,0.7,0.8],[8.6,14.2,1.1,0.5],[2.9,14.1,1.7,0.45],[0.2,12.9,0.7,0.8]], grove: [[9,15],[10,15],[11,15],[10,14],[1,15],[2,15]], fords: [[6.1,14.7,0.9]],
     river: [[8.0,8.9],[10.0,8.8],[10.9,9.6],[9.8,10.3],[7.8,10.2],[6.3,10.9],[5.8,12.6],[6.2,14.6],[5.6,17],[5.5,22]],
-    way: [[-0.7,2.9],[2.6,2.4],[6,3.1],[9,2.5],[11.2,3.9],[10.6,6.5],[7.6,7.2],[4.2,6.9],[1.5,8.3],[1.7,11.2],[4.4,12.7],[7.6,12.3],[10.4,12.9],[12.7,12.1]] }
+    way: [[-0.7,2.9],[2.6,2.4],[6,3.1],[9,2.5],[11.2,3.9],[10.6,6.5],[7.6,7.2],[4.2,6.9],[1.5,8.3],[1.7,11.2],[4.4,12.7],[7.6,12.3],[10.4,12.9],[12.7,12.1]] },
+  /* the same size; its whole road shows in portrait. Open sea comes from relief.js (`sea`), so the river is a dummy far away. See tools/world/lagoon.json */
+  { id: 'lagoon', name: 'Turquoise Lagoon', note: 'Islands in a warm sea, joined by four wooden piers.', big: true, view: [-6.15,-3.1,13.05,17.9], fit: true, cols: 7, rows: 16, hp: 1.15, late: .95, dot: .47, boss: 0.3, haze: 5, learns: true, grants: [6, 9, 12, 15, 18], zones: [[3.1,0.0,3.0,0.75],[3.3,2.85,3.3,1.0],[3.6,5.7,2.9,0.95],[3.3,8.45,3.0,0.95],[2.8,12.35,2.4,0.8],[2.7,15.1,2.4,1.0]], grove: [], fords: [],
+    river: [[-60,-60],[-60,-50]],
+    way: [[-0.7,1.7],[1.2,1.2],[3.6,1.6],[5.8,1.2],[7.2,2.1],[6.9,3.7],[5,4.4],[2.6,4.1],[0.5,4.5],[-0.4,5.7],[0.5,7.0],[2.8,7.2],[5,6.9],[6.9,7.4],[7.3,8.7],[6.1,9.8],[4,9.7],[1.6,9.9],[-0.1,10.9],[-0.2,12.6],[1.3,13.8],[3.6,13.4],[5.4,14.2],[6.7,14.2]] }
 ];
 
 /* centripetal-style smoothing: a dense line through the points */
@@ -135,7 +139,9 @@ OMW.MAP = {
      only where the road bridges it, step around towers and rather avoid the thick of the woods. Half-tile grid, shortest way. */
   /* a sheet of ice over the river, banks included */
   ice(x, y) { return (this.def.fords || []).some(f => Math.abs(x - f[0]) < f[2] * 0.85 && Math.abs(y - f[1]) < 1.3); },
-  wade(x, y) { return !this.ice(x, y) && ((!!this.river && this.away(x, y, this.river) < 0.62 && this.away(x, y) > 0.5) || (this.crag(x, y) && this.away(x, y) > 0.6) || (!!this.relief && !!this.relief.trees && this.relief.trees.some(t => (x - t[0]) ** 2 + (y - t[1]) ** 2 < t[2] * t[2]) && this.away(x, y) > 0.6)); }, /* nor through the crown of a tree */
+  /* open water round the islands, except where a pier crosses it */
+  sea(x, y) { const r = this.relief; if (!r || !r.wet) return false; const i = Math.round((x - r.x) * r.g), j = Math.round((y - r.y) * r.g); return i < 0 || j < 0 || i >= r.w || j >= r.h || !!r.wet[j * r.w + i]; },
+  wade(x, y) { return !this.ice(x, y) && ((this.sea(x, y) && this.away(x, y) > 0.45) || (!!this.river && this.away(x, y, this.river) < 0.62 && this.away(x, y) > 0.5) || (this.crag(x, y) && this.away(x, y) > 0.6) || (!!this.relief && !!this.relief.trees && this.relief.trees.some(t => (x - t[0]) ** 2 + (y - t[1]) ** 2 < t[2] * t[2]) && this.away(x, y) > 0.6)); }, /* nor through the crown of a tree */
   _ground() {
     if (this._land && this._land.id === this.id) return this._land;
     const w = this.cols * 2 - 1, h = this.rows * 2 - 1, cost = [];
@@ -209,7 +215,7 @@ OMW.useMap = function (id) {
   if (M.id === def.id) return M;
   const line = OMW.curve(def.way, M.step), river = def.river ? OMW.curve(def.river, 0.1) : null, kind = [];
   let relief = def.big && globalThis.OMW_RELIEF[def.land || def.id] || null;
-  if (relief && !relief.z) { relief.z = Array.from(relief.lift, ch => { const c = ch.charCodeAt(0); return ((c > 92 ? c - 36 : c - 35) - 8) / 25; }); relief.steep = []; for (const h of relief.crag) for (let b = 8; b; b >>= 1) relief.steep.push(parseInt(h, 16) & b ? 1 : 0); }
+  if (relief && !relief.z) { relief.z = Array.from(relief.lift, ch => { const c = ch.charCodeAt(0); return ((c > 92 ? c - 36 : c - 35) - 8) / 25; }); relief.steep = []; for (const h of relief.crag) for (let b = 8; b; b >>= 1) relief.steep.push(parseInt(h, 16) & b ? 1 : 0); if (relief.sea) { relief.wet = []; for (const h of relief.sea) for (let b = 8; b; b >>= 1) relief.wet.push(parseInt(h, 16) & b ? 1 : 0); } }
   Object.assign(M, { relief, big: !!def.big, cols: def.cols || 22, rows: def.rows || 8, id: def.id, def, line, river, way: [line[0], line[line.length - 1]], length: (line.length - 1) * M.step });
   M.side = null; M.bridges = []; M.spots = [];
   if (def.side) { /* the side road ends exactly on the main one */
@@ -224,7 +230,7 @@ OMW.useMap = function (id) {
     const door = (x === 0 && Math.abs(y - line[14][1] + 0.4) < 1.2) || (x === M.cols - 1 && Math.abs(y - M.way[1][1] + 0.4) < 1.2);
     if (relief) { /* the track is narrow; towers want level ground, away from cliffs, water and the portal */
       let lo = 9, hi = -9, crag = false; for (const a of [-.35, 0, .35]) for (const b of [-.35, 0, .35]) { const z = M.lift(x + a, y + b); lo = Math.min(lo, z); hi = Math.max(hi, z); crag = crag || M.crag(x + a, y + b); }
-      const portal = x < 2 && (Math.abs(y - M.way[0][1]) < 1.3 || (M.side && Math.abs(y - M.side.line[0][1]) < 1.4)), gate = x > M.cols - 4 && Math.abs(y - M.way[1][1] + .6) < 2;
+      const portal = x < 2 && (Math.abs(y - M.way[0][1]) < 1.3 || (M.side && Math.abs(y - M.side.line[0][1]) < 1.4)), gate = x > M.cols - (def.fit ? 2.6 : 4) && Math.abs(y - M.way[1][1] + .6) < 2;
       if (def.zones) { kind.push(d < 0.62 ? 1 : M.zone(x, y) >= 0 && !portal && !gate && !crag ? 0 : 2); continue; }
       kind.push(d < 0.62 ? 1 : portal || gate || crag || hi - lo > .34 || d > 2.7 || def.grove.some(g => g[0] === x && g[1] === y) || M.away(x, y, river) < 1.15 || y < 1 || y > M.rows - 2 ? 2 : 0); continue;
     }
@@ -232,10 +238,10 @@ OMW.useMap = function (id) {
   }
   M._kind = kind; M.sites = []; M._site = new Set();
   /* where towers may stand: on rendered maps inside the clearings (`zones`), on level ground clear of road, cliffs, water and trees */
-  const solid = (x, y) => { let lo = 9, hi = -9; for (const a of [-.3, 0, .3]) for (const b of [-.3, 0, .3]) { if (M.crag(x + a, y + b)) return true; const z = M.lift(x + a, y + b); lo = Math.min(lo, z); hi = Math.max(hi, z); } return hi - lo > .4 || (relief.trees || []).some(t => (x - t[0]) ** 2 + (y - t[1]) ** 2 < (t[2] + .2) ** 2); };
+  const solid = (x, y) => { if (relief.wet && [[0, 0], [.4, 0], [-.4, 0], [0, .4], [0, -.4], [.3, .3], [-.3, .3], [.3, -.3], [-.3, -.3]].some(([a, b]) => M.sea(x + a, y + b))) return true; let lo = 9, hi = -9; for (const a of [-.3, 0, .3]) for (const b of [-.3, 0, .3]) { if (M.crag(x + a, y + b)) return true; const z = M.lift(x + a, y + b); lo = Math.min(lo, z); hi = Math.max(hi, z); } return hi - lo > .4 || (relief.trees || []).some(t => (x - t[0]) ** 2 + (y - t[1]) ** 2 < (t[2] + .2) ** 2); };
   for (let j = 0; j <= (M.rows - 1) * 4; j++) for (let i = 0; i <= (M.cols - 1) * 4; i++) {
     const x = i / 4, y = j / 4; let ok;
-    if (def.zones) ok = M.zone(x, y) >= 0 && M.away(x, y) >= .86 && M.away(x, y, river) >= 1.15 && !(x < 2 && (Math.abs(y - M.way[0][1]) < 1.3 || (M.side && Math.abs(y - M.side.line[0][1]) < 1.4))) && !(x > M.cols - 4 && Math.abs(y - M.way[1][1] + .6) < 2) && !solid(x, y);
+    if (def.zones) ok = M.zone(x, y) >= 0 && M.away(x, y) >= .86 && M.away(x, y, river) >= 1.15 && !(x < 2 && (Math.abs(y - M.way[0][1]) < 1.3 || (M.side && Math.abs(y - M.side.line[0][1]) < 1.4))) && !(x > M.cols - (def.fit ? 2.6 : 4) && Math.abs(y - M.way[1][1] + .6) < 2) && !solid(x, y);
     else ok = [Math.floor(x), Math.ceil(x)].every(a => [Math.floor(y), Math.ceil(y)].every(b => kind[b * M.cols + a] !== 2 || (a !== Math.round(x) && b !== Math.round(y)))) && kind[Math.round(y) * M.cols + Math.round(x)] === 0 && M.away(x, y) >= .72 && !(river && M.away(x, y, river) < .8);
     if (ok) { M.sites.push([x, y]); M._site.add(y * 4096 + x * 4); }
   }

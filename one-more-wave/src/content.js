@@ -128,6 +128,13 @@
       v('splitter8 grunt10 watcher2'), v('pavise3 hound12'), v('regen10 raven4 jelly7', 'tank8 swarm20 jelly5'), v('swarm40 support3 grunt8'), v('tank5 regen6 shade1'),
       v('raven9 jelly8 hound9 splitter6'), v('watcher3 regen11 runner14'), v('tank11 splitter10 support4', 'shield14 hound16'), v('pavise2 watcher2 raven10 swarm28 regen6'), v('hound12 splitter5 support3 devourer1')
     ],
+    /* the lagoon: things from the sea, birds, spiders */
+    lagoon: [
+      v('grunt6'), v('jelly2 grunt4', 'swarm12'), v('swarm10 grunt4'), v('jelly4 grunt4', 'runner6 grunt4'), v('grunt5 colossus1'),
+      v('raven6 jelly3'), v('hound5 grunt6', 'regen4 jelly4'), v('swarm18 jelly3'), v('raven6 shield5'), v('jelly6 brood1'),
+      v('splitter6 grunt6'), v('watcher2 swarm18'), v('raven8 pavise2 grunt6'), v('jelly9 hound6', 'regen8 runner8'), v('grunt9 shade1'),
+      v('tank6 jelly6'), v('watcher3 raven9'), v('swarm28 splitter6', 'hound12 jelly7'), v('pavise2 regen7 raven8 jelly4'), v('jelly6 swarm14 devourer1')
+    ],
     /* the spring valley: a short road, so fewer of everything, and spiders early */
     blossom: [
       v('grunt6'), v('swarm12', 'grunt4 swarm7'), v('grunt5 jelly2'), v('swarm14 grunt4', 'hound4 grunt4'), v('grunt5 colossus1'),

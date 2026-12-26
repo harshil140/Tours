@@ -73,7 +73,7 @@
   const harm = (...a) => a.map(s => s.split(' '));
   /* q: seconds to a quaver. plan: verse by verse, which tune, and whether it is sung; a verse without a tune lets the hall breathe.
      hour: lead is who sings (low pipe or not) and how far from the written octave, other is who answers; pad: how full the chords are */
-  const GARDEN = new Set(['temple', 'blossom']); /* lands that share the warm song */
+  const GARDEN = new Set(['temple', 'blossom', 'lagoon']); /* lands that share the warm song */
   const SONGS = {
     /* D dorian, 3/4: the old hall, calm and a little wistful */
     hall: {

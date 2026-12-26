@@ -6,13 +6,13 @@
   /* the picture's edges in tile-centre coordinates: VIEW in tools/world/scene.py */
   const FULL = [-3.7, -3.1, 34.7, 17.9], view = def => def.view || FULL; /* a smaller land names its own window in core.js */
   const V = { get x0() { return view(MAP.def)[0]; }, get y0() { return view(MAP.def)[1]; }, get x1() { return view(MAP.def)[2]; }, get y1() { return view(MAP.def)[3]; }, get w() { return this.x1 - this.x0; }, get h() { return this.y1 - this.y0; } };
-  const LIVE = { gorge: { fires: [[12.2, 15.9], [29.6, 9.7], [1.2, 4.9]] }, citadel: { fires: [[10.7, 17.1], [3.6, 1.05], [24.4, 15.2], [30.6, 14]], fall: { x: 14.42, y: -.62, w: .74, h: 3.4 } }, temple: { fires: [] }, blossom: { fires: [] } };
+  const LIVE = { gorge: { fires: [[12.2, 15.9], [29.6, 9.7], [1.2, 4.9]] }, citadel: { fires: [[10.7, 17.1], [3.6, 1.05], [24.4, 15.2], [30.6, 14]], fall: { x: 14.42, y: -.62, w: .74, h: 3.4 } }, temple: { fires: [] }, blossom: { fires: [] }, lagoon: { fires: [] } };
   const pic = () => MAP.big && Art.img('world_' + MAP.id);
   const clamp = (v, a, b) => (a > b ? (a + b) / 2 : Math.max(a, Math.min(b, v)));
 
   /* ---------- camera ---------- cam: the tile in the middle of the screen */
   R.zoomRange = function () {
-    const min = Math.max(this.W / V.w, this.H / V.h), mid = Math.max(min, clamp(Math.sqrt(this.W * this.H) / 14.5, 38, 58));
+    const min = Math.max(this.W / V.w, this.H / V.h), mid = MAP.def.fit && this.H > this.W ? min : /* upright, all of this land is in sight */ Math.max(min, clamp(Math.sqrt(this.W * this.H) / 14.5, 38, 58));
     return { min, mid, max: Math.max(min, mid * 1.7) };
   };
   R.placeCam = function () {
@@ -178,8 +178,8 @@
   const thumb = Art.mapThumb, thumbs = {};
   Art.mapThumb = function (id) {
     const p = OMW.mapDef(id).big && Art.img('world_' + id); if (!p) return thumb(id); if (thumbs[id]) return thumbs[id];
-    const v = document.createElement('canvas'); v.width = 402; v.height = 234; const c = v.getContext('2d'), E = view(OMW.mapDef(id)), z = 402 / (E[2] - E[0]), top = { blossom: 5.6 }[id] || 0, w = p.naturalWidth, k = w / 402; c.imageSmoothingQuality = 'high'; c.drawImage(p, 0, top * z * k, w, 234 * k, 0, 0, 402, 234); /* top: how many tiles of the picture's upper edge the card leaves out */
-    { const g = Art.img('gate_' + id), e = { citadel: [31.75, 7.65], gorge: [31.7, 10.35], temple: [31.6, 10.1], blossom: [12.6, 11.6] }[id]; if (g && e) { const gw = 2.9 * z, gh = gw * g.naturalHeight / g.naturalWidth; c.drawImage(g, (e[0] - E[0]) * z - gw / 2, (e[1] - E[1] - top + 1.1) * z - gh, gw, gh); } } /* the castle, which the game draws over the land */
+    const v = document.createElement('canvas'); v.width = 402; v.height = 234; const c = v.getContext('2d'), E = view(OMW.mapDef(id)), z = 402 / (E[2] - E[0]), top = { blossom: 5.6, lagoon: 6.4 }[id] || 0, w = p.naturalWidth, k = w / 402; c.imageSmoothingQuality = 'high'; c.drawImage(p, 0, top * z * k, w, 234 * k, 0, 0, 402, 234); /* top: how many tiles of the picture's upper edge the card leaves out */
+    { const g = Art.img('gate_' + id), e = { citadel: [31.75, 7.65], gorge: [31.7, 10.35], temple: [31.6, 10.1], blossom: [12.6, 11.6], lagoon: [6.6, 13.7] }[id]; if (g && e) { const gw = 2.9 * z, gh = gw * g.naturalHeight / g.naturalWidth; c.drawImage(g, (e[0] - E[0]) * z - gw / 2, (e[1] - E[1] - top + 1.1) * z - gh, gw, gh); } } /* the castle, which the game draws over the land */
     return (thumbs[id] = v.toDataURL('image/jpeg', .88));
   };
 })();

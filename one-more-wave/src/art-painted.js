@@ -231,7 +231,7 @@
     if (!has(e.type)) return oldUnit.call(this, e, px, py, time);
     const c = this.c, k = this.scale / Art.TILE, type = e.type, H = U[type].h, W = H * IMG[type].naturalWidth / IMG[type].naturalHeight;
     /* he faces where he walks, measured on the land: a dragged map must not turn him round */
-    const lx = (px - this.ox) / this.scale; if (e._lx === undefined || e.shove > .02 || (this.foes && this.foes.get(e))) e._lx = lx; else if (Math.abs(lx - e._lx) > .04) { e._face = lx < e._lx ? -1 : 1; e._lx = lx; }
+    const lx = (px - this.ox) / this.scale; if (e._lx === undefined || e.shove > .02 || (this.foes && this.foes.get(e))) e._lx = lx; else if ((lx - e._lx) * (e._face || 1) >= 0) e._lx = lx; else if (Math.abs(lx - e._lx) > .2) { /* it has really turned back: a road that only wavers, as on a bridge, does not count */ e._face = lx < e._lx ? -1 : 1; e._lx = lx; }
     const face = e._face || 1, still = e.frozen > 0 || e.holdT > 0, stride = this.stride && this.stride(e), clock = this.simT === undefined ? time : this.simT;
     const strip = walk(type), N = strip ? steps(type) : 10, legs = N === 6 ? 2 : 1, foe = this.foes && this.foes.get(e);
     /* in a fight: gather, then the long step of the lunge */

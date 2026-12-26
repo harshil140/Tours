@@ -1,6 +1,6 @@
 'use strict';
 /* === weight === what makes a fight look like bodies meeting. Every fighter carries a small set of springs: a blow shoves him back, he leans into
-   a start and rocks at a stop, turns through his side instead of flipping over, and settles again. Blades that meet throw sparks, feet raise dust or press
+   a start and rocks at a stop, and settles again. Blades that meet throw sparks, feet raise dust or press
    prints into the snow, and each figure casts a shadow of its own shape. Visual only: nothing here is read by the rules. */
 (function () {
   const OMW = globalThis.OMW, Art = OMW.Art, R = OMW.Renderer.prototype, TAU = Math.PI * 2, { MAP } = OMW, rnd = (a, b) => a + Math.random() * (b - a);
@@ -12,13 +12,13 @@
   /* ---------- springs ---------- x, y: pushed aside (board units), a: tilt to the right (radians), s: pressed flat. `go`: walking speed to the right, -1..1 */
   Art.body = function (o, time, face, go) {
     const b = o._b || (o._b = { x: 0, y: 0, a: 0, s: 0, vx: 0, vy: 0, va: 0, vs: 0, turn: face, at: time, go: 0 }); let dt = Math.max(0, Math.min(.1, time - b.at)); b.at = time;
-    b.go += ((go || 0) - b.go) * Math.min(1, dt * 9); b.turn += (face - b.turn) * Math.min(1, dt * 13); if (Math.abs(face - b.turn) < .02) b.turn = face;
+    b.go += ((go || 0) - b.go) * Math.min(1, dt * 9); b.turn = face;
     for (; dt > 0; dt -= .017) { const h = Math.min(.017, dt);
       b.vx += (-190 * b.x - 17 * b.vx) * h; b.vy += (-190 * b.y - 17 * b.vy) * h; b.va += (150 * (b.go * .085 - b.a) - 13 * b.va) * h; b.vs += (-320 * b.s - 19 * b.vs) * h; b.x += b.vx * h; b.y += b.vy * h; b.a += b.va * h; b.s += b.vs * h; }
     b.a = Math.max(-.42, Math.min(.42, b.a)); b.s = Math.max(-.12, Math.min(.16, b.s)); return b;
   };
-  /* a turn is quick and never shows a figure as thin as paper */
-  Art.side = b => (Math.abs(b.turn) < .62 ? (b.turn < 0 ? -.62 : .62) : b.turn);
+  /* a turn is a clean mirror: a painting narrowed on its way round looks pressed flat */
+  Art.side = b => (b.turn < 0 ? -1 : 1);
   /* which way to look: at whoever is being fought, and never to and fro between two steps */
   Art.facing = function (o, face, time) {
     const t = o.target; if (t && !t.dead && Math.abs(t.x - o.x) < 1.7 && Math.abs(t.y - o.y) < 1.2) { if (Math.abs(t.x - o.x) < .12 && o._look) return o._look; face = t.x < o.x ? -1 : 1; }

@@ -3445,14 +3445,21 @@ OMW.useMap('citadel');
   }
 
   /* ---------- effects ---------- every pitch is a step of the same scale */
-  const SCALE = ['D4', 'F4', 'G4', 'A4', 'C5', 'D5', 'F5', 'G5', 'A5'].map(note); let rung = 0;
+  const SCALE = ['D4', 'F4', 'G4', 'A4', 'C5', 'D5', 'F5', 'G5', 'A5'].map(note); let rung = 0, sigh = 0, crowd = 0, fellAt = -9;
   const FX = {
     tap: (t, o) => { bell(note('A4'), t, 0.05, 0.28, o); puff(t, 0.05, 0.04, 'bandpass', 900, 500, o); },
     buy: (t, o) => { bell(note('D5'), t, 0.05, 0.8, o); bell(note('A5'), t + 0.09, 0.04, 0.9, o); drum(t, 0.12, 95, o); },
     reward: (t, o) => ['D4', 'A4', 'D5', 'F5', 'A5'].forEach((n, i) => flute(note(n), t + i * 0.12, i === 4 ? 0.7 : 0.16, 0.06, o, false, -0.3 + i * 0.15)),
     chain: (t, o) => ['A4', 'C5', 'D5'].forEach((n, i) => bell(note(n) + 12, t + i * 0.06, 0.03, 0.5, o)),
     coin: (t, o) => bell(SCALE[5 + (rung++ % 4)] + 12, t, 0.04, 0.6, o, rand(-0.4, 0.4)),
-    die: (t, o) => { drum(t, 0.11, rand(105, 130), o); },
+    /* a foe falls: its last breath, one note of the chord the hall is holding, sinking away. Small ones sigh high, big ones low with a soft thud; a crowd falls quietly */
+    die: (t, o, size) => {
+      const v = Math.floor(Math.max(0, step - 1) / 48) % PLAN.length, ch = CH[HARM[PLAN[v][0]][Math.floor(Math.max(0, step - 1) / 6) % 8]], big = (size || 0.26) >= 0.3, small = size && size < 0.24;
+      crowd = t - fellAt < 0.6 ? Math.min(4, crowd + 1) : 0; fellAt = t;
+      const m = ch[1 + (sigh++ * 2) % 3] + (small ? 12 : 0) - (big ? 12 : 0) + (ch[1] < 52 && !big ? 12 : 0), f = hz(m), dur = big ? 0.85 : small ? 0.4 : 0.6, vol = (big ? 0.2 : 0.16) * (1 - crowd * 0.14), pan = rand(-0.35, 0.35), g = gain(t, vol, 0.045, dur, o, pan);
+      for (const [k, w] of [[1, 1], [2, 0.3], [3, 0.1]]) { const h = ctx.createGain(); h.gain.value = w; h.connect(g); const s = osc('sine', f * k, t, dur * 1.2, h); s.frequency.setValueAtTime(f * k, t + dur * 0.22); s.frequency.exponentialRampToValueAtTime(f * k * 0.84, t + dur * 1.1); }
+      puff(t, vol * 0.5, dur * 0.7, 'bandpass', f * 2.4, f * 1.3, o, 0.05, 1.4); if (big) drum(t + 0.03, 0.09, 62, o);
+    },
     boom: (t, o) => { drum(t, 0.26, 52, o); puff(t, 0.09, 0.45, 'lowpass', 700, 120, o); },
     bolt: (t, o) => { puff(t, 0.05, 0.14, 'bandpass', 3200, 1300, o, 0.004, 1.2); puff(t, 0.05, 0.07, 'lowpass', 500, 200, o); },
     gust: (t, o) => puff(t, 0.26, 0.9, 'bandpass', 380, 900, o, 0.22, 0.9),
@@ -3462,7 +3469,7 @@ OMW.useMap('citadel');
     smite: (t, o) => { drum(t, 0.3, 48, o); bell(note('D4'), t, 0.05, 1.6, o); puff(t, 0.06, 0.5, 'lowpass', 1200, 200, o); },
     fell: (t, o) => { drum(t, 0.34, 44, o); drum(t + 0.3, 0.2, 48, o); for (const [n, d] of [['D3', 0], ['A3', 0.12], ['D4', 0.24], ['F4', 0.36], ['A4', 0.48]]) bell(note(n), t + d, 0.05, 3.2, o); }
   };
-  const GAP = { boom: 0.17, bolt: 0.14, coin: 0.16, die: 0.12, freeze: 0.35, gust: 0.5, leak: 0.3, tap: 0.04 };
+  const GAP = { boom: 0.17, bolt: 0.14, coin: 0.16, die: 0.17, freeze: 0.35, gust: 0.5, leak: 0.3, tap: 0.04 };
 
   const Audio = {
     level: 0, names: Object.keys(FX), vol,
@@ -3482,9 +3489,9 @@ OMW.useMap('citadel');
     },
     /* the phone goes quiet when the game is put away */
     hush(away) { if (ctx) { if (away) ctx.suspend(); else ctx.resume(); } },
-    play(name) {
+    play(name, size) {
       if (!vol.sound || !ctx || ctx.state !== 'running' || !FX[name]) return; if (!out) build();
-      const now = ctx.currentTime; if (now - (last[name] === undefined ? -9 : last[name]) < (GAP[name] || 0.06)) return; last[name] = now; FX[name](now + 0.005, out.fx);
+      const now = ctx.currentTime; if (now - (last[name] === undefined ? -9 : last[name]) < (GAP[name] || 0.06)) return; last[name] = now; FX[name](now + 0.005, out.fx, size);
     },
     /* for checking by ear or by numbers: write some seconds of music, or one effect, into an offline context */
     sketch(c, secs, level, hour, name) { const keep = [ctx, out, step, noise]; ctx = c; build(); if (name) FX[name](0.05, out.fx); else { out.music.gain.value = loud(level); step = level > 1 ? 48 : 0; for (let t = 0.1; t < secs; t += Q) quaver(t, level, HOUR[hour]); } [ctx, out, step, noise] = keep; return c.startRendering(); }
@@ -3683,7 +3690,7 @@ OMW.useMap('citadel');
           case 'label': if (this.notes.length < 12) this.notes.push(f.text); break; /* shown in the side feed, never over the road */
           case 'boss': this.events.push({ k: 'boss', type: f.type }); if (this.opts.shake) this.shake = 8; break;
           case 'die': if (f.boss) { this.events.push({ k: 'slain', type: f.type }); this.addDecal({ kind: 'shock', x: f.x, y: f.y, r: 3, c: '#ffe9a0', life: 0.7 }); if (this.opts.shake) this.shake = 10; }
-            this.burst(f.x, f.y, f.c, f.boss ? 50 : 6, f.boss ? 4 : 1.8, f.boss ? 0.14 : 0.07, 2); A.play('die'); break;
+            this.burst(f.x, f.y, f.c, f.boss ? 50 : 6, f.boss ? 4 : 1.8, f.boss ? 0.14 : 0.07, 2); A.play('die', f.s); break;
           case 'coin': this.burst(f.x, f.y, '#ffd24a', 4, 1.6, 0.06, 4); A.play('coin'); break;
           case 'freeze': this.burst(f.x, f.y, '#cdf4ff', 8, 1.6, 0.06); A.play('freeze'); break;
           case 'shake': if (this.opts.shake) this.shake = Math.max(this.shake, f.a); break;
@@ -5150,7 +5157,7 @@ Art.card = function (id, tags) {
     if (!has(e.type)) return oldUnit.call(this, e, px, py, time);
     const c = this.c, k = this.scale / Art.TILE, type = e.type, H = U[type].h, W = H * IMG[type].naturalWidth / IMG[type].naturalHeight;
     /* he faces where he walks, measured on the land: a dragged map must not turn him round */
-    const lx = (px - this.ox) / this.scale; if (e._lx === undefined || e.shove > .02 || (this.foes && this.foes.get(e))) e._lx = lx; else if (Math.abs(lx - e._lx) > .04) { e._face = lx < e._lx ? -1 : 1; e._lx = lx; }
+    const lx = (px - this.ox) / this.scale; if (e._lx === undefined || e.shove > .02 || (this.foes && this.foes.get(e))) e._lx = lx; else if ((lx - e._lx) * (e._face || 1) >= 0) e._lx = lx; else if (Math.abs(lx - e._lx) > .2) { /* it has really turned back: a road that only wavers, as on a bridge, does not count */ e._face = lx < e._lx ? -1 : 1; e._lx = lx; }
     const face = e._face || 1, still = e.frozen > 0 || e.holdT > 0, stride = this.stride && this.stride(e), clock = this.simT === undefined ? time : this.simT;
     const strip = walk(type), N = strip ? steps(type) : 10, legs = N === 6 ? 2 : 1, foe = this.foes && this.foes.get(e);
     /* in a fight: gather, then the long step of the lunge */
@@ -5542,7 +5549,7 @@ Art.endScene = function (win) {
       const [, reach, kind] = ATTACK[e.type], q = this.strikePhase(e);
       tx = this.sx(foe.x, foe.y); ty = this.sy(foe.x, foe.y);
       const len = Math.hypot(tx - px, ty - py) || 1, ux = (tx - px) / len, uy = (ty - py) / len;
-      if (Math.abs(tx - px) > 1) e._face = tx < px ? -1 : 1;
+      if (Math.abs(tx - px) > (e._face ? .1 * this.scale : 1)) e._face = tx < px ? -1 : 1;
       /* wind up, snap forward, settle back */
       const wind = q < .45 ? sin(q / .45 * Math.PI / 2) : q < .55 ? 1 - (q - .45) / .1 : 0;
       const go = q < .45 ? 0 : q < .55 ? (q - .45) / .1 : q < .9 ? 1 - (q - .55) / .35 : 0;
@@ -8251,7 +8258,7 @@ Art.endScene = function (win) {
 (function(){
 'use strict';
 /* === weight === what makes a fight look like bodies meeting. Every fighter carries a small set of springs: a blow shoves him back, he leans into
-   a start and rocks at a stop, turns through his side instead of flipping over, and settles again. Blades that meet throw sparks, feet raise dust or press
+   a start and rocks at a stop, and settles again. Blades that meet throw sparks, feet raise dust or press
    prints into the snow, and each figure casts a shadow of its own shape. Visual only: nothing here is read by the rules. */
 (function () {
   const OMW = globalThis.OMW, Art = OMW.Art, R = OMW.Renderer.prototype, TAU = Math.PI * 2, { MAP } = OMW, rnd = (a, b) => a + Math.random() * (b - a);
@@ -8263,13 +8270,13 @@ Art.endScene = function (win) {
   /* ---------- springs ---------- x, y: pushed aside (board units), a: tilt to the right (radians), s: pressed flat. `go`: walking speed to the right, -1..1 */
   Art.body = function (o, time, face, go) {
     const b = o._b || (o._b = { x: 0, y: 0, a: 0, s: 0, vx: 0, vy: 0, va: 0, vs: 0, turn: face, at: time, go: 0 }); let dt = Math.max(0, Math.min(.1, time - b.at)); b.at = time;
-    b.go += ((go || 0) - b.go) * Math.min(1, dt * 9); b.turn += (face - b.turn) * Math.min(1, dt * 13); if (Math.abs(face - b.turn) < .02) b.turn = face;
+    b.go += ((go || 0) - b.go) * Math.min(1, dt * 9); b.turn = face;
     for (; dt > 0; dt -= .017) { const h = Math.min(.017, dt);
       b.vx += (-190 * b.x - 17 * b.vx) * h; b.vy += (-190 * b.y - 17 * b.vy) * h; b.va += (150 * (b.go * .085 - b.a) - 13 * b.va) * h; b.vs += (-320 * b.s - 19 * b.vs) * h; b.x += b.vx * h; b.y += b.vy * h; b.a += b.va * h; b.s += b.vs * h; }
     b.a = Math.max(-.42, Math.min(.42, b.a)); b.s = Math.max(-.12, Math.min(.16, b.s)); return b;
   };
-  /* a turn is quick and never shows a figure as thin as paper */
-  Art.side = b => (Math.abs(b.turn) < .62 ? (b.turn < 0 ? -.62 : .62) : b.turn);
+  /* a turn is a clean mirror: a painting narrowed on its way round looks pressed flat */
+  Art.side = b => (b.turn < 0 ? -1 : 1);
   /* which way to look: at whoever is being fought, and never to and fro between two steps */
   Art.facing = function (o, face, time) {
     const t = o.target; if (t && !t.dead && Math.abs(t.x - o.x) < 1.7 && Math.abs(t.y - o.y) < 1.2) { if (Math.abs(t.x - o.x) < .12 && o._look) return o._look; face = t.x < o.x ? -1 : 1; }

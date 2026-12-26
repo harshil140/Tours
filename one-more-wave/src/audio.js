@@ -104,14 +104,21 @@
   }
 
   /* ---------- effects ---------- every pitch is a step of the same scale */
-  const SCALE = ['D4', 'F4', 'G4', 'A4', 'C5', 'D5', 'F5', 'G5', 'A5'].map(note); let rung = 0;
+  const SCALE = ['D4', 'F4', 'G4', 'A4', 'C5', 'D5', 'F5', 'G5', 'A5'].map(note); let rung = 0, sigh = 0, crowd = 0, fellAt = -9;
   const FX = {
     tap: (t, o) => { bell(note('A4'), t, 0.05, 0.28, o); puff(t, 0.05, 0.04, 'bandpass', 900, 500, o); },
     buy: (t, o) => { bell(note('D5'), t, 0.05, 0.8, o); bell(note('A5'), t + 0.09, 0.04, 0.9, o); drum(t, 0.12, 95, o); },
     reward: (t, o) => ['D4', 'A4', 'D5', 'F5', 'A5'].forEach((n, i) => flute(note(n), t + i * 0.12, i === 4 ? 0.7 : 0.16, 0.06, o, false, -0.3 + i * 0.15)),
     chain: (t, o) => ['A4', 'C5', 'D5'].forEach((n, i) => bell(note(n) + 12, t + i * 0.06, 0.03, 0.5, o)),
     coin: (t, o) => bell(SCALE[5 + (rung++ % 4)] + 12, t, 0.04, 0.6, o, rand(-0.4, 0.4)),
-    die: (t, o) => { drum(t, 0.11, rand(105, 130), o); },
+    /* a foe falls: its last breath, one note of the chord the hall is holding, sinking away. Small ones sigh high, big ones low with a soft thud; a crowd falls quietly */
+    die: (t, o, size) => {
+      const v = Math.floor(Math.max(0, step - 1) / 48) % PLAN.length, ch = CH[HARM[PLAN[v][0]][Math.floor(Math.max(0, step - 1) / 6) % 8]], big = (size || 0.26) >= 0.3, small = size && size < 0.24;
+      crowd = t - fellAt < 0.6 ? Math.min(4, crowd + 1) : 0; fellAt = t;
+      const m = ch[1 + (sigh++ * 2) % 3] + (small ? 12 : 0) - (big ? 12 : 0) + (ch[1] < 52 && !big ? 12 : 0), f = hz(m), dur = big ? 0.85 : small ? 0.4 : 0.6, vol = (big ? 0.2 : 0.16) * (1 - crowd * 0.14), pan = rand(-0.35, 0.35), g = gain(t, vol, 0.045, dur, o, pan);
+      for (const [k, w] of [[1, 1], [2, 0.3], [3, 0.1]]) { const h = ctx.createGain(); h.gain.value = w; h.connect(g); const s = osc('sine', f * k, t, dur * 1.2, h); s.frequency.setValueAtTime(f * k, t + dur * 0.22); s.frequency.exponentialRampToValueAtTime(f * k * 0.84, t + dur * 1.1); }
+      puff(t, vol * 0.5, dur * 0.7, 'bandpass', f * 2.4, f * 1.3, o, 0.05, 1.4); if (big) drum(t + 0.03, 0.09, 62, o);
+    },
     boom: (t, o) => { drum(t, 0.26, 52, o); puff(t, 0.09, 0.45, 'lowpass', 700, 120, o); },
     bolt: (t, o) => { puff(t, 0.05, 0.14, 'bandpass', 3200, 1300, o, 0.004, 1.2); puff(t, 0.05, 0.07, 'lowpass', 500, 200, o); },
     gust: (t, o) => puff(t, 0.26, 0.9, 'bandpass', 380, 900, o, 0.22, 0.9),
@@ -121,7 +128,7 @@
     smite: (t, o) => { drum(t, 0.3, 48, o); bell(note('D4'), t, 0.05, 1.6, o); puff(t, 0.06, 0.5, 'lowpass', 1200, 200, o); },
     fell: (t, o) => { drum(t, 0.34, 44, o); drum(t + 0.3, 0.2, 48, o); for (const [n, d] of [['D3', 0], ['A3', 0.12], ['D4', 0.24], ['F4', 0.36], ['A4', 0.48]]) bell(note(n), t + d, 0.05, 3.2, o); }
   };
-  const GAP = { boom: 0.17, bolt: 0.14, coin: 0.16, die: 0.12, freeze: 0.35, gust: 0.5, leak: 0.3, tap: 0.04 };
+  const GAP = { boom: 0.17, bolt: 0.14, coin: 0.16, die: 0.17, freeze: 0.35, gust: 0.5, leak: 0.3, tap: 0.04 };
 
   const Audio = {
     level: 0, names: Object.keys(FX), vol,
@@ -141,9 +148,9 @@
     },
     /* the phone goes quiet when the game is put away */
     hush(away) { if (ctx) { if (away) ctx.suspend(); else ctx.resume(); } },
-    play(name) {
+    play(name, size) {
       if (!vol.sound || !ctx || ctx.state !== 'running' || !FX[name]) return; if (!out) build();
-      const now = ctx.currentTime; if (now - (last[name] === undefined ? -9 : last[name]) < (GAP[name] || 0.06)) return; last[name] = now; FX[name](now + 0.005, out.fx);
+      const now = ctx.currentTime; if (now - (last[name] === undefined ? -9 : last[name]) < (GAP[name] || 0.06)) return; last[name] = now; FX[name](now + 0.005, out.fx, size);
     },
     /* for checking by ear or by numbers: write some seconds of music, or one effect, into an offline context */
     sketch(c, secs, level, hour, name) { const keep = [ctx, out, step, noise]; ctx = c; build(); if (name) FX[name](0.05, out.fx); else { out.music.gain.value = loud(level); step = level > 1 ? 48 : 0; for (let t = 0.1; t < secs; t += Q) quaver(t, level, HOUR[hour]); } [ctx, out, step, noise] = keep; return c.startRendering(); }

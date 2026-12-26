@@ -186,7 +186,7 @@
           case 'label': if (this.notes.length < 12) this.notes.push(f.text); break; /* shown in the side feed, never over the road */
           case 'boss': this.events.push({ k: 'boss', type: f.type }); if (this.opts.shake) this.shake = 8; break;
           case 'die': if (f.boss) { this.events.push({ k: 'slain', type: f.type }); this.addDecal({ kind: 'shock', x: f.x, y: f.y, r: 3, c: '#ffe9a0', life: 0.7 }); if (this.opts.shake) this.shake = 10; }
-            this.burst(f.x, f.y, f.c, f.boss ? 50 : 6, f.boss ? 4 : 1.8, f.boss ? 0.14 : 0.07, 2); A.play('die'); break;
+            this.burst(f.x, f.y, f.c, f.boss ? 50 : 6, f.boss ? 4 : 1.8, f.boss ? 0.14 : 0.07, 2); A.play('die', f.s); break;
           case 'coin': this.burst(f.x, f.y, '#ffd24a', 4, 1.6, 0.06, 4); A.play('coin'); break;
           case 'freeze': this.burst(f.x, f.y, '#cdf4ff', 8, 1.6, 0.06); A.play('freeze'); break;
           case 'shake': if (this.opts.shake) this.shake = Math.max(this.shake, f.a); break;

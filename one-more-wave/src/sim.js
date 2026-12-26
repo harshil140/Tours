@@ -629,7 +629,7 @@
         fire(target, 15);
         if (ex.pierce) { const o = list.filter(e => e !== target).sort((a, b) => b.d - a.d)[0]; if (o) fire(o, 15); }
       } else if (kind === 'flame' || kind === 'plaguefire' || kind === 'frost' || kind === 'venom' || kind === 'midas') {
-        fire(target, kind === 'midas' ? 11 : kind === 'venom' ? 6.5 : 9);
+        fire(target, kind === 'midas' ? 11 : kind === 'venom' ? 10 : 9);
       } else if (kind === 'mortar') {
         const flight = 0.55, v = target.frozen > 0 ? 0 : target.speed * (1 - (target.chillT > 0 ? target.slow : 0));
         const p = MAP.pos(Math.min(MAP.length, target.d + v * flight), {}, target.lane);
@@ -810,7 +810,7 @@
         if (p.kind === 'mortar') {
           p.t += dt;
           const k = Math.min(1, p.t / p.flight);
-          p.x = p.sx + (p.tx - p.sx) * k; p.y = p.sy + (p.ty - p.sy) * k; p.h = Math.sin(k * Math.PI) * 1.2;
+          p.x = p.sx + (p.tx - p.sx) * k; p.y = p.sy + (p.ty - p.sy) * k;
           if (k >= 1) p.done = true;
         } else {
           if (p.target && !p.target.dead) { p.tx = p.target.x; p.ty = p.target.y; }

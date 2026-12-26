@@ -20,7 +20,7 @@
       this.addDecal({ kind: 'scorch', x, y, life: 0.9, r: 0.24, c });
     } else if (kind === 'bone') this.burst(x, y, '#d8ccff', 7, 1.6, 0.06, 2);
     else if (kind === 'frost') OMW.Art.img('z_ice') || this.addDecal({ kind: 'ice', x, y, life: 0.55, a: rand(0, TAU) });
-    else if (kind === 'venom') { if (!OMW.Art.img('q_venom')) { this.addDecal({ kind: 'splat', x, y, life: 1.4, seed: rand(0, 99) }); this.burst(x, y, '#b8f86a', 6, 1.5, 0.06, 4); } }
+    else if (kind === 'venom') this.burst(x, y, '#7cc24a', 6, 1.5, 0.05, 4);
     else if (kind === 'midas') { if (!OMW.Art.img('z_chip')) this.addDecal({ kind: 'glint', x, y, life: 0.35 }); this.burst(x, y, '#ffd24a', 5, 1.8, 0.05, 5); }
     else if (kind === 'mortar') {
       const r = f.r || 1;
@@ -42,10 +42,6 @@
       if (d.kind === 'scorch') { OMW.Art.stain(c, 0, 0, d.r * s, '#140a06', fade * 0.6); this.blob(d.c, 0, 0, d.r * s * 1.3, fade * 0.7); }
       else if (d.kind === 'crater') {
         OMW.Art.crater(c, 0, 0, d.r * s, Math.min(1, fade * 2), d.seed); if (k < 0.25) this.blob('#ff7a2f', 0, 0, d.r * s * 1.4, 1 - k * 4);
-      } else if (d.kind === 'splat') {
-        c.globalAlpha = Math.min(1, fade * 2) * 0.75; c.fillStyle = '#4c9a1c';
-        for (let i = 0; i < 6; i++) { const a = i * 2.4 + d.seed, r = i ? (0.1 + (i % 3) * 0.05) * s : 0; c.beginPath(); c.ellipse(Math.cos(a) * r * 1.5, Math.sin(a) * r, (i ? 0.07 : 0.19) * s, (i ? 0.05 : 0.12) * s, 0, 0, TAU); c.fill(); }
-        c.fillStyle = '#b8f86a'; for (let i = 0; i < 3; i++) { const p = (d.t * 1.6 + i / 3) % 1; c.beginPath(); c.arc((i - 1) * 0.1 * s, -p * 0.12 * s, (1 - p) * 0.035 * s, 0, TAU); c.fill(); }
       }
       c.restore();
     }
@@ -115,83 +111,10 @@
 
   /* venom: one long shard of living fluid. Sharp at the head, it is drawn out in flight, twists like a ribbon and snaps short as it lands.
      q: how far along the lob the head is (0..1); far: length of the lob in tiles */
-  R.ribbon = function (x0, y0, x1, y1, q, far, T, ground) {
-    const c = this.c, s = this.scale, N = 22, pull = Math.sin(Math.PI * Math.min(1, q * 1.05)), len = (.95 + .75 * pull) / Math.max(.6, far), tail = Math.max(0, q - len), nx = -(y1 - y0), ny = x1 - x0, nl = Math.hypot(nx, ny) || 1, arc = s * Math.min(.62, .22 + far * .16), have = Math.min(1, (q - tail) / len);
-    const at = u => [x0 + (x1 - x0) * u, y0 + (y1 - y0) * u - Math.sin(Math.PI * u) * arc], P = [];
-    /* the whole length snakes; the head flies true */
-    for (let i = 0; i <= N; i++) { const f = i / N, p = at(tail + (q - tail) * f), w = Math.sin(f * 7.6 * have - T * 15) * s * .13 * Math.pow(1 - f, .75) * have; P.push([p[0] + nx / nl * w, p[1] + ny / nl * w]); }
-    /* side(k): a line along the ribbon, k = -1..1 across its width; the band turns, so its lines cross over and back */
-    const O = P.map((p, i) => { const f = i / N, a = P[Math.max(0, i - 1)], b = P[Math.min(N, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1, w = s * .1 * (1.1 - .25 * pull) * (.35 + .65 * have) * (f < .74 ? Math.pow(f / .74, .85) * (.8 + .2 * Math.cos((f - .74) * 13)) : 1 - (f - .74) / .26); return [-dy / d * w, dx / d * w]; });
-    const side = k => P.map((p, i) => { const z = typeof k === 'number' ? k : k(i / N); return [p[0] + O[i][0] * z, p[1] + O[i][1] * z]; });
-    const run = (l, first) => { l.forEach((p, i) => { if (!i && first) c.moveTo(p[0], p[1]); else if (i && i < l.length - 1) c.quadraticCurveTo(p[0], p[1], (p[0] + l[i + 1][0]) / 2, (p[1] + l[i + 1][1]) / 2); else c.lineTo(p[0], p[1]); }); };
-    const band = (a, b, paint) => { c.beginPath(); run(side(a), true); run(side(b).reverse()); c.closePath(); c.fillStyle = paint; c.fill(); };
-    const blend = (...l) => { const g = c.createLinearGradient(P[0][0], P[0][1], P[N][0], P[N][1] + .01); l.forEach((k, i) => g.addColorStop(i / (l.length - 1), k)); return g; };
-    const turn = (f, o) => Math.cos(f * 9 - T * 11 + o) * Math.min(1, (1 - f) * 2.4);
-    c.save(); c.lineJoin = c.lineCap = 'round';
-    c.fillStyle = 'rgba(8,16,4,.14)'; c.beginPath(); c.ellipse(P[14][0], ground + s * .05, s * (.1 + len * far * .14), s * .035, 0, 0, TAU); c.fill();
-    /* smoked green glass: thin veils laid over each other, densest along the core and fading out at the rim, so the ground shows through */
-    for (const [k, a, b] of [[1.5, '14', '22'], [1.18, '20', '34'], [.9, '30', '50'], [.62, '38', '5c'], [.34, '34', '58']]) band(k, -k, blend('#06281000', '#08321466', '#0c4a1c' + a, '#145c20' + b, '#2a7a26' + b));
-    band(-.95, f => turn(f, 0) * .6 - .15, blend('#02180a00', '#03200e50', '#04281070', '#08361478', '#12481a50'));
-    band(f => .62 + turn(f, .6) * .1, f => .34 + turn(f, .6) * .26, blend('#9fdc6a00', '#8fd05a10', '#a4dc6a30', '#bfe88a58', '#d8f4a870'));
-    /* beads it leaves behind */
-    for (let i = 0; i < 3; i++) { const u = tail - (.02 + i * .09) / Math.max(.6, far); if (u < 0) break; const p = at(u), r = s * (.028 - i * .006); c.fillStyle = i ? '#1f5c2070' : '#2f782890'; c.beginPath(); c.ellipse(p[0] + Math.sin(T * 9 + i * 2) * s * .04, p[1] + s * .05 * (i + 1), r * .8, r * 1.25, 0, 0, TAU); c.fill(); }
-    c.restore();
-  };
-
-  R.drawShots = function (sim, X, Y, T) {
-    const c = this.c, s = this.scale;
-    for (const p of sim.shots) {
-      const type = p.tower.type, mz = OMW.Art.muzzle(type) * s / OMW.Art.TILE;
-      /* shots leave from the weapon and settle onto the target */
-      const whole = Math.hypot(p.tx - p.tower.x, p.ty - p.tower.y) || 1, left = Math.min(1, Math.hypot(p.tx - p.x, p.ty - p.y) / whole);
-      const px = X(p.x, p.y), ground = Y(p.x, p.y), py = ground - (p.h || 0) * s + mz * left;
-      const tx = X(p.tx, p.ty), ty = Y(p.tx, p.ty), a = Math.atan2(ty - py, tx - px);
-      if (p.kind === 'bolt') {
-        c.lineCap = 'round';
-        c.beginPath(); c.moveTo(px - Math.cos(a) * s * 0.95, py - Math.sin(a) * s * 0.95); c.lineTo(px, py); c.strokeStyle = 'rgba(255,241,208,.3)'; c.lineWidth = s * 0.05; c.stroke();
-        c.save(); c.translate(px, py); c.rotate(a);
-        c.strokeStyle = '#1d120a'; c.lineWidth = s * 0.11; c.beginPath(); c.moveTo(-0.34 * s, 0); c.lineTo(0, 0); c.stroke();
-        c.strokeStyle = '#d9b27c'; c.lineWidth = s * 0.055; c.stroke();
-        c.fillStyle = '#eef3fa'; c.beginPath(); c.moveTo(0.13 * s, 0); c.lineTo(-0.04 * s, -0.08 * s); c.lineTo(-0.04 * s, 0.08 * s); c.closePath(); c.fill();
-        c.fillStyle = '#b3202e'; c.beginPath(); c.moveTo(-0.26 * s, 0); c.lineTo(-0.4 * s, -0.08 * s); c.lineTo(-0.34 * s, 0); c.lineTo(-0.4 * s, 0.08 * s); c.closePath(); c.fill();
-        c.restore();
-      } else if (p.kind === 'flame' || p.kind === 'plaguefire') {
-        /* a roaring jet from the brazier to the leading gout */
-        const x0 = X(p.tower.x, p.tower.y), y0 = Y(p.tower.x, p.tower.y) + mz, green = p.kind === 'plaguefire';
-        const cols = green ? ['#3f8a12', '#a8e82a', '#fbffd0'] : ['#d8381a', '#ff8a1f', '#ffe9a0'];
-        c.globalCompositeOperation = 'lighter';
-        for (let i = 1; i <= 9; i++) {
-          const q = i / 9, wob = Math.sin(T * 34 + i * 1.7) * s * 0.07 * q;
-          const x = x0 + (px - x0) * q - Math.sin(a) * wob, y = y0 + (py - y0) * q + Math.cos(a) * wob;
-          this.blob(cols[0], x, y, s * (0.09 + 0.2 * q), 0.7); this.blob(cols[1], x, y, s * (0.05 + 0.13 * q), 0.85);
-          if (i % 2) this.blob(cols[2], x, y, s * (0.03 + 0.05 * q));
-        }
-        c.globalCompositeOperation = 'source-over';
-      } else if (p.kind === 'frost') {
-        c.save(); c.translate(px, py); c.rotate(a);
-        this.blob('#7fd8ff', 0, 0, s * 0.28, 0.8);
-        c.fillStyle = '#e8fbff'; c.strokeStyle = '#2a6a9a'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(0.2 * s, 0); c.lineTo(0, -0.08 * s); c.lineTo(-0.18 * s, 0); c.lineTo(0, 0.08 * s); c.closePath(); c.fill(); c.stroke();
-        c.restore();
-        if (Math.random() < 0.5) this.addSpark({ x: p.x + rand(-0.1, 0.1), y: p.y + rand(-0.1, 0.1), life: 0.3, c: '#bfeeff', s: 0.045 });
-      } else if (p.kind === 'venom') {
-        this.ribbon(X(p.tower.x, p.tower.y), Y(p.tower.x, p.tower.y) + mz, tx, ty, 1 - left, whole, T + p.tower.id * 1.7, ground);
-      } else if (p.kind === 'midas') {
-        /* a spinning coin */
-        const spin = Math.abs(Math.cos(T * 18 + p.tower.id));
-        this.blob('#ffd24a', px, py, s * 0.25, 0.7);
-        c.fillStyle = '#ffd24a'; c.strokeStyle = '#5a3a04'; c.lineWidth = 1.5; c.beginPath(); c.ellipse(px, py, s * 0.13 * (0.2 + 0.8 * spin), s * 0.13, 0, 0, TAU); c.fill(); c.stroke();
-      } else if (p.kind === 'mortar') {
-        const gold = type === 'goldcannon', h = p.h || 0;
-        c.fillStyle = `rgba(0,0,0,${0.45 - h * 0.2})`; c.beginPath(); c.ellipse(px, ground, s * 0.15, s * 0.08, 0, 0, TAU); c.fill();
-        const rad = s * (gold ? 0.2 : 0.16) * (1 + h * 0.4);
-        this.blob(gold ? '#ffe9a0' : '#ff7a2a', px, py, rad * 2, .55); OMW.Art.shot(c, px, py, rad, gold);
-        if (Math.random() < 0.6) this.addSpark({ x: p.x, y: p.y - h, vy: -0.2, life: 0.4, c: gold ? '#ffd24a' : '#8a8494', s: 0.08 });
-      } else if (p.kind === 'bone') {
-        this.blob(type === 'plaguecrypt' ? '#8ee04a' : '#b8a8ff', px, py, s * 0.26, 0.85);
-        c.save(); c.translate(px, py); c.rotate(T * 14); c.strokeStyle = '#f4ecd4'; c.lineWidth = s * 0.055; c.lineCap = 'round'; c.beginPath(); c.moveTo(-0.13 * s, 0); c.lineTo(0.13 * s, 0); c.stroke();
-        c.fillStyle = '#f4ecd4'; for (const q of [-1, 1]) for (const w of [-1, 1]) { c.beginPath(); c.arc(q * 0.14 * s, w * 0.035 * s, 0.035 * s, 0, TAU); c.fill(); } c.restore();
-      } else { this.blob(p.c, px, py, s * 0.2); this.blob('#ffffff', px, py, s * 0.06); }
-    }
+  /* anything thrown by a tower is a shard, see art-light.js; this is the plain spark for whatever has no shard of its own */
+  R.drawShots = function (sim, X, Y) {
+    const s = this.scale;
+    for (const p of sim.shots) { const x = X(p.x, p.y), y = Y(p.x, p.y); this.blob(p.c, x, y, s * 0.2); this.blob('#ffffff', x, y, s * 0.06); }
   };
 
   /* Parasite tendrils writhe back to their host, carrying beads of stolen life */

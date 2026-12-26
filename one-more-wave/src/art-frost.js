@@ -122,15 +122,8 @@
     if (this.drift && this.drift.length) { for (const p of this.drift) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z = Math.max(0, p.z + p.vz * dt); p.vz -= (p.g || 0) * dt; const d = Math.exp(-dt * 2.6); p.vx *= d; p.vy *= d; if (!p.g) p.vz *= d; } this.drift = this.drift.filter(p => p.t < p.life); }
     drawDrift(this, X, Y, true); return bodies2.apply(this, arguments);
   };
-  /* the shard: clear ice with a tail of cold breath */
   R.drawShots = function (sim, X, Y, T) {
-    shots.apply(this, arguments); const c = this.c, s = this.scale; if (!puffs) soft();
-    for (const p of sim.shots) {
-      if (p.kind !== 'frost') continue; const mz = Art.muzzle(p.tower.type) * s / Art.TILE, whole = Math.hypot(p.tx - p.tower.x, p.ty - p.tower.y) || 1, left = Math.min(1, Math.hypot(p.tx - p.x, p.ty - p.y) / whole);
-      const x = X(p.x, p.y), y = Y(p.x, p.y) - (p.h || 0) * s + mz * left, a = Math.atan2(Y(p.tx, p.ty) - y, X(p.tx, p.ty) - x), dx = Math.cos(a) * s, dy = Math.sin(a) * s;
-      for (let i = 5; i > 0; i--) put(c, puffs[i % 3], x - dx * i * .13, y - dy * i * .13 + Math.sin(T * 14 + i) * s * .02, s * (.2 + i * .045), .62 - i * .09, i + T * 3);
-      c.globalAlpha = 1; c.save(); c.translate(x, y); c.rotate(a + Math.PI / 2); c.scale(s / 100, s / 100); spike(c, 0, 14, .5, 19, 3); spike(c, 0, 14, -.5, 19, 3); spike(c, 0, 20, 0, 56, 5.5); c.restore();
-    }
+    shots.apply(this, arguments); if (!puffs) soft();
     drawDrift(this, X, Y, false);
   };
   /* frost gathers at the muzzle and is breathed out towards the enemy (board units, already faded by the caller) */

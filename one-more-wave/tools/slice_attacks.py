@@ -21,7 +21,7 @@ GREEN = lambda c: np.stack([c[..., 1] * .62, c[..., 0] * .74, c[..., 2] * .42], 
 # hits and loops: file, name, scale, the ground point in the 512 cell
 for f, n, k, gy in [('mortar_blast', 'explosion', .5, 391), ('frost_hit', 'ice', .4, 307), ('burning_loop', 'burn', .42, 412), ('poisoned_loop', 'poison', .42, 440), ('venom_hit', 'acid', .42, 376), ('gold_hit', 'gold', .4, 420), ('soul_hit', 'magic', .42, 393), ('tesla_hit', 'zap', .42, 352), ('sun_hit', 'sun', .4, 360), ('bolt_hit', 'chip', .4, 285)]:
     x0, y0, x1, y1 = strip(cells(os.path.join(B, f + '_sheet.png'), range(7), 30 if n in ('explosion', 'magic', 'sun') else 9), 'z_' + n, k); hits.append(f'{n}: [{x1 - x0}, {y1 - y0}, {256 - x0}, {gy - y0}]')
-for f, n, use, col in [('fire_shot', 'fire', range(6), None), ('fire_shot', 'gas', range(6), GREEN), ('frost_shot', 'frost', range(1, 6), None), ('venom_shot', 'venom', range(6), None), ('soul_shot', 'soul', range(1, 6), None), ('wind_gust', 'wind', range(7), None)]:
+for f, n, use, col in [('fire_shot', 'fire', range(6), None), ('fire_shot', 'gas', range(6), GREEN), ('frost_shot', 'frost', range(1, 6), None), ('soul_shot', 'soul', range(1, 6), None), ('wind_gust', 'wind', range(7), None)]:
     cs = cells(os.path.join(A, f + '_sheet.png'), use)
     if n == 'frost':     # the tails were cut off by the edge of the cell: let them thin out instead
         for c in cs: s = np.where((c[..., 3] > 20).sum(0) > 6)[0][0]; r = np.clip((np.arange(512) - s) / 95, 0, 1); c[..., 3] *= r * r * (3 - 2 * r)

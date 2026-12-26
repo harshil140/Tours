@@ -50,10 +50,9 @@
         const c = HIT[f.kind] || HIT.bolt;
         if (f.kind === 'mortar') { explode(this, f.x, f.y, f.r || 1, f.gold ? '#ffd24a' : '#ff8a2a'); continue; }
         light(this, f.x, f.y, .7, c[0], .55, .18);
-        if (f.kind === 'venom' && Art.img('q_venom')) continue;
         spray(this, 3, f.x, f.y, .25, 'spark', c, 3.2, 2, .035, .28, 7, 2);
         if (f.kind === 'frost') spray(this, 4, f.x, f.y, .25, 'shard', c, 1.8, 2.4, .09, .55, 9);
-        else if (f.kind === 'venom') spray(this, 4, f.x, f.y, .25, 'drop', ['#6cc22a', '#a8e85a'], 1.6, 2.2, .045, .5, 10);
+        else if (f.kind === 'venom') { spray(this, 5, f.x, f.y, .25, 'shard', ['#2f8a34', '#7fcf4a', '#c9f58a'], 2, 2.2, .085, .5, 9); spray(this, 2, f.x, f.y, .25, 'drop', ['#4f9a2a', '#a8e85a'], 1.4, 2, .04, .5, 10); }
         else if (f.kind === 'flame' || f.kind === 'plaguefire') spray(this, 3, f.x, f.y, .2, 'glow', c, .5, 1.6, .12, .5, -1);
       } else if (f.k === 'boom') explode(this, f.x, f.y, Math.min(2, Math.max(.6, f.r)), f.c);
       else if (f.k === 'die') {
@@ -149,13 +148,6 @@
     const calm = 1 / (1 + Math.max(0, busy - 1) * .55); j.calm = calm;
     const halo = (x, y, r, col, a) => { if (!j.bloom) return; g.globalAlpha = a * calm; g.drawImage(this.glow(col), (x - r) / 4, (y - r) / 4, r / 2, r / 2); };
 
-    /* trails behind everything in flight */
-    for (const p of sim.shots) {
-      const col = (HIT[p.kind] || [p.c || '#ffffff'])[0], z = -Art.muzzle(p.tower.type) / Art.TILE * .5 + (p.h || 0);
-      if (p.kind === 'venom') continue; /* a ribbon, not a light */
-      halo(X(p.x, p.y), Y(p.x, p.y) - z * s, s * .55, col, p.kind === 'frost' ? .4 : .8);
-      if (p.kind !== 'frost' && sim.active && Math.random() < .8 * j.quality) emit(this, { x: p.x + rand(-.05, .05), y: p.y + rand(-.05, .05), z, kind: p.kind === 'mortar' ? 'smoke' : 'glow', c: p.kind === 'mortar' ? '#5a505a' : col, s: p.kind === 'mortar' ? .11 : .09, life: p.kind === 'mortar' ? .45 : .22 });
-    }
     for (const b of sim.beams) for (const n of b.nodes) if (!n.e.dead) {
       halo(X(n.e.x, n.e.y), Y(n.e.x, n.e.y), s * .55, b.c, .3);
       if (Math.random() < .12 * j.quality) spray(this, 1, n.e.x, n.e.y, .25, 'spark', [b.c, '#ffffff'], 2.2, 2, .04, .25, 7, 2);

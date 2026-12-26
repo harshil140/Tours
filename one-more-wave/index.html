@@ -1332,7 +1332,7 @@ OMW.useMap('citadel');
     barracks: {
       name: 'Barracks', cost: 75, color: '#c9ced8', kind: 'guard', tags: ['physical', 'control'],
       dmg: 16, cd: 0.9, range: 1.6, crit: 0.05, ex: { guards: 2, holdDur: 0.8, armorPen: 0 },
-      desc: 'Soldiers hold the road and fight. Tap them to post them elsewhere. Fallen ones return after 6s. Bosses cannot be blocked.',
+      desc: 'Soldiers hold the road and fight. Tap them to post them elsewhere. Fallen ones return after 6s. Even a boss stops to fight them, but beats them down fast.',
       good: 'Stalling in your other towers\' range', bad: 'Short reach, bosses', target: 'first',
       paths: [
         { name: 'Steel', tiers: [T('Sharp Blades', '+50% damage', 60, { dmg: 0.5 }), T('War Hammers', 'Ignores 8 armour, +40% damage', 110, { dmg: 0.4, ex: { armorPen: 8 } }), T('Champions', 'Damage x2', 220, { mul: 2 })] },
@@ -1638,6 +1638,7 @@ OMW.useMap('citadel');
   /* Risk levels climb with the run: gentle while the first towers go up, savage once engines are running. */
   OMW.riskRamp = w => (w < 10 ? 0.15 + 0.85 * (w - 1) / 9 : 1 + Math.min(w - 10, 12) / 10 * 0.4);
   OMW.RISK_DOT = 0.9; OMW.RISK_COLD = 0.5; OMW.RISK_LIGHT = 0.2; OMW.RISK_BLOOD = 0; OMW.RISK_HELD = 0.6;
+  OMW.BOSS_HIT = 0.45; OMW.BOSS_SMITE = 1.3; OMW.BOSS_HP = 0.014; /* health a second a boss takes from every soldier around it, and from the commander (whose toughness is 5); BOSS_HP: more health per wave after the fifth, for the time these fights cost it */
   OMW.DOOM = 2.5; OMW.SURGE = 0.6; OMW.RESTRIKE = 0.45; OMW.GOLD_START = 0.2; /* share of the risk gold paid on wave 1; the rest arrives as the danger does */
   OMW.diffAt = function (id, wave) {
     const d = OMW.DIFFICULTIES[id || 'normal'], r = OMW.riskRamp(wave);
@@ -1939,7 +1940,7 @@ OMW.useMap('citadel');
     spawn(type, dist, lane) {
       if (this.enemies.length >= LIMIT.enemies) return null;
       const d = OMW.ENEMIES[type], diff = this.diff;
-      const hp = safe(d.hp * OMW.hpScale(this.wave) * diff.hp * MAP.tough(this.wave, d.boss));
+      const hp = safe(d.hp * (d.boss ? 1 + OMW.BOSS_HP * Math.max(0, this.wave - 5) : 1) * OMW.hpScale(this.wave) * diff.hp * MAP.tough(this.wave, d.boss));
       const e = {
         id: this.nextEnemy++, type, def: d, boss: d.boss || null, lane: lane ? 1 : 0, d: Math.max(dist || 0, MAP.start(lane)), out: 0, rush: 1, rushT: 0, x: 0, y: 0,
         hp, maxHp: hp, baseHp: hp / diff.hp, shield: hp * ((d.shield || 0) + diff.shield), armor: d.armor * (1 + 0.14 * (this.wave - 1)),
@@ -2051,12 +2052,15 @@ OMW.useMap('citadel');
       out.x -= dy / len * side; out.y += dx / len * side;
       return out;
     }
+    /* Who fights whom, for soldiers and the commander alike: one each. An enemy beyond their number walks on. Whoever finds nobody free
+       joins in on a boss, else on the foremost, and leaves again for the next free enemy as long as somebody stays. */
     stepSquads(dt) {
+      for (const e of this.enemies) { e.claim = 0; e.engaged = 0; }
+      const lord = this.hero; if (!lord.dead && lord.target && !lord.target.dead) lord.target.claim++;
       const squads = [];
       for (const t of this.run.towers) if (OMW.TOWERS[t.type].kind === 'guard') squads.push(t);
       squads.push(...this.camps);
       if (!squads.length) return;
-      for (const e of this.enemies) { e.claim = 0; e.engaged = 0; }
       for (const t of squads) for (const m of this.rt(t).squad) if (m.target && !m.target.dead && !m.dead) m.target.claim++;
       const goal = {};
       for (const t of squads) {
@@ -2078,7 +2082,7 @@ OMW.useMap('citadel');
           /* spread out: leave a shared enemy as soon as a free one is in reach */
           if (!m.target || m.target.claim > 1) {
             let free = null, any = null;
-            for (const e of list) { if (!any || e.d > any.d) any = e; if (!e.claim && !e.boss && (!free || e.d > free.d)) free = e; }
+            for (const e of list) { if (!any || (e.boss ? !any.boss : !any.boss && e.d > any.d)) any = e; if (!e.claim && (!free || (e.boss ? !free.boss : !free.boss && e.d > free.d))) free = e; } /* somebody always steps up to a boss first */
             const next = free || m.target || any;
             if (next !== m.target) { if (m.target) m.target.claim--; if (next) next.claim++; m.target = next; }
           }
@@ -2089,7 +2093,7 @@ OMW.useMap('citadel');
           if (e && (e.x - m.x) ** 2 + (e.y - m.y) ** 2 <= 0.25) {
             m.engaged = true; e.engaged++;
             if (Math.abs(e.x - m.x) > 0.02) m.face = e.x < m.x ? -1 : 1;
-            if (!e.boss) e.holdT = Math.max(e.holdT, 0.1);
+            e.holdT = Math.max(e.holdT, 0.1); /* bosses stop and fight as well */
           } else if (!e) m.hp = Math.min(1, m.hp + 0.35 * dt);
         }
       }
@@ -2097,7 +2101,7 @@ OMW.useMap('citadel');
       for (const t of squads) for (const m of this.rt(t).squad) {
         const e = m.target;
         if (m.dead || !m.engaged || e.frozen > 0) continue;
-        m.hp -= (e.boss ? 0.4 : 0.11 + 0.08 * e.def.leak) * dt / (e.engaged * m.tough);
+        m.hp -= (e.boss ? OMW.BOSS_HIT : (0.11 + 0.08 * e.def.leak) / e.engaged) * dt / m.tough; /* a boss sweeps them all at once */
         if (m.hp <= 0) { m.dead = true; m.respawn = 6; m.target = null; m.engaged = false; this.fx('clash', { x: m.x, y: m.y, x2: t.x, y2: t.y, c: '#ff5a5a' }); }
       }
     }
@@ -2200,7 +2204,7 @@ OMW.useMap('citadel');
       if (this.diff.hp > 1) {
         if (info.dot) amt *= Math.pow(this.diff.hp, MAP.def.dot === undefined ? OMW.RISK_DOT : MAP.def.dot); /* a long road gives them time enough */
         /* soldiers who pin a foe find the gaps in its armour */
-        else if (e.holdT > 0 || (this.run.commander === 'marshal' && info.type === 'physical')) amt *= Math.pow(this.diff.hp, OMW.RISK_HELD);
+        else if ((e.holdT > 0 && !e.boss) || (this.run.commander === 'marshal' && info.type === 'physical')) amt *= Math.pow(this.diff.hp, OMW.RISK_HELD);
         /* cold makes toughened foes brittle; sunbeams focus well enough on their own */
         else if (e.chillT > 0 || e.frozen > 0 || e.infectT > 0) amt *= Math.pow(this.diff.hp, type === 'light' ? OMW.RISK_LIGHT : type === 'blood' ? OMW.RISK_BLOOD : e.chillT > 0 || e.frozen > 0 ? OMW.RISK_COLD : 0);
       }
@@ -2812,14 +2816,19 @@ OMW.useMap('citadel');
       if (h.march) { if (!Hero.walk(sim, h, home, dt, 1.35)) return; h.march = false; }
       const close = e => !e.dead && !e.def.fly && e.out >= 0.8 && (e.x - home.x) ** 2 + (e.y - home.y) ** 2 <= REACH * REACH;
       if (h.target && !close(h.target)) h.target = null;
-      if (!h.target) for (const e of sim.enemies) if (close(e) && (!h.target || e.d > h.target.d)) h.target = e;
+      /* one each (see stepSquads): first whoever nobody fights, a boss before the rest; a boss once taken is never left to the soldiers */
+      if (!h.target || (!h.target.boss && h.target.claim > 1)) {
+        const first = (e, o) => !o || (e.boss ? !o.boss : !o.boss && e.d > o.d); let free = null, any = null;
+        for (const e of sim.enemies) if (close(e)) { if (first(e, any)) any = e; if (!e.claim && first(e, free)) free = e; }
+        const next = free || h.target || any; if (next !== h.target) { if (h.target) h.target.claim--; if (next) next.claim++; h.target = next; }
+      }
       let e = h.target;
       if (e) {
         Hero.walk(sim, h, MAP.pos(Math.min(MAP.length - 0.5, e.d + 0.42), {}, e.lane), dt, 1.35);
         if ((e.x - h.x) ** 2 + (e.y - h.y) ** 2 <= 0.36) {
           h.engaged = true; if (Math.abs(e.x - h.x) > 0.02) h.face = e.x < h.x ? -1 : 1;
-          if (!e.boss) e.holdT = Math.max(e.holdT, 0.1);
-          if (!(e.frozen > 0)) h.hp -= (e.boss ? 0.6 : 0.3 + 0.15 * e.def.leak) * dt / (TOUGH * (1 + 0.35 * rank(sim, 3)));
+          e.holdT = Math.max(e.holdT, 0.1); /* a boss stops too, and only goes on over a beaten commander */
+          if (!(e.frozen > 0)) h.hp -= (e.boss ? OMW.BOSS_SMITE : 0.3 + 0.15 * e.def.leak) * dt / (TOUGH * (1 + 0.35 * rank(sim, 3)));
           if (h.hp <= 0) { Object.assign(h, { dead: true, respawn: RESPAWN - 2 * rank(sim, 3), target: null, engaged: false, blow: null, casts: [] }); sim.fx('herofall', { x: h.x, y: h.y, id: h.id, face: h.face, c: sim.commander.color }); sim.fx('label', { x: h.x, y: h.y, text: 'Commander down' }); return; }
         }
       } else { Hero.walk(sim, h, home, dt); h.hp = Math.min(1, h.hp + 0.12 * dt); }

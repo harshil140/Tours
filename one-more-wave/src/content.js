@@ -82,6 +82,7 @@
   /* Risk levels climb with the run: gentle while the first towers go up, savage once engines are running. */
   OMW.riskRamp = w => (w < 10 ? 0.15 + 0.85 * (w - 1) / 9 : 1 + Math.min(w - 10, 12) / 10 * 0.4);
   OMW.RISK_DOT = 0.9; OMW.RISK_COLD = 0.5; OMW.RISK_LIGHT = 0.2; OMW.RISK_BLOOD = 0; OMW.RISK_HELD = 0.6;
+  OMW.BOSS_HIT = 0.45; OMW.BOSS_SMITE = 1.3; OMW.BOSS_HP = 0.014; /* health a second a boss takes from every soldier around it, and from the commander (whose toughness is 5); BOSS_HP: more health per wave after the fifth, for the time these fights cost it */
   OMW.DOOM = 2.5; OMW.SURGE = 0.6; OMW.RESTRIKE = 0.45; OMW.GOLD_START = 0.2; /* share of the risk gold paid on wave 1; the rest arrives as the danger does */
   OMW.diffAt = function (id, wave) {
     const d = OMW.DIFFICULTIES[id || 'normal'], r = OMW.riskRamp(wave);

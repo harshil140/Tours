@@ -535,3 +535,20 @@ test('a fused tower inspires the plain ones inside its circle, never another fus
   assert.ok(Math.abs(dmg([near, f], near) / dmg([near], near) - 1 - OMW.INSPIRE) < 1e-9); run.towers = [f, g]; assert.equal(new Sim(run).inspired(g), 0);
   const far = at('ballista', Run.reach(run, f) + .5, 903); run.towers = [f, far]; assert.equal(new Sim(run).inspired(far), 0);
 });
+
+test('soldiers and commander take one enemy each, extras pass, and a boss is fought by all who are free', () => {
+  const run = Run.create('engineer', 5, 'citadel'); run.towers = []; const site = OMW.MAP.sites.find(([x, y]) => Run.canPlace(run, x, y) && OMW.MAP.away(x, y) < 1.4 && x > 4 && x < 28); run.towers = [Run.newTower(run, 'barracks', ...site)];
+  const t = run.towers[0], at = new Sim(run).rally(t), p = OMW.MAP.pos(at, {}); run.hero = { x: p.x, y: p.y }; const sim = new Sim(run); sim.startWave('normal'); sim.queue = []; sim.stepSquads(OMW.DT); const r = sim.rt(t);
+  const put = (type, d) => { const e = sim.spawn(type, d, 0); e.out = 1; e.hp = e.maxHp = 1e9; sim.place(e); return e; };
+  const men = r.squad.length, boss = put('colossus', at - .3), few = []; for (let i = 0; i < men + 1; i++) few.push(put('grunt', at - .25 * i));
+  const all = [boss, ...few], fighters = () => [sim.hero, ...r.squad].filter(m => !m.dead);
+  for (let i = 0; i < 20; i++) sim.stepSquads(OMW.DT), OMW.Hero.step(sim, OMW.DT);
+  assert.equal(new Set(fighters().map(m => m.target)).size, men + 1, 'everyone has their own'); assert.ok(fighters().some(m => m.target === boss));
+  assert.equal(all.filter(e => !fighters().some(m => m.target === e)).length, 1, 'one is left to walk by');
+  for (const e of few) e.dead = true; sim.enemies = [boss]; for (let i = 0; i < 40; i++) sim.stepSquads(OMW.DT), OMW.Hero.step(sim, OMW.DT);
+  assert.ok(fighters().length > 1 && fighters().every(m => m.target === boss), 'then all of them on the boss');
+  const d = boss.d; sim.stepEnemies(OMW.DT); assert.ok(Math.abs(boss.d - d) < 1e-9, 'he stands and fights');
+  const next = put('grunt', at - .2); for (let i = 0; i < 5; i++) sim.stepSquads(OMW.DT), OMW.Hero.step(sim, OMW.DT);
+  assert.equal(fighters().filter(m => m.target === next).length, 1, 'one of them turns to the newcomer'); assert.ok(fighters().some(m => m.target === boss));
+  sim.hero.hp = 0; for (const m of r.squad) { m.dead = true; m.respawn = 99; } sim.hero.dead = true; sim.hero.respawn = 99; for (let i = 0; i < 40; i++) { sim.stepSquads(OMW.DT); sim.stepEnemies(OMW.DT); } assert.ok(boss.d > d + .1, 'once they are beaten he goes on');
+});

@@ -209,7 +209,7 @@
     spawn(type, dist, lane) {
       if (this.enemies.length >= LIMIT.enemies) return null;
       const d = OMW.ENEMIES[type], diff = this.diff;
-      const hp = safe(d.hp * OMW.hpScale(this.wave) * diff.hp * MAP.tough(this.wave, d.boss));
+      const hp = safe(d.hp * (d.boss ? 1 + OMW.BOSS_HP * Math.max(0, this.wave - 5) : 1) * OMW.hpScale(this.wave) * diff.hp * MAP.tough(this.wave, d.boss));
       const e = {
         id: this.nextEnemy++, type, def: d, boss: d.boss || null, lane: lane ? 1 : 0, d: Math.max(dist || 0, MAP.start(lane)), out: 0, rush: 1, rushT: 0, x: 0, y: 0,
         hp, maxHp: hp, baseHp: hp / diff.hp, shield: hp * ((d.shield || 0) + diff.shield), armor: d.armor * (1 + 0.14 * (this.wave - 1)),
@@ -321,12 +321,15 @@
       out.x -= dy / len * side; out.y += dx / len * side;
       return out;
     }
+    /* Who fights whom, for soldiers and the commander alike: one each. An enemy beyond their number walks on. Whoever finds nobody free
+       joins in on a boss, else on the foremost, and leaves again for the next free enemy as long as somebody stays. */
     stepSquads(dt) {
+      for (const e of this.enemies) { e.claim = 0; e.engaged = 0; }
+      const lord = this.hero; if (!lord.dead && lord.target && !lord.target.dead) lord.target.claim++;
       const squads = [];
       for (const t of this.run.towers) if (OMW.TOWERS[t.type].kind === 'guard') squads.push(t);
       squads.push(...this.camps);
       if (!squads.length) return;
-      for (const e of this.enemies) { e.claim = 0; e.engaged = 0; }
       for (const t of squads) for (const m of this.rt(t).squad) if (m.target && !m.target.dead && !m.dead) m.target.claim++;
       const goal = {};
       for (const t of squads) {
@@ -348,7 +351,7 @@
           /* spread out: leave a shared enemy as soon as a free one is in reach */
           if (!m.target || m.target.claim > 1) {
             let free = null, any = null;
-            for (const e of list) { if (!any || e.d > any.d) any = e; if (!e.claim && !e.boss && (!free || e.d > free.d)) free = e; }
+            for (const e of list) { if (!any || (e.boss ? !any.boss : !any.boss && e.d > any.d)) any = e; if (!e.claim && (!free || (e.boss ? !free.boss : !free.boss && e.d > free.d))) free = e; } /* somebody always steps up to a boss first */
             const next = free || m.target || any;
             if (next !== m.target) { if (m.target) m.target.claim--; if (next) next.claim++; m.target = next; }
           }
@@ -359,7 +362,7 @@
           if (e && (e.x - m.x) ** 2 + (e.y - m.y) ** 2 <= 0.25) {
             m.engaged = true; e.engaged++;
             if (Math.abs(e.x - m.x) > 0.02) m.face = e.x < m.x ? -1 : 1;
-            if (!e.boss) e.holdT = Math.max(e.holdT, 0.1);
+            e.holdT = Math.max(e.holdT, 0.1); /* bosses stop and fight as well */
           } else if (!e) m.hp = Math.min(1, m.hp + 0.35 * dt);
         }
       }
@@ -367,7 +370,7 @@
       for (const t of squads) for (const m of this.rt(t).squad) {
         const e = m.target;
         if (m.dead || !m.engaged || e.frozen > 0) continue;
-        m.hp -= (e.boss ? 0.4 : 0.11 + 0.08 * e.def.leak) * dt / (e.engaged * m.tough);
+        m.hp -= (e.boss ? OMW.BOSS_HIT : (0.11 + 0.08 * e.def.leak) / e.engaged) * dt / m.tough; /* a boss sweeps them all at once */
         if (m.hp <= 0) { m.dead = true; m.respawn = 6; m.target = null; m.engaged = false; this.fx('clash', { x: m.x, y: m.y, x2: t.x, y2: t.y, c: '#ff5a5a' }); }
       }
     }
@@ -470,7 +473,7 @@
       if (this.diff.hp > 1) {
         if (info.dot) amt *= Math.pow(this.diff.hp, MAP.def.dot === undefined ? OMW.RISK_DOT : MAP.def.dot); /* a long road gives them time enough */
         /* soldiers who pin a foe find the gaps in its armour */
-        else if (e.holdT > 0 || (this.run.commander === 'marshal' && info.type === 'physical')) amt *= Math.pow(this.diff.hp, OMW.RISK_HELD);
+        else if ((e.holdT > 0 && !e.boss) || (this.run.commander === 'marshal' && info.type === 'physical')) amt *= Math.pow(this.diff.hp, OMW.RISK_HELD);
         /* cold makes toughened foes brittle; sunbeams focus well enough on their own */
         else if (e.chillT > 0 || e.frozen > 0 || e.infectT > 0) amt *= Math.pow(this.diff.hp, type === 'light' ? OMW.RISK_LIGHT : type === 'blood' ? OMW.RISK_BLOOD : e.chillT > 0 || e.frozen > 0 ? OMW.RISK_COLD : 0);
       }

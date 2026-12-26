@@ -108,7 +108,7 @@
     barracks: {
       name: 'Barracks', cost: 75, color: '#c9ced8', kind: 'guard', tags: ['physical', 'control'],
       dmg: 16, cd: 0.9, range: 1.6, crit: 0.05, ex: { guards: 2, holdDur: 0.8, armorPen: 0 },
-      desc: 'Soldiers hold the road and fight. Tap them to post them elsewhere. Fallen ones return after 6s. Bosses cannot be blocked.',
+      desc: 'Soldiers hold the road and fight. Tap them to post them elsewhere. Fallen ones return after 6s. Even a boss stops to fight them, but beats them down fast.',
       good: 'Stalling in your other towers\' range', bad: 'Short reach, bosses', target: 'first',
       paths: [
         { name: 'Steel', tiers: [T('Sharp Blades', '+50% damage', 60, { dmg: 0.5 }), T('War Hammers', 'Ignores 8 armour, +40% damage', 110, { dmg: 0.4, ex: { armorPen: 8 } }), T('Champions', 'Damage x2', 220, { mul: 2 })] },

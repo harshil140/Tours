@@ -88,7 +88,7 @@ Balance knobs in `src/content.js`: `RISK_*` (how each damage type keeps pace on 
 
 ## Attacks made of light
 - `tools/slice_attacks.py <attacks_1> <attacks_2>` turns black-background sheets into see-through strips: `z_` hits and loops, `q_` shots, `b_` beams. `src/art-light.js` draws beams, flying shots, gusts and storm forks; the older drawings in `fx.js` are only a fallback.
-- Boss rules: `OMW.toll` (what a leak costs), `herald` on a map (its first bosses tougher), `cast` (the shade's readable wind-up, broken by ice), `omens()` in ui.js (the warning a wave ahead). Fused towers inspire plain ones in their circle (`OMW.INSPIRE`); no fused tower should do nearly all the damage.
+- Boss rules: bosses stop for soldiers and commander like everyone else (`OMW.BOSS_HIT`, `BOSS_SMITE`, and `BOSS_HP` in return); one fighter per enemy, extras pass, spare fighters join in on a boss (`stepSquads`). `OMW.toll` (what a leak costs), `herald` on a map (its first bosses tougher), `cast` (the shade's readable wind-up, broken by ice), `omens()` in ui.js (the warning a wave ahead). Fused towers inspire plain ones in their circle (`OMW.INSPIRE`); no fused tower should do nearly all the damage.
 - Health bars: `R.bar` in `art-polish.js`, parts painted once per size.
 - A boss carries its health over its own head; off screen it is the ring round the edge marker. No bar across the screen.
 - `dot` in a map's entry (core.js) sets how much poison and fire gain on Elite and Nightmare; it keeps the infection build from being a sure win.

@@ -118,14 +118,19 @@
       if (h.march) { if (!Hero.walk(sim, h, home, dt, 1.35)) return; h.march = false; }
       const close = e => !e.dead && !e.def.fly && e.out >= 0.8 && (e.x - home.x) ** 2 + (e.y - home.y) ** 2 <= REACH * REACH;
       if (h.target && !close(h.target)) h.target = null;
-      if (!h.target) for (const e of sim.enemies) if (close(e) && (!h.target || e.d > h.target.d)) h.target = e;
+      /* one each (see stepSquads): first whoever nobody fights, a boss before the rest; a boss once taken is never left to the soldiers */
+      if (!h.target || (!h.target.boss && h.target.claim > 1)) {
+        const first = (e, o) => !o || (e.boss ? !o.boss : !o.boss && e.d > o.d); let free = null, any = null;
+        for (const e of sim.enemies) if (close(e)) { if (first(e, any)) any = e; if (!e.claim && first(e, free)) free = e; }
+        const next = free || h.target || any; if (next !== h.target) { if (h.target) h.target.claim--; if (next) next.claim++; h.target = next; }
+      }
       let e = h.target;
       if (e) {
         Hero.walk(sim, h, MAP.pos(Math.min(MAP.length - 0.5, e.d + 0.42), {}, e.lane), dt, 1.35);
         if ((e.x - h.x) ** 2 + (e.y - h.y) ** 2 <= 0.36) {
           h.engaged = true; if (Math.abs(e.x - h.x) > 0.02) h.face = e.x < h.x ? -1 : 1;
-          if (!e.boss) e.holdT = Math.max(e.holdT, 0.1);
-          if (!(e.frozen > 0)) h.hp -= (e.boss ? 0.6 : 0.3 + 0.15 * e.def.leak) * dt / (TOUGH * (1 + 0.35 * rank(sim, 3)));
+          e.holdT = Math.max(e.holdT, 0.1); /* a boss stops too, and only goes on over a beaten commander */
+          if (!(e.frozen > 0)) h.hp -= (e.boss ? OMW.BOSS_SMITE : 0.3 + 0.15 * e.def.leak) * dt / (TOUGH * (1 + 0.35 * rank(sim, 3)));
           if (h.hp <= 0) { Object.assign(h, { dead: true, respawn: RESPAWN - 2 * rank(sim, 3), target: null, engaged: false, blow: null, casts: [] }); sim.fx('herofall', { x: h.x, y: h.y, id: h.id, face: h.face, c: sim.commander.color }); sim.fx('label', { x: h.x, y: h.y, text: 'Commander down' }); return; }
         }
       } else { Hero.walk(sim, h, home, dt); h.hp = Math.min(1, h.hp + 0.12 * dt); }

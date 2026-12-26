@@ -477,7 +477,7 @@
         <div class="dockfoot actions">
           <button class="btn small danger" data-a="sell">${this.confirmSell ? 'Confirm?' : 'Sell ' + Run.sellValue(run, t)}</button>
           ${d.kind === 'guard' ? '<button class="btn small primary" data-a="troops">Move troops</button>' : d.dmg && d.kind !== 'reactor' ? `<button class="btn small" data-a="target">Aim: ${modes[t.target] || t.target}</button>` : ''}
-          <button class="btn small ${this.moving ? 'lit' : ''}" data-a="move" ${sim.active ? 'disabled' : ''}>${this.moving ? 'Drag or tap' : d.kind === 'guard' ? 'Move tower' : 'Move'}</button>
+          <button class="btn small ${this.moving ? 'lit' : ''}" data-a="move" ${sim.active ? 'disabled' : ''}>${this.moving ? 'Drag or tap' : 'Move'}</button>
 </div>`;
     },
 
@@ -844,6 +844,12 @@
     newcomers() {
       const run = this.run;
       for (const e of this.sim.enemies) if (NEWCOMER[e.type] && !e.dead && !(run.met || (run.met = {}))[e.type]) { run.met[e.type] = 1; this.card('boss', ENEMIES[e.type].name, NEWCOMER[e.type]); Audio.play('horn'); }
+    },
+    /* the phone's back button (android/): one step back, false when there is nowhere left to go */
+    back() {
+      const x = $('#overlay [data-a=close]'); if (this.modalName === 'pause') { this.closeModal(); return true; } if (this.modalName && x) { x.click(); return true; } if (this.modalName) return true;
+      if (this.screen === 'game') { if (this.dockOpen || this.heroPanel) this.select(null); else this.onKey({ key: 'Escape' }); return true; }
+      const b = document.querySelector('.screen.on [data-a=menu],.screen.on [data-a=new-back]'); if (b) { b.click(); return true; } return false;
     },
     onKey(e) {
       if (this.screen !== 'game') return;

@@ -217,6 +217,8 @@ async function run(browser, name, viewport, touch) {
   await tap('[data-a=restart]');
   check(await page.evaluate(() => OMW.App.run.wave === 1 && OMW.App.run.hp === 20), 'restart');
 
+  /* the phone's back button: closes what is open, pauses, resumes, and lets go only at the title */
+  check(await page.evaluate(() => { const A = OMW.App; A.closeModal(); A.select(null); A.dockOpen = true; const a = A.back() && !A.dockOpen && !A.modalName, b = A.back() && A.modalName === 'pause', c = A.back() && !A.modalName; return a && b && c; }), 'back steps out one thing at a time');
   /* music and every effect, at every hour, really make a sound */
   check(await page.evaluate(async () => {
     const A = OMW.Audio, loud = async (level, hour, name) => { const c = new OfflineAudioContext(2, 8000 * (name ? 2 : 8), 8000), b = await A.sketch(c, 8, level, hour, name); let p = 0; for (const v of b.getChannelData(0)) { if (!(v === v)) return 9; p = Math.max(p, Math.abs(v)); } return p; }, out = [];

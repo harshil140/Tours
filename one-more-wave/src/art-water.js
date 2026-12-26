@@ -6,7 +6,9 @@
   /* bodies of water in tiles, and which way they run; fall: x, width, top and foot of the waterfall */
   const RIVER = {
     citadel: { box: [[13.62, .45, 15.25, 2.2], [13.1, 3.31, 15.41, 6.55], [12.98, 7.25, 14.93, 11.35], [11.54, 12.16, 13.87, 17.9]], run: [-.12, .62], fall: [13.93, .87, -3.1, -.4] },
-    gorge: { box: [[28.17, 5.47, 33.89, 7.2], [7.52, 5.58, 16.41, 7.85], [-3.7, 5.77, 6, 7.74], [18.19, 5.77, 27.12, 7.3]], run: [.5, .05] }
+    gorge: { box: [[28.17, 5.47, 33.89, 7.2], [7.52, 5.58, 16.41, 7.85], [-3.7, 5.77, 6, 7.74], [18.19, 5.77, 27.12, 7.3]], run: [.5, .05] },
+    /* clip: the part of this fall that no leaf hides */
+    temple: { box: [[17.12, -.21, 19.52, 2.49], [13.44, 3.02, 18.04, 17.95]], run: [-.22, .6], fall: [18.6, 1.42, -3.1, -.4], clip: [[18.65, -3.1], [19.99, -3.1], [19.95, -2.35], [19.15, -2.12], [19.14, -1.69], [19.45, -1.46], [19.59, -1.17], [20.05, -0.94], [20.0, -0.42], [18.61, -0.42], [18.83, -0.96], [19.08, -1.65], [19.01, -2.12], [18.88, -2.37]] }
   };
   const canvas = (w, h) => { const v = document.createElement('canvas'); v.width = w; v.height = h; return v; };
   /* a net of light that repeats without a seam */
@@ -61,7 +63,7 @@
     M.spots.forEach(([x, y], i) => { const q = Math.sin(T * (1.1 + i % 5 * .23) + i * 2.4); if (q < .86) return; const px = X(x), py = Y(y); if (px < 0 || py < 0 || px > this.W || py > this.H) return; const a = (q - .86) / .14, r = s * (.03 + .05 * a); c.globalAlpha = a * .85; c.fillStyle = '#f4fffb'; c.beginPath(); c.moveTo(px - r, py); c.quadraticCurveTo(px, py, px, py - r * .6); c.quadraticCurveTo(px, py, px + r, py); c.quadraticCurveTo(px, py, px, py + r * .6); c.quadraticCurveTo(px, py, px - r, py); c.fill(); c.globalAlpha = 1; });
     /* the fall */
     if (L.fall) { const [fx, fw, top, foot] = L.fall, x = X(fx), y = Y(top), w = fw * s, h = (foot - top) * s;
-      if (y + h > 0 && x + w > 0 && x < this.W) { for (const [sp, al, wide] of [[.95, .55, 1], [1.5, .4, 1.7]]) { const p = c.createPattern(veil, 'repeat'); const kx = w / 64 / wide, ky = s * 1.9 / 256; p.setTransform(new DOMMatrix([kx, 0, 0, ky, x, y + T * sp * s % (s * 1.9)])); c.globalAlpha = al * (.5 + .5 * night); c.fillStyle = p; c.fillRect(x, y, w, h); }
+      if (y + h > 0 && x + w > 0 && x < this.W) { c.save(); if (L.clip) { c.beginPath(); for (const [px, py] of L.clip) c.lineTo(X(px - .5) + .5 * s, Y(py - .5) + .5 * s); c.clip(); } for (const [sp, al, wide] of [[.95, .55, 1], [1.5, .4, 1.7]]) { const p = c.createPattern(veil, 'repeat'); const kx = w / 64 / wide, ky = s * 1.9 / 256; p.setTransform(new DOMMatrix([kx, 0, 0, ky, x, y + T * sp * s % (s * 1.9)])); c.globalAlpha = al * (.5 + .5 * night); c.fillStyle = p; c.fillRect(x, y, w, h); } c.restore();
         c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; for (let i = 0; i < 9; i++) { const q = (T * .42 + i / 9) % 1; this.blob('#eef8fb', x + w * (.02 + (i * .37 % 1) * .96) + Math.sin(i * 5 + q * 3) * s * .1, Y(foot + .16) - q * s * .34 + (i % 3) * s * .1, s * (.26 + q * .36), .5 * Math.sin(q * Math.PI)); } }
     }
     c.restore();

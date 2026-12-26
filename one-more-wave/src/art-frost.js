@@ -127,7 +127,7 @@
     drawDrift(this, X, Y, false);
   };
   /* frost gathers at the muzzle and is breathed out towards the enemy (board units, already faded by the caller) */
-  R.breath = function (c, p, a) {
+  R.coldPuff = function (c, p, a) {
     if (!puffs) soft(); const base = c.globalAlpha, cx = Math.cos(a || 0), cy = Math.sin(a || 0) * .7;
     for (let i = 0; i < 6; i++) { const q = Math.min(1, p * 1.3 + i * .05), side = (i % 3 - 1) * 5 * q; put(c, puffs[i % 3], cx * q * (8 + i * 4) - cy * side, cy * q * (8 + i * 4) + cx * side - 2, 12 + q * 17, base * (1 - p) * .85, i + p * 2); }
     for (let i = 0; i < 8; i++) { const b = i * 2.4, d = 4 + p * (12 + i % 3 * 5); put(c, flakes[i % 3 ? 0 : 1], Math.cos(b) * d + cx * p * 10, Math.sin(b) * d * .6 + p * p * 10 - 4, i % 3 ? 2.6 : 5, base * (1 - p), b + p * 3); }

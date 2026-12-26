@@ -55,7 +55,7 @@
     unit.call(this, e, px, py, T); if (cold && this.chillHigh) this.chillHigh(e, px, foot, h, k, T);
     if (e.poisonN > 0) Art.sheet(c, 'poison', f(8), px, foot + 3 * k, wrap, .85);
     if (e.burnN > 0) Art.sheet(c, 'burn', f(12), px, foot + 3 * k, wrap, .8);
-    if (e.holdT > 0 && !(e.frozen > 0)) Art.sheet(c, 'stun', f(10), px, foot - h * k * .98, (h * .3 + 20) * k / 440);
+    /* .1 is only the grip of the fighter in front of it */ if (e.holdT > .11 && !(e.frozen > 0)) Art.sheet(c, 'stun', f(10), px, foot - h * k * .98, (h * .3 + 20) * k / 440);
   };
   const ward = Art.ward;
   Art.ward = function (c, x, y, r, frac, t) { ward.call(Art, c, x, y, r, frac * .55, t); Art.sheet(c, 'shield', Math.floor(t * 9 % N), x, y, r * 2.05 / 330, .35 + frac * .65); };

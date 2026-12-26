@@ -35,21 +35,11 @@
     this.blows = [];
     this.simT = sim.active ? sim.time : this.time;
     for (const m of list) if (m.engaged && m.target && !foes.has(m.target)) foes.set(m.target, m);
-    /* a soldier flinches as the blow lands */
-    for (const [e, m] of foes) { const q = this.strikePhase(e); if (e.frozen <= 0 && q > .55 && q < .75) m.hurt = 1 - (q - .55) / .2; }
     return list;
   };
   R.strikePhase = function (e) { return (this.simT / ATTACK[e.type][0] + e.id * .37) % 1; };
 
-  const soldier = R.drawSoldier;
-  R.drawSoldier = function (m, X, Y, T) {
-    if (!m.hurt) return soldier.call(this, m, X, Y, T);
-    const c = this.c, k = this.scale / Art.TILE;
-    c.save(); c.translate(-m.face * 3.5 * k * m.hurt, 0);
-    soldier.call(this, m, X, Y, T);
-    this.blob('#ff6a5a', X(m.x, m.y), Y(m.x, m.y) - 6 * k, 9 * k, m.hurt * .8);
-    c.restore();
-  };
+  Art.blowKind = t => ATTACK[t][2];
 
   function blow(c, kind, q, col) {
     /* q runs 0..1 from the moment of impact */
@@ -95,18 +85,23 @@
       const near = e.d - (OMW.MAP.length - .9);
       if (near > 0) { const p = Math.min(1, near / .9); lift += sin(p * Math.PI) * 9; lean += p * .3; }
       /* heavy feet raise dust */
-      if ((e.type === 'tank' || e.type === 'colossus') && e.holdT <= 0) {
+      if ((e.type === 'tank' || e.type === 'colossus') && e.holdT <= 0 && !OMW.MAP.big) {
         const land = (w * 2) % 1;
         if (land < .35) { const big = e.boss ? 1.8 : 1; c.fillStyle = `rgba(190,170,140,${.45 * (1 - land / .35)})`; for (const s of [-1, 1]) { c.beginPath(); c.ellipse(px + s * (7 + land * 22) * k * big, py + 8 * k * big, (2 + land * 7) * k * big, (1.4 + land * 3) * k * big, 0, 0, TAU); c.fill(); } }
       }
     }
+    /* the body's own weight: shoved by blows, leaning into its walk (art-body.js) */
+    const went = e._bd === undefined ? 0 : e.d - e._bd, step = Math.max(.001, T - (e._bt || 0)); e._bd = e.d; e._bt = T; if (this.flinch && !frozen) this.flinch(e, T);
+    const b = Art.body(e, frozen ? e._bz || T : T, e._face || 1, !foe && Art.upright(e.type) ? Math.max(-1, Math.min(1, went / step)) * (e._face || 1) * .8 : 0); if (frozen) b.at = T; e._bz = T;
+    if (!flying && !e.def.fly && e.out > 1 && !foe) this.tread(e, e.d * (this.stride(e) || 1.8) * 2, e.x, e.y + .02, Art.unitScale(e.type) * (e.boss ? 2 : 1));
+    dx += b.x * k; dy += b.y * k; sx *= 1 + b.s; sy *= 1 - b.s;
     /* stepping out of the rift */
     const born = Math.min(1, Math.max(0, (e.out - .6) / .45));
     if (born < 1) { sx *= .55 + born * .45; sy *= .55 + born * .45; }
     const face = e._face || 1, feet = py + 14 * Art.unitScale(e.type) * k;
     c.save();
     if (born < 1) c.globalAlpha *= .25 + born * .75;
-    c.translate(px + dx, feet + dy - lift * k); c.rotate(lean * face); c.scale(sx, sy); c.translate(-px, -feet);
+    c.translate(px + dx, feet + dy - lift * k); c.rotate(lean * face + b.a); c.scale(sx, sy); c.translate(-px, -feet);
     drawUnit.call(this, e, px, py, T);
     c.restore();
     /* drawn with the other effects, above every soldier */

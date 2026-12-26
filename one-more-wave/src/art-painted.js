@@ -57,8 +57,9 @@
   function lamps(g, n, side, tone, core, t) {
     for (let i = 0; i < n; i++) {
       const q = .42 + i * .5, x = side * Math.sin(q) * 16.5, y = 11 + Math.cos(q) * 5.5, r = 6 + Math.sin(t * 5 + i * 2) * .5, l = g.createRadialGradient(x, y - 3, 0, x, y - 3, r);
-      g.fillStyle = '#17130f'; g.fillRect(x - 1.7, y - 5.4, 3.4, 5.6); g.fillStyle = tone; g.fillRect(x - 1.1, y - 4.6, 2.2, 3.8); g.fillStyle = core; g.fillRect(x - .5, y - 4, 1, 2.6);
-      g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha *= .6; l.addColorStop(0, tone); l.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = l; g.fillRect(x - r, y - 3 - r, r * 2, r * 2); g.restore();
+/* an iron foot and cap, and a round glass between them */
+      g.fillStyle = '#1b1512'; g.beginPath(); g.ellipse(x, y - .3, 1.9, .9, 0, 0, TAU); g.fill(); const o = g.createRadialGradient(x - .4, y - 3.2, 0, x, y - 2.8, 2.1); o.addColorStop(0, core); o.addColorStop(.45, tone); o.addColorStop(1, '#5a3a1c'); g.fillStyle = o; g.beginPath(); g.ellipse(x, y - 2.8, 1.65, 2.1, 0, 0, TAU); g.fill(); g.fillStyle = '#2a211b'; g.beginPath(); g.moveTo(x - 1.9, y - 4.5); g.quadraticCurveTo(x, y - 5, x + 1.9, y - 4.5); g.lineTo(x, y - 6.6); g.closePath(); g.fill();
+      g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha *= .45; l.addColorStop(0, tone); l.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = l; g.fillRect(x - r, y - 3 - r, r * 2, r * 2); g.restore();
     }
   }
   function towerBody(g, type, t, st, bare) {
@@ -260,7 +261,8 @@
     if (e.def.fly) { c.fillStyle = 'rgba(0,0,0,.26)'; c.beginPath(); c.ellipse(px + 5 * k, foot + 26 * k, W * .2 * k, W * .08 * k, 0, 0, TAU); c.fill(); }
     else { Art.contact(c, px, foot - k, W * .5 * k, W * .15 * k); }
     if (this.iceBack) this.iceBack(e, px, foot, W, k);
-    c.save(); c.translate(px, foot); c.scale(face, 1); if (strip && !act && !foe && !still) Art.gait(c, strip, beat, N); c.drawImage(img, -w / 2 * k, -(h - 6) * k, w * k, h * k); c.restore();
+    const side = e._b ? Art.side(e._b) : face; if (this.shadowOf && !e.def.fly) this.shadowOf(img, px, foot - 1.5 * k, side, -w / 2 * k, -(h - 6) * k, w * k, h * k);
+    c.save(); c.translate(px, foot); c.scale(side, 1); if (strip && !act && !foe && !still) Art.gait(c, strip, beat, N); c.drawImage(img, -w / 2 * k, -(h - 6) * k, w * k, h * k); c.restore();
 if (ice && this.iceFront) this.iceFront(e, px, foot, W, k);
   };
 

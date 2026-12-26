@@ -104,4 +104,7 @@ Balance knobs in `src/content.js`: `RISK_*` (how each damage type keeps pace on 
 - Enemies: `CUT` in `src/art-painted.js` says how many cells the strips have (walk 6 or 12, blow 12 or 15, the hit is the eighth). A type that is not listed still has 8-cell strips (tank walks on the old one). Soldiers: 6 steps + 3 breathing cells. Commanders: `SMOOTH` in `src/art-hero.js`, 6 or 12 steps + 3 standing, then `_atk` and `_fall` with 15.
 - `Art.finish` / `Art.finished` lay the sun and the shade on a character, `Art.contact` the soft shadow at the feet.
 - All seven commanders are women (user's wish). Portraits `p_<id>` come from `tools/slice_faces.py`.
+- `src/art-body.js` gives every fighter weight: `Art.body` (springs for shove, lean, turn, squash), `R.clash` when a blow lands, `R.tread`/`R.footfall` (dust, prints in the snow), `R.shadowOf` (shadow in the shape of the figure). Visual only, never read by the rules; `R.calm` turns the costly parts off.
+- `src/art-water.js` moves the rivers and the fall. Its mask `water_<id>.webp` comes from `tools/world/water.py <id>` and must be made again when a map is rendered anew.
+- `e.holdT` of .1 is only the grip of the fighter in front; stun stars show above .11.
 - Fighters at one enemy each take their own place beside it (`e.near` in `stepSquads`), so nobody stands inside another.

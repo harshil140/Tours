@@ -241,7 +241,7 @@
   const portal = R.drawPortal;
   R.drawPortal = function (time) {
     const c = this.c, k = this.scale / Art.TILE, w = this.water;
-    if (w) { /* glints slide and fade on the water */
+    if (w && !(Art.flows && Art.flows())) { /* glints slide and fade on the water */
       c.lineCap = 'round'; c.strokeStyle = w.col;
       w.spots.forEach(([x, y], i) => { const q = (time * (w.hot ? .22 : .34) + i * .381) % 1, a = Math.sin(q * Math.PI); if (w.hot && i % 2) return this.blob('#ffd24a', x, y - q * 3 * k, (5 + a * 5) * k, a * .6); c.globalAlpha = a * .55; c.lineWidth = 1.5 * k; const len = (3 + a * 6) * k, dx = (q - .5) * 9 * k; c.beginPath(); c.moveTo(x + dx - len, y); c.quadraticCurveTo(x + dx, y - 1.8 * k, x + dx + len, y); c.stroke(); });
       c.globalAlpha = 1;

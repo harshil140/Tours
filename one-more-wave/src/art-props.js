@@ -72,24 +72,33 @@
   /* the royal guard: a full march; in a fight he gathers, then drives forward behind the blade */
   /* a_ holds six pictures of one step and three of breathing, x_ fifteen of a blow: gather fast, strike on the eighth, come back calmly */
   const BLOW = .62, blow = b => b < .14 ? 2 + Math.floor(b / .14 * 5) : b < .26 ? 7 + Math.floor((b - .14) / .12 * 2) : Math.min(14, 9 + Math.floor((b - .26) / .36 * 6));
+  const BREATH = [0, 1, 2, 1], ease = v => { v -= Math.floor(v); return v * v * (3 - 2 * v); };
   function guard(m, X, Y, time) {
     const c = this.c, k = this.scale / Art.TILE, who = m.gold && img('a_knight') ? 'knight' : 'guard', H = m.gold ? 42 : 39, base = img('a_' + who), hit = img('x_' + who), a = m.src || m, px = X(m.x, m.y), py = Y(m.x, m.y) + 9 * k;
     /* the list holds copies, so the clock of the blow lives on the soldier itself */
     const dt = a._at === undefined ? 0 : Math.max(0, Math.min(.05, time - a._at)); a._at = time;
     if (m.swing > 0 && !(a._was > 0)) a._blow = 0; a._was = m.swing;
-    if (a._blow !== undefined) { a._blow += dt; if (a._blow > BLOW) a._blow = undefined; }
+    /* no two men are quite alike in pace and size; time all but stops for the instant the blade meets something */
+    if (a._id === undefined) a._id = Math.random(); const pace = .92 + a._id * .2, before = a._blow;
+    if (a._blow !== undefined) { a._blow += dt * pace * (a._blow > .165 && a._blow < .19 ? .4 : 1); if (before < .165 && a._blow >= .165 && m.engaged && m.target && this.clash) this.clash(m.target, m.target.type, m.x, m.y, m.gold ? 1.25 : 1); if (a._blow > BLOW) a._blow = undefined; }
     /* the stride follows the ground covered, and a short memory of walking hides single still frames */
-    const went = a._gx === undefined ? 0 : Math.hypot(m.x - a._gx, m.y - a._gy); a._gx = m.x; a._gy = m.y; a._stride = ((a._stride || 0) + Math.min(.4, went) * 1.25) % 1; a._go = m.moving && went > 0 ? .12 : Math.max(0, (a._go || 0) - dt);
-    const b = a._blow, on = b !== undefined && hit, walks = !m.engaged && a._go > 0, im = on || m.engaged && hit ? hit : base, f = on ? blow(b) : im === hit ? 0 : walks ? Math.floor(a._stride * 12) % 6 : 6 + [0, 1, 2, 1][Math.floor(time * 2.4 + m.x * 5) % 4], cells = im === hit ? 15 : 9;
+    const went = a._gx === undefined ? 0 : Math.hypot(m.x - a._gx, m.y - a._gy); a._gx = m.x; a._gy = m.y; a._stride = ((a._stride || 0) + Math.min(.4, went) * 1.25) % 1; const gx = went > .0004 ? (m.x - a._ox0) / Math.max(dt, .008) : 0; a._ox0 = m.x; a._go = m.moving && went > 0 ? .12 : Math.max(0, (a._go || 0) - dt);
+    const b = a._blow, on = b !== undefined && hit, walks = !m.engaged && a._go > 0, im = on || m.engaged && hit ? hit : base, f = on ? blow(b) : im === hit ? 0 : walks ? Math.floor(a._stride * 12) % 6 : 6 + BREATH[Math.floor(time * 2.2 + a._id * 9) % 4], cells = im === hit ? 15 : 9;
     const s = H / base.naturalHeight, iw = im.naturalWidth / cells, W = iw * s, h0 = im.naturalHeight * s, w = W + 6, h = h0 + 6, foot = H * base.naturalWidth / 9 / base.naturalHeight, tag = 'gd' + !!m.gold + (im === hit);
-    const pic = this.ownPose(a, tag, tag, tag + f, w, h, w / 2, h0 + 3, g => {
+    const paintAt = f => this.ownPose(a, tag, tag, tag + f, w, h, w / 2, h0 + 3, g => {
       const draw = () => g.drawImage(im, iw * f, 0, iw, im.naturalHeight, -W / 2, -h0, W, h0); g.imageSmoothingQuality = 'high'; draw(); Art.finish(g, draw, w, H);
       if (m.gold && who === 'guard') { g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(255,190,50,.34)'; g.fillRect(-w, -h, w * 2, h * 2); }
     });
-    const breathe = im === hit && !on ? 1 + Math.sin(time * 2.6 + m.x * 5) * .018 : 1;
+    const pic = paintAt(f), rest = im === base && !walks ? time * 2.2 + a._id * 9 : -1, next = rest < 0 ? null : paintAt(6 + BREATH[(Math.floor(rest) + 1) % 4]);
+    /* on guard he shifts his weight; in a blow he gathers, steps in behind the blade and draws back */
+    const body = Art.body(a, time, m.face, walks ? Math.max(-1, Math.min(1, gx)) : 0), sway = im === hit && !on ? time * 2.1 + a._id * 20 : 0, size = .97 + a._id * .07, side = Art.side(body);
+    const go = b === undefined ? 0 : b < .13 ? -2.4 * Math.sin(b / .13 * Math.PI / 2) : b < .18 ? -2.4 + 8.2 * (b - .13) / .05 : b < .24 ? 5.8 : Math.max(0, 5.8 * (1 - (b - .24) / .3)), lean = b === undefined ? (sway ? Math.sin(sway) * .022 : 0) : go * .016;
+    if (walks) this.tread(a, (a._tread = (a._tread || 0) + Math.min(.4, went) * 2.5), m.x, m.y + .02, .8);
+    const breathe = (sway ? 1 + Math.sin(sway * 1.25) * .016 : 1) - body.s, ox = m.face * go + body.x + (sway ? Math.cos(sway * .5) * .5 : 0), draw = (g0, a0) => { if (a0) c.globalAlpha *= a0; c.drawImage(g0, -w / 2 * k, -(h0 + 3) * k, w * k, h * k); };
+    if (this.shadowOf) this.shadowOf(pic, px + ox * k, py, side * size, -w / 2 * k, -(h0 + 3) * k, w * k, h * k);
     Art.contact(c, px, py, foot * .46 * k, foot * .15 * k);
     c.strokeStyle = m.gold ? 'rgba(255,205,80,.5)' : 'rgba(140,205,255,.42)'; c.lineWidth = .8 * k; c.beginPath(); c.ellipse(px, py, foot * .38 * k, foot * .14 * k, 0, 0, TAU); c.stroke();
-    c.save(); c.translate(px, py + 1.5 * k); c.scale(m.face, breathe); if (im === base && walks) Art.gait(c, base, a._stride * 12, 9, 6); c.drawImage(pic, -w / 2 * k, -(h0 + 3) * k, w * k, h * k); c.restore();
+    c.save(); c.translate(px + ox * k, py + (1.5 + body.y) * k); c.rotate(m.face * lean + body.a); c.scale(side * size * (1 + body.s), breathe * size); if (im === base && walks) Art.gait(c, base, a._stride * 12, 9, 6); draw(pic); if (next) draw(next, ease(rest)); c.restore();
     if (m.hp < .999) { const bw = 16 * k, y = py - (H + 5) * k; this.bar(px, y, bw, 2.6 * k, m.hp, m.hp < .4 ? 'hurt' : 'ally'); }
   }
 

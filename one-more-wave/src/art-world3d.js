@@ -149,14 +149,14 @@
       const c = this.c, s = this.scale, k = s / Art.TILE, r = MAP.river, L = LIVE[MAP.id], flat = (x, y) => [this.ox + (x + .5) * s, this.oy + (y + .7) * s], seen = (x, y) => x > -40 && y > -40 && x < this.W + 40 && y < this.H + 40;
       c.lineCap = 'round'; c.strokeStyle = '#f2feff';
       /* ripples ride the current; none are drawn under the bridges */
-      for (let i = 0; i < 70; i++) {
+      for (let i = 0; i < (Art.flows && Art.flows() ? 0 : 70); i++) {
         const q = (T * .022 * (1 + hash(i) * .5) + hash(i + 9)) % 1, n = 58 + q * (r.length - 70), j = Math.floor(n), a = r[j], b = r[j + 1]; if (!b || a[1] < -.2) continue;
         const o = (hash(i + 31) - .5) * .8, x = a[0] + (b[0] - a[0]) * (n - j) + o, y = a[1] + (b[1] - a[1]) * (n - j); if (MAP.away(x, y) < .85) continue;
         const [px, py] = flat(x, y); if (!seen(px, py)) continue; const f = Math.sin((T * (.5 + hash(i + 5)) + i) % Math.PI), len = (2.5 + 4 * f) * k;
         c.globalAlpha = .5 * f; c.lineWidth = 1.5 * k; c.beginPath(); c.moveTo(px - len, py); c.quadraticCurveTo(px, py - 2 * k, px + len, py); c.stroke();
       }
       const F = L.fall, [fx, fy] = F ? flat(F.x, F.y) : [];
-      if (F && fy > -20 && fx > -80 && fx < this.W + 80) { /* the waterfall: streaks race down, spray and mist rise */
+      if (F && !(Art.flows && Art.flows()) && fy > -20 && fx > -80 && fx < this.W + 80) { /* the waterfall: streaks race down, spray and mist rise */
         for (let i = 0; i < 26; i++) { const q = (T * (.75 + hash(i) * .5) + hash(i + 3)) % 1, x = fx + (hash(i + 7) - .5) * 2 * (F.w - .08) * s * .92, y = fy - F.h * s * (1 - q * q), len = (9 + 26 * q) * k; c.globalAlpha = .6 * Math.sin(q * Math.PI); c.strokeStyle = i % 3 ? '#ffffff' : '#a8ecff'; c.lineWidth = (1 + hash(i + 2) * 2.2) * k; c.beginPath(); c.moveTo(x, y); c.lineTo(x + (hash(i) - .5) * 3 * k, y + Math.min(len, fy - y)); c.stroke(); }
         c.globalAlpha = 1;
         for (let i = 0; i < 9; i++) { const q = (T * .33 + i / 9) % 1; this.blob('#ffffff', fx + (hash(i + 1) - .5) * 2 * F.w * s * (1 + q * .7), fy - q * 26 * k, (12 + q * 22) * k, (1 - q) * .3); }

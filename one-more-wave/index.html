@@ -969,7 +969,7 @@ header.win h2,header.loss h2{color:#fff0c8;text-shadow:0 1px 2px #4a0a08}
 <div id="overlay"></div>
 <noscript>One More Wave needs JavaScript.</noscript>
 <script>
-globalThis.OMW_FILES = {"base":"","packs":[["art/pack-0.json",3300560],["art/pack-1.json",3365533],["art/pack-2.json",3430018],["art/pack-3.json",3300966],["art/pack-4.json",3129572],["art/pack-5.json",3440686],["art/pack-6.json",2609361],["art/pack-7.json",2356497],["art/pack-8.json",3021352],["art/pack-9.json",3073546],["art/pack-10.json",1849152]],"files":[["world_citadel",3103118],["world_gorge",2437504]],"hd":["citadel_0_0","citadel_0_1","citadel_0_2","citadel_0_3","citadel_0_4","citadel_1_0","citadel_1_1","citadel_1_2","citadel_1_3","citadel_1_4","citadel_2_0","citadel_2_1","citadel_2_2","citadel_2_3","citadel_2_4","citadel_3_0","citadel_3_1","citadel_3_2","citadel_3_3","citadel_3_4","citadel_4_0","citadel_4_1","citadel_4_2","citadel_4_3","citadel_4_4","citadel_5_0","citadel_5_1","citadel_5_2","citadel_5_3","citadel_5_4","citadel_6_0","citadel_6_1","citadel_6_2","citadel_6_3","citadel_6_4","citadel_7_0","citadel_7_1","citadel_7_2","citadel_7_3","citadel_7_4","gorge_0_0","gorge_0_1","gorge_0_2","gorge_0_3","gorge_0_4","gorge_1_0","gorge_1_1","gorge_1_2","gorge_1_3","gorge_1_4","gorge_2_0","gorge_2_1","gorge_2_2","gorge_2_3","gorge_2_4","gorge_3_0","gorge_3_1","gorge_3_2","gorge_3_3","gorge_3_4","gorge_4_0","gorge_4_1","gorge_4_2","gorge_4_3","gorge_4_4","gorge_5_0","gorge_5_1","gorge_5_2","gorge_5_3","gorge_5_4","gorge_6_0","gorge_6_1","gorge_6_2","gorge_6_3","gorge_6_4","gorge_7_0","gorge_7_1","gorge_7_2","gorge_7_3","gorge_7_4"]};
+globalThis.OMW_FILES = {"base":"","packs":[["art/pack-0.json",3300560],["art/pack-1.json",3365533],["art/pack-2.json",3430018],["art/pack-3.json",3300966],["art/pack-4.json",3435211],["art/pack-5.json",3405093],["art/pack-6.json",2947714],["art/pack-7.json",1921578],["art/pack-8.json",3374869],["art/pack-9.json",3392162],["art/pack-10.json",1015403]],"files":[["world_citadel",3103118],["world_gorge",2437504]],"hd":["citadel_0_0","citadel_0_1","citadel_0_2","citadel_0_3","citadel_0_4","citadel_1_0","citadel_1_1","citadel_1_2","citadel_1_3","citadel_1_4","citadel_2_0","citadel_2_1","citadel_2_2","citadel_2_3","citadel_2_4","citadel_3_0","citadel_3_1","citadel_3_2","citadel_3_3","citadel_3_4","citadel_4_0","citadel_4_1","citadel_4_2","citadel_4_3","citadel_4_4","citadel_5_0","citadel_5_1","citadel_5_2","citadel_5_3","citadel_5_4","citadel_6_0","citadel_6_1","citadel_6_2","citadel_6_3","citadel_6_4","citadel_7_0","citadel_7_1","citadel_7_2","citadel_7_3","citadel_7_4","gorge_0_0","gorge_0_1","gorge_0_2","gorge_0_3","gorge_0_4","gorge_1_0","gorge_1_1","gorge_1_2","gorge_1_3","gorge_1_4","gorge_2_0","gorge_2_1","gorge_2_2","gorge_2_3","gorge_2_4","gorge_3_0","gorge_3_1","gorge_3_2","gorge_3_3","gorge_3_4","gorge_4_0","gorge_4_1","gorge_4_2","gorge_4_3","gorge_4_4","gorge_5_0","gorge_5_1","gorge_5_2","gorge_5_3","gorge_5_4","gorge_6_0","gorge_6_1","gorge_6_2","gorge_6_3","gorge_6_4","gorge_7_0","gorge_7_1","gorge_7_2","gorge_7_3","gorge_7_4"]};
 function OMW_START() {
 /* === relief.js === */
 (function(){
@@ -4976,8 +4976,9 @@ Art.card = function (id, tags) {
   function lamps(g, n, side, tone, core, t) {
     for (let i = 0; i < n; i++) {
       const q = .42 + i * .5, x = side * Math.sin(q) * 16.5, y = 11 + Math.cos(q) * 5.5, r = 6 + Math.sin(t * 5 + i * 2) * .5, l = g.createRadialGradient(x, y - 3, 0, x, y - 3, r);
-      g.fillStyle = '#17130f'; g.fillRect(x - 1.7, y - 5.4, 3.4, 5.6); g.fillStyle = tone; g.fillRect(x - 1.1, y - 4.6, 2.2, 3.8); g.fillStyle = core; g.fillRect(x - .5, y - 4, 1, 2.6);
-      g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha *= .6; l.addColorStop(0, tone); l.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = l; g.fillRect(x - r, y - 3 - r, r * 2, r * 2); g.restore();
+/* an iron foot and cap, and a round glass between them */
+      g.fillStyle = '#1b1512'; g.beginPath(); g.ellipse(x, y - .3, 1.9, .9, 0, 0, TAU); g.fill(); const o = g.createRadialGradient(x - .4, y - 3.2, 0, x, y - 2.8, 2.1); o.addColorStop(0, core); o.addColorStop(.45, tone); o.addColorStop(1, '#5a3a1c'); g.fillStyle = o; g.beginPath(); g.ellipse(x, y - 2.8, 1.65, 2.1, 0, 0, TAU); g.fill(); g.fillStyle = '#2a211b'; g.beginPath(); g.moveTo(x - 1.9, y - 4.5); g.quadraticCurveTo(x, y - 5, x + 1.9, y - 4.5); g.lineTo(x, y - 6.6); g.closePath(); g.fill();
+      g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha *= .45; l.addColorStop(0, tone); l.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = l; g.fillRect(x - r, y - 3 - r, r * 2, r * 2); g.restore();
     }
   }
   function towerBody(g, type, t, st, bare) {
@@ -5179,7 +5180,8 @@ Art.card = function (id, tags) {
     if (e.def.fly) { c.fillStyle = 'rgba(0,0,0,.26)'; c.beginPath(); c.ellipse(px + 5 * k, foot + 26 * k, W * .2 * k, W * .08 * k, 0, 0, TAU); c.fill(); }
     else { Art.contact(c, px, foot - k, W * .5 * k, W * .15 * k); }
     if (this.iceBack) this.iceBack(e, px, foot, W, k);
-    c.save(); c.translate(px, foot); c.scale(face, 1); if (strip && !act && !foe && !still) Art.gait(c, strip, beat, N); c.drawImage(img, -w / 2 * k, -(h - 6) * k, w * k, h * k); c.restore();
+    const side = e._b ? Art.side(e._b) : face; if (this.shadowOf && !e.def.fly) this.shadowOf(img, px, foot - 1.5 * k, side, -w / 2 * k, -(h - 6) * k, w * k, h * k);
+    c.save(); c.translate(px, foot); c.scale(side, 1); if (strip && !act && !foe && !still) Art.gait(c, strip, beat, N); c.drawImage(img, -w / 2 * k, -(h - 6) * k, w * k, h * k); c.restore();
 if (ice && this.iceFront) this.iceFront(e, px, foot, W, k);
   };
 
@@ -5370,7 +5372,7 @@ Art.endScene = function (win) {
       for (const [col, w, k] of [['#e8381a', 8, 1], ['#ff9a1f', 5.5, .75], ['#ffe9a0', 3, .5]]) { c.fillStyle = col; c.beginPath(); c.moveTo(-w, 2); c.quadraticCurveTo(-w * 1.1, -h * k * .5, Math.sin(p * 25) * 2, -h * k); c.quadraticCurveTo(w * 1.1, -h * k * .5, w, 2); c.fill(); }
       for (let i = 0; i < 5; i++) dot(c, Math.sin(i * 7.3) * 9 * p, -h * .6 - i * 3 * p, 1.4 * (1 - p), '#ffd24a');
     },
-    frost(R, c, p, a) { if (R.breath) R.breath(c, p, a); },
+    frost(R, c, p, a) { if (R.coldPuff) R.coldPuff(c, p, a); },
     venom(R, c, p) {
       for (let i = 0; i < 5; i++) { const x = (i - 2) * 4.5, up = 4 * p * (1 - p) * (16 - Math.abs(i - 2) * 3); dot(c, x * (.4 + p), 2 - up, (2.8 - Math.abs(i - 2) * .5) * (1 - p * .5), i % 2 ? '#b8f86a' : '#6fbf3a'); }
       ring(c, 0, 3, 7 + 6 * p, 3 + 2 * p, '#b8f86a', 1.8 * (1 - p));
@@ -5513,21 +5515,11 @@ Art.endScene = function (win) {
     this.blows = [];
     this.simT = sim.active ? sim.time : this.time;
     for (const m of list) if (m.engaged && m.target && !foes.has(m.target)) foes.set(m.target, m);
-    /* a soldier flinches as the blow lands */
-    for (const [e, m] of foes) { const q = this.strikePhase(e); if (e.frozen <= 0 && q > .55 && q < .75) m.hurt = 1 - (q - .55) / .2; }
     return list;
   };
   R.strikePhase = function (e) { return (this.simT / ATTACK[e.type][0] + e.id * .37) % 1; };
 
-  const soldier = R.drawSoldier;
-  R.drawSoldier = function (m, X, Y, T) {
-    if (!m.hurt) return soldier.call(this, m, X, Y, T);
-    const c = this.c, k = this.scale / Art.TILE;
-    c.save(); c.translate(-m.face * 3.5 * k * m.hurt, 0);
-    soldier.call(this, m, X, Y, T);
-    this.blob('#ff6a5a', X(m.x, m.y), Y(m.x, m.y) - 6 * k, 9 * k, m.hurt * .8);
-    c.restore();
-  };
+  Art.blowKind = t => ATTACK[t][2];
 
   function blow(c, kind, q, col) {
     /* q runs 0..1 from the moment of impact */
@@ -5573,18 +5565,23 @@ Art.endScene = function (win) {
       const near = e.d - (OMW.MAP.length - .9);
       if (near > 0) { const p = Math.min(1, near / .9); lift += sin(p * Math.PI) * 9; lean += p * .3; }
       /* heavy feet raise dust */
-      if ((e.type === 'tank' || e.type === 'colossus') && e.holdT <= 0) {
+      if ((e.type === 'tank' || e.type === 'colossus') && e.holdT <= 0 && !OMW.MAP.big) {
         const land = (w * 2) % 1;
         if (land < .35) { const big = e.boss ? 1.8 : 1; c.fillStyle = `rgba(190,170,140,${.45 * (1 - land / .35)})`; for (const s of [-1, 1]) { c.beginPath(); c.ellipse(px + s * (7 + land * 22) * k * big, py + 8 * k * big, (2 + land * 7) * k * big, (1.4 + land * 3) * k * big, 0, 0, TAU); c.fill(); } }
       }
     }
+    /* the body's own weight: shoved by blows, leaning into its walk (art-body.js) */
+    const went = e._bd === undefined ? 0 : e.d - e._bd, step = Math.max(.001, T - (e._bt || 0)); e._bd = e.d; e._bt = T; if (this.flinch && !frozen) this.flinch(e, T);
+    const b = Art.body(e, frozen ? e._bz || T : T, e._face || 1, !foe && Art.upright(e.type) ? Math.max(-1, Math.min(1, went / step)) * (e._face || 1) * .8 : 0); if (frozen) b.at = T; e._bz = T;
+    if (!flying && !e.def.fly && e.out > 1 && !foe) this.tread(e, e.d * (this.stride(e) || 1.8) * 2, e.x, e.y + .02, Art.unitScale(e.type) * (e.boss ? 2 : 1));
+    dx += b.x * k; dy += b.y * k; sx *= 1 + b.s; sy *= 1 - b.s;
     /* stepping out of the rift */
     const born = Math.min(1, Math.max(0, (e.out - .6) / .45));
     if (born < 1) { sx *= .55 + born * .45; sy *= .55 + born * .45; }
     const face = e._face || 1, feet = py + 14 * Art.unitScale(e.type) * k;
     c.save();
     if (born < 1) c.globalAlpha *= .25 + born * .75;
-    c.translate(px + dx, feet + dy - lift * k); c.rotate(lean * face); c.scale(sx, sy); c.translate(-px, -feet);
+    c.translate(px + dx, feet + dy - lift * k); c.rotate(lean * face + b.a); c.scale(sx, sy); c.translate(-px, -feet);
     drawUnit.call(this, e, px, py, T);
     c.restore();
     /* drawn with the other effects, above every soldier */
@@ -6058,7 +6055,7 @@ Art.endScene = function (win) {
   const portal = R.drawPortal;
   R.drawPortal = function (time) {
     const c = this.c, k = this.scale / Art.TILE, w = this.water;
-    if (w) { /* glints slide and fade on the water */
+    if (w && !(Art.flows && Art.flows())) { /* glints slide and fade on the water */
       c.lineCap = 'round'; c.strokeStyle = w.col;
       w.spots.forEach(([x, y], i) => { const q = (time * (w.hot ? .22 : .34) + i * .381) % 1, a = Math.sin(q * Math.PI); if (w.hot && i % 2) return this.blob('#ffd24a', x, y - q * 3 * k, (5 + a * 5) * k, a * .6); c.globalAlpha = a * .55; c.lineWidth = 1.5 * k; const len = (3 + a * 6) * k, dx = (q - .5) * 9 * k; c.beginPath(); c.moveTo(x + dx - len, y); c.quadraticCurveTo(x + dx, y - 1.8 * k, x + dx + len, y); c.stroke(); });
       c.globalAlpha = 1;
@@ -6176,24 +6173,33 @@ Art.endScene = function (win) {
   /* the royal guard: a full march; in a fight he gathers, then drives forward behind the blade */
   /* a_ holds six pictures of one step and three of breathing, x_ fifteen of a blow: gather fast, strike on the eighth, come back calmly */
   const BLOW = .62, blow = b => b < .14 ? 2 + Math.floor(b / .14 * 5) : b < .26 ? 7 + Math.floor((b - .14) / .12 * 2) : Math.min(14, 9 + Math.floor((b - .26) / .36 * 6));
+  const BREATH = [0, 1, 2, 1], ease = v => { v -= Math.floor(v); return v * v * (3 - 2 * v); };
   function guard(m, X, Y, time) {
     const c = this.c, k = this.scale / Art.TILE, who = m.gold && img('a_knight') ? 'knight' : 'guard', H = m.gold ? 42 : 39, base = img('a_' + who), hit = img('x_' + who), a = m.src || m, px = X(m.x, m.y), py = Y(m.x, m.y) + 9 * k;
     /* the list holds copies, so the clock of the blow lives on the soldier itself */
     const dt = a._at === undefined ? 0 : Math.max(0, Math.min(.05, time - a._at)); a._at = time;
     if (m.swing > 0 && !(a._was > 0)) a._blow = 0; a._was = m.swing;
-    if (a._blow !== undefined) { a._blow += dt; if (a._blow > BLOW) a._blow = undefined; }
+    /* no two men are quite alike in pace and size; time all but stops for the instant the blade meets something */
+    if (a._id === undefined) a._id = Math.random(); const pace = .92 + a._id * .2, before = a._blow;
+    if (a._blow !== undefined) { a._blow += dt * pace * (a._blow > .165 && a._blow < .19 ? .4 : 1); if (before < .165 && a._blow >= .165 && m.engaged && m.target && this.clash) this.clash(m.target, m.target.type, m.x, m.y, m.gold ? 1.25 : 1); if (a._blow > BLOW) a._blow = undefined; }
     /* the stride follows the ground covered, and a short memory of walking hides single still frames */
-    const went = a._gx === undefined ? 0 : Math.hypot(m.x - a._gx, m.y - a._gy); a._gx = m.x; a._gy = m.y; a._stride = ((a._stride || 0) + Math.min(.4, went) * 1.25) % 1; a._go = m.moving && went > 0 ? .12 : Math.max(0, (a._go || 0) - dt);
-    const b = a._blow, on = b !== undefined && hit, walks = !m.engaged && a._go > 0, im = on || m.engaged && hit ? hit : base, f = on ? blow(b) : im === hit ? 0 : walks ? Math.floor(a._stride * 12) % 6 : 6 + [0, 1, 2, 1][Math.floor(time * 2.4 + m.x * 5) % 4], cells = im === hit ? 15 : 9;
+    const went = a._gx === undefined ? 0 : Math.hypot(m.x - a._gx, m.y - a._gy); a._gx = m.x; a._gy = m.y; a._stride = ((a._stride || 0) + Math.min(.4, went) * 1.25) % 1; const gx = went > .0004 ? (m.x - a._ox0) / Math.max(dt, .008) : 0; a._ox0 = m.x; a._go = m.moving && went > 0 ? .12 : Math.max(0, (a._go || 0) - dt);
+    const b = a._blow, on = b !== undefined && hit, walks = !m.engaged && a._go > 0, im = on || m.engaged && hit ? hit : base, f = on ? blow(b) : im === hit ? 0 : walks ? Math.floor(a._stride * 12) % 6 : 6 + BREATH[Math.floor(time * 2.2 + a._id * 9) % 4], cells = im === hit ? 15 : 9;
     const s = H / base.naturalHeight, iw = im.naturalWidth / cells, W = iw * s, h0 = im.naturalHeight * s, w = W + 6, h = h0 + 6, foot = H * base.naturalWidth / 9 / base.naturalHeight, tag = 'gd' + !!m.gold + (im === hit);
-    const pic = this.ownPose(a, tag, tag, tag + f, w, h, w / 2, h0 + 3, g => {
+    const paintAt = f => this.ownPose(a, tag, tag, tag + f, w, h, w / 2, h0 + 3, g => {
       const draw = () => g.drawImage(im, iw * f, 0, iw, im.naturalHeight, -W / 2, -h0, W, h0); g.imageSmoothingQuality = 'high'; draw(); Art.finish(g, draw, w, H);
       if (m.gold && who === 'guard') { g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(255,190,50,.34)'; g.fillRect(-w, -h, w * 2, h * 2); }
     });
-    const breathe = im === hit && !on ? 1 + Math.sin(time * 2.6 + m.x * 5) * .018 : 1;
+    const pic = paintAt(f), rest = im === base && !walks ? time * 2.2 + a._id * 9 : -1, next = rest < 0 ? null : paintAt(6 + BREATH[(Math.floor(rest) + 1) % 4]);
+    /* on guard he shifts his weight; in a blow he gathers, steps in behind the blade and draws back */
+    const body = Art.body(a, time, m.face, walks ? Math.max(-1, Math.min(1, gx)) : 0), sway = im === hit && !on ? time * 2.1 + a._id * 20 : 0, size = .97 + a._id * .07, side = Art.side(body);
+    const go = b === undefined ? 0 : b < .13 ? -2.4 * Math.sin(b / .13 * Math.PI / 2) : b < .18 ? -2.4 + 8.2 * (b - .13) / .05 : b < .24 ? 5.8 : Math.max(0, 5.8 * (1 - (b - .24) / .3)), lean = b === undefined ? (sway ? Math.sin(sway) * .022 : 0) : go * .016;
+    if (walks) this.tread(a, (a._tread = (a._tread || 0) + Math.min(.4, went) * 2.5), m.x, m.y + .02, .8);
+    const breathe = (sway ? 1 + Math.sin(sway * 1.25) * .016 : 1) - body.s, ox = m.face * go + body.x + (sway ? Math.cos(sway * .5) * .5 : 0), draw = (g0, a0) => { if (a0) c.globalAlpha *= a0; c.drawImage(g0, -w / 2 * k, -(h0 + 3) * k, w * k, h * k); };
+    if (this.shadowOf) this.shadowOf(pic, px + ox * k, py, side * size, -w / 2 * k, -(h0 + 3) * k, w * k, h * k);
     Art.contact(c, px, py, foot * .46 * k, foot * .15 * k);
     c.strokeStyle = m.gold ? 'rgba(255,205,80,.5)' : 'rgba(140,205,255,.42)'; c.lineWidth = .8 * k; c.beginPath(); c.ellipse(px, py, foot * .38 * k, foot * .14 * k, 0, 0, TAU); c.stroke();
-    c.save(); c.translate(px, py + 1.5 * k); c.scale(m.face, breathe); if (im === base && walks) Art.gait(c, base, a._stride * 12, 9, 6); c.drawImage(pic, -w / 2 * k, -(h0 + 3) * k, w * k, h * k); c.restore();
+    c.save(); c.translate(px + ox * k, py + (1.5 + body.y) * k); c.rotate(m.face * lean + body.a); c.scale(side * size * (1 + body.s), breathe * size); if (im === base && walks) Art.gait(c, base, a._stride * 12, 9, 6); draw(pic); if (next) draw(next, ease(rest)); c.restore();
     if (m.hp < .999) { const bw = 16 * k, y = py - (H + 5) * k; this.bar(px, y, bw, 2.6 * k, m.hp, m.hp < .4 ? 'hurt' : 'ally'); }
   }
 
@@ -6487,6 +6493,7 @@ Art.endScene = function (win) {
   const LAST = { strike: .5, shoot: .46, cast: .62, rise: .55, fall: .8 };
 
   /* one frame of an action at u = 0..1, drawn with the feet at 0, 0 (k = pixels per art unit) */
+  const MELEE = new Set(['marshal', 'merchant', 'engineer']);
   const SMOOTH = { marshal: 12, alchemist: 12, merchant: 6, necromancer: 12, sunpriest: 6, engineer: 6, tempest: 6 };
   Art.heroFrame = function (c, id, act, u, k) {
     const walk = img('h_' + id); u = Math.max(0, Math.min(.9999, u));
@@ -6495,7 +6502,10 @@ Art.endScene = function (win) {
       /* the sheets with sixteen cells: twelve pictures of the walk (or six of one step), three of standing; fifteen of a blow that lands on the eighth; fifteen of the fall */
       const n = SMOOTH[id] || 12;
       const sit = act === 'walk' || act === 'idle', from = sit ? walk : im, cells = sit ? n + 3 : 15, i = act === 'idle' ? n + [0, 1, 2, 1][Math.floor(u * 4)] : act === 'walk' ? Math.floor(u * (n === 6 ? 12 : n)) % n : act === 'fall' ? Math.floor(u * 15) : u < hit ? Math.floor(u / hit * 7) : Math.min(14, 7 + Math.floor((u - hit) / (1 - hit) * 8));
-      const w0 = from.naturalWidth / cells, h1 = TALL * k * from.naturalHeight / walk.naturalHeight, w1 = h1 * w0 / from.naturalHeight; c.drawImage(Art.finished(from), w0 * i, 0, w0, from.naturalHeight, -w1 / 2, -h1, w1, h1); return;
+      const w0 = from.naturalWidth / cells, h1 = TALL * k * from.naturalHeight / walk.naturalHeight, w1 = h1 * w0 / from.naturalHeight; c.drawImage(Art.finished(from), w0 * i, 0, w0, from.naturalHeight, -w1 / 2, -h1, w1, h1);
+      /* breathing melts from one picture into the next */
+      if (act === 'idle') { const z = u * 4 % 1, a = c.globalAlpha; c.globalAlpha = a * z * z * (3 - 2 * z); c.drawImage(Art.finished(from), w0 * (n + [1, 2, 1, 0][Math.floor(u * 4)]), 0, w0, from.naturalHeight, -w1 / 2, -h1, w1, h1); c.globalAlpha = a; }
+      return;
     }
     const s = Art.heroSheet(id), q = TALL * k / (112 * s.k);
     c.drawImage(s.im, Math.floor(u * s.n) * s.w, s.rows[act] * s.h, s.w, s.h, -s.ox * q, -s.oy * q, s.w * q, s.h * q);
@@ -6516,22 +6526,26 @@ Art.endScene = function (win) {
     const c = this.c, k = this.scale / Art.TILE, col = OMW.COMMANDERS[m.id].color, dt = m._at === undefined ? 0 : Math.max(0, Math.min(.05, time - m._at)); m._at = time;
     if (m.poseN !== m._n) { if (m._n !== undefined && m.poseN) m._act = { a: m.pose === 'strike' && m.shot ? 'shoot' : m.pose, t: 0 }; m._n = m.poseN; }
     if (m.dead) { m._act = null; m._down = (m._down || 0) + dt; } else m._down = 0;
-    if (m._act && (m._act.t += dt) > LAST[m._act.a]) m._act = null;
+    if (m._act) { /* the blow hangs for a breath as it lands */
+      const q0 = m._act.t / LAST[m._act.a], big = m._act.a === 'strike' || m._act.a === 'shoot'; m._act.t += dt * (big && q0 > .4 && q0 < .5 ? .5 : 1); if (m._act.a === 'strike' && q0 < .4 && m._act.t / LAST.strike >= .4 && m.target && this.clash) this.clash(m.target, m.target.type, m.x, m.y, 1.6); if (m._act.t > LAST[m._act.a]) m._act = null; }
     /* a short memory of walking hides single still frames; the stride follows the distance covered */
     const went = m._x === undefined ? 0 : Math.hypot(m.x - m._x, m.y - m._y); m._x = m.x; m._y = m.y; m._stride = (m._stride || 0) + Math.min(.4, went) * 1.15; m._go = m.moving && went > 0 ? .1 : Math.max(0, (m._go || 0) - dt);
-    m._turn = m._turn === undefined ? m.face : m._turn + (m.face - m._turn) * Math.min(1, dt * 16);
+    const vx = went > .0004 ? (m.x - (m._px0 === undefined ? m.x : m._px0)) / Math.max(dt, .008) : 0; m._px0 = m.x; const body = Art.body(m, time, m.face, m._go > 0 ? Math.max(-1, Math.min(1, vx * .8)) : 0);
+    if (m._go > 0 && !m.dead) this.tread(m, m._stride * 2, m.x, m.y + .02, 1);
     let act = 'idle', u = time * .55 % 1;
     if (m.dead) { act = 'fall'; u = m._down / LAST.fall; }
     else if (m._act) { const q = m._act.t / LAST[m._act.a]; act = m._act.a === 'shoot' ? 'strike' : m._act.a === 'rise' ? 'fall' : m._act.a; u = m._act.a === 'rise' ? 1 - q : q; }
     else if (m._go > 0) { act = 'walk'; u = m._stride % 1; }
-    const px = X(m.x, m.y), py = Y(m.x, m.y) + 9 * k, lit = this.heroLit, pulse = .5 + .5 * Math.sin(time * (lit ? 8 : 2.4)), side = Math.abs(m._turn) < .25 ? .25 * (m.face || 1) : m._turn;
+    const px = X(m.x, m.y), py = Y(m.x, m.y) + 9 * k, lit = this.heroLit, pulse = .5 + .5 * Math.sin(time * (lit ? 8 : 2.4)), side = Art.side(body);
+    /* fighters step into the blow, casters are pushed back by their own spell; between blows the weight shifts from foot to foot */
+    const hits = act === 'strike' && !m.dead, near = MELEE.has(m.id), go = !hits ? 0 : u < .36 ? -2.6 * Math.sin(u / .36 * Math.PI / 2) : u < .42 ? -2.6 + (near ? 9.6 : 4.4) * (u - .36) / .06 : (near ? 7 : 1.8) * Math.max(0, 1 - (u - .42) / .42), sway = act === 'idle' ? Math.sin(time * 1.3) : 0, ox = (m.face * go + body.x + sway * .5) * k, lean = m.face * go * .012 + body.a + sway * .008;
     c.save(); if (m.dead) c.globalAlpha = Math.max(.45, 1 - Math.max(0, m._down - 1) * .4);
     Art.contact(c, px, py, 19 * k, 6.6 * k);
     if (!m.dead) {
       c.globalCompositeOperation = 'lighter'; this.blob(col, px, py, (22 + pulse * 3) * k, lit ? .7 : .3); c.globalCompositeOperation = 'source-over';
       c.strokeStyle = lit ? '#fff' : 'rgba(255,216,107,.75)'; c.lineWidth = 1.2 * k; c.beginPath(); c.ellipse(px, py, 16 * k, 5.8 * k, 0, 0, TAU); c.stroke();
     }
-    c.save(); c.translate(px, py + k); c.scale(side, 1); c.imageSmoothingQuality = 'high'; Art.heroFrame(c, m.id, act, u, k); c.restore(); c.restore();
+    c.save(); c.translate(px + ox, py + k + body.y * k); c.rotate(lean); c.scale(side * (1 + body.s), 1 - body.s); c.imageSmoothingQuality = 'high'; Art.heroFrame(c, m.id, act, u, k); c.restore(); c.restore();
     const bw = 28 * k, y = py - (TALL + 9) * k, bh = 3.4 * k;
     if (m.dead) { /* how long until the return */
       const q = Math.max(0, m.respawn); c.font = `900 ${Math.max(11, 11 * k)}px ${this.headFont || 'Cinzel, serif'}`; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = '#120a06'; c.fillStyle = '#ffd86b'; const t = Math.ceil(q) + 's'; c.strokeText(t, px, py - 18 * k); c.fillText(t, px, py - 18 * k); return;
@@ -6593,7 +6607,7 @@ Art.endScene = function (win) {
       } else if (f.k === 'heroshot') {
         const p = (t - f.wind) / f.fly; if (p > 0) { const x1 = x, y1 = y - s * .55, x2 = X(f.x2, f.y2), y2 = Y(f.x2, f.y2) - s * .15, lob = f.id === 'alchemist' ? Math.sin(p * Math.PI) * s * .6 : 0, im = img(DART[f.id]), w = s * .7; if (im) { const h = w * im.naturalHeight / im.naturalWidth; c.translate(x1 + (x2 - x1) * p, y1 + (y2 - y1) * p - lob); c.globalCompositeOperation = 'lighter'; this.blob(f.c, 0, 0, s * .35, .6); c.globalCompositeOperation = 'source-over'; c.rotate(Math.atan2(y2 - y1, x2 - x1)); c.drawImage(im, -w * .7, -h / 2, w, h); } }
       } else if (f.k === 'herohit') {
-        c.globalCompositeOperation = 'lighter'; const r = s * (f.big ? .8 : .42) * (.5 + q * .7), yy = y - s * .25; this.blob(f.big ? '#fff2c0' : f.c, x, yy, r, (1 - q) * .8); c.globalAlpha = 1 - q; c.strokeStyle = '#fff'; c.lineWidth = s * .06 * (1 - q) + .8; c.lineCap = 'round'; c.beginPath(); for (let i = 0; i < (f.big ? 9 : 5); i++) { const a = i / (f.big ? 9 : 5) * TAU + f.x * 7; c.moveTo(x + Math.cos(a) * r * .45, yy + Math.sin(a) * r * .45); c.lineTo(x + Math.cos(a) * r, yy + Math.sin(a) * r); } c.stroke(); if (f.big) ring(c, x, y, s * 1.1 * Math.sqrt(q), f.c, s * .1 * (1 - q) + 1, 1 - q);
+        c.globalCompositeOperation = 'lighter'; const r = s * (f.big ? .8 : .42) * (.5 + q * .7), yy = y - s * .25; this.blob(f.big ? '#fff2c0' : f.c, x, yy, r, (1 - q) * .5); if (f.big) ring(c, x, y, s * 1.1 * Math.sqrt(q), f.c, s * .1 * (1 - q) + 1, 1 - q);
       } else if (f.k === 'heroflag') { ring(c, x, y, s * (.55 - .3 * Math.min(1, t * 3)), '#fff4c8', 2, 1 - q); pic(c, 'o_flag', x + s * .1, y - s * .45 - Math.max(0, .15 - t) * s * 4, s * .8, 0, (1 - q) * 3); }
       else { const col = f.k === 'herolevel' ? '#ffd86b' : f.c; c.globalCompositeOperation = 'lighter'; column(c, x, y, s * .6 * (1 - q * .7), s * 4.5, col, (1 - q) * .9); for (const d of [0, .2]) { const p = (t - d) / .7; if (p > 0 && p < 1) ring(c, x, y, s * 1.5 * Math.sqrt(p), col, s * .1 * (1 - p) + 1, 1 - p); } }
       c.restore();
@@ -7274,7 +7288,7 @@ Art.endScene = function (win) {
     unit.call(this, e, px, py, T); if (cold && this.chillHigh) this.chillHigh(e, px, foot, h, k, T);
     if (e.poisonN > 0) Art.sheet(c, 'poison', f(8), px, foot + 3 * k, wrap, .85);
     if (e.burnN > 0) Art.sheet(c, 'burn', f(12), px, foot + 3 * k, wrap, .8);
-    if (e.holdT > 0 && !(e.frozen > 0)) Art.sheet(c, 'stun', f(10), px, foot - h * k * .98, (h * .3 + 20) * k / 440);
+    /* .1 is only the grip of the fighter in front of it */ if (e.holdT > .11 && !(e.frozen > 0)) Art.sheet(c, 'stun', f(10), px, foot - h * k * .98, (h * .3 + 20) * k / 440);
   };
   const ward = Art.ward;
   Art.ward = function (c, x, y, r, frac, t) { ward.call(Art, c, x, y, r, frac * .55, t); Art.sheet(c, 'shield', Math.floor(t * 9 % N), x, y, r * 2.05 / 330, .35 + frac * .65); };
@@ -7434,14 +7448,14 @@ Art.endScene = function (win) {
       const c = this.c, s = this.scale, k = s / Art.TILE, r = MAP.river, L = LIVE[MAP.id], flat = (x, y) => [this.ox + (x + .5) * s, this.oy + (y + .7) * s], seen = (x, y) => x > -40 && y > -40 && x < this.W + 40 && y < this.H + 40;
       c.lineCap = 'round'; c.strokeStyle = '#f2feff';
       /* ripples ride the current; none are drawn under the bridges */
-      for (let i = 0; i < 70; i++) {
+      for (let i = 0; i < (Art.flows && Art.flows() ? 0 : 70); i++) {
         const q = (T * .022 * (1 + hash(i) * .5) + hash(i + 9)) % 1, n = 58 + q * (r.length - 70), j = Math.floor(n), a = r[j], b = r[j + 1]; if (!b || a[1] < -.2) continue;
         const o = (hash(i + 31) - .5) * .8, x = a[0] + (b[0] - a[0]) * (n - j) + o, y = a[1] + (b[1] - a[1]) * (n - j); if (MAP.away(x, y) < .85) continue;
         const [px, py] = flat(x, y); if (!seen(px, py)) continue; const f = Math.sin((T * (.5 + hash(i + 5)) + i) % Math.PI), len = (2.5 + 4 * f) * k;
         c.globalAlpha = .5 * f; c.lineWidth = 1.5 * k; c.beginPath(); c.moveTo(px - len, py); c.quadraticCurveTo(px, py - 2 * k, px + len, py); c.stroke();
       }
       const F = L.fall, [fx, fy] = F ? flat(F.x, F.y) : [];
-      if (F && fy > -20 && fx > -80 && fx < this.W + 80) { /* the waterfall: streaks race down, spray and mist rise */
+      if (F && !(Art.flows && Art.flows()) && fy > -20 && fx > -80 && fx < this.W + 80) { /* the waterfall: streaks race down, spray and mist rise */
         for (let i = 0; i < 26; i++) { const q = (T * (.75 + hash(i) * .5) + hash(i + 3)) % 1, x = fx + (hash(i + 7) - .5) * 2 * (F.w - .08) * s * .92, y = fy - F.h * s * (1 - q * q), len = (9 + 26 * q) * k; c.globalAlpha = .6 * Math.sin(q * Math.PI); c.strokeStyle = i % 3 ? '#ffffff' : '#a8ecff'; c.lineWidth = (1 + hash(i + 2) * 2.2) * k; c.beginPath(); c.moveTo(x, y); c.lineTo(x + (hash(i) - .5) * 3 * k, y + Math.min(len, fy - y)); c.stroke(); }
         c.globalAlpha = 1;
         for (let i = 0; i < 9; i++) { const q = (T * .33 + i / 9) % 1; this.blob('#ffffff', fx + (hash(i + 1) - .5) * 2 * F.w * s * (1 + q * .7), fy - q * 26 * k, (12 + q * 22) * k, (1 - q) * .3); }
@@ -7597,6 +7611,69 @@ Art.endScene = function (win) {
       const x = gx + ox * k, y = gy + oy * k, n = 7, w = 16 * k, z = 7 * k; 
       const wave_ = q => Math.sin(T * 5 - q * 5 + ox) * 2.4 * k * q; c.beginPath(); c.moveTo(x, y - 4 * k); for (let i = 1; i <= n; i++) c.lineTo(x + w * i / n, y - 4 * k + z * .5 * i / n + wave_(i / n)); for (let i = n - 1; i >= 0; i--) c.lineTo(x + w * i / n, y - 4 * k + z - z * .5 * i / n + wave_(i / n)); c.closePath(); c.fillStyle = col; c.fill(); c.strokeStyle = '#0006'; c.lineWidth = .8 * k; c.stroke();
     }
+  };
+})();
+
+})();
+/* === art-water.js === */
+(function(){
+'use strict';
+/* === running water === on the rendered maps. Light moves over the river in two drifting nets that only show where they cross, foam plays along
+   the banks, the sun flashes on it, and the fall falls. The water's outline is read from the picture by tools/world/water.py. */
+(function () {
+  const OMW = globalThis.OMW, Art = OMW.Art, R = OMW.Renderer.prototype, TAU = Math.PI * 2, { MAP } = OMW, V = R.mapView;
+  /* bodies of water in tiles, and which way they run; fall: x, width, top and foot of the waterfall */
+  const RIVER = {
+    citadel: { box: [[13.62, .45, 15.25, 2.2], [13.1, 3.31, 15.41, 6.55], [12.98, 7.25, 14.93, 11.35], [11.54, 12.16, 13.87, 17.9]], run: [-.12, .62], fall: [13.93, .87, -3.1, -.4] },
+    gorge: { box: [[28.17, 5.47, 33.89, 7.2], [7.52, 5.58, 16.41, 7.85], [-3.7, 5.77, 6, 7.74], [18.19, 5.77, 27.12, 7.3]], run: [.5, .05] }
+  };
+  const canvas = (w, h) => { const v = document.createElement('canvas'); v.width = w; v.height = h; return v; };
+  /* a net of light that repeats without a seam */
+  let net = null, mist = null, veil = null;
+  const paint = () => {
+    const N = 192, a = canvas(N, N), b = canvas(N, N), ga = a.getContext('2d'), gb = b.getContext('2d'), da = ga.createImageData(N, N), db = gb.createImageData(N, N);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const px = x / N * TAU - 250, py = y / N * TAU - 250; let ix = px, iy = py, c = 1; for (let n = 0; n < 5; n++) { const t = 1.7 * (1 - 3.5 / (n + 1)), jx = px + Math.cos(t - ix) + Math.sin(t + iy), jy = py + Math.sin(t - iy) + Math.cos(t + ix); ix = jx; iy = jy; c += 1 / Math.hypot(px / (Math.sin(ix + t) / .005), py / (Math.cos(iy + t) / .005)); }
+      const v = Math.min(1, Math.abs(1.17 - Math.pow(c / 5, 1.4)) ** 8), i = (y * N + x) * 4; da.data[i] = 214; da.data[i + 1] = 255; da.data[i + 2] = 246; da.data[i + 3] = v * 255;
+      const u = x / N * TAU, w = y / N * TAU, m = .5 + .5 * Math.sin(u * 2 + 1.4 * Math.sin(w + 1) + Math.sin(u + w * 2)) * Math.cos(w * 2 + 1.2 * Math.sin(u * 2 + 2)); db.data[i] = db.data[i + 1] = db.data[i + 2] = 255; db.data[i + 3] = Math.max(0, Math.min(1, (m - .28) * 2)) * 255;
+    }
+    ga.putImageData(da, 0, 0); gb.putImageData(db, 0, 0); net = a; mist = b;
+    /* threads of falling water */
+    veil = canvas(64, 256); const g = veil.getContext('2d'); for (let i = 0; i < 70; i++) { const x = Math.random() * 64, y = Math.random() * 256, h = 30 + Math.random() * 90, w = 1 + Math.random() * 3; for (const o of [0, -256]) { const q = g.createLinearGradient(0, y + o, 0, y + o + h); q.addColorStop(0, '#fff0'); q.addColorStop(.7, `rgba(255,255,255,${.25 + Math.random() * .4})`); q.addColorStop(1, '#fff0'); g.fillStyle = q; g.fillRect(x, y + o, w, h); } }
+  };
+  /* the mask: one canvas for the water, one for the banks, and places where the sun may flash */
+  const masks = {};
+  const mask = id => {
+    if (masks[id] !== undefined) return masks[id]; const im = Art.img('water_' + id); if (!im) return null;
+    const w = im.naturalWidth, h = im.naturalHeight, t = canvas(w, h).getContext('2d', { willReadFrequently: true }); t.drawImage(im, 0, 0); const d = t.getImageData(0, 0, w, h), wet = canvas(w, h), bank = canvas(w, h), a = t.createImageData(w, h), b = t.createImageData(w, h), spots = [];
+    for (let i = 0; i < w * h; i++) { const q = i * 4; a.data[q + 3] = d.data[q] < 26 ? 0 : d.data[q]; b.data[q] = b.data[q + 1] = b.data[q + 2] = 255; b.data[q + 3] = d.data[q + 1] < 30 ? 0 : d.data[q + 1]; if (d.data[q] > 240 && (i * 7919) % 97 === 0) spots.push([i % w / w * (V.x1 - V.x0) + V.x0, Math.floor(i / w) / h * (V.y1 - V.y0) + V.y0]); }
+    wet.getContext('2d').putImageData(a, 0, 0); bank.getContext('2d').putImageData(b, 0, 0); return masks[id] = { wet, bank, spots, w, h };
+  };
+  const work = [canvas(8, 8), canvas(8, 8)];
+  const fill = (g, tex, z, x, y, w, h, period) => { const p = g.createPattern(tex, 'repeat'), k = period * z / tex.width; p.setTransform(new DOMMatrix([k, 0, 0, k, x * z, y * z])); g.fillStyle = p; g.fillRect(0, 0, w, h); };
+  Art.flows = () => MAP.big && RIVER[MAP.id] && !!Art.img('water_' + MAP.id);
+  const ground = R.drawGround;
+  R.drawGround = function () {
+    ground.call(this); const L = Art.flows() && RIVER[MAP.id], M = L && mask(MAP.id); if (!M || !this.cam) return; if (!net) paint();
+    const c = this.c, s = this.scale, T = this.time, X = x => this.ox + (x + .5) * s, Y = y => this.oy + (y + .5) * s, z = Math.min(46, s * Math.min(1.5, this.dpr) * .62), night = this.sky ? 1 - this.sky.lamp : 1;
+    if (!this.calm) for (const [bx0, by0, bx1, by1] of L.box) {
+      /* only the part on the screen */
+      const x0 = Math.max(bx0, -this.ox / s - .5), y0 = Math.max(by0, -this.oy / s - .5), x1 = Math.min(bx1, (this.W - this.ox) / s - .5), y1 = Math.min(by1, (this.H - this.oy) / s - .5); if (x1 - x0 < .1 || y1 - y0 < .1) continue;
+      const w = Math.ceil((x1 - x0) * z), h = Math.ceil((y1 - y0) * z), kx = M.w / (V.x1 - V.x0), ky = M.h / (V.y1 - V.y0), cut = [(x0 - V.x0) * kx, (y0 - V.y0) * ky, (x1 - x0) * kx, (y1 - y0) * ky, 0, 0, w, h], [rx, ry] = L.run;
+      work.forEach((v, i) => { if (v.width < w || v.height < h) { v.width = Math.max(v.width, w); v.height = Math.max(v.height, h); } const g = v.getContext('2d'); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, v.width, v.height);
+        if (!i) { fill(g, net, z, T * rx - x0, T * ry - y0, w, h, 2.7); g.globalCompositeOperation = 'destination-in'; fill(g, mist, z, T * rx * .35 - x0 + Math.sin(T * .3) * .2, T * ry * .4 - y0, w, h, 3.9); g.drawImage(M.wet, ...cut); }
+        else { g.drawImage(M.bank, ...cut); g.globalCompositeOperation = 'destination-in'; fill(g, mist, z, T * rx * .7 - x0, T * ry * .7 - y0 + Math.sin(T * .9) * .07, w, h, 1.5); } });
+      c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = .34 + .16 * night; c.drawImage(work[0], 0, 0, w, h, X(x0), Y(y0), (x1 - x0) * s, (y1 - y0) * s); c.globalCompositeOperation = 'source-over'; c.globalAlpha = .4; c.drawImage(work[1], 0, 0, w, h, X(x0), Y(y0), (x1 - x0) * s, (y1 - y0) * s); c.restore();
+    }
+    /* the sun, or the moon, flashes on a ripple for a moment */
+    c.save(); c.globalCompositeOperation = 'lighter';
+    M.spots.forEach(([x, y], i) => { const q = Math.sin(T * (1.1 + i % 5 * .23) + i * 2.4); if (q < .86) return; const px = X(x), py = Y(y); if (px < 0 || py < 0 || px > this.W || py > this.H) return; const a = (q - .86) / .14, r = s * (.05 + .05 * a); this.blob('#eafffb', px, py, r, .8 * a); this.blob('#ffffff', px, py, r * .45, a); });
+    /* the fall */
+    if (L.fall) { const [fx, fw, top, foot] = L.fall, x = X(fx), y = Y(top), w = fw * s, h = (foot - top) * s;
+      if (y + h > 0 && x + w > 0 && x < this.W) { for (const [sp, al, wide] of [[.95, .55, 1], [1.5, .4, 1.7]]) { const p = c.createPattern(veil, 'repeat'); const kx = w / 64 / wide, ky = s * 1.9 / 256; p.setTransform(new DOMMatrix([kx, 0, 0, ky, x, y + T * sp * s % (s * 1.9)])); c.globalAlpha = al * (.5 + .5 * night); c.fillStyle = p; c.fillRect(x, y, w, h); }
+        c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; for (let i = 0; i < 9; i++) { const q = (T * .42 + i / 9) % 1; this.blob('#eef8fb', x + w * (.02 + (i * .37 % 1) * .96) + Math.sin(i * 5 + q * 3) * s * .1, Y(foot + .16) - q * s * .34 + (i % 3) * s * .1, s * (.26 + q * .36), .5 * Math.sin(q * Math.PI)); } }
+    }
+    c.restore();
   };
 })();
 
@@ -7794,7 +7871,7 @@ Art.endScene = function (win) {
     drawDrift(this, X, Y, false);
   };
   /* frost gathers at the muzzle and is breathed out towards the enemy (board units, already faded by the caller) */
-  R.breath = function (c, p, a) {
+  R.coldPuff = function (c, p, a) {
     if (!puffs) soft(); const base = c.globalAlpha, cx = Math.cos(a || 0), cy = Math.sin(a || 0) * .7;
     for (let i = 0; i < 6; i++) { const q = Math.min(1, p * 1.3 + i * .05), side = (i % 3 - 1) * 5 * q; put(c, puffs[i % 3], cx * q * (8 + i * 4) - cy * side, cy * q * (8 + i * 4) + cx * side - 2, 12 + q * 17, base * (1 - p) * .85, i + p * 2); }
     for (let i = 0; i < 8; i++) { const b = i * 2.4, d = 4 + p * (12 + i % 3 * 5); put(c, flakes[i % 3 ? 0 : 1], Math.cos(b) * d + cx * p * 10, Math.sin(b) * d * .6 + p * p * 10 - 4, i % 3 ? 2.6 : 5, base * (1 - p), b + p * 3); }
@@ -7991,7 +8068,7 @@ Art.endScene = function (win) {
     const v = document.createElement('canvas'), S = 256; v.width = S; v.height = 200; const g = v.getContext('2d'), cx = S / 2, by = 150, rx = 118, ry = 44, top = 138;
     const shape = () => { g.beginPath(); g.moveTo(cx - rx, by); g.bezierCurveTo(cx - rx, by - top * .9, cx - rx * .5, by - top, cx, by - top); g.bezierCurveTo(cx + rx * .5, by - top, cx + rx, by - top * .9, cx + rx, by); g.ellipse(cx, by, rx, ry, 0, 0, Math.PI); g.closePath(); };
     g.save(); shape(); g.clip();
-    let q = g.createRadialGradient(cx + 14, by - 40, 20, cx, by - 38, 130); q.addColorStop(0, 'rgba(255,214,120,0)'); q.addColorStop(.6, 'rgba(255,206,110,.10)'); q.addColorStop(.86, 'rgba(255,206,104,.4)'); q.addColorStop(1, 'rgba(255,240,190,.95)'); g.fillStyle = q; g.fillRect(0, 0, S, 200);
+    let q = g.createRadialGradient(cx + 14, by - 40, 20, cx, by - 38, 130); q.addColorStop(0, 'rgba(255,214,120,0)'); q.addColorStop(.6, 'rgba(255,206,110,.10)'); q.addColorStop(.86, 'rgba(255,214,130,.2)'); q.addColorStop(1, 'rgba(255,240,200,.6)'); g.fillStyle = q; g.fillRect(0, 0, S, 200);
     g.lineWidth = 1; for (let r = 0; r < 7; r++) for (let i = -1; i < 9; i++) { const x = i * 32 + (r % 2) * 16, y = 12 + r * 27; g.strokeStyle = 'rgba(255,232,170,' + (.05 + .16 * Math.min(1, Math.hypot(x - cx, (y - 100) * 1.1) / 110)) + ')'; g.beginPath(); for (let j = 0; j < 6; j++) { const a = j * TAU / 6 + TAU / 12; g[j ? 'lineTo' : 'moveTo'](x + Math.cos(a) * 18, y + Math.sin(a) * 18); } g.closePath(); g.stroke(); }
     q = g.createLinearGradient(cx - 90, 20, cx - 20, 90); q.addColorStop(0, 'rgba(255,250,225,.42)'); q.addColorStop(1, 'rgba(255,250,225,0)'); g.fillStyle = q; g.beginPath(); g.ellipse(cx - 58, 62, 30, 52, .55, 0, TAU); g.fill(); g.restore();
     return v;
@@ -8011,7 +8088,7 @@ Art.endScene = function (win) {
     unit.call(this, e, px, py, T);
     if (e.wall > 0) {
       const q = e.wall / e.def.wall, w = e.def.cover * 2 * s, h = w * 200 / 256, tired = q < .4 ? .55 + .45 * Math.abs(Math.sin(T * 13 + e.id)) : 1;
-      c.save(); c.globalAlpha = (.62 + .3 * q) * tired; c.drawImage(dome(), px - w / 2, py + 9 * k - h * .75, w, h); c.restore();
+      c.save(); c.globalAlpha = (.42 + .3 * q) * tired; c.drawImage(dome(), px - w / 2, py + 9 * k - h * .75, w, h); c.restore();
     }
   };
   const eat = R.consume;
@@ -8214,6 +8291,86 @@ Art.endScene = function (win) {
       const cv = el.firstElementChild, right = id === 'plateR' || id === 'plateB'; paint(cv, w, h, tip, right, kind, id === 'plateA' || id === 'plateB'); cv.style.left = right ? el.offsetWidth - w + 'px' : 0;
     }
   };
+})();
+
+})();
+/* === art-body.js === */
+(function(){
+'use strict';
+/* === weight === what makes a fight look like bodies meeting. Every fighter carries a small set of springs: a blow shoves him back, he leans into
+   a start and rocks at a stop, turns through his side instead of flipping over, and settles again. Blades that meet throw sparks, feet raise dust or press
+   prints into the snow, and each figure casts a shadow of its own shape. Visual only: nothing here is read by the rules. */
+(function () {
+  const OMW = globalThis.OMW, Art = OMW.Art, R = OMW.Renderer.prototype, TAU = Math.PI * 2, { MAP } = OMW, rnd = (a, b) => a + Math.random() * (b - a);
+  /* how much of a shove a body feels */
+  const GIVE = { swarm: 1.5, shard: 1.4, runner: 1.25, raven: .6, hound: 1.05, grunt: 1, support: .9, shield: .7, pavise: .5, splitter: .65, regen: .5, tank: .35, colossus: .1, brood: .12, shade: .2, devourer: .08 };
+  const LOW = new Set(['swarm', 'runner', 'hound', 'shard', 'brood', 'devourer', 'raven', 'shade']), SOFT = new Set(['runner', 'hound', 'swarm', 'regen', 'splitter', 'shard', 'brood', 'devourer', 'raven', 'shade', 'support']);
+
+  /* ---------- springs ---------- x, y: pushed aside (board units), a: tilt to the right (radians), s: pressed flat. `go`: walking speed to the right, -1..1 */
+  Art.body = function (o, time, face, go) {
+    const b = o._b || (o._b = { x: 0, y: 0, a: 0, s: 0, vx: 0, vy: 0, va: 0, vs: 0, turn: face, at: time, go: 0 }); let dt = Math.max(0, Math.min(.1, time - b.at)); b.at = time;
+    b.go += ((go || 0) - b.go) * Math.min(1, dt * 9); b.turn += (face - b.turn) * Math.min(1, dt * 13); if (Math.abs(face - b.turn) < .02) b.turn = face;
+    for (; dt > 0; dt -= .017) { const h = Math.min(.017, dt);
+      b.vx += (-190 * b.x - 17 * b.vx) * h; b.vy += (-190 * b.y - 17 * b.vy) * h; b.va += (150 * (b.go * .085 - b.a) - 13 * b.va) * h; b.vs += (-320 * b.s - 19 * b.vs) * h; b.x += b.vx * h; b.y += b.vy * h; b.a += b.va * h; b.s += b.vs * h; }
+    b.a = Math.max(-.42, Math.min(.42, b.a)); b.s = Math.max(-.12, Math.min(.16, b.s)); return b;
+  };
+  /* never thinner than a quarter while turning */
+  Art.side = b => (Math.abs(b.turn) < .25 ? (b.turn < 0 ? -.25 : .25) : b.turn);
+  const shove = (o, dx, dy, p) => { const b = o._b; if (!b) return; const n = Math.hypot(dx, dy) || 1; b.vx += dx / n * p * 74; b.vy += dy / n * p * 34; b.va += (dx < 0 ? -1 : 1) * p * 2.5; b.vs += p * 1.5; };
+
+  /* ---------- a blow lands ---------- from (x, y) on the fighter `o`; power 1 is a soldier's sword */
+  R.clash = function (o, type, x, y, power) {
+    if (!o) return; const give = type ? GIVE[type] || .8 : .8; shove(o, o.x - x, o.y - y, power * give);
+    const d = Math.hypot(o.x - x, o.y - y) || 1, reach = Math.min(.3, d * .45), hx = o.x - (o.x - x) / d * reach, hy = o.y - (o.y - y) / d * reach - .34, soft = type && SOFT.has(type), l = this.chips || (this.chips = []), n = Math.round((soft ? 4 : 7) * Math.min(1.7, power)), dir = Math.atan2(hy + .34 - y, hx - x);
+    for (let i = 0; i < n && l.length < 150; i++) { const a = dir + rnd(-1.1, 1.1), v = rnd(.8, soft ? 1.9 : 3.4) * Math.min(1.4, .7 + power * .3); l.push({ x: hx, y: hy, vx: Math.cos(a) * v, vy: Math.sin(a) * v * .6 - rnd(.4, 1.5), t: 0, life: rnd(.16, soft ? .3 : .4), soft }); }
+    if (!soft) l.push({ x: hx, y: hy, glow: Math.min(1.5, power), t: 0, life: .1 });
+  };
+
+  /* ---------- feet ---------- */
+  const snowy = () => MAP.id === 'gorge', bridge = (x, y) => MAP.river && MAP.away(x, y, MAP.river) < .75;
+  R.footfall = function (x, y, size, dx, dy, foot) {
+    if (this.calm) return; const n = Math.hypot(dx, dy); if (n < .0005) return; const ux = dx / n, uy = dy / n, p = this.puffs || (this.puffs = []), wood = bridge(x, y); if (wood) return;
+    if (p.length < 70) p.push({ x: x - ux * .06, y, t: 0, life: rnd(.35, .6), r: size * rnd(.09, .15), vx: -ux * rnd(.1, .28), a: snowy() ? .5 : .3 });
+    if (snowy()) { const l = this.prints || (this.prints = []); if (l.length > 170) l.shift(); l.push({ x: x - uy * foot * .055 * size, y: y + ux * foot * .05 * size, a: Math.atan2(uy, ux), r: size * .06, t: this.time }); }
+  };
+  /* call with the running stride (whole numbers: a foot touches down) */
+  R.tread = function (o, beat, x, y, size) { const n = Math.floor(beat); if (o._foot !== undefined && n !== o._foot && Math.abs(n - o._foot) < 4) this.footfall(x, y, size, x - o._fx, y - o._fy, n % 2 ? 1 : -1); if (n !== o._foot) { o._foot = n; o._fx = x; o._fy = y; } };
+
+  /* ---------- a shadow with the shape of its owner ---------- the maps are lit from the upper left, so it falls down to the right */
+  const shapes = new WeakMap();
+  const shape = pic => { let v = shapes.get(pic); if (v) return v; const w = Math.max(8, Math.round(pic.width / 3)), h = Math.max(8, Math.round(pic.height / 3)); v = document.createElement('canvas'); v.width = w; v.height = h; const g = v.getContext('2d'); g.drawImage(pic, 0, 0, w, h); g.globalCompositeOperation = 'source-in'; const q = g.createLinearGradient(0, h, 0, 0); q.addColorStop(0, 'rgba(18,14,34,1)'); q.addColorStop(1, 'rgba(18,14,34,.35)'); g.fillStyle = q; g.fillRect(0, 0, w, h); shapes.set(pic, v); return v; };
+  /* pic is drawn at (x, y, w, h) around the feet at (px, foot), mirrored by `side` */
+  R.shadowOf = function (pic, px, foot, side, x, y, w, h) { if (this.calm || !this.sky) return; const c = this.c, a = .42 * this.sky.shade; if (a < .05) return; c.save(); c.globalAlpha *= a; c.translate(px, foot); c.transform(1, 0, -.62, -.3, 0, 0); c.scale(side, 1); c.drawImage(shape(pic), x, y, w, h); c.restore(); };
+
+  /* ---------- who strikes whom ---------- a foe's blow lands as its phase passes .55 */
+  const POWER = { slam: 1.7, claw: 1, bite: 1.2, slash: 1, sting: .5, spell: .7 }, squads = R.squads;
+  R.squads = function (sim, run) {
+    const list = squads.call(this, sim, run);
+    for (const [e, m] of this.foes || []) { const q = this.strikePhase(e), was = e._ph; e._ph = q; if (e.frozen > 0 || was === undefined || !(was < .55 && q >= .55 && q - was < .4)) continue; const o = m.src || m; if (o.x === undefined) o.x = m.x; this.clash(o, '', e.x, e.y, (POWER[Art.blowKind(e.type)] || 1) * (e.boss ? 1.5 : 1)); }
+    return list;
+  };
+  /* a heavy hit from a tower makes a foe flinch */
+  R.flinch = function (e, time) { const hp = e.hp + Math.max(0, e.shield || 0) * .5, was = e._hp; e._hp = hp; if (was === undefined || was - hp < e.maxHp * .05 || time - (e._fl || -9) < .22) return; e._fl = time; const b = e._b, g = GIVE[e.type] || .8, f = e._face || 1; if (b) { b.vx -= f * 26 * g; b.va -= f * 1.7 * g; b.vs += 1.2 * g; } };
+  Art.upright = t => !LOW.has(t);
+
+  /* ---------- drawing ---------- prints and dust belong to the ground, sparks to the air */
+  const fallen = R.drawFallen;
+  R.drawFallen = function (X, Y, dt) {
+    const c = this.c, s = this.scale;
+    if (this.prints) { for (const p of this.prints) { const k = (this.time - p.t) / 9; if (k >= 1 || k < 0) continue; const x = X(p.x, p.y), y = Y(p.x, p.y) + s * .2; if (x < -9 || y < -9 || x > this.W + 9 || y > this.H + 9) continue; const r = p.r * s, a = Math.min(1, (1 - k) * 1.6); c.save(); c.translate(x, y); c.rotate(p.a); c.fillStyle = `rgba(255,255,255,${.5 * a})`; c.beginPath(); c.ellipse(r * .14, r * .2, r, r * .52, 0, 0, TAU); c.fill(); c.fillStyle = `rgba(74,92,140,${.42 * a})`; c.beginPath(); c.ellipse(0, 0, r, r * .5, 0, 0, TAU); c.fill(); c.restore(); } if (this.prints.length && this.time - this.prints[0].t > 9) this.prints.shift(); }
+    if (this.puffs && this.puffs.length) { const col = snowy() ? '#f4f8ff' : '#d8c49a'; for (const p of this.puffs) { p.t += dt || 0; const q = Math.min(1, p.t / p.life); this.blob(col, X(p.x + p.vx * q, p.y), Y(p.x + p.vx * q, p.y) + s * (.2 - q * .09), p.r * s * (.8 + q * 1.5), p.a * (1 - q)); } this.puffs = this.puffs.filter(p => p.t < p.life); }
+    return fallen.call(this, X, Y, dt);
+  };
+  const impacts = R.drawImpacts;
+  R.drawImpacts = function (X, Y) {
+    impacts.call(this, X, Y); const l = this.chips; if (!l || !l.length) return; const c = this.c, s = this.scale, now = this.time, dt = Math.max(0, Math.min(.05, now - (this._chipT || now))); this._chipT = now;
+    c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
+    for (const p of l) { p.t += dt; const q = Math.min(1, p.t / p.life); if (p.glow) { this.blob('#ffe2a0', X(p.x, p.y), Y(p.x, p.y), s * .22 * p.glow * (.7 + q * .6), .75 * (1 - q)); continue; }
+      p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 7 * dt; const x = X(p.x, p.y), y = Y(p.x, p.y); if (p.soft) { this.blob('#b99a72', x, y, s * .055 * (1 + q), .5 * (1 - q)); continue; }
+      c.globalAlpha = 1 - q * q; c.strokeStyle = q < .35 ? '#fff4d0' : '#ffb04a'; c.lineWidth = s * .02 * (1.2 - q * .7); c.beginPath(); c.moveTo(x, y); c.lineTo(x - p.vx * s * .035, y - p.vy * s * .035); c.stroke(); }
+    c.restore(); this.chips = l.filter(p => p.t < p.life);
+  };
+  const wipe = R.clearFx; R.clearFx = function () { this.chips = []; this.puffs = []; this.prints = []; return wipe && wipe.apply(this, arguments); };
 })();
 
 })();

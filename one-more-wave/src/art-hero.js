@@ -6,6 +6,7 @@
   const LAST = { strike: .5, shoot: .46, cast: .62, rise: .55, fall: .8 };
 
   /* one frame of an action at u = 0..1, drawn with the feet at 0, 0 (k = pixels per art unit) */
+  const MELEE = new Set(['marshal', 'merchant', 'engineer']);
   const SMOOTH = { marshal: 12, alchemist: 12, merchant: 6, necromancer: 12, sunpriest: 6, engineer: 6, tempest: 6 };
   Art.heroFrame = function (c, id, act, u, k) {
     const walk = img('h_' + id); u = Math.max(0, Math.min(.9999, u));
@@ -14,7 +15,10 @@
       /* the sheets with sixteen cells: twelve pictures of the walk (or six of one step), three of standing; fifteen of a blow that lands on the eighth; fifteen of the fall */
       const n = SMOOTH[id] || 12;
       const sit = act === 'walk' || act === 'idle', from = sit ? walk : im, cells = sit ? n + 3 : 15, i = act === 'idle' ? n + [0, 1, 2, 1][Math.floor(u * 4)] : act === 'walk' ? Math.floor(u * (n === 6 ? 12 : n)) % n : act === 'fall' ? Math.floor(u * 15) : u < hit ? Math.floor(u / hit * 7) : Math.min(14, 7 + Math.floor((u - hit) / (1 - hit) * 8));
-      const w0 = from.naturalWidth / cells, h1 = TALL * k * from.naturalHeight / walk.naturalHeight, w1 = h1 * w0 / from.naturalHeight; c.drawImage(Art.finished(from), w0 * i, 0, w0, from.naturalHeight, -w1 / 2, -h1, w1, h1); return;
+      const w0 = from.naturalWidth / cells, h1 = TALL * k * from.naturalHeight / walk.naturalHeight, w1 = h1 * w0 / from.naturalHeight; c.drawImage(Art.finished(from), w0 * i, 0, w0, from.naturalHeight, -w1 / 2, -h1, w1, h1);
+      /* breathing melts from one picture into the next */
+      if (act === 'idle') { const z = u * 4 % 1, a = c.globalAlpha; c.globalAlpha = a * z * z * (3 - 2 * z); c.drawImage(Art.finished(from), w0 * (n + [1, 2, 1, 0][Math.floor(u * 4)]), 0, w0, from.naturalHeight, -w1 / 2, -h1, w1, h1); c.globalAlpha = a; }
+      return;
     }
     const s = Art.heroSheet(id), q = TALL * k / (112 * s.k);
     c.drawImage(s.im, Math.floor(u * s.n) * s.w, s.rows[act] * s.h, s.w, s.h, -s.ox * q, -s.oy * q, s.w * q, s.h * q);
@@ -35,22 +39,26 @@
     const c = this.c, k = this.scale / Art.TILE, col = OMW.COMMANDERS[m.id].color, dt = m._at === undefined ? 0 : Math.max(0, Math.min(.05, time - m._at)); m._at = time;
     if (m.poseN !== m._n) { if (m._n !== undefined && m.poseN) m._act = { a: m.pose === 'strike' && m.shot ? 'shoot' : m.pose, t: 0 }; m._n = m.poseN; }
     if (m.dead) { m._act = null; m._down = (m._down || 0) + dt; } else m._down = 0;
-    if (m._act && (m._act.t += dt) > LAST[m._act.a]) m._act = null;
+    if (m._act) { /* the blow hangs for a breath as it lands */
+      const q0 = m._act.t / LAST[m._act.a], big = m._act.a === 'strike' || m._act.a === 'shoot'; m._act.t += dt * (big && q0 > .4 && q0 < .5 ? .5 : 1); if (m._act.a === 'strike' && q0 < .4 && m._act.t / LAST.strike >= .4 && m.target && this.clash) this.clash(m.target, m.target.type, m.x, m.y, 1.6); if (m._act.t > LAST[m._act.a]) m._act = null; }
     /* a short memory of walking hides single still frames; the stride follows the distance covered */
     const went = m._x === undefined ? 0 : Math.hypot(m.x - m._x, m.y - m._y); m._x = m.x; m._y = m.y; m._stride = (m._stride || 0) + Math.min(.4, went) * 1.15; m._go = m.moving && went > 0 ? .1 : Math.max(0, (m._go || 0) - dt);
-    m._turn = m._turn === undefined ? m.face : m._turn + (m.face - m._turn) * Math.min(1, dt * 16);
+    const vx = went > .0004 ? (m.x - (m._px0 === undefined ? m.x : m._px0)) / Math.max(dt, .008) : 0; m._px0 = m.x; const body = Art.body(m, time, m.face, m._go > 0 ? Math.max(-1, Math.min(1, vx * .8)) : 0);
+    if (m._go > 0 && !m.dead) this.tread(m, m._stride * 2, m.x, m.y + .02, 1);
     let act = 'idle', u = time * .55 % 1;
     if (m.dead) { act = 'fall'; u = m._down / LAST.fall; }
     else if (m._act) { const q = m._act.t / LAST[m._act.a]; act = m._act.a === 'shoot' ? 'strike' : m._act.a === 'rise' ? 'fall' : m._act.a; u = m._act.a === 'rise' ? 1 - q : q; }
     else if (m._go > 0) { act = 'walk'; u = m._stride % 1; }
-    const px = X(m.x, m.y), py = Y(m.x, m.y) + 9 * k, lit = this.heroLit, pulse = .5 + .5 * Math.sin(time * (lit ? 8 : 2.4)), side = Math.abs(m._turn) < .25 ? .25 * (m.face || 1) : m._turn;
+    const px = X(m.x, m.y), py = Y(m.x, m.y) + 9 * k, lit = this.heroLit, pulse = .5 + .5 * Math.sin(time * (lit ? 8 : 2.4)), side = Art.side(body);
+    /* fighters step into the blow, casters are pushed back by their own spell; between blows the weight shifts from foot to foot */
+    const hits = act === 'strike' && !m.dead, near = MELEE.has(m.id), go = !hits ? 0 : u < .36 ? -2.6 * Math.sin(u / .36 * Math.PI / 2) : u < .42 ? -2.6 + (near ? 9.6 : 4.4) * (u - .36) / .06 : (near ? 7 : 1.8) * Math.max(0, 1 - (u - .42) / .42), sway = act === 'idle' ? Math.sin(time * 1.3) : 0, ox = (m.face * go + body.x + sway * .5) * k, lean = m.face * go * .012 + body.a + sway * .008;
     c.save(); if (m.dead) c.globalAlpha = Math.max(.45, 1 - Math.max(0, m._down - 1) * .4);
     Art.contact(c, px, py, 19 * k, 6.6 * k);
     if (!m.dead) {
       c.globalCompositeOperation = 'lighter'; this.blob(col, px, py, (22 + pulse * 3) * k, lit ? .7 : .3); c.globalCompositeOperation = 'source-over';
       c.strokeStyle = lit ? '#fff' : 'rgba(255,216,107,.75)'; c.lineWidth = 1.2 * k; c.beginPath(); c.ellipse(px, py, 16 * k, 5.8 * k, 0, 0, TAU); c.stroke();
     }
-    c.save(); c.translate(px, py + k); c.scale(side, 1); c.imageSmoothingQuality = 'high'; Art.heroFrame(c, m.id, act, u, k); c.restore(); c.restore();
+    c.save(); c.translate(px + ox, py + k + body.y * k); c.rotate(lean); c.scale(side * (1 + body.s), 1 - body.s); c.imageSmoothingQuality = 'high'; Art.heroFrame(c, m.id, act, u, k); c.restore(); c.restore();
     const bw = 28 * k, y = py - (TALL + 9) * k, bh = 3.4 * k;
     if (m.dead) { /* how long until the return */
       const q = Math.max(0, m.respawn); c.font = `900 ${Math.max(11, 11 * k)}px ${this.headFont || 'Cinzel, serif'}`; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = '#120a06'; c.fillStyle = '#ffd86b'; const t = Math.ceil(q) + 's'; c.strokeText(t, px, py - 18 * k); c.fillText(t, px, py - 18 * k); return;
@@ -112,7 +120,7 @@
       } else if (f.k === 'heroshot') {
         const p = (t - f.wind) / f.fly; if (p > 0) { const x1 = x, y1 = y - s * .55, x2 = X(f.x2, f.y2), y2 = Y(f.x2, f.y2) - s * .15, lob = f.id === 'alchemist' ? Math.sin(p * Math.PI) * s * .6 : 0, im = img(DART[f.id]), w = s * .7; if (im) { const h = w * im.naturalHeight / im.naturalWidth; c.translate(x1 + (x2 - x1) * p, y1 + (y2 - y1) * p - lob); c.globalCompositeOperation = 'lighter'; this.blob(f.c, 0, 0, s * .35, .6); c.globalCompositeOperation = 'source-over'; c.rotate(Math.atan2(y2 - y1, x2 - x1)); c.drawImage(im, -w * .7, -h / 2, w, h); } }
       } else if (f.k === 'herohit') {
-        c.globalCompositeOperation = 'lighter'; const r = s * (f.big ? .8 : .42) * (.5 + q * .7), yy = y - s * .25; this.blob(f.big ? '#fff2c0' : f.c, x, yy, r, (1 - q) * .8); c.globalAlpha = 1 - q; c.strokeStyle = '#fff'; c.lineWidth = s * .06 * (1 - q) + .8; c.lineCap = 'round'; c.beginPath(); for (let i = 0; i < (f.big ? 9 : 5); i++) { const a = i / (f.big ? 9 : 5) * TAU + f.x * 7; c.moveTo(x + Math.cos(a) * r * .45, yy + Math.sin(a) * r * .45); c.lineTo(x + Math.cos(a) * r, yy + Math.sin(a) * r); } c.stroke(); if (f.big) ring(c, x, y, s * 1.1 * Math.sqrt(q), f.c, s * .1 * (1 - q) + 1, 1 - q);
+        c.globalCompositeOperation = 'lighter'; const r = s * (f.big ? .8 : .42) * (.5 + q * .7), yy = y - s * .25; this.blob(f.big ? '#fff2c0' : f.c, x, yy, r, (1 - q) * .5); if (f.big) ring(c, x, y, s * 1.1 * Math.sqrt(q), f.c, s * .1 * (1 - q) + 1, 1 - q);
       } else if (f.k === 'heroflag') { ring(c, x, y, s * (.55 - .3 * Math.min(1, t * 3)), '#fff4c8', 2, 1 - q); pic(c, 'o_flag', x + s * .1, y - s * .45 - Math.max(0, .15 - t) * s * 4, s * .8, 0, (1 - q) * 3); }
       else { const col = f.k === 'herolevel' ? '#ffd86b' : f.c; c.globalCompositeOperation = 'lighter'; column(c, x, y, s * .6 * (1 - q * .7), s * 4.5, col, (1 - q) * .9); for (const d of [0, .2]) { const p = (t - d) / .7; if (p > 0 && p < 1) ring(c, x, y, s * 1.5 * Math.sqrt(p), col, s * .1 * (1 - p) + 1, 1 - p); } }
       c.restore();

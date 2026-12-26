@@ -71,7 +71,7 @@
     if (from !== p) { from = p; crowns.clear(); }
     const c = this.c, s = this.scale, T = this.time, X = x => this.ox + (x + .5) * s, Y = y => this.oy + (y + .5) * s; let made = 0;
     /* no wind while the map is being dragged: nothing may compete with the finger */
-    const moved = Math.abs(this.ox - (this._ox || 0)) + Math.abs(this.oy - (this._oy || 0)) > .5; this._ox = this.ox; this._oy = this.oy; if (moved) this.dragT = T; this.wind = (this.wind || 0) + ((T - this.dragT < .3 ? 0 : 1) - (this.wind || 0)) * .12;
+    const moved = Math.abs(this.ox - (this._ox || 0)) + Math.abs(this.oy - (this._oy || 0)) > .5; this._ox = this.ox; this._oy = this.oy; if (moved) this.dragT = T; this.still = this.crowd > (this.still ? .4 : .7); /* in a great battle the trees come to rest: they are painted into the land anyway */ this.wind = (this.wind || 0) + ((T - this.dragT < .3 || this.still ? 0 : 1) - (this.wind || 0)) * .12;
     if (s > 30 && !this.calm && this.wind > .04) L.woods.forEach((t, i) => {
       const r = t[3] * s, x = X(t[0]), y = Y(t[1]); if (x < -r || y < -r || x > this.W + r || y > this.H + r) return; const had = crowns.get(i); if (!had && (++made > 1 || moved)) return;
       if (had && had.soft && !moved && !made && Math.random() < .03) { made++; crowns.delete(i); } /* painted before the sharp piece was here: once more */

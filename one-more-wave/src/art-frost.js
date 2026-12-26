@@ -92,7 +92,7 @@
   }
   const put = (c, pic, x, y, w, a, rot) => { c.globalAlpha = Math.max(0, Math.min(1, a)); const h = w * pic.height / pic.width; if (rot) { c.save(); c.translate(x, y); c.rotate(rot); c.drawImage(pic, -w / 2, -h / 2, w, h); c.restore(); } else c.drawImage(pic, x - w / 2, y - h / 2, w, h); };
   /* loose snow: k = puff | flake | ice (a burst of shards) | rime (on the ground); positions in tiles, z is height */
-  R.snow = function (k, x, y, o) { const l = this.drift || (this.drift = []); if (l.length > 220) l.splice(0, 30); l.push(Object.assign({ k, x, y, z: 0, vx: 0, vy: 0, vz: 0, t: 0, life: .8, s: .5, a: 1, i: Math.floor(Math.random() * 3), rot: Math.random() * TAU }, o)); };
+  R.snow = function (k, x, y, o) { if (Math.random() < this.crowd * .5 || !this.seen(this.sx(x, y), this.sy(x, y), this.scale * 2)) return; const l = this.drift || (this.drift = []); if (l.length > 220) l.splice(0, 30); l.push(Object.assign({ k, x, y, z: 0, vx: 0, vy: 0, vz: 0, t: 0, life: .8, s: .5, a: 1, i: Math.floor(Math.random() * 3), rot: Math.random() * TAU }, o)); };
   function burst(r, x, y, z) {
     const u = (a, b) => a + Math.random() * (b - a); r.snow('rime', x, y + .2, { s: 1.15 * z, life: 2.4, a: .85 }); r.snow('ice', x, y + .22, { s: .95 * z, life: .55 });
     for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + u(-.4, .4), v = u(.5, 1.1) * z; r.snow('puff', x, y + .1, { vx: Math.cos(a) * v, vy: Math.sin(a) * v * .5, z: u(.05, .3), vz: u(.15, .5), s: u(.5, .8) * z, life: u(.6, 1.05), a: .85 }); }
@@ -136,12 +136,12 @@
   /* a chilled enemy leaves rime on the road, walks in cold mist and carries falling snow with it */
   R.chillLow = function (e, px, foot, h, k, T) {
     if (!puffs) soft(); const c = this.c, w = (h * .9 + 20) * k, a = Math.min(1, e.chillT * 2); put(c, rime[e.id % 3], px, foot, w, a * .8);
-    for (let i = 0; i < 2; i++) { const q = (T * .5 + i / 2 + e.id * .37) % 1; put(c, puffs[(e.id + i) % 3], px + (i ? 1 : -1) * w * (.12 + q * .22), foot - q * h * .16 * k, w * (.42 + q * .3), a * Math.sin(q * Math.PI) * .6, q + i); } c.globalAlpha = 1;
+    for (let i = 0; i < (this.crowd > .6 ? 1 : 2); i++) { const q = (T * .5 + i / 2 + e.id * .37) % 1; put(c, puffs[(e.id + i) % 3], px + (i ? 1 : -1) * w * (.12 + q * .22), foot - q * h * .16 * k, w * (.42 + q * .3), a * Math.sin(q * Math.PI) * .6, q + i); } c.globalAlpha = 1;
   };
   R.chillHigh = function (e, px, foot, h, k, T) {
     const c = this.c, a = Math.min(1, e.chillT * 2); if (!puffs) soft();
     { const q = (T * .42 + e.id * .61) % 1; put(c, puffs[e.id % 3], px + Math.sin(q * 5 + e.id) * h * .2 * k, foot - 2 * k, (h * .55 + 8) * k * (.8 + q * .4), a * Math.sin(q * Math.PI) * .34, q); }
-    for (let i = 0; i < 5; i++) { const q = (T * (.55 + i * .07) + i * .23 + e.id * .4) % 1; put(c, flakes[i % 2], px + Math.sin(i * 2.4 + e.id + T * .9) * h * .42 * k, foot - (1 - q) * h * 1.12 * k, (i % 2 ? 5 : 3.2) * k, a * Math.sin(q * Math.PI), T + i); } c.globalAlpha = 1;
+    for (let i = 0; i < (this.crowd > .35 ? 2 : 5); i++) { const q = (T * (.55 + i * .07) + i * .23 + e.id * .4) % 1; put(c, flakes[i % 2], px + Math.sin(i * 2.4 + e.id + T * .9) * h * .42 * k, foot - (1 - q) * h * 1.12 * k, (i % 2 ? 5 : 3.2) * k, a * Math.sin(q * Math.PI), T + i); } c.globalAlpha = 1;
   };
   /* winter keeps close to the tower itself: dusted ground, a little falling snow, breath rolling off the footing */
   const COLD = { frost: 1, thunderstorm: 1, frozeninfection: 1 };

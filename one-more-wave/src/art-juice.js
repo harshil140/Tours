@@ -16,7 +16,7 @@
   /* kinds: spark (additive streak), glow (additive dot), smoke, chunk, coin, shard */
   function emit(r, p) {
     const j = state(r);
-    if (j.parts.length >= 420 * j.quality) return;
+    if (j.parts.length >= 420 * j.quality * (1 - .55 * (r.crowd || 0)) || (r.crowd > 0 && Math.random() < r.crowd * .45) || !r.seen(r.sx(p.x, p.y), r.sy(p.x, p.y), r.scale * 1.5)) return;
     j.parts.push(Object.assign({ z: 0, vx: 0, vy: 0, vz: 0, g: 0, t: 0, life: .5, s: .06, spin: rand(0, TAU) }, p));
   }
   function spray(r, n, x, y, z, kind, cols, speed, up, s, life, g, drag) {
@@ -179,18 +179,19 @@
     j.rings = j.rings.filter(w => w.t < w.life);
     for (const l of j.lights) { const k = 1 - l.t / l.life; if (k > 0) halo(X(l.x, l.y), Y(l.x, l.y) - s * .2, l.r * s * .5, l.c, l.a * k * .6); }
 
-    for (const p of j.parts) {
-      p.t += dt; if (p.t >= p.life) continue;
+    /* solid bits first, then everything made of light in one go: changing between the two again and again is slow */
+    const LIT = { glow: 1, spark: 1, flare: 1, puff: 1 }; for (const lit of [false, true]) { c.globalCompositeOperation = lit ? 'lighter' : 'source-over'; for (const p of j.parts) {
+      if (!!LIT[p.kind] !== lit) continue; p.t += dt; if (p.t >= p.life) continue;
       p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.vz -= p.g * dt;
       if (p.drag) { const d = Math.max(0, 1 - p.drag * dt); p.vx *= d; p.vy *= d; p.vz *= d; }
       if (p.z < 0 && p.g > 0) { p.z = 0; p.vz = -p.vz * .38; p.vx *= .6; p.vy *= .6; }
       const k = p.t / p.life, fade = 1 - k, x = X(p.x, p.y), y = Y(p.x, p.y) - p.z * s, size = p.s * s;
-      if (p.kind === 'glow') { c.globalCompositeOperation = 'lighter'; this.blob(p.c, x, y, size * 2 * (.5 + fade * .5), fade * .9 * (.4 + calm * .6)); c.globalCompositeOperation = 'source-over'; halo(x, y, size * 3, p.c, fade * .5); }
+      if (p.kind === 'glow') { this.blob(p.c, x, y, size * 2 * (.5 + fade * .5), fade * .9 * (.4 + calm * .6)); halo(x, y, size * 3, p.c, fade * .5); }
       else if (p.kind === 'spark') {
         /* a streak along the direction it is travelling on screen */
         const nx = p.x + p.vx * .045, ny = p.y + p.vy * .045, tx = X(nx, ny), ty = Y(nx, ny) - (p.z + p.vz * .045) * s;
-        c.globalCompositeOperation = 'lighter'; c.globalAlpha = fade * (.45 + calm * .55); c.strokeStyle = p.c; c.lineWidth = Math.max(.7, size * fade * .55); c.lineCap = 'round';
-        c.beginPath(); c.moveTo(x, y); c.lineTo(x - (tx - x), y - (ty - y)); c.stroke(); c.globalCompositeOperation = 'source-over';
+        c.globalAlpha = fade * (.45 + calm * .55); c.strokeStyle = p.c; c.lineWidth = Math.max(.7, size * fade * .55); c.lineCap = 'round';
+        c.beginPath(); c.moveTo(x, y); c.lineTo(x - (tx - x), y - (ty - y)); c.stroke();
         halo(x, y, size * 3, p.c, fade * .7);
       } else if (p.kind === 'smoke') { Art.smoke(c, x, y, size * (.55 + k * 1.2), p.c, Math.min(1, k * 8) * fade * .72 * (1 - .5 * (this.sky ? this.sky.lamp : 0)), p.spin); }
       else if (p.kind === 'drop') { c.globalAlpha = Math.min(1, fade * 2.5); c.fillStyle = p.c; c.beginPath(); c.arc(x, y, size, 0, TAU); c.fill(); c.fillStyle = '#ffffffb0'; c.beginPath(); c.arc(x - size * .3, y - size * .3, size * .32, 0, TAU); c.fill(); }
@@ -199,12 +200,13 @@
         c.globalAlpha = Math.min(1, fade * 2.5); Art.chip(c, x, y, size * (shard ? 1.25 : 1), p.c, a, shard);
       } else if (p.kind === 'coin') { c.globalAlpha = Math.min(1, fade * 3); Art.coin(c, x, y, size, p.spin + p.t * 14); halo(x, y, size * 2.2, '#ffd24a', fade * .3);
       } else if (p.kind === 'flare') {
-        c.globalCompositeOperation = 'lighter'; Art.glint(c, x, y, size * (.7 + k * .5), p.c, fade, p.spin * .1); c.globalCompositeOperation = 'source-over'; halo(x, y, size * 1.2, p.c, fade * .5);
+        Art.glint(c, x, y, size * (.7 + k * .5), p.c, fade, p.spin * .1); halo(x, y, size * 1.2, p.c, fade * .5);
       } else if (p.kind === 'puff') { /* light at a muzzle: no star, only a breath of it */
-        c.globalCompositeOperation = 'lighter'; this.blob(p.c, x, y, size * (1 + k * .8), fade * .7 * calm); this.blob('#ffffff', x, y, size * .4, fade * .5); c.globalCompositeOperation = 'source-over'; halo(x, y, size * 1.6, p.c, fade * .5);
+        this.blob(p.c, x, y, size * (1 + k * .8), fade * .7 * calm); this.blob('#ffffff', x, y, size * .4, fade * .5); halo(x, y, size * 1.6, p.c, fade * .5);
       }
       c.globalAlpha = 1;
-    }
+    } }
+    c.globalCompositeOperation = 'source-over';
     j.parts = j.parts.filter(p => p.t < p.life);
 
     g.globalAlpha = 1;
@@ -220,8 +222,8 @@
     j.jdt = Math.min(.05, Math.max(simDt, dt * .4));
     /* thin the effects out on a struggling device */
     j.slow += (dt - j.slow) * .05;
-    if (j.slow > 1 / 40) j.quality = Math.max(.35, j.quality - dt * .5);
-    else if (j.slow < 1 / 52) j.quality = Math.min(1, j.quality + dt * .1);
+    if (j.slow > 1 / 50) j.quality = Math.max(.35, j.quality - dt * .5);
+    else if (j.slow < 1 / 57) j.quality = Math.min(1, j.quality + dt * .1);
     /* the full-screen glow is the costly pass: drop it on slow devices, restore it once frames recover */
     if (j.slow > 1 / 42) j.bloom = false; else if (j.slow < 1 / 55) j.bloom = true;
     /* a wave just cleared: the towers cheer */

@@ -38,7 +38,7 @@
   /* a finished tower breathes its own light: no rings, a glow on the ground and a few slow motes */
   R.aura = function (x, y, r, col, time) {
     const c = this.c; c.save(); c.globalCompositeOperation = 'lighter'; c.save(); c.translate(x, y); c.scale(1, .5); this.blob(col, 0, 0, r * 1.75, .3 + Math.sin(time * 1.3) * .06); c.restore();
-    for (let i = 0; i < 4; i++) { const q = (time * .21 + i / 4) % 1, a = i * 2.51 + time * .45, z = Math.sin(q * Math.PI), X = x + Math.cos(a) * r * 1.05, Y = y + Math.sin(a) * r * .42 - q * r * 2.6; this.blob(col, X, Y, r * .17, z * .8); this.blob('#fff6e0', X, Y, r * .06, z * .9); }
+    for (let i = 0, few = this.crowd > .4; i < 4; i += few ? 2 : 1) { const q = (time * .21 + i / 4) % 1, a = i * 2.51 + time * .45, z = Math.sin(q * Math.PI), X = x + Math.cos(a) * r * 1.05, Y = y + Math.sin(a) * r * .42 - q * r * 2.6; this.blob(col, X, Y, r * .17, z * .8); if (!few) this.blob('#fff6e0', X, Y, r * .06, z * .9); }
     c.restore();
   };
 

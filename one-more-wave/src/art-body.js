@@ -64,10 +64,12 @@
   Art.upright = t => !LOW.has(t);
 
   /* ---------- drawing ---------- prints and dust belong to the ground, sparks to the air */
+  /* one print, painted once: a hollow with a lit rim */
+  let step = null; const tread = () => { if (step) return step; step = document.createElement('canvas'); step.width = step.height = 48; const g = step.getContext('2d'); g.translate(24, 24); g.fillStyle = 'rgba(255,255,255,.5)'; g.beginPath(); g.ellipse(2.2, 3.2, 16, 8.3, 0, 0, TAU); g.fill(); g.fillStyle = 'rgba(74,92,140,.42)'; g.beginPath(); g.ellipse(0, 0, 16, 8, 0, 0, TAU); g.fill(); return step; };
   const fallen = R.drawFallen;
   R.drawFallen = function (X, Y, dt) {
     const c = this.c, s = this.scale;
-    if (this.prints) { for (const p of this.prints) { const k = (this.time - p.t) / 9; if (k >= 1 || k < 0) continue; const x = X(p.x, p.y), y = Y(p.x, p.y) + s * .2; if (x < -9 || y < -9 || x > this.W + 9 || y > this.H + 9) continue; const r = p.r * s, a = Math.min(1, (1 - k) * 1.6); c.save(); c.translate(x, y); c.rotate(p.a); c.fillStyle = `rgba(255,255,255,${.5 * a})`; c.beginPath(); c.ellipse(r * .14, r * .2, r, r * .52, 0, 0, TAU); c.fill(); c.fillStyle = `rgba(74,92,140,${.42 * a})`; c.beginPath(); c.ellipse(0, 0, r, r * .5, 0, 0, TAU); c.fill(); c.restore(); } if (this.prints.length && this.time - this.prints[0].t > 9) this.prints.shift(); }
+    if (this.prints) { for (const p of this.prints) { const k = (this.time - p.t) / 9; if (k >= 1 || k < 0) continue; const x = X(p.x, p.y), y = Y(p.x, p.y) + s * .2; if (x < -9 || y < -9 || x > this.W + 9 || y > this.H + 9) continue; const r = p.r * s, a = Math.min(1, (1 - k) * 1.6); c.save(); c.globalAlpha = a; c.translate(x, y); c.rotate(p.a); c.drawImage(tread(), -r * 1.5, -r * 1.5, r * 3, r * 3); c.restore(); } if (this.prints.length && this.time - this.prints[0].t > 9) this.prints.shift(); }
     if (this.puffs && this.puffs.length) { const col = snowy() ? '#f4f8ff' : '#d8c49a'; for (const p of this.puffs) { p.t += dt || 0; const q = Math.min(1, p.t / p.life); this.blob(col, X(p.x + p.vx * q, p.y), Y(p.x + p.vx * q, p.y) + s * (.2 - q * .09), p.r * s * (.8 + q * 1.5), p.a * (1 - q)); } this.puffs = this.puffs.filter(p => p.t < p.life); }
     return fallen.call(this, X, Y, dt);
   };

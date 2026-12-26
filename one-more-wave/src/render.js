@@ -10,7 +10,8 @@
       this.parts = []; this.nums = []; this.arcs = []; this.notes = []; this.booms = []; this.clouds = []; this.decals = [];
       this.shake = 0; this.punch = 0; this.events = []; this.time = 0; this.pan = { x: 0, y: 0 }; this.portrait = false; this.scale = 40; this.ox = 0; this.oy = 0; this.dpr = 1;
       this.glows = {}; this.sprites = new Map();
-      this.opts = { numbers: true, shake: true };
+      this.opts = { numbers: true, shake: false }; /* the ground never shakes: the player's wish */
+      this.crowd = 0; /* 0: a few foes in view, 1: a great many. Small touches thin out with it, before a phone falls behind */
     }
     resize() {
       const box = this.cv.parentElement.getBoundingClientRect();
@@ -165,6 +166,7 @@
     blob(color, x, y, r, a) { const c = this.c; c.globalAlpha = a === undefined ? 1 : a; c.drawImage(this.glow(color), x - r, y - r, r * 2, r * 2); c.globalAlpha = 1; }
 
     burst(x, y, color, n, spd, size, grav) {
+      if (!this.seen(this.sx(x, y), this.sy(x, y), this.scale * 2)) return; n = Math.ceil(n * (1 - this.crowd * .5));
       for (let i = 0; i < n && this.parts.length < 260; i++) {
         const a = Math.random() * TAU, v = spd * (0.35 + Math.random());
         this.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: grav || 0, life: 0.3 + Math.random() * 0.4, t: 0, c: color, s: size * (0.6 + Math.random()) });
@@ -246,10 +248,14 @@
     }
     clearFx() { this.parts = []; this.nums = []; this.arcs = []; this.notes = []; this.booms = []; this.clouds = []; this.decals = []; this.events = []; this.shake = 0; this.punch = 0; }
 
+    /* is a spot on the screen (or within m pixels of it)? */
+    seen(px, py, m) { return px > -m && py > -m && px < this.W + m && py < this.H + m * 1.4; }
+
     /* view: {run, sim, selected, ghost:{type,x,y,ok,links}, moving, showGrid} ; dt is visual time */
     draw(view, dt, simDt) {
       const c = this.c, s = this.scale, { sim, run } = view;
       this.time += dt;
+      { let n = 0; if (sim.active) for (const e of sim.enemies) if (!e.dead && e.out > .6 && this.seen(this.sx(e.x, e.y), this.sy(e.x, e.y), s)) n++; this.crowd += (Math.max(0, Math.min(1, (n - 10) / 22)) - this.crowd) * Math.min(1, dt * 2); }
       c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
       /* slide the board just enough to keep the inspected tower clear of the panel over it */
       let tx = 0, ty = 0;
@@ -267,7 +273,6 @@
       this.drawGround();
       /* the map slid aside for a panel: mirror the landscape past its edge */
       for (const [on, x, y] of [[this.pan.x < -0.5, 1, 0], [this.pan.x > 0.5, -1, 0], [this.pan.y < -0.5, 0, 1], [this.pan.y > 0.5, 0, -1]]) if (on) { c.save(); c.translate(x > 0 ? 2 * this.W : 0, y > 0 ? 2 * this.H : 0); c.scale(x ? -1 : 1, y ? -1 : 1); c.drawImage(this.bg, 0, 0, this.W, this.H); c.restore(); }
-      if (this.shake > 0.2) { c.translate((Math.random() - 0.5) * this.shake, (Math.random() - 0.5) * this.shake); this.shake *= Math.pow(0.02, dt); }
       const X = (x, y) => this.sx(x, y), Y = (x, y) => this.sy(x, y);
       const T = this.time;
 
@@ -279,6 +284,7 @@
       const k = s / Art.TILE;
 
       /* energy links: glowing bridges between neighbouring towers, with a travelling pulse */
+      const lines = new Map(), pulses = [];
       for (const { a: A, b: B, fusion, support, close, near } of sim.pairs()) {
         const col = fusion ? '#ffd86b' : support === 'chronos' ? '#6ef2d0' : support ? '#4ac8ff' : A.type === B.type ? TOWERS[A.type].color : '#c99c58';
         const sel = view.selected && (view.selected.id === A.id || view.selected.id === B.id);
@@ -287,15 +293,16 @@
         const quiet = !close && !sel, strong = !quiet && (sel || col !== '#c99c58');
         const ax = X(A.x, A.y), ay = Y(A.x, A.y) + 7 * k, bx = X(B.x, B.y), by = Y(B.x, B.y) + 7 * k;
         const mx = (ax + bx) / 2, my = (ay + by) / 2 - 13 * k;
-        const curve = () => { c.beginPath(); c.moveTo(ax, ay); c.quadraticCurveTo(mx, my, bx, by); };
-        c.lineCap = 'round';
-        curve(); c.strokeStyle = quiet ? 'rgba(7,6,10,.4)' : 'rgba(7,6,10,.7)'; c.lineWidth = (quiet ? 2.6 : 4.5) * k; c.stroke();
-        if (!quiet) { curve(); c.strokeStyle = col + (strong ? '66' : '33'); c.lineWidth = (sel ? 10 : 7) * k; c.stroke(); }
-        curve(); c.strokeStyle = quiet ? col + 'a0' : col; c.lineWidth = (sel ? 2.4 : quiet ? 1.1 : 1.5) * k; c.stroke();
+        /* lines of one look are drawn together, in one stroke */
+        const line = (n, col, w) => { const id = n + col + w; let q = lines.get(id); if (!q) lines.set(id, q = { n, col, w, p: new Path2D() }); q.p.moveTo(ax, ay); q.p.quadraticCurveTo(mx, my, bx, by); };
+        line(0, quiet ? 'rgba(7,6,10,.4)' : 'rgba(7,6,10,.7)', (quiet ? 2.6 : 4.5) * k); if (!quiet) line(1, col + (strong ? '66' : '33'), (sel ? 10 : 7) * k); line(2, quiet ? col + 'a0' : col, (sel ? 2.4 : quiet ? 1.1 : 1.5) * k);
+        if (!this.seen(mx, my, s * 3)) continue; pulses.push(() => {
         const p = (T * 0.7 + (B.id % 5) / 5) % 1, q = 1 - p;
         this.blob(col, q * q * ax + 2 * q * p * mx + p * p * bx, q * q * ay + 2 * q * p * my + p * p * by, (strong ? 7 : 4.5) * k);
-        this.blob('#ffffff', q * q * ax + 2 * q * p * mx + p * p * bx, q * q * ay + 2 * q * p * my + p * p * by, 2.4 * k);
+        this.blob('#ffffff', q * q * ax + 2 * q * p * mx + p * p * bx, q * q * ay + 2 * q * p * my + p * p * by, 2.4 * k); });
       }
+      c.lineCap = 'round'; for (const q of [...lines.values()].sort((a, b) => a.n - b.n)) { c.strokeStyle = q.col; c.lineWidth = q.w; c.stroke(q.p); }
+      for (const f of pulses) f();
 
       /* where towers may stand, and the ground each one keeps, while placing */
       this.plan(view, dt, X, Y);
@@ -313,7 +320,7 @@
       if (sim.active) for (const m of sim.mines) { const im = Art.img('item_mine'), z = s * 0.62, px = X(m.x, m.y), py = Y(m.x, m.y) + s * 0.1; if (im) c.drawImage(im, px - z / 2, py - z * 0.6, z, z * im.naturalHeight / im.naturalWidth); if (Math.sin(T * 9) > 0) { c.save(); c.globalCompositeOperation = 'lighter'; this.blob('#ff4a2a', px, py - z * 0.22, s * 0.22, 0.9); c.restore(); } }
       const sorted = run.towers.slice().sort((a, b) => Y(a.x, a.y) - Y(b.x, b.y));
       for (const t of sorted) {
-        const r = sim.rt(t), px = X(t.x, t.y), py = Y(t.x, t.y);
+        const r = sim.rt(t), px = X(t.x, t.y), py = Y(t.x, t.y); if (!this.seen(px, py, s * 2.4)) continue;
         if (r.boost > 0) this.blob('#4ac8ff', px, py, s * 0.75, 0.55);
         if (view.selected === t) { c.strokeStyle = '#ffd86b'; c.lineWidth = 2.5; c.beginPath(); c.ellipse(px, py + s * 0.2, s * 0.52, s * 0.32, 0, 0, TAU); c.stroke(); }
         if (view.moving === t) c.globalAlpha = 0.35;
@@ -337,12 +344,12 @@
       /* enemies */
       const soldiers = this.squads(sim, run);
       let si = 0;
-      const march = limit => { while (si < soldiers.length && Y(soldiers[si].x, soldiers[si].y) <= limit) this.drawSoldier(soldiers[si++], X, Y, T); };
+      const march = limit => { while (si < soldiers.length && Y(soldiers[si].x, soldiers[si].y) <= limit) { const m = soldiers[si++]; if (m.hero || this.seen(X(m.x, m.y), Y(m.x, m.y), s * 2)) this.drawSoldier(m, X, Y, T); } };
       for (const e of sim.enemies.slice().sort((a, b) => (a.def.fly || 0) - (b.def.fly || 0) || Y(a.x, a.y) - Y(b.x, b.y))) { /* birds pass over everyone */
         march(e.def.fly ? Infinity : Y(e.x, e.y));
         /* nothing shows until it steps out of the rift */
         if (e.dead || e.out < 0.6) continue;
-        const px = X(e.x, e.y) + (this.brace ? this.brace(e, T) * s : 0), py = Y(e.x, e.y), r = e.def.size * s;
+        const px = X(e.x, e.y) + (this.brace ? this.brace(e, T) * s : 0), py = Y(e.x, e.y), r = e.def.size * s; if (!this.seen(px, py, s * (e.boss ? 4 : 2.2) + (e.def.aura || 0) * s)) continue;
         if (e.def.aura) { const q = e.def.aura * s, g = c.createRadialGradient(0, 0, q * .5, 0, 0, q); g.addColorStop(0, '#ffd86b00'); g.addColorStop(.9, '#ffd86b2c'); g.addColorStop(1, '#ffd86b00'); c.save(); c.translate(px, py); c.scale(1, .8); c.fillStyle = g; c.beginPath(); c.arc(0, 0, q, 0, TAU); c.fill(); c.restore(); }
         if (e.burnN > 0) this.blob('#ff6a1f', px, py, r * 1.9, 0.65 + Math.sin(T * 20 + e.id) * 0.15);
         if (e.poisonN > 0) this.blob('#5cc41e', px, py, r * (1.5 + Math.min(1, e.poisonN / 40)), 0.7);
@@ -399,7 +406,7 @@
       this.booms = this.booms.filter(b => b.t < 0.35);
       for (const p of this.parts) {
         p.t += Math.max(simDt, dt * 0.4); p.x += p.vx * dt; p.y += p.vy * dt; if (p.g) p.vy += p.g * dt;
-        this.blob(p.c, X(p.x, p.y), Y(p.x, p.y), p.s * s * 1.6, Math.max(0, 1 - p.t / p.life));
+        const px = X(p.x, p.y), py = Y(p.x, p.y); if (this.seen(px, py, 9)) this.blob(p.c, px, py, p.s * s * 1.6, Math.max(0, 1 - p.t / p.life));
       }
       this.parts = this.parts.filter(p => p.t < p.life);
 
@@ -407,7 +414,10 @@
         n.t += dt;
         const size = Math.max(10, s * (n.crit ? 0.36 : n.small ? 0.22 : 0.26)) * (n.crit ? 1 + Math.max(0, 0.15 - n.t) * 3 : 1);
         c.globalAlpha = Math.max(0, 1 - n.t / 0.8);
-        this.text(OMW.fmt(Math.max(1, n.v)) + (n.crit ? '!' : ''), X(n.x, n.y), Y(n.x, n.y) - s * 0.35 - n.t * s * 0.6, size, n.c);
+        /* written once and kept as a picture: outlined letters are slow to draw */
+        const px = X(n.x, n.y), py = Y(n.x, n.y) - s * 0.35 - n.t * s * 0.6; if (!this.seen(px, py, s)) { c.globalAlpha = 1; continue; }
+        const txt = OMW.fmt(Math.max(1, n.v)) + (n.crit ? '!' : ''), u = Art.TILE / s, z0 = Math.max(10, s * (n.crit ? 0.36 : n.small ? 0.22 : 0.26)) * u, w = z0 * (txt.length * .68 + .9), h = z0 * 1.6;
+        const im = this.sprite('nm:' + txt + n.c + z0.toFixed(1), w, h, w / 2, h / 2, g => { const was = this.c; this.c = g; try { this.text(txt, 0, 0, z0, n.c); } finally { this.c = was; } }), q = size / z0; c.drawImage(im, px - w * q / 2, py - h * q / 2, w * q, h * q);
         c.globalAlpha = 1;
       }
       this.nums = this.nums.filter(n => n.t < 0.8);

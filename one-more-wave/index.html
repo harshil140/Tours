@@ -3531,7 +3531,8 @@ OMW.useMap('citadel');
       this.parts = []; this.nums = []; this.arcs = []; this.notes = []; this.booms = []; this.clouds = []; this.decals = [];
       this.shake = 0; this.punch = 0; this.events = []; this.time = 0; this.pan = { x: 0, y: 0 }; this.portrait = false; this.scale = 40; this.ox = 0; this.oy = 0; this.dpr = 1;
       this.glows = {}; this.sprites = new Map();
-      this.opts = { numbers: true, shake: true };
+      this.opts = { numbers: true, shake: false }; /* the ground never shakes: the player's wish */
+      this.crowd = 0; /* 0: a few foes in view, 1: a great many. Small touches thin out with it, before a phone falls behind */
     }
     resize() {
       const box = this.cv.parentElement.getBoundingClientRect();
@@ -3686,6 +3687,7 @@ OMW.useMap('citadel');
     blob(color, x, y, r, a) { const c = this.c; c.globalAlpha = a === undefined ? 1 : a; c.drawImage(this.glow(color), x - r, y - r, r * 2, r * 2); c.globalAlpha = 1; }
 
     burst(x, y, color, n, spd, size, grav) {
+      if (!this.seen(this.sx(x, y), this.sy(x, y), this.scale * 2)) return; n = Math.ceil(n * (1 - this.crowd * .5));
       for (let i = 0; i < n && this.parts.length < 260; i++) {
         const a = Math.random() * TAU, v = spd * (0.35 + Math.random());
         this.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: grav || 0, life: 0.3 + Math.random() * 0.4, t: 0, c: color, s: size * (0.6 + Math.random()) });
@@ -3767,10 +3769,14 @@ OMW.useMap('citadel');
     }
     clearFx() { this.parts = []; this.nums = []; this.arcs = []; this.notes = []; this.booms = []; this.clouds = []; this.decals = []; this.events = []; this.shake = 0; this.punch = 0; }
 
+    /* is a spot on the screen (or within m pixels of it)? */
+    seen(px, py, m) { return px > -m && py > -m && px < this.W + m && py < this.H + m * 1.4; }
+
     /* view: {run, sim, selected, ghost:{type,x,y,ok,links}, moving, showGrid} ; dt is visual time */
     draw(view, dt, simDt) {
       const c = this.c, s = this.scale, { sim, run } = view;
       this.time += dt;
+      { let n = 0; if (sim.active) for (const e of sim.enemies) if (!e.dead && e.out > .6 && this.seen(this.sx(e.x, e.y), this.sy(e.x, e.y), s)) n++; this.crowd += (Math.max(0, Math.min(1, (n - 10) / 22)) - this.crowd) * Math.min(1, dt * 2); }
       c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
       /* slide the board just enough to keep the inspected tower clear of the panel over it */
       let tx = 0, ty = 0;
@@ -3788,7 +3794,6 @@ OMW.useMap('citadel');
       this.drawGround();
       /* the map slid aside for a panel: mirror the landscape past its edge */
       for (const [on, x, y] of [[this.pan.x < -0.5, 1, 0], [this.pan.x > 0.5, -1, 0], [this.pan.y < -0.5, 0, 1], [this.pan.y > 0.5, 0, -1]]) if (on) { c.save(); c.translate(x > 0 ? 2 * this.W : 0, y > 0 ? 2 * this.H : 0); c.scale(x ? -1 : 1, y ? -1 : 1); c.drawImage(this.bg, 0, 0, this.W, this.H); c.restore(); }
-      if (this.shake > 0.2) { c.translate((Math.random() - 0.5) * this.shake, (Math.random() - 0.5) * this.shake); this.shake *= Math.pow(0.02, dt); }
       const X = (x, y) => this.sx(x, y), Y = (x, y) => this.sy(x, y);
       const T = this.time;
 
@@ -3800,6 +3805,7 @@ OMW.useMap('citadel');
       const k = s / Art.TILE;
 
       /* energy links: glowing bridges between neighbouring towers, with a travelling pulse */
+      const lines = new Map(), pulses = [];
       for (const { a: A, b: B, fusion, support, close, near } of sim.pairs()) {
         const col = fusion ? '#ffd86b' : support === 'chronos' ? '#6ef2d0' : support ? '#4ac8ff' : A.type === B.type ? TOWERS[A.type].color : '#c99c58';
         const sel = view.selected && (view.selected.id === A.id || view.selected.id === B.id);
@@ -3808,15 +3814,16 @@ OMW.useMap('citadel');
         const quiet = !close && !sel, strong = !quiet && (sel || col !== '#c99c58');
         const ax = X(A.x, A.y), ay = Y(A.x, A.y) + 7 * k, bx = X(B.x, B.y), by = Y(B.x, B.y) + 7 * k;
         const mx = (ax + bx) / 2, my = (ay + by) / 2 - 13 * k;
-        const curve = () => { c.beginPath(); c.moveTo(ax, ay); c.quadraticCurveTo(mx, my, bx, by); };
-        c.lineCap = 'round';
-        curve(); c.strokeStyle = quiet ? 'rgba(7,6,10,.4)' : 'rgba(7,6,10,.7)'; c.lineWidth = (quiet ? 2.6 : 4.5) * k; c.stroke();
-        if (!quiet) { curve(); c.strokeStyle = col + (strong ? '66' : '33'); c.lineWidth = (sel ? 10 : 7) * k; c.stroke(); }
-        curve(); c.strokeStyle = quiet ? col + 'a0' : col; c.lineWidth = (sel ? 2.4 : quiet ? 1.1 : 1.5) * k; c.stroke();
+        /* lines of one look are drawn together, in one stroke */
+        const line = (n, col, w) => { const id = n + col + w; let q = lines.get(id); if (!q) lines.set(id, q = { n, col, w, p: new Path2D() }); q.p.moveTo(ax, ay); q.p.quadraticCurveTo(mx, my, bx, by); };
+        line(0, quiet ? 'rgba(7,6,10,.4)' : 'rgba(7,6,10,.7)', (quiet ? 2.6 : 4.5) * k); if (!quiet) line(1, col + (strong ? '66' : '33'), (sel ? 10 : 7) * k); line(2, quiet ? col + 'a0' : col, (sel ? 2.4 : quiet ? 1.1 : 1.5) * k);
+        if (!this.seen(mx, my, s * 3)) continue; pulses.push(() => {
         const p = (T * 0.7 + (B.id % 5) / 5) % 1, q = 1 - p;
         this.blob(col, q * q * ax + 2 * q * p * mx + p * p * bx, q * q * ay + 2 * q * p * my + p * p * by, (strong ? 7 : 4.5) * k);
-        this.blob('#ffffff', q * q * ax + 2 * q * p * mx + p * p * bx, q * q * ay + 2 * q * p * my + p * p * by, 2.4 * k);
+        this.blob('#ffffff', q * q * ax + 2 * q * p * mx + p * p * bx, q * q * ay + 2 * q * p * my + p * p * by, 2.4 * k); });
       }
+      c.lineCap = 'round'; for (const q of [...lines.values()].sort((a, b) => a.n - b.n)) { c.strokeStyle = q.col; c.lineWidth = q.w; c.stroke(q.p); }
+      for (const f of pulses) f();
 
       /* where towers may stand, and the ground each one keeps, while placing */
       this.plan(view, dt, X, Y);
@@ -3834,7 +3841,7 @@ OMW.useMap('citadel');
       if (sim.active) for (const m of sim.mines) { const im = Art.img('item_mine'), z = s * 0.62, px = X(m.x, m.y), py = Y(m.x, m.y) + s * 0.1; if (im) c.drawImage(im, px - z / 2, py - z * 0.6, z, z * im.naturalHeight / im.naturalWidth); if (Math.sin(T * 9) > 0) { c.save(); c.globalCompositeOperation = 'lighter'; this.blob('#ff4a2a', px, py - z * 0.22, s * 0.22, 0.9); c.restore(); } }
       const sorted = run.towers.slice().sort((a, b) => Y(a.x, a.y) - Y(b.x, b.y));
       for (const t of sorted) {
-        const r = sim.rt(t), px = X(t.x, t.y), py = Y(t.x, t.y);
+        const r = sim.rt(t), px = X(t.x, t.y), py = Y(t.x, t.y); if (!this.seen(px, py, s * 2.4)) continue;
         if (r.boost > 0) this.blob('#4ac8ff', px, py, s * 0.75, 0.55);
         if (view.selected === t) { c.strokeStyle = '#ffd86b'; c.lineWidth = 2.5; c.beginPath(); c.ellipse(px, py + s * 0.2, s * 0.52, s * 0.32, 0, 0, TAU); c.stroke(); }
         if (view.moving === t) c.globalAlpha = 0.35;
@@ -3858,12 +3865,12 @@ OMW.useMap('citadel');
       /* enemies */
       const soldiers = this.squads(sim, run);
       let si = 0;
-      const march = limit => { while (si < soldiers.length && Y(soldiers[si].x, soldiers[si].y) <= limit) this.drawSoldier(soldiers[si++], X, Y, T); };
+      const march = limit => { while (si < soldiers.length && Y(soldiers[si].x, soldiers[si].y) <= limit) { const m = soldiers[si++]; if (m.hero || this.seen(X(m.x, m.y), Y(m.x, m.y), s * 2)) this.drawSoldier(m, X, Y, T); } };
       for (const e of sim.enemies.slice().sort((a, b) => (a.def.fly || 0) - (b.def.fly || 0) || Y(a.x, a.y) - Y(b.x, b.y))) { /* birds pass over everyone */
         march(e.def.fly ? Infinity : Y(e.x, e.y));
         /* nothing shows until it steps out of the rift */
         if (e.dead || e.out < 0.6) continue;
-        const px = X(e.x, e.y) + (this.brace ? this.brace(e, T) * s : 0), py = Y(e.x, e.y), r = e.def.size * s;
+        const px = X(e.x, e.y) + (this.brace ? this.brace(e, T) * s : 0), py = Y(e.x, e.y), r = e.def.size * s; if (!this.seen(px, py, s * (e.boss ? 4 : 2.2) + (e.def.aura || 0) * s)) continue;
         if (e.def.aura) { const q = e.def.aura * s, g = c.createRadialGradient(0, 0, q * .5, 0, 0, q); g.addColorStop(0, '#ffd86b00'); g.addColorStop(.9, '#ffd86b2c'); g.addColorStop(1, '#ffd86b00'); c.save(); c.translate(px, py); c.scale(1, .8); c.fillStyle = g; c.beginPath(); c.arc(0, 0, q, 0, TAU); c.fill(); c.restore(); }
         if (e.burnN > 0) this.blob('#ff6a1f', px, py, r * 1.9, 0.65 + Math.sin(T * 20 + e.id) * 0.15);
         if (e.poisonN > 0) this.blob('#5cc41e', px, py, r * (1.5 + Math.min(1, e.poisonN / 40)), 0.7);
@@ -3920,7 +3927,7 @@ OMW.useMap('citadel');
       this.booms = this.booms.filter(b => b.t < 0.35);
       for (const p of this.parts) {
         p.t += Math.max(simDt, dt * 0.4); p.x += p.vx * dt; p.y += p.vy * dt; if (p.g) p.vy += p.g * dt;
-        this.blob(p.c, X(p.x, p.y), Y(p.x, p.y), p.s * s * 1.6, Math.max(0, 1 - p.t / p.life));
+        const px = X(p.x, p.y), py = Y(p.x, p.y); if (this.seen(px, py, 9)) this.blob(p.c, px, py, p.s * s * 1.6, Math.max(0, 1 - p.t / p.life));
       }
       this.parts = this.parts.filter(p => p.t < p.life);
 
@@ -3928,7 +3935,10 @@ OMW.useMap('citadel');
         n.t += dt;
         const size = Math.max(10, s * (n.crit ? 0.36 : n.small ? 0.22 : 0.26)) * (n.crit ? 1 + Math.max(0, 0.15 - n.t) * 3 : 1);
         c.globalAlpha = Math.max(0, 1 - n.t / 0.8);
-        this.text(OMW.fmt(Math.max(1, n.v)) + (n.crit ? '!' : ''), X(n.x, n.y), Y(n.x, n.y) - s * 0.35 - n.t * s * 0.6, size, n.c);
+        /* written once and kept as a picture: outlined letters are slow to draw */
+        const px = X(n.x, n.y), py = Y(n.x, n.y) - s * 0.35 - n.t * s * 0.6; if (!this.seen(px, py, s)) { c.globalAlpha = 1; continue; }
+        const txt = OMW.fmt(Math.max(1, n.v)) + (n.crit ? '!' : ''), u = Art.TILE / s, z0 = Math.max(10, s * (n.crit ? 0.36 : n.small ? 0.22 : 0.26)) * u, w = z0 * (txt.length * .68 + .9), h = z0 * 1.6;
+        const im = this.sprite('nm:' + txt + n.c + z0.toFixed(1), w, h, w / 2, h / 2, g => { const was = this.c; this.c = g; try { this.text(txt, 0, 0, z0, n.c); } finally { this.c = was; } }), q = size / z0; c.drawImage(im, px - w * q / 2, py - h * q / 2, w * q, h * q);
         c.globalAlpha = 1;
       }
       this.nums = this.nums.filter(n => n.t < 0.8);
@@ -6854,7 +6864,7 @@ Art.endScene = function (win) {
   /* kinds: spark (additive streak), glow (additive dot), smoke, chunk, coin, shard */
   function emit(r, p) {
     const j = state(r);
-    if (j.parts.length >= 420 * j.quality) return;
+    if (j.parts.length >= 420 * j.quality * (1 - .55 * (r.crowd || 0)) || (r.crowd > 0 && Math.random() < r.crowd * .45) || !r.seen(r.sx(p.x, p.y), r.sy(p.x, p.y), r.scale * 1.5)) return;
     j.parts.push(Object.assign({ z: 0, vx: 0, vy: 0, vz: 0, g: 0, t: 0, life: .5, s: .06, spin: rand(0, TAU) }, p));
   }
   function spray(r, n, x, y, z, kind, cols, speed, up, s, life, g, drag) {
@@ -7017,18 +7027,19 @@ Art.endScene = function (win) {
     j.rings = j.rings.filter(w => w.t < w.life);
     for (const l of j.lights) { const k = 1 - l.t / l.life; if (k > 0) halo(X(l.x, l.y), Y(l.x, l.y) - s * .2, l.r * s * .5, l.c, l.a * k * .6); }
 
-    for (const p of j.parts) {
-      p.t += dt; if (p.t >= p.life) continue;
+    /* solid bits first, then everything made of light in one go: changing between the two again and again is slow */
+    const LIT = { glow: 1, spark: 1, flare: 1, puff: 1 }; for (const lit of [false, true]) { c.globalCompositeOperation = lit ? 'lighter' : 'source-over'; for (const p of j.parts) {
+      if (!!LIT[p.kind] !== lit) continue; p.t += dt; if (p.t >= p.life) continue;
       p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.vz -= p.g * dt;
       if (p.drag) { const d = Math.max(0, 1 - p.drag * dt); p.vx *= d; p.vy *= d; p.vz *= d; }
       if (p.z < 0 && p.g > 0) { p.z = 0; p.vz = -p.vz * .38; p.vx *= .6; p.vy *= .6; }
       const k = p.t / p.life, fade = 1 - k, x = X(p.x, p.y), y = Y(p.x, p.y) - p.z * s, size = p.s * s;
-      if (p.kind === 'glow') { c.globalCompositeOperation = 'lighter'; this.blob(p.c, x, y, size * 2 * (.5 + fade * .5), fade * .9 * (.4 + calm * .6)); c.globalCompositeOperation = 'source-over'; halo(x, y, size * 3, p.c, fade * .5); }
+      if (p.kind === 'glow') { this.blob(p.c, x, y, size * 2 * (.5 + fade * .5), fade * .9 * (.4 + calm * .6)); halo(x, y, size * 3, p.c, fade * .5); }
       else if (p.kind === 'spark') {
         /* a streak along the direction it is travelling on screen */
         const nx = p.x + p.vx * .045, ny = p.y + p.vy * .045, tx = X(nx, ny), ty = Y(nx, ny) - (p.z + p.vz * .045) * s;
-        c.globalCompositeOperation = 'lighter'; c.globalAlpha = fade * (.45 + calm * .55); c.strokeStyle = p.c; c.lineWidth = Math.max(.7, size * fade * .55); c.lineCap = 'round';
-        c.beginPath(); c.moveTo(x, y); c.lineTo(x - (tx - x), y - (ty - y)); c.stroke(); c.globalCompositeOperation = 'source-over';
+        c.globalAlpha = fade * (.45 + calm * .55); c.strokeStyle = p.c; c.lineWidth = Math.max(.7, size * fade * .55); c.lineCap = 'round';
+        c.beginPath(); c.moveTo(x, y); c.lineTo(x - (tx - x), y - (ty - y)); c.stroke();
         halo(x, y, size * 3, p.c, fade * .7);
       } else if (p.kind === 'smoke') { Art.smoke(c, x, y, size * (.55 + k * 1.2), p.c, Math.min(1, k * 8) * fade * .72 * (1 - .5 * (this.sky ? this.sky.lamp : 0)), p.spin); }
       else if (p.kind === 'drop') { c.globalAlpha = Math.min(1, fade * 2.5); c.fillStyle = p.c; c.beginPath(); c.arc(x, y, size, 0, TAU); c.fill(); c.fillStyle = '#ffffffb0'; c.beginPath(); c.arc(x - size * .3, y - size * .3, size * .32, 0, TAU); c.fill(); }
@@ -7037,12 +7048,13 @@ Art.endScene = function (win) {
         c.globalAlpha = Math.min(1, fade * 2.5); Art.chip(c, x, y, size * (shard ? 1.25 : 1), p.c, a, shard);
       } else if (p.kind === 'coin') { c.globalAlpha = Math.min(1, fade * 3); Art.coin(c, x, y, size, p.spin + p.t * 14); halo(x, y, size * 2.2, '#ffd24a', fade * .3);
       } else if (p.kind === 'flare') {
-        c.globalCompositeOperation = 'lighter'; Art.glint(c, x, y, size * (.7 + k * .5), p.c, fade, p.spin * .1); c.globalCompositeOperation = 'source-over'; halo(x, y, size * 1.2, p.c, fade * .5);
+        Art.glint(c, x, y, size * (.7 + k * .5), p.c, fade, p.spin * .1); halo(x, y, size * 1.2, p.c, fade * .5);
       } else if (p.kind === 'puff') { /* light at a muzzle: no star, only a breath of it */
-        c.globalCompositeOperation = 'lighter'; this.blob(p.c, x, y, size * (1 + k * .8), fade * .7 * calm); this.blob('#ffffff', x, y, size * .4, fade * .5); c.globalCompositeOperation = 'source-over'; halo(x, y, size * 1.6, p.c, fade * .5);
+        this.blob(p.c, x, y, size * (1 + k * .8), fade * .7 * calm); this.blob('#ffffff', x, y, size * .4, fade * .5); halo(x, y, size * 1.6, p.c, fade * .5);
       }
       c.globalAlpha = 1;
-    }
+    } }
+    c.globalCompositeOperation = 'source-over';
     j.parts = j.parts.filter(p => p.t < p.life);
 
     g.globalAlpha = 1;
@@ -7058,8 +7070,8 @@ Art.endScene = function (win) {
     j.jdt = Math.min(.05, Math.max(simDt, dt * .4));
     /* thin the effects out on a struggling device */
     j.slow += (dt - j.slow) * .05;
-    if (j.slow > 1 / 40) j.quality = Math.max(.35, j.quality - dt * .5);
-    else if (j.slow < 1 / 52) j.quality = Math.min(1, j.quality + dt * .1);
+    if (j.slow > 1 / 50) j.quality = Math.max(.35, j.quality - dt * .5);
+    else if (j.slow < 1 / 57) j.quality = Math.min(1, j.quality + dt * .1);
     /* the full-screen glow is the costly pass: drop it on slow devices, restore it once frames recover */
     if (j.slow > 1 / 42) j.bloom = false; else if (j.slow < 1 / 55) j.bloom = true;
     /* a wave just cleared: the towers cheer */
@@ -7380,7 +7392,7 @@ Art.endScene = function (win) {
     pic_('sh:rift', 'rift', 66, this.sx(0, MAP.way[0][1]), this.sy(0, MAP.way[0][1]) + 13 * k); if (MAP.side) pic_('sh:rift', 'rift', 66, this.sx(0, MAP.side.at[1]), this.sy(0, MAP.side.at[1]) + 13 * k);
     if (!Art.img('gate_' + MAP.id)) pic_('sh:gate', 'gate', 108, this.sx(MAP.cols - .5, last), this.sy(MAP.cols - .5, last) + 14 * k);
     for (const t of run.towers) { const st = Art.stage.of(t.type, t.a, t.b, t.emp); cast('sh:' + t.type + st.a + st.b + st.stage, 84, 100, 42, 86, this.sx(t.x, t.y), this.sy(t.x, t.y) + 11 * k, .42, g => { g.translate(0, -11); Art.drawTower(g, t.type, -.4, .1, 0, false, st); }); }
-    if (sim.active) for (const e of sim.enemies) if (!e.dead && e.out > .75 && !e.def.fly) { const h = Art.unitHeight(e.type), w = h * 1.7; cast('sh:' + e.type, w, h + 16, w / 2, h + 8, this.sx(e.x, e.y), this.sy(e.x, e.y) + 9 * k, .34, g => { g.translate(0, -8); Art.drawEnemy(g, e.type, 0, { bare: true }); }); }
+    if (sim.active && (this.calm || !this.sky || !this.shadowOf)) /* otherwise everyone brings a shadow of their own shape: art-body.js */ for (const e of sim.enemies) if (!e.dead && e.out > .75 && !e.def.fly) { const h = Art.unitHeight(e.type), w = h * 1.7; cast('sh:' + e.type, w, h + 16, w / 2, h + 8, this.sx(e.x, e.y), this.sy(e.x, e.y) + 9 * k, .34, g => { g.translate(0, -8); Art.drawEnemy(g, e.type, 0, { bare: true }); }); }
     const man = (x, y, h) => { c.save(); c.globalAlpha = .32 * (this.sky ? this.sky.shade : 1); c.fillStyle = '#1a1830'; c.translate(this.sx(x, y), this.sy(x, y) + 8 * k); c.rotate(Math.atan2(SUN[1], SUN[0])); c.beginPath(); c.ellipse(h * .62 * k, 0, h * .66 * k, h * .15 * k, 0, 0, TAU); c.fill(); c.restore(); };
     if (sim.hero && !sim.hero.dead) man(sim.hero.x, sim.hero.y, 34);
     for (const t of run.towers) if (OMW.TOWERS[t.type].kind === 'guard') for (const m of sim.rt(t).squad) if (!m.dead) man(m.x, m.y, 24);
@@ -7578,7 +7590,7 @@ Art.endScene = function (win) {
     if (from !== p) { from = p; crowns.clear(); }
     const c = this.c, s = this.scale, T = this.time, X = x => this.ox + (x + .5) * s, Y = y => this.oy + (y + .5) * s; let made = 0;
     /* no wind while the map is being dragged: nothing may compete with the finger */
-    const moved = Math.abs(this.ox - (this._ox || 0)) + Math.abs(this.oy - (this._oy || 0)) > .5; this._ox = this.ox; this._oy = this.oy; if (moved) this.dragT = T; this.wind = (this.wind || 0) + ((T - this.dragT < .3 ? 0 : 1) - (this.wind || 0)) * .12;
+    const moved = Math.abs(this.ox - (this._ox || 0)) + Math.abs(this.oy - (this._oy || 0)) > .5; this._ox = this.ox; this._oy = this.oy; if (moved) this.dragT = T; this.still = this.crowd > (this.still ? .4 : .7); /* in a great battle the trees come to rest: they are painted into the land anyway */ this.wind = (this.wind || 0) + ((T - this.dragT < .3 || this.still ? 0 : 1) - (this.wind || 0)) * .12;
     if (s > 30 && !this.calm && this.wind > .04) L.woods.forEach((t, i) => {
       const r = t[3] * s, x = X(t[0]), y = Y(t[1]); if (x < -r || y < -r || x > this.W + r || y > this.H + r) return; const had = crowns.get(i); if (!had && (++made > 1 || moved)) return;
       if (had && had.soft && !moved && !made && Math.random() < .03) { made++; crowns.delete(i); } /* painted before the sharp piece was here: once more */
@@ -7850,7 +7862,7 @@ Art.endScene = function (win) {
   }
   const put = (c, pic, x, y, w, a, rot) => { c.globalAlpha = Math.max(0, Math.min(1, a)); const h = w * pic.height / pic.width; if (rot) { c.save(); c.translate(x, y); c.rotate(rot); c.drawImage(pic, -w / 2, -h / 2, w, h); c.restore(); } else c.drawImage(pic, x - w / 2, y - h / 2, w, h); };
   /* loose snow: k = puff | flake | ice (a burst of shards) | rime (on the ground); positions in tiles, z is height */
-  R.snow = function (k, x, y, o) { const l = this.drift || (this.drift = []); if (l.length > 220) l.splice(0, 30); l.push(Object.assign({ k, x, y, z: 0, vx: 0, vy: 0, vz: 0, t: 0, life: .8, s: .5, a: 1, i: Math.floor(Math.random() * 3), rot: Math.random() * TAU }, o)); };
+  R.snow = function (k, x, y, o) { if (Math.random() < this.crowd * .5 || !this.seen(this.sx(x, y), this.sy(x, y), this.scale * 2)) return; const l = this.drift || (this.drift = []); if (l.length > 220) l.splice(0, 30); l.push(Object.assign({ k, x, y, z: 0, vx: 0, vy: 0, vz: 0, t: 0, life: .8, s: .5, a: 1, i: Math.floor(Math.random() * 3), rot: Math.random() * TAU }, o)); };
   function burst(r, x, y, z) {
     const u = (a, b) => a + Math.random() * (b - a); r.snow('rime', x, y + .2, { s: 1.15 * z, life: 2.4, a: .85 }); r.snow('ice', x, y + .22, { s: .95 * z, life: .55 });
     for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + u(-.4, .4), v = u(.5, 1.1) * z; r.snow('puff', x, y + .1, { vx: Math.cos(a) * v, vy: Math.sin(a) * v * .5, z: u(.05, .3), vz: u(.15, .5), s: u(.5, .8) * z, life: u(.6, 1.05), a: .85 }); }
@@ -7894,12 +7906,12 @@ Art.endScene = function (win) {
   /* a chilled enemy leaves rime on the road, walks in cold mist and carries falling snow with it */
   R.chillLow = function (e, px, foot, h, k, T) {
     if (!puffs) soft(); const c = this.c, w = (h * .9 + 20) * k, a = Math.min(1, e.chillT * 2); put(c, rime[e.id % 3], px, foot, w, a * .8);
-    for (let i = 0; i < 2; i++) { const q = (T * .5 + i / 2 + e.id * .37) % 1; put(c, puffs[(e.id + i) % 3], px + (i ? 1 : -1) * w * (.12 + q * .22), foot - q * h * .16 * k, w * (.42 + q * .3), a * Math.sin(q * Math.PI) * .6, q + i); } c.globalAlpha = 1;
+    for (let i = 0; i < (this.crowd > .6 ? 1 : 2); i++) { const q = (T * .5 + i / 2 + e.id * .37) % 1; put(c, puffs[(e.id + i) % 3], px + (i ? 1 : -1) * w * (.12 + q * .22), foot - q * h * .16 * k, w * (.42 + q * .3), a * Math.sin(q * Math.PI) * .6, q + i); } c.globalAlpha = 1;
   };
   R.chillHigh = function (e, px, foot, h, k, T) {
     const c = this.c, a = Math.min(1, e.chillT * 2); if (!puffs) soft();
     { const q = (T * .42 + e.id * .61) % 1; put(c, puffs[e.id % 3], px + Math.sin(q * 5 + e.id) * h * .2 * k, foot - 2 * k, (h * .55 + 8) * k * (.8 + q * .4), a * Math.sin(q * Math.PI) * .34, q); }
-    for (let i = 0; i < 5; i++) { const q = (T * (.55 + i * .07) + i * .23 + e.id * .4) % 1; put(c, flakes[i % 2], px + Math.sin(i * 2.4 + e.id + T * .9) * h * .42 * k, foot - (1 - q) * h * 1.12 * k, (i % 2 ? 5 : 3.2) * k, a * Math.sin(q * Math.PI), T + i); } c.globalAlpha = 1;
+    for (let i = 0; i < (this.crowd > .35 ? 2 : 5); i++) { const q = (T * (.55 + i * .07) + i * .23 + e.id * .4) % 1; put(c, flakes[i % 2], px + Math.sin(i * 2.4 + e.id + T * .9) * h * .42 * k, foot - (1 - q) * h * 1.12 * k, (i % 2 ? 5 : 3.2) * k, a * Math.sin(q * Math.PI), T + i); } c.globalAlpha = 1;
   };
   /* winter keeps close to the tower itself: dusted ground, a little falling snow, breath rolling off the footing */
   const COLD = { frost: 1, thunderstorm: 1, frozeninfection: 1 };
@@ -8365,10 +8377,12 @@ Art.endScene = function (win) {
   Art.upright = t => !LOW.has(t);
 
   /* ---------- drawing ---------- prints and dust belong to the ground, sparks to the air */
+  /* one print, painted once: a hollow with a lit rim */
+  let step = null; const tread = () => { if (step) return step; step = document.createElement('canvas'); step.width = step.height = 48; const g = step.getContext('2d'); g.translate(24, 24); g.fillStyle = 'rgba(255,255,255,.5)'; g.beginPath(); g.ellipse(2.2, 3.2, 16, 8.3, 0, 0, TAU); g.fill(); g.fillStyle = 'rgba(74,92,140,.42)'; g.beginPath(); g.ellipse(0, 0, 16, 8, 0, 0, TAU); g.fill(); return step; };
   const fallen = R.drawFallen;
   R.drawFallen = function (X, Y, dt) {
     const c = this.c, s = this.scale;
-    if (this.prints) { for (const p of this.prints) { const k = (this.time - p.t) / 9; if (k >= 1 || k < 0) continue; const x = X(p.x, p.y), y = Y(p.x, p.y) + s * .2; if (x < -9 || y < -9 || x > this.W + 9 || y > this.H + 9) continue; const r = p.r * s, a = Math.min(1, (1 - k) * 1.6); c.save(); c.translate(x, y); c.rotate(p.a); c.fillStyle = `rgba(255,255,255,${.5 * a})`; c.beginPath(); c.ellipse(r * .14, r * .2, r, r * .52, 0, 0, TAU); c.fill(); c.fillStyle = `rgba(74,92,140,${.42 * a})`; c.beginPath(); c.ellipse(0, 0, r, r * .5, 0, 0, TAU); c.fill(); c.restore(); } if (this.prints.length && this.time - this.prints[0].t > 9) this.prints.shift(); }
+    if (this.prints) { for (const p of this.prints) { const k = (this.time - p.t) / 9; if (k >= 1 || k < 0) continue; const x = X(p.x, p.y), y = Y(p.x, p.y) + s * .2; if (x < -9 || y < -9 || x > this.W + 9 || y > this.H + 9) continue; const r = p.r * s, a = Math.min(1, (1 - k) * 1.6); c.save(); c.globalAlpha = a; c.translate(x, y); c.rotate(p.a); c.drawImage(tread(), -r * 1.5, -r * 1.5, r * 3, r * 3); c.restore(); } if (this.prints.length && this.time - this.prints[0].t > 9) this.prints.shift(); }
     if (this.puffs && this.puffs.length) { const col = snowy() ? '#f4f8ff' : '#d8c49a'; for (const p of this.puffs) { p.t += dt || 0; const q = Math.min(1, p.t / p.life); this.blob(col, X(p.x + p.vx * q, p.y), Y(p.x + p.vx * q, p.y) + s * (.2 - q * .09), p.r * s * (.8 + q * 1.5), p.a * (1 - q)); } this.puffs = this.puffs.filter(p => p.t < p.life); }
     return fallen.call(this, X, Y, dt);
   };
@@ -8531,7 +8545,7 @@ Art.endScene = function (win) {
   /* a finished tower breathes its own light: no rings, a glow on the ground and a few slow motes */
   R.aura = function (x, y, r, col, time) {
     const c = this.c; c.save(); c.globalCompositeOperation = 'lighter'; c.save(); c.translate(x, y); c.scale(1, .5); this.blob(col, 0, 0, r * 1.75, .3 + Math.sin(time * 1.3) * .06); c.restore();
-    for (let i = 0; i < 4; i++) { const q = (time * .21 + i / 4) % 1, a = i * 2.51 + time * .45, z = Math.sin(q * Math.PI), X = x + Math.cos(a) * r * 1.05, Y = y + Math.sin(a) * r * .42 - q * r * 2.6; this.blob(col, X, Y, r * .17, z * .8); this.blob('#fff6e0', X, Y, r * .06, z * .9); }
+    for (let i = 0, few = this.crowd > .4; i < 4; i += few ? 2 : 1) { const q = (time * .21 + i / 4) % 1, a = i * 2.51 + time * .45, z = Math.sin(q * Math.PI), X = x + Math.cos(a) * r * 1.05, Y = y + Math.sin(a) * r * .42 - q * r * 2.6; this.blob(col, X, Y, r * .17, z * .8); if (!few) this.blob('#fff6e0', X, Y, r * .06, z * .9); }
     c.restore();
   };
 
@@ -8751,15 +8765,15 @@ Art.endScene = function (win) {
   /* ---------- an even pace ---------- a screen of 90 or 120 pictures a second looks restless when every third one comes late: then every second one, always on time, is smoother.
      Tried again after a while, more rarely each time. */
   const Pace = OMW.Pace = {
-    gaps: [], every: 1, last: 0, done: 0, hold: 0, wait: 40, base: 1 / 60, bad: 0,
+    gaps: [], every: 1, last: 0, done: 0, hold: 0, wait: 40, base: 1 / 60, bad: 0, busy: false,
     /* told of every beat of the screen (seconds); answers whether to draw on this one */
     beat(now) {
       const gap = now - this.last; this.last = now; if (gap > .25) { this.gaps.length = 0; this.done = now; return true; }
       this.gaps.push(gap);
-      if (this.gaps.length >= 120) {
-        const l = this.gaps.sort((a, b) => a - b), base = l[12], late = l.filter(g => g > base * 1.5).length / l.length; this.gaps = []; if (this.every === 1) this.base = base;
-        if (this.every === 1 && base < .0125) { this.bad = late > .12 ? this.bad + 1 : 0; if (this.bad >= 2) { this.every = 2; this.bad = 0; this.hold = now + this.wait; this.wait = Math.min(600, this.wait * 2); } }
-        else if (this.every === 2 && now > this.hold) this.every = 1;
+      if (this.gaps.length >= 60) {
+        const l = this.gaps.sort((a, b) => a - b), base = l[6], late = l.filter(g => g > base * 1.5).length / l.length; this.gaps = []; if (this.every === 1) this.base = base;
+        if (this.every === 1 && base < .0125) { this.bad = late > .12 ? this.bad + 1 : 0; if (this.bad >= 2 || late > .25) { this.every = 2; this.bad = 0; this.hold = now + this.wait; this.wait = Math.min(600, this.wait * 2); } }
+        else if (this.every === 2 && now > this.hold && !this.busy) this.every = 1; /* never in the middle of a fight */
       }
       if (this.every === 1 || now - this.done > this.base * 1.5) { this.done = now; return true; } return false;
     }
@@ -8830,7 +8844,7 @@ Art.endScene = function (win) {
   const App = {
     run: null, sim: null, r: null, sel: null, placing: null, ghost: null, moving: null,
     speed: 1, paused: false, feed: new Map(), screen: 'menu', dockOpen: false, acc: 0, lastHud: '', modalName: null, confirmSell: false,
-    settings: json(KEY.settings, { numbers: true, shake: true, fx: true, speed: 1 }),
+    settings: json(KEY.settings, { numbers: true, fx: true, speed: 1 }),
     stats: json(KEY.stats, { runs: 0, wins: 0, bestWave: 0, kills: 0, damage: 0, maxChain: 0, fusions: 0, byCommander: {} }),
 
     init() {
@@ -8892,7 +8906,7 @@ Art.endScene = function (win) {
     applySettings() {
       /* older saves only knew on and off */
       for (const k of ['sound', 'music']) { const s = this.settings, v = k + 'Vol'; if (!(s[v] >= 0 && s[v] <= 100)) s[v] = s[k] === false ? 0 : 50; else if (!s.half) s[v] = Math.round(s[v] * 2 / 15) * 5; delete s[k]; Audio.setVolume(k, s[v]); } this.settings.half = true; /* the bars were once drawn so that 75 was normal; now 50 is */
-      this.r.opts.numbers = this.settings.numbers; this.r.opts.shake = this.settings.shake; this.r.opts.fx = this.settings.fx;
+      this.r.opts.numbers = this.settings.numbers; this.r.opts.fx = this.settings.fx;
       /* the installed app begins at the best picture, a browser finds its own level */
       if (!QUALITY[this.settings.quality]) this.settings.quality = location.hostname.endsWith('.invalid') ? 'best' : 'auto'; if (this.r.quality !== this.settings.quality) { this.r.quality = this.settings.quality; this.r.setQuality(this.settings.quality); }
       store.set(KEY.settings, JSON.stringify(this.settings));
@@ -8904,7 +8918,7 @@ Art.endScene = function (win) {
       const sim = this.sim;
       /* the hours pass whenever the map is up, building or fighting; only a pause or the menu holds them */
       if (!this.paused && this.modalName !== 'pause') { const was = Math.floor((this.run.clock || 0) * 2); this.run.clock = (this.run.clock || 0) + Math.min(.1, dt); if (Math.floor(this.run.clock * 2) !== was || !this._dial) { this._dial = true; const k = $('#clock'); OMW.Sky.dial(k.firstChild, this.run.clock); const n = OMW.Sky.name(OMW.Sky.hour(this.run.clock)); if (k.lastChild.textContent !== n) k.lastChild.textContent = n; } }
-      const fighting = sim.active && !this.paused && !this.modalName;
+      const fighting = sim.active && !this.paused && !this.modalName; OMW.Pace.busy = sim.active;
       Audio.music(!fighting ? 1 : sim.enemies.some(e => e.boss) ? 4 : sim.wave >= 8 ? 3 : 2, { Night: 'night', Dusk: 'evening', Evening: 'evening', Noon: 'noon' }[OMW.Sky.name(OMW.Sky.hour(this.run.clock))] || 'morning');
       let simDt = 0;
       if (sim.active && !this.paused && !this.modalName) {
@@ -8941,7 +8955,6 @@ Art.endScene = function (win) {
       const chain = this.sim.stats.maxChain, marks = [8, 20, 40, 80];
       if (chain >= marks[this.mark || 0]) {
         while (chain >= marks[this.mark || 0]) this.mark = (this.mark || 0) + 1;
-        if (this.settings.shake) this.r.punch = Math.min(1.4, 0.4 + this.mark * 0.25);
         this.card('chain', 'Chain ×' + chain, '');
         Audio.play('chain');
       }
@@ -8950,7 +8963,6 @@ Art.endScene = function (win) {
     bossEnters(type) {
       const def = ENEMIES[type], r = this.r, e = this.sim.enemies.find(q => q.type === type && !q.dead); Audio.play('horn'); setTimeout(() => Audio.play('fell'), 650);
       const el = $('#entry'); el.innerHTML = `<div><img alt="" src="${(globalThis.OMW_PAINT || {})[type] || ''}"><p><i>A boss approaches</i><b>${esc(def.name)}</b><span>${esc(def.note)}</span></p></div>`; el.className = ''; void el.offsetWidth; el.className = 'go';
-      if (this.settings.shake) r.shake = 9;
       if (!OMW.MAP.big || !e || this.sel || this.placing || this.cmd) return;
       const sim = this.sim, back = { ...r.cam, scale: r.scale }; this.slow = 0.55; r.look(e.x + 1.4, e.y + .4, Math.min(r.zoomRange().max, r.zoomRange().mid * 1.3)); const g = r.glide;
       setTimeout(() => { if (this.sim === sim && sim.active && r.cam && (r.glide === g || !r.glide) && g && Math.hypot(r.cam.x - g.x, r.cam.y - g.y) < 1.5) r.glide = back; }, 2700);
@@ -8964,7 +8976,7 @@ Art.endScene = function (win) {
     clearedBanner(rep) {
       const perfect = !rep.leaks;
       this.card('cleared', `Wave ${rep.wave} cleared`, `${rep.kills} defeated · +${fmt(rep.gold)} gold${perfect ? ' · none got through' : ` · ${rep.leaks} got through`}`);
-      Audio.play('fell'); if (this.settings.shake) this.r.punch = 0.5;
+      Audio.play('fell');
       const M = OMW.MAP; if (this.settings.fx) for (let i = 0; i < 9; i++) { const at = M.big ? this.r.worldAt(this.r.W * (i + 0.5) / 9, this.r.H * (0.3 + 0.35 * (i % 2))) : { x: M.cols * (i + 0.5) / 9, y: M.rows * (0.35 + 0.3 * (i % 2)) }; this.r.burst(at.x, at.y, ['#ffd86b', '#ff8a7a', '#8fe08a', '#8fd0ff'][i % 4], 12, 3, 0.09); }
     },
     /* how much of the battlefield the floating tower panel hides */
@@ -9478,7 +9490,7 @@ Art.endScene = function (win) {
       const s = this.settings, row = (k, label) => `<button class="toggle ${s[k] ? 'on' : ''}" data-a="toggle" data-v="${k}"><span>${label}</span><i></i></button>`,
         bar = (k, label) => { const v = s[k + 'Vol']; return `<label class="vol" style="--v:${v / 100}"><span>${label}</span><output>${v ? v + '%' : 'Off'}</output><input type="range" min="0" max="100" step="5" value="${v}" data-vol="${k}" aria-label="${label} volume"></label>`; };
       this.modal('settings', `<header><h2>Settings</h2><button class="x" data-a="close" aria-label="Close">${UIG.close}</button></header><div class="scroll menuCol">
-        ${bar('music', 'Music')}${bar('sound', 'Sound effects')}${row('numbers', 'Damage numbers')}${row('shake', 'Screen shake')}${row('fx', 'Big effects')}
+        ${bar('music', 'Music')}${bar('sound', 'Sound effects')}${row('numbers', 'Damage numbers')}${row('fx', 'Big effects')}
         <button class="toggle pick" data-a="quality"><span>Picture<small id="pace"></small></span><b>${QUALITY[s.quality]}</b></button></div>`);
       /* how the phone is doing, for whoever wants to choose */
       const tell = () => { const e = $('#pace'), r = this.r; if (!e) return clearInterval(this.paceAt); e.textContent = this.run && r.pace && r.warm > 60 ? `${Math.min(120, Math.round(1 / r.pace))} frames a second, ${Math.round(100 * r.dpr / Math.min(OMW.SHARP, window.devicePixelRatio || 1))}% sharp` : 'Best, Auto or Smooth'; }; clearInterval(this.paceAt); this.paceAt = setInterval(tell, 500); tell();

@@ -56,7 +56,7 @@
   const App = {
     run: null, sim: null, r: null, sel: null, placing: null, ghost: null, moving: null,
     speed: 1, paused: false, feed: new Map(), screen: 'menu', dockOpen: false, acc: 0, lastHud: '', modalName: null, confirmSell: false,
-    settings: json(KEY.settings, { numbers: true, shake: true, fx: true, speed: 1 }),
+    settings: json(KEY.settings, { numbers: true, fx: true, speed: 1 }),
     stats: json(KEY.stats, { runs: 0, wins: 0, bestWave: 0, kills: 0, damage: 0, maxChain: 0, fusions: 0, byCommander: {} }),
 
     init() {
@@ -118,7 +118,7 @@
     applySettings() {
       /* older saves only knew on and off */
       for (const k of ['sound', 'music']) { const s = this.settings, v = k + 'Vol'; if (!(s[v] >= 0 && s[v] <= 100)) s[v] = s[k] === false ? 0 : 50; else if (!s.half) s[v] = Math.round(s[v] * 2 / 15) * 5; delete s[k]; Audio.setVolume(k, s[v]); } this.settings.half = true; /* the bars were once drawn so that 75 was normal; now 50 is */
-      this.r.opts.numbers = this.settings.numbers; this.r.opts.shake = this.settings.shake; this.r.opts.fx = this.settings.fx;
+      this.r.opts.numbers = this.settings.numbers; this.r.opts.fx = this.settings.fx;
       /* the installed app begins at the best picture, a browser finds its own level */
       if (!QUALITY[this.settings.quality]) this.settings.quality = location.hostname.endsWith('.invalid') ? 'best' : 'auto'; if (this.r.quality !== this.settings.quality) { this.r.quality = this.settings.quality; this.r.setQuality(this.settings.quality); }
       store.set(KEY.settings, JSON.stringify(this.settings));
@@ -130,7 +130,7 @@
       const sim = this.sim;
       /* the hours pass whenever the map is up, building or fighting; only a pause or the menu holds them */
       if (!this.paused && this.modalName !== 'pause') { const was = Math.floor((this.run.clock || 0) * 2); this.run.clock = (this.run.clock || 0) + Math.min(.1, dt); if (Math.floor(this.run.clock * 2) !== was || !this._dial) { this._dial = true; const k = $('#clock'); OMW.Sky.dial(k.firstChild, this.run.clock); const n = OMW.Sky.name(OMW.Sky.hour(this.run.clock)); if (k.lastChild.textContent !== n) k.lastChild.textContent = n; } }
-      const fighting = sim.active && !this.paused && !this.modalName;
+      const fighting = sim.active && !this.paused && !this.modalName; OMW.Pace.busy = sim.active;
       Audio.music(!fighting ? 1 : sim.enemies.some(e => e.boss) ? 4 : sim.wave >= 8 ? 3 : 2, { Night: 'night', Dusk: 'evening', Evening: 'evening', Noon: 'noon' }[OMW.Sky.name(OMW.Sky.hour(this.run.clock))] || 'morning');
       let simDt = 0;
       if (sim.active && !this.paused && !this.modalName) {
@@ -167,7 +167,6 @@
       const chain = this.sim.stats.maxChain, marks = [8, 20, 40, 80];
       if (chain >= marks[this.mark || 0]) {
         while (chain >= marks[this.mark || 0]) this.mark = (this.mark || 0) + 1;
-        if (this.settings.shake) this.r.punch = Math.min(1.4, 0.4 + this.mark * 0.25);
         this.card('chain', 'Chain ×' + chain, '');
         Audio.play('chain');
       }
@@ -176,7 +175,6 @@
     bossEnters(type) {
       const def = ENEMIES[type], r = this.r, e = this.sim.enemies.find(q => q.type === type && !q.dead); Audio.play('horn'); setTimeout(() => Audio.play('fell'), 650);
       const el = $('#entry'); el.innerHTML = `<div><img alt="" src="${(globalThis.OMW_PAINT || {})[type] || ''}"><p><i>A boss approaches</i><b>${esc(def.name)}</b><span>${esc(def.note)}</span></p></div>`; el.className = ''; void el.offsetWidth; el.className = 'go';
-      if (this.settings.shake) r.shake = 9;
       if (!OMW.MAP.big || !e || this.sel || this.placing || this.cmd) return;
       const sim = this.sim, back = { ...r.cam, scale: r.scale }; this.slow = 0.55; r.look(e.x + 1.4, e.y + .4, Math.min(r.zoomRange().max, r.zoomRange().mid * 1.3)); const g = r.glide;
       setTimeout(() => { if (this.sim === sim && sim.active && r.cam && (r.glide === g || !r.glide) && g && Math.hypot(r.cam.x - g.x, r.cam.y - g.y) < 1.5) r.glide = back; }, 2700);
@@ -190,7 +188,7 @@
     clearedBanner(rep) {
       const perfect = !rep.leaks;
       this.card('cleared', `Wave ${rep.wave} cleared`, `${rep.kills} defeated · +${fmt(rep.gold)} gold${perfect ? ' · none got through' : ` · ${rep.leaks} got through`}`);
-      Audio.play('fell'); if (this.settings.shake) this.r.punch = 0.5;
+      Audio.play('fell');
       const M = OMW.MAP; if (this.settings.fx) for (let i = 0; i < 9; i++) { const at = M.big ? this.r.worldAt(this.r.W * (i + 0.5) / 9, this.r.H * (0.3 + 0.35 * (i % 2))) : { x: M.cols * (i + 0.5) / 9, y: M.rows * (0.35 + 0.3 * (i % 2)) }; this.r.burst(at.x, at.y, ['#ffd86b', '#ff8a7a', '#8fe08a', '#8fd0ff'][i % 4], 12, 3, 0.09); }
     },
     /* how much of the battlefield the floating tower panel hides */
@@ -704,7 +702,7 @@
       const s = this.settings, row = (k, label) => `<button class="toggle ${s[k] ? 'on' : ''}" data-a="toggle" data-v="${k}"><span>${label}</span><i></i></button>`,
         bar = (k, label) => { const v = s[k + 'Vol']; return `<label class="vol" style="--v:${v / 100}"><span>${label}</span><output>${v ? v + '%' : 'Off'}</output><input type="range" min="0" max="100" step="5" value="${v}" data-vol="${k}" aria-label="${label} volume"></label>`; };
       this.modal('settings', `<header><h2>Settings</h2><button class="x" data-a="close" aria-label="Close">${UIG.close}</button></header><div class="scroll menuCol">
-        ${bar('music', 'Music')}${bar('sound', 'Sound effects')}${row('numbers', 'Damage numbers')}${row('shake', 'Screen shake')}${row('fx', 'Big effects')}
+        ${bar('music', 'Music')}${bar('sound', 'Sound effects')}${row('numbers', 'Damage numbers')}${row('fx', 'Big effects')}
         <button class="toggle pick" data-a="quality"><span>Picture<small id="pace"></small></span><b>${QUALITY[s.quality]}</b></button></div>`);
       /* how the phone is doing, for whoever wants to choose */
       const tell = () => { const e = $('#pace'), r = this.r; if (!e) return clearInterval(this.paceAt); e.textContent = this.run && r.pace && r.warm > 60 ? `${Math.min(120, Math.round(1 / r.pace))} frames a second, ${Math.round(100 * r.dpr / Math.min(OMW.SHARP, window.devicePixelRatio || 1))}% sharp` : 'Best, Auto or Smooth'; }; clearInterval(this.paceAt); this.paceAt = setInterval(tell, 500); tell();

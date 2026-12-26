@@ -217,6 +217,8 @@ async function run(browser, name, viewport, touch) {
   await tap('[data-a=restart]');
   check(await page.evaluate(() => OMW.App.run.wave === 1 && OMW.App.run.hp === 20), 'restart');
 
+  /* a busy battle stays light: nobody off screen is drawn, and the ground never shakes */
+  check(await page.evaluate(() => { const A = OMW.App, r = A.r, o = r.drawTowerAt, seen = new Set(), v = { run: A.run, sim: A.sim }, out = A.run.towers.filter(t => !r.seen(r.sx(t.x, t.y), r.sy(t.x, t.y), r.scale * 2.4)); r.drawTowerAt = function (t) { seen.add(t.id); return o.apply(this, arguments); }; try { r.draw(v, 0, 0); } finally { delete r.drawTowerAt; } return !r.opts.shake && !r.shake && seen.size + out.length === A.run.towers.length && out.every(t => !seen.has(t.id)); }), 'only what is in view is drawn');
   /* between two steps of the rules everyone glides, and is put back exactly */
   check(await page.evaluate(() => { const m = { x: 1, y: 2, d: 3 }, sim = { enemies: [m], shots: [], minions: [], rts: new Map(), hero: null }; OMW.Art.mark(sim); m.x = 1.2; m.d = 3.2; let seen = 0; OMW.Art.between(sim, .5, () => { seen = m.x; }); return Math.abs(seen - 1.1) < 1e-9 && m.x === 1.2 && m.d === 3.2; }), 'figures glide between steps');
   check(await page.evaluate(() => { const P = Object.assign({}, OMW.Pace, { gaps: [], every: 1, last: 0, done: 0, hold: 0, wait: 40, bad: 0 }); let t = 1, n = 0; for (let i = 0; i < 400; i++) { t += 1 / 120; P.beat(t); } const free = P.every === 1; for (let i = 0; i < 400; i++) { t += i % 4 ? 1 / 120 : 1 / 60; P.beat(t); } const calm = P.every === 2; for (let i = 0; i < 100; i++) { t += 1 / 120; n += P.beat(t); } return free && calm && Math.abs(n - 50) < 3; }), 'an uneven fast screen settles on an even pace');

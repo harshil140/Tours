@@ -14,7 +14,7 @@ def metal(name, col, rough, met=1, bump=.25):
     q = t.nodes.new('ShaderNodeMapRange'); q.inputs['To Min'].default_value = rough - .1; q.inputs['To Max'].default_value = rough + .2
     u = t.nodes.new('ShaderNodeBump'); u.inputs['Strength'].default_value = bump; u.inputs['Distance'].default_value = .04
     t.links.new(n.outputs['Fac'], r.inputs[0]); t.links.new(r.outputs[0], b.inputs['Base Color']); t.links.new(n.outputs['Fac'], q.inputs[0]); t.links.new(q.outputs[0], b.inputs['Roughness']); t.links.new(n.outputs['Fac'], u.inputs['Height']); t.links.new(u.outputs[0], b.inputs['Normal']); return m
-IRON = metal('iron', (.105, .105, .112), .5); STEEL = metal('steel', (.075, .074, .080), .42); BRASS = metal('brass', (.50, .28, .09), .34); BAND = metal('band', (.20, .185, .17), .5); BORE = metal('bore', (.002, .0016, .0016), .9, 0)
+IRON = metal('iron', (.105, .105, .112), .5); STEEL = metal('steel', (.075, .074, .080), .42); BRASS = metal('brass', (.50, .28, .09), .34); GOLD = metal('gold', (.78, .44, .10), .3, 1, .12); BAND = metal('band', (.20, .185, .17), .5); BORE = metal('bore', (.002, .0016, .0016), .9, 0)
 BORE.node_tree.nodes['Principled BSDF'].inputs['Specular IOR Level'].default_value = .1
 def turn(profile, mat, n=96):
     """a turned piece: profile is (radius, height) from the foot up"""
@@ -30,10 +30,11 @@ def tube(k):
     """mostly a hole: the pot is sunk into the roof, an iron collar round it and only a short length above"""
     body = STEEL if k == 3 else IRON; trim = [None, BAND, BAND, BRASS][k]; H = .4
     turn([(.5, 0), (.72, 0), (.74, .02), (.74, .05), (.70, .085), (.52, .085)], BAND if k == 2 else body)          # collar, bolted to the stones
-    rivets(.655, .09, 10, trim, .034)
+    rivets(.655, .09, 10, GOLD if k > 1 else BAND, .034)
     turn([(.53, .06), (.53, H - .16)], body)
-    turn([(.52, H - .18), (.6, H - .15), (.635, H - .08), (.62, H - .015), (.585, H), (.51, H), (.48, H - .03), (.475, H - .12)], body)   # thick lip
-    if k > 1: ring(.625, H - .125, .06, trim, .028)
+    turn([(.52, H - .18), (.6, H - .15), (.635, H - .08), (.62, H - .015), (.585, H), (.51, H), (.48, H - .03), (.475, H - .12)], GOLD)   # thick golden lip (the player's wish)
+    ring(.61, H - .11, .035, body, .036)          # a dark groove, so that the gold reads as a rim and not as a lump
+    if k == 3: ring(.715, .0, .06, GOLD, .035)
     turn([(.476, H - .11), (.47, -.15), (0, -.15)], BORE)   # no deeper, or it would show below the collar
 # the light of the painted towers: warm from the upper left, cool sky all round
 def lamp(x, y, z, e, s, c):
@@ -47,5 +48,5 @@ for k in (1, 2, 3):
 # one size and one foot for all three, so that the game can swap them
 from PIL import Image
 for k in (1, 2, 3):   # the second and third stand on dark towers and must not melt into them
-    im = Image.open(os.path.join(out, f't{k}.png')).crop((12, 164, 276, 372)).resize((132, 104), Image.LANCZOS); a = im.getchannel('A'); g = [1, 1.45, 1.3][k - 1]
+    im = Image.open(os.path.join(out, f't{k}.png')).crop((12, 164, 276, 372)).resize((132, 104), Image.LANCZOS); a = im.getchannel('A'); g = [1, 1.25, 1.2][k - 1]
     im = im.convert('RGB').point(lambda v: round(255 * (v / 255) ** (1 / g))); im.putalpha(a); im.save(os.path.join(out, f'tube_{k}.webp'), quality=92, method=6)

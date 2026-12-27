@@ -41,6 +41,7 @@ function wings(run, d, x, y) {
 
 function spot(run, type, strat) {
   const d = TOWERS[type];
+  if (play.careless) { const l = MAP.sites.filter(([x, y]) => Run.canPlace(run, x, y)); const [x, y] = l[(run.towers.length * 7919 + run.wave * 131 + run.seed) % l.length]; return { x, y }; } /* anywhere at all: what is a good place worth? */
   let best = null, bv = -1e9;
   for (const [x, y] of MAP.sites) {
     if (!Run.canPlace(run, x, y)) continue;
@@ -96,10 +97,20 @@ function choose(run, strat) {
   }
 }
 
+/* the one-time skills as a player uses them: frost and the meteor when the gate is in danger, the draught when it has been hurt */
+function rescue(sim) {
+  OMW.Hero.auto(sim); const s = OMW.Items.stock(sim.run), I = OMW.Items, near = sim.enemies.filter(e => !e.dead && e.d > MAP.length - 3.5); if (!near.length) return;
+  const heavy = near.reduce((n, e) => n + (e.boss ? 9 : e.def.leak), 0);
+  if (s.meteor > 0 && heavy >= 3) I.use(sim, 'meteor', near[0].x, near[0].y); else if (s.reinforce > 0 && heavy >= 3) I.use(sim, 'reinforce', near[0].x, near[0].y);
+  if (s.freeze > 0 && heavy >= 4 && !near.some(e => e.frozen > 0)) I.use(sim, 'freeze');
+  if (sim.run.hp <= sim.run.maxHp - 5) I.use(sim, 'heal');
+}
+
 function play(name, seed, opts = {}) {
   const strat = STRATEGIES[name];
-  const run = Run.create(strat.commander, seed, opts.map);
+  const run = Run.create(strat.commander, seed, opts.map || 'lagoon');
   if (opts.mode || opts.perks) OMW.Perks.equip(run, opts.mode, OMW.Perks[opts.perks] ? OMW.Perks[opts.perks]() : opts.perks);
+  if (opts.gifts !== false) { const s = OMW.Items.stock(run); run.gold += s.coins * OMW.ITEMS.coins.gold; s.coins = 0; }
   const log = [];
   let stats = { maxChain: 0, time: 0, maxBudgetDrop: 0 };
   while (run.wave <= (opts.maxWave || 20)) {
@@ -110,7 +121,7 @@ function play(name, seed, opts = {}) {
     OMW.Hero.autoTrain(run);
     run.phase = 'combat';
     sim.startWave(diff);
-    sim.resolve(OMW.Hero.auto);
+    sim.resolve(opts.gifts === false ? OMW.Hero.auto : rescue);
     if (sim.active) throw new Error('wave did not terminate: ' + name + ' ' + seed + ' w' + run.wave);
     stats.maxBudgetDrop = Math.max(stats.maxBudgetDrop, sim.bus.dropped);
     log.push({ wave: run.wave, t: Math.round(sim.time), leaks: sim.stats.leaks, hp: run.hp, gold: Math.round(run.gold), towers: run.towers.length, chain: sim.stats.maxChain });

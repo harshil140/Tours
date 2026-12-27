@@ -1,6 +1,6 @@
 'use strict';
 /* === battle items === single-use help the player may throw into a wave. DOM-free and deterministic like the rest of the simulation.
-   run.items holds how many of each are left: one of everything at the start (`stock` where it is more), one more of each after every boss. */
+   run.items holds how many of each are left: one of everything at the start (`gift`: as many as the mode grants), one more of each after every boss. */
 (function () {
   const MAP = OMW.MAP, MAX = 3;
   const near = (x, y) => { let d = 1, bd = 1e9; for (const [q, a, b] of MAP.spots) { const v = (a - x) ** 2 + (b - y) ** 2; if (v < bd - 1e-9) { bd = v; d = q; } } return d; };
@@ -8,7 +8,7 @@
   OMW.ITEMS = {
     reinforce: { price: 20, shelf: 2, name: 'Reinforcements', art: 'i_guard', aim: true, road: true, r: 0.9, desc: 'Three soldiers hold the road where you tap for 20 seconds.',
       use(sim, x, y, u) { OMW.Items.camp(sim, x, y, u, 20); } },
-    freeze: { price: 25, shelf: 2, name: 'Frost Bomb', art: 'o_ice', r: 0, stock: 15, desc: 'Every enemy on the map is locked in ice for 5 seconds. Bosses for 2.',
+    freeze: { price: 25, shelf: 2, name: 'Frost Bomb', art: 'o_ice', r: 0, gift: true, desc: 'Every enemy on the map is locked in ice for 5 seconds. Bosses for 2.',
       use(sim) {
         let n = 0; sim.fx('frostbomb', { left: 5 });
         for (const e of [...sim.enemies]) { if (e.dead) continue; sim.applyChill(e, 0.6, null, 1, 1); if (e.dead) continue; e.frozen = Math.max(e.frozen, e.boss ? 2 : 5); if (n++ < 12) sim.fx('freeze', { x: e.x, y: e.y }); }
@@ -20,7 +20,7 @@
     heal: { price: 35, shelf: 1, name: 'Healing Draught', art: 'u_heart', r: 0, desc: 'The citadel recovers 5 health at once.',
       ready: run => run.hp < run.maxHp, use(sim) { sim.run.hp = Math.min(sim.run.maxHp, sim.run.hp + 5); sim.fx('ring', { x: MAP.cols - 1, y: MAP.way[MAP.way.length - 1][1], r: 1.6, c: '#8effa0' }); } },
     /* a gift, not for sale; `calm`: may also be used between waves, when gold is spent */
-    coins: { name: 'Royal Purse', art: 'u_coins', r: 0, stock: 10, calm: true, gold: 500, desc: '500 gold at once, in a fight or between waves.', use(sim) { sim.run.gold += this.gold; } }
+    coins: { name: 'Royal Purse', art: 'u_coins', r: 0, gift: true, calm: true, gold: 500, desc: '500 gold at once, in a fight or between waves.', use(sim) { sim.run.gold += this.gold; } }
   };
   const FALL = 0.45;
   OMW.Items = {
@@ -31,9 +31,10 @@
       for (let i = 0; i < 3; i++) { const m = { x, y, hp: 1, dead: false, respawn: 0, target: null, engaged: false, swing: 0, face: 1, wait: 0, tough: 1, beat: 0.2 * i }; sim.post(post, i, m); r.squad.push(m); sim.fx('impact', { x: m.x, y: m.y, kind: 'bolt' }); }
       sim.fx('ring', { x, y, r: 1, c: '#ffd86b' });
     },
-    MAX, most: id => OMW.ITEMS[id].stock || MAX,
-    stock(run) { if (!run.items || typeof run.items !== 'object') run.items = {}; if (run.items.freeze >= 0 && run.items.coins === undefined) run.items.freeze = OMW.ITEMS.freeze.stock; /* begun before the purse came: the new gifts are handed over */ for (const k in OMW.ITEMS) if (!(run.items[k] >= 0 && run.items[k] <= (OMW.ITEMS[k].stock || MAX))) run.items[k] = OMW.ITEMS[k].stock || 1; return run.items; },
-    refill(run) { const s = OMW.Items.stock(run); for (const k in s) if (OMW.ITEMS[k]) s[k] = Math.min(OMW.ITEMS[k].stock || MAX, s[k] + 1); },
+    MAX, most: (id, run) => { const m = OMW.modeOf(run); return id === 'freeze' ? m.frost : id === 'coins' ? m.coins : MAX; }, /* the gifts shrink with the mode */
+    stock(run) { if (!run.items || typeof run.items !== 'object') run.items = {}; for (const k in OMW.ITEMS) { const most = OMW.Items.most(k, run); if (!(run.items[k] >= 0)) run.items[k] = OMW.ITEMS[k].gift ? most : 1; else run.items[k] = Math.min(run.items[k], most); } return run.items; },
+    /* after a boss: one more of each; the purses are not filled again */
+    refill(run) { const s = OMW.Items.stock(run); for (const k in s) if (OMW.ITEMS[k] && k !== 'coins') s[k] = Math.max(s[k], Math.min(OMW.Items.most(k, run), s[k] + 1)); },
     can(sim, id) { const d = OMW.ITEMS[id]; return !!d && (sim.active || !!d.calm && sim.run.phase === 'build') && OMW.Items.stock(sim.run)[id] > 0 && (!d.ready || d.ready(sim.run)); },
     use(sim, id, x, y) {
       if (!OMW.Items.can(sim, id)) return false; const d = OMW.ITEMS[id];

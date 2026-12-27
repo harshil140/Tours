@@ -234,7 +234,7 @@ const MAP_LINE = id => OMW.useMap(id).line;
 test('every map is playable: road crosses the board, room to build, saves round-trip', () => {
   assert.ok(OMW.MAPS.length >= 2);
   assert.strictEqual(new Set(OMW.MAPS.map(m => m.id)).size, OMW.MAPS.length);
-  for (const m of OMW.MAPS) {
+  for (const m of OMW.MAPS.filter(m => !m.hidden)) {
     for (let i = 2; i < MAP_LINE(m.id).length; i++) { const [a, b, c] = MAP.line.slice(i - 2, i + 1), turn = Math.abs(Math.atan2((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]), (b[0] - a[0]) * (c[0] - b[0]) + (b[1] - a[1]) * (c[1] - b[1]))); assert.ok(turn < 0.35, m.id + ' bends smoothly'); }
     const run = Run.create('engineer', 3, m.id);
     assert.strictEqual(run.map, m.id);
@@ -256,13 +256,13 @@ test('every map is playable: road crosses the board, room to build, saves round-
 
 test('risk levels climb with the wave and the daily challenge is fixed per date', () => {
   for (const d of ['reinforced', 'elite', 'nightmare']) assert.ok(OMW.diffAt(d, 1).hp < OMW.diffAt(d, 10).hp && OMW.diffAt(d, 10).hp < OMW.diffAt(d, 20).hp, d);
-  assert.strictEqual(OMW.diffAt('normal', 20).hp, 1);
+  assert.strictEqual(OMW.diffAt('normal', 20).hp, OMW.diffAt('normal', 20, 'normal').hp, 'a run without a mode is a Normal one');
   const a = Run.daily('2026-03-01'), b = Run.daily('2026-03-01');
   assert.strictEqual(Run.serialize(a), Run.serialize(b));
   assert.strictEqual(a.daily, '2026-03-01');
   const seen = new Set();
   for (let i = 1; i <= 28; i++) seen.add(Run.daily('2026-02-' + i).map);
-  assert.strictEqual(seen.size, OMW.MAPS.filter(m => m.big).length + (seen.has('drill') ? 1 : 0), 'maps rotate');
+  assert.deepStrictEqual([...seen].sort(), ['blossom', 'lagoon', 'monsoon'], 'only the lands on offer, and all of them');
 });
 
 test('higher risk rewards ailments; Normal is untouched', () => {
@@ -316,7 +316,7 @@ test('the four new towers hold, burn, push and raise', () => {
 });
 
 test('a run saved on the old, smaller boards moves to the new ones with every tower', () => {
-  for (const m of OMW.MAPS) {
+  for (const m of OMW.MAPS.filter(m => !m.hidden)) {
     const run = Run.create('engineer', 5, m.id); run.v = 1; run.towers = [];
     for (let i = 0; i < 24; i++) run.towers.push(Run.newTower(run, 'tesla', i % 12, i % 7, 0));
     const back = Run.deserialize(Run.serialize(run));
@@ -345,7 +345,7 @@ test('the commander holds the road, falls, returns, obeys orders and uses both p
 });
 
 test('walkers cross open country, use the bridges and step around towers', () => {
-  for (const m of OMW.MAPS) {
+  for (const m of OMW.MAPS.filter(m => !m.hidden)) {
     OMW.useMap(m.id); const towers = [{ x: 10, y: 4 }, { x: 11, y: 4 }], rng = new OMW.Rng(9);
     for (let n = 0; n < 40; n++) {
       const a = MAP.stand(rng.next() * 21, rng.next() * 7, towers), b = MAP.stand(rng.next() * 21, rng.next() * 7, towers), w = { ...a }; let left = 60 * 30, len = 0;
@@ -386,7 +386,7 @@ test('hero powers survive every mutation at once', () => {
 
 /* (on the lagoon no clearing lies back from the road) */
 test('soldiers fight where they stand, also when their barracks lies back from the road', () => {
-  for (const map of ['citadel', 'gorge', 'temple', 'blossom']) {
+  for (const map of ['blossom']) {
     const run = Run.create('engineer', 5, map), M = OMW.MAP; run.towers = []; run.hero = { x: 31, y: 1 }; let n = 0;
     for (const [x, y] of M.sites) {
       const a = M.away(x, y); if (a < 1.7 || a > 2.6 || !Run.canPlace(run, x, y) || n > 5) continue; run.towers = [Run.newTower(run, 'barracks', x, y)];
@@ -485,18 +485,21 @@ test('two towers can be fused in the middle of a wave', () => {
 });
 test('each land has its own twenty waves, and seeds vary them', () => {
   const plans = (map, seed) => { OMW.useMap(map); return Array.from({ length: 20 }, (_, i) => OMW.wavePlan(seed, i + 1, 'normal').map(g => g.type).join()); };
-  for (const m of ['citadel', 'gorge', 'temple', 'blossom', 'lagoon', 'monsoon']) { assert.equal(OMW.WAVES[m].length, 20); for (const w of OMW.WAVES[m]) for (const p of w) for (const [type, n] of p) assert.ok(ENEMIES[type] && n > 0, type); for (const w of [5, 10, 15, 20]) assert.ok(OMW.WAVES[m][w - 1].every(p => p.some(g => ENEMIES[g[0]].boss))); }
+  for (const m of ['blossom', 'lagoon', 'monsoon']) { assert.equal(OMW.WAVES[m].length, 20); for (const w of OMW.WAVES[m]) for (const p of w) for (const [type, n] of p) assert.ok(ENEMIES[type] && n > 0, type); for (const w of [5, 10, 15, 20]) assert.ok(OMW.WAVES[m][w - 1].every(p => p.some(g => ENEMIES[g[0]].boss))); }
   const a = plans('citadel', 1), b = plans('gorge', 1); assert.ok(a.filter((p, i) => p === b[i]).length <= 2); assert.deepEqual(plans('citadel', 1), a); assert.ok([2, 3, 4, 5].some(s => plans('citadel', s).join('|') !== a.join('|')));
 });
-test('the royal purse: ten times 500 gold, in a fight or between waves; older saves receive the gifts', () => {
-  const { Run, Sim, Items } = OMW, run = Run.create('engineer', 5, 'citadel'), sim = new Sim(run); Items.stock(run); assert.deepEqual([run.items.coins, run.items.freeze], [10, 15]);
-  const g = run.gold; assert.ok(Items.use(sim, 'coins')); assert.equal(run.gold, g + 500); assert.equal(Items.use(sim, 'freeze'), false);
-  sim.startWave('normal'); let n = 1; while (Items.use(sim, 'coins')) n++; assert.equal(n, 10); assert.equal(run.gold, g + 5000);
-  const old = { items: { freeze: 2, mine: 1 } }; Items.stock(old); assert.deepEqual([old.items.freeze, old.items.coins], [15, 10]); old.items.freeze = 3; Items.stock(old); assert.equal(old.items.freeze, 3);
+test('the royal purse and the frost bombs: fewer in every harder mode, and no purse is filled again', () => {
+  const { Run, Sim, Items, Perks } = OMW;
+  for (const [mode, coins, frost] of [['normal', 3, 5], ['reinforced', 2, 4], ['elite', 1, 3], ['nightmare', 0, 2]]) {
+    const run = Perks.equip(Run.create('engineer', 5, 'lagoon'), mode, {}), sim = new Sim(run); Items.stock(run); assert.deepEqual([run.items.coins, run.items.freeze], [coins, frost]);
+    const g = run.gold; assert.equal(Items.use(sim, 'coins'), coins > 0, 'between waves too'); assert.equal(Items.use(sim, 'freeze'), false);
+    sim.startWave('normal'); while (Items.use(sim, 'coins')); assert.equal(run.gold, g + coins * 500); Items.refill(run); assert.equal(run.items.coins, 0);
+  }
+  const old = { items: { freeze: 14, coins: 9, mine: 1 } }; Items.stock(old); assert.deepEqual([old.items.freeze, old.items.coins], [5, 3], 'an older battle keeps no more than the mode grants');
 });
 test('battle items: used once, refilled by a boss, and each does its job', () => {
   const { Run, Sim, Items, MAP } = OMW;
-  for (const map of ['citadel', 'gorge', 'temple', 'blossom', 'lagoon', 'monsoon']) {
+  for (const map of ['blossom', 'lagoon', 'monsoon']) {
     const run = Run.create('engineer', 5, map); run.wave = 7; run.hp = 1e5; run.maxHp = 1e5 + 9; run.towers = []; run.hero = { x: 1, y: 7 }; Items.stock(run); const sim = new Sim(run);
     assert.equal(Items.use(sim, 'heal'), false, 'only during a wave'); sim.startWave('normal'); for (let i = 0; i < 6 / OMW.DT; i++) sim.step(OMW.DT);
     assert.ok(Items.use(sim, 'heal') && run.hp > 1e5 && !Items.use(sim, 'heal'));
@@ -506,18 +509,18 @@ test('battle items: used once, refilled by a boss, and each does its job', () =>
     assert.ok(Items.use(sim, 'mine', p.x, p.y + 0.2)); assert.equal(sim.mines.length, 1); for (let i = 0; i < 12 / OMW.DT && sim.mines.length; i++) sim.step(OMW.DT); sim.step(OMW.DT); sim.step(OMW.DT); assert.ok(!sim.mines.length && dmg() > d0, 'the mine goes off');
     e = lead(); if (!e) continue; const q = MAP.pos(e.d + 1, {}, e.lane), d1 = dmg(); assert.ok(Items.use(sim, 'reinforce', q.x, q.y)); assert.equal(sim.camps.length, 1);
     for (let i = 0; i < 6 / OMW.DT; i++) sim.step(OMW.DT); assert.ok(dmg() > d1, 'the soldiers fight'); for (let i = 0; i < 16 / OMW.DT && sim.active; i++) sim.step(OMW.DT); assert.equal(sim.camps.length, 0, 'and leave');
-    assert.deepEqual([run.items.reinforce, run.items.freeze, run.items.mine, run.items.meteor], [0, 14, 0, 1]); Items.refill(run); assert.equal(run.items.meteor, 2);
+    assert.deepEqual([run.items.reinforce, run.items.freeze, run.items.mine, run.items.meteor], [0, 4, 0, 1]); Items.refill(run); assert.equal(run.items.meteor, 2);
     const back = Run.deserialize(JSON.stringify(run)); assert.deepEqual(back.items, run.items);
   }
 });
 
-test('Citadel Walk: rift haze halves damage, the rift learns, the crown pays for towers', () => {
-  const { Run, Sim, MAP } = OMW, run = Run.create('engineer', 3, 'citadel'); run.towers = []; run.wave = 4; const sim = new Sim(run); sim.startWave('normal');
+test('rift haze halves damage, the rift learns, the crown pays for towers', () => {
+  const { Run, Sim, MAP } = OMW, run = Run.create('engineer', 3, 'lagoon'); run.towers = []; run.wave = 4; const sim = new Sim(run); sim.startWave('normal');
   const hurt = out => { const e = sim.spawn('grunt', out); e.hp = e.maxHp = 1e6; e.armor = 0; const h = e.hp; sim.damage(e, 1000, { type: 'explosion' }); return h - e.hp; };
   assert.ok(Math.abs(hurt(MAP.def.haze + 3) / hurt(2) - 2) < 0.01, 'half inside the haze');
-  const full = hurt(20); sim.learn = 'explosion'; assert.ok(Math.abs(hurt(20) / full - (1 - OMW.LEARNT)) < 0.01, 'learned type is weaker');
+  const full = hurt(20); sim.learn = 'explosion'; assert.ok(Math.abs(hurt(20) / full - (1 - OMW.learnt(run))) < 0.01, 'learned type is weaker');
   const end = (wave, types) => { run.wave = wave; const s = new Sim(run); s.wave = wave; s.diffId = 'normal'; s.stats.dmgByType = types; Run.finishWave(run, s); };
-  end(6, { poison: 90, fire: 10 }); assert.equal(run.learn, 'poison'); assert.equal(run.grants, 1);
+  end(6, { poison: 90, fire: 10 }); assert.equal(run.learn, 'poison'); assert.equal(run.grants, 1); const once = OMW.learnt(run); end(7, { poison: 90, fire: 10 }); assert.ok(OMW.learnt(run) > once, 'twice in a row weighs more');
   end(7, { poison: 45, fire: 40, light: 15 }); assert.equal(run.learn, null, 'a mixed defence teaches it nothing');
   assert.equal(Run.price(run, 'mortar'), 0); run.gold = 0; const p = Run.bestSpot(run, 'mortar'); assert.ok(Run.buy(run, 'mortar', p.x, p.y)); assert.equal(run.grants, 0); assert.ok(Run.price(run, 'mortar') > 0);
   assert.equal(Run.create('engineer', 3, 'gorge').learn, undefined);
@@ -559,7 +562,7 @@ test('the building grid: every tower keeps its own ground, and links with all th
   assert.ok(Run.fusionOptions(run, p).find(o => o.recipe === f).adjacent); assert.ok(Run.move(run, q, x + 1, y), 'a quarter step');
   q.x = x + far - .05; q.y = y; assert.ok(Run.fusionOptions(run, p).find(o => o.recipe === f).adjacent); q.x = x + far + .1; assert.ok(!Run.fusionOptions(run, p).find(o => o.recipe === f).adjacent);
   /* no spot has room for more neighbours than before */
-  for (const m of ['citadel', 'gorge', 'temple', 'blossom', 'lagoon', 'monsoon']) { const r = Run.create('marshal', 1, m), n = Run.nearest(r, r.towers[0].x, r.towers[0].y); assert.ok(n && Math.hypot(n.x - r.towers[0].x, n.y - r.towers[0].y) >= 1); }
+  for (const m of ['blossom', 'lagoon', 'monsoon']) { const r = Run.create('marshal', 1, m), n = Run.nearest(r, r.towers[0].x, r.towers[0].y); assert.ok(n && Math.hypot(n.x - r.towers[0].x, n.y - r.towers[0].y) >= 1); }
 });
 
 test('the hours only colour the picture: a day comes round, and no rule reads the clock', () => {
@@ -604,7 +607,7 @@ test('soldiers and commander take one enemy each, extras pass, and a boss is fou
 test('a harder mode toughens every wave, and its waves can still be called at a risk', () => {
   const { Run, Sim, Perks } = OMW, hp = (mode, risk, wave) => { const r = Perks.equip(Run.create('marshal', 5, 'citadel'), mode, {}); r.wave = wave; r.phase = 'combat'; const s = new Sim(r); s.startWave(risk); return s.spawn('grunt', 1).maxHp; };
   for (const w of [1, 10, 20]) { const l = Object.keys(OMW.MODES).map(m => hp(m, 'normal', w)); for (let i = 1; i < l.length; i++) assert.ok(l[i] > l[i - 1], 'wave ' + w); assert.ok(hp('nightmare', 'nightmare', w) > hp('nightmare', 'normal', w) && hp('nightmare', 'nightmare', w) > hp('normal', 'nightmare', w)); }
-  assert.strictEqual(OMW.diffAt('normal', 20, 'normal').hp, 1);
+  const k = Object.values(OMW.MODES); for (let i = 1; i < k.length; i++) assert.ok(k[i].hp > k[i - 1].hp && k[i].learnt > k[i - 1].learnt && k[i].share < k[i - 1].share && k[i].coins < k[i - 1].coins && k[i].frost < k[i - 1].frost, 'every step is harder');
 });
 test('perks open level by level, cost gems and can all be taken back', () => {
   const { Perks, PERKS } = OMW, a = Perks.sound(null, 3); assert.strictEqual(a.gems, 15);

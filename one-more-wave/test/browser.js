@@ -60,7 +60,7 @@ async function run(browser, name, viewport, touch) {
   check(await page.evaluate(() => { const l = document.querySelector('.maps'), b = l.getBoundingClientRect(), z = l.lastElementChild; l.scrollTop = 1e4; const r = z.getBoundingClientRect(), ok = r.bottom <= Math.min(innerHeight, b.bottom) + 1 && r.height >= 38; l.scrollTop = 0; return ok; }), 'every battlefield can be reached');
   for (const m of ['nightmare', 'elite']) await tap(`[data-a=mode][data-v=${m}]`);
   check(await page.evaluate(() => OMW.App.settings.mode === 'elite' && !!document.querySelector('.modes .on[data-v=elite]')), 'a battle mode is chosen with the map');
-  await tap('[data-a=map][data-v=gorge]'); check(await page.evaluate(() => OMW.App.run.mode === 'elite'), 'the battle begins in that mode');
+  await tap('[data-a=map][data-v=lagoon]'); check(await page.evaluate(() => OMW.App.run.mode === 'elite'), 'the battle begins in that mode');
   { const was = page.viewportSize(), sizes = [[was.width, was.height], [360, 643], [360, 580], [412, 860], [800, 330], [844, 390]];
     await page.evaluate(() => { const A = OMW.App; A.perks = OMW.Perks.sound({ gems: 60, lv: {}, won: {} }); A.settings.mode = 'normal'; A.showPerks('arms', 'edge'); });
     for (const [w, h] of sizes) { await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(150); const bad = [];
@@ -73,7 +73,7 @@ async function run(browser, name, viewport, touch) {
   check(await page.evaluate(() => { const A = OMW.App, kept = JSON.parse(localStorage.getItem('omw.perks')); return A.perks.gems === 52 && kept.lv.edge === 1 && kept.lv.keen === 1; }), 'gems buy perks, and they are kept');
   await tap('[data-a=perks-reset]'); await tap('[data-a=perks-reset]'); check(await page.evaluate(() => OMW.App.perks.gems === 60 && !Object.keys(OMW.App.perks.lv).length), 'perks can be taken back');
   await page.evaluate(() => { localStorage.removeItem('omw.run'); OMW.App.showMaps('alchemist'); });
-  await tap('[data-a=map][data-v=citadel]');
+  await tap('[data-a=map][data-v=blossom]');
   check(await page.evaluate(() => OMW.App.run.towers.length === 1 && OMW.App.run.gold === 150 && OMW.App.run.hp === 20), 'run starts with 1 tower, 150 gold, 20 health');
   await page.waitForTimeout(300);
   await layout(page, 'build phase');
@@ -83,9 +83,9 @@ async function run(browser, name, viewport, touch) {
   /* a map larger than the screen: drag, the whole-map button, and every plot can be brought clear of the plates */
   await page.waitForTimeout(200);
   const camAt = () => page.evaluate(() => { const r = OMW.App.r; return [r.cam.x, r.cam.y, r.scale, OMW.App.sel ? 1 : 0]; }), cx = viewport.width / 2, cy = viewport.height / 2;
-  await page.evaluate(() => { const r = OMW.App.r; r.look(16, 7, r.zoomRange().mid, true); }); const c0 = await camAt();
-  await page.mouse.move(cx, cy); await page.mouse.down(); await page.mouse.move(cx - 50, cy, { steps: 3 }); await page.mouse.move(cx - 110, cy, { steps: 3 }); await page.waitForTimeout(120); await page.mouse.up();
-  const c1 = await camAt(); check(Math.abs((c1[0] - c0[0]) * c0[2] - 110) < 25 && !c1[3], 'a finger drags the map, and that is no tap');
+  await page.evaluate(() => { const r = OMW.App.r; r.look(6, 7, r.zoomRange().mid, true); }); const c0 = await camAt();
+  const tall = viewport.height > viewport.width; /* a tall screen slides sideways over the land, a wide one up and down */ await page.mouse.move(cx, cy); await page.mouse.down(); for (const n of [40, 80]) await page.mouse.move(tall ? cx - n : cx, tall ? cy : cy - n, { steps: 3 }); await page.waitForTimeout(120); await page.mouse.up();
+  const c1 = await camAt(); check(Math.abs((c1[tall ? 0 : 1] - c0[tall ? 0 : 1]) * c0[2] - 80) < 25 && !c1[3], 'a finger drags the map, and that is no tap');
   await page.waitForFunction(() => OMW.App.r.outland(), null, { timeout: 20000 });
   await tap('#zoom'); await page.waitForTimeout(1200); await shot(page, name + '-2whole'); check(await page.evaluate(() => { const r = OMW.App.r; return Math.abs(r.scale - r.zoomRange().min) < .2; }), 'one button shows the whole map');
   check(await page.evaluate(() => { const r = OMW.App.r, M = OMW.MAP; for (let i = 0; i <= 80; i++) { const p = M.pos(M.length * i / 80, {}), x = r.sx(p.x, p.y), y = r.sy(p.x, p.y); if (x < 4 || x > r.W - 4 || y < 40 || y > r.H - 40) return false; } return true; }), 'zoomed out, the whole road is in sight');
@@ -115,13 +115,11 @@ async function run(browser, name, viewport, touch) {
   const before0 = await view();
   await tapTile(page, ...spot, touch);
   await page.waitForTimeout(350);
-  check(await page.evaluate(() => { const r = OMW.App.r; r.scenes = []; const cam = { ...r.cam }; OMW.useMap('gorge'); const t = performance.now(); r.resize(); r.drawGround(); const quick = performance.now() - t < 5000; OMW.useMap('citadel'); r.resize(); r.cam = cam; r.placeCam(); r._cover = null; return quick; }), 'the landscape is painted quickly');
-  /* the rainforest: the third land paints with its fires, in the dry, in a shower and at night */
-  check(await page.evaluate(() => { const A = OMW.App, r = A.r, cam = { ...r.cam }, v = { run: A.run, sim: A.sim }, clock = A.run.clock, sh = OMW.Art.shower; let ok = true; OMW.useMap('temple'); r.resize(); try { for (const [t, wet] of [[20, 0], [30, 1], [110, 0]]) { A.run.clock = t; OMW.Art.shower = () => wet; r.draw(v, 0, 0); } ok = OMW.Art.torches('temple').length > 10 && !OMW.Art.torches('gorge').length; } finally { OMW.Art.shower = sh; A.run.clock = clock; OMW.useMap('citadel'); r.resize(); r.cam = cam; r.placeCam(); r._cover = null; } return ok; }), 'the rainforest paints by day, in rain and at night');
+  check(await page.evaluate(() => { const r = OMW.App.r; r.scenes = []; const cam = { ...r.cam }; OMW.useMap('lagoon'); const t = performance.now(); r.resize(); r.drawGround(); const quick = performance.now() - t < 5000; OMW.useMap('blossom'); r.resize(); r.cam = cam; r.placeCam(); r._cover = null; return quick; }), 'the landscape is painted quickly');
   /* the storm: no hour moves there, and lightning is a glow in one cloud that never lights the screen */
   check(await page.evaluate(() => { const A = OMW.App, r = A.r, cam = { ...r.cam }, v = { run: A.run, sim: A.sim }, clock = A.run.clock, st = OMW.Art.strike, was = A.tick, out = []; let ok = true; A.tick = () => {}; OMW.useMap('monsoon'); r.resize(); r.look(3.4, 6, r.zoomRange().min, true);
     const mean = age => { OMW.Art.strike = T => ({ n: 1, age, far: 0, wait: 3, cloud: 0, bolt: true, x: .5 }); r.draw(v, 0, 0); const q = document.createElement('canvas'); q.width = q.height = 160; const g = q.getContext('2d', { willReadFrequently: true }); g.drawImage(r.cv, 0, 0, 160, 160); let m = 0; const d = g.getImageData(0, 0, 160, 160).data; for (let i = 0; i < d.length; i += 4) m += d[i] + d[i + 1] + d[i + 2]; return m / d.length * 4 / 3; };
-    try { const dark = mean(-1), lit = mean(.32); out.push(dark, lit); ok = lit - dark < 4 && lit > dark && OMW.Sky.now(10) === OMW.Sky.now(100) && OMW.Sky.label(80) === 'Storm'; } finally { OMW.Art.strike = st; A.tick = was; A.run.clock = clock; OMW.useMap('citadel'); r.resize(); r.cam = cam; r.placeCam(); r._cover = null; } if (!ok) console.log('storm ' + out); return ok && OMW.Sky.label(20) !== 'Storm'; }), 'the storm keeps its hour, and lightning never lights the screen');
+    try { const dark = mean(-1), lit = mean(.32); out.push(dark, lit); ok = lit - dark < 4 && lit > dark && OMW.Sky.now(10) === OMW.Sky.now(100) && OMW.Sky.label(80) === 'Storm'; } finally { OMW.Art.strike = st; A.tick = was; A.run.clock = clock; OMW.useMap('blossom'); r.resize(); r.cam = cam; r.placeCam(); r._cover = null; } if (!ok) console.log('storm ' + out); return ok && OMW.Sky.label(20) !== 'Storm'; }), 'the storm keeps its hour, and lightning never lights the screen');
   check(before0 === await view(), 'selecting a tower keeps the board the same size and direction: ' + before0 + ' / ' + await view());
   check(await page.evaluate(() => { const r = OMW.App.r, t = OMW.App.sel, c = document.querySelector('#board').getBoundingClientRect(), d = document.querySelector('#dock').getBoundingClientRect(); const x = c.left + r.sx(t.x, t.y) + r.pan.x, y = c.top + r.sy(t.x, t.y) + r.pan.y; return x < d.left || y < d.top; }), 'selected tower is not hidden by its panel');
   check(await page.evaluate(() => OMW.App.sel && OMW.App.sel.type === 'frost'), 'tap selects tower');
@@ -165,7 +163,7 @@ async function run(browser, name, viewport, touch) {
   await page.waitForTimeout(200); await tapTile(page, camp.x, camp.y, touch); await shot(page, name + '-4troops0'); await tap('[data-a=troops]'); await page.waitForTimeout(150); await shot(page, name + '-4troops1');
   const go1 = await roadAt(camp.d + 1.6); await tapTile(page, go1.x, go1.y, touch);
   check(Math.abs(await post() - camp.d) > 1, 'barracks troops are posted where you tap'); await page.waitForTimeout(2200); await shot(page, name + '-4troops2');
-  const man = await page.evaluate(() => { const m = OMW.App.r.troops[0]; return { x: m.x, y: m.y - .1 }; }); await tapTile(page, man.x, man.y, touch);
+  const man = await page.evaluate(() => { const h = OMW.App.sim.hero, m = OMW.App.r.troops.slice().sort((a, b) => Math.hypot(b.x - h.x, b.y - h.y) - Math.hypot(a.x - h.x, a.y - h.y))[0]; return { x: m.x, y: m.y - .1 }; }); await tapTile(page, man.x, man.y, touch);
   check(await page.evaluate(() => !!OMW.App.cmd && OMW.App.cmd.kind === 'rally'), 'tapping a soldier picks up the troops');
   const go2 = await roadAt(camp.d - 1.2), was = await post(); await tapTile(page, go2.x, go2.y, touch); check(await post() < was - 1, 'and sends them back');
 
@@ -184,8 +182,8 @@ async function run(browser, name, viewport, touch) {
   check(t0 === await page.evaluate(() => OMW.App.sim.time), 'pause freezes the simulation');
   await tap('#pause'); await tap('#speed'); await tap('#speed');
   await page.evaluate(() => { OMW.App.speed = 24; });
-  await page.waitForSelector('#card.cleared.go', { timeout: 60000 }); await page.waitForTimeout(900); await shot(page, name + '-6cleared');
-  check(await page.evaluate(() => /Wave 1 cleared/.test(document.querySelector('#card').textContent) && !document.querySelector('#overlay .sheet')), 'a banner celebrates the cleared wave');
+  await page.waitForSelector('#card.cleared.go', { timeout: 60000 }); await page.waitForTimeout(900); /* looked at before the picture is taken: a large one takes longer than the banner stays */
+  check(await page.evaluate(() => /Wave 1 cleared/.test(document.querySelector('#card').textContent) && !document.querySelector('#overlay .sheet')), 'a banner celebrates the cleared wave'); await shot(page, name + '-6cleared');
   await page.waitForSelector('#overlay.on [data-a=shop]', { timeout: 60000 });
   await shot(page, name + '-7report'); await layout(page, 'report');
   await tap('#overlay [data-a=shop]'); await page.waitForTimeout(1500); await shot(page, name + '-8shop'); await layout(page, 'shop');
@@ -271,7 +269,7 @@ async function run(browser, name, viewport, touch) {
   /* the map sticks to the finger from the first pixel: no dead stretch, no jump */
   check(await page.evaluate(() => {
     const A = OMW.App, R = A.r, el = document.querySelector('#board'), b = el.getBoundingClientRect(), was = A.onBoard; let taps = 0; if (!OMW.MAP.big || A.screen !== 'game' || A.modalName) return true; A.onBoard = () => { taps++; };
-    R.look(16, 7, R.zoomRange().mid, true); const x = b.left + b.width / 2, y = b.top + b.height / 2, ev = (t, dx) => el.dispatchEvent(new PointerEvent(t, { pointerId: 77, pointerType: 'touch', isPrimary: true, bubbles: true, clientX: x + dx, clientY: y })), at = () => R.cam.x * R.scale;
+    R.look(6, 7, R.zoomRange().mid, true); const x = b.left + b.width / 2, y = b.top + b.height / 2, ev = (t, dx) => el.dispatchEvent(new PointerEvent(t, { pointerId: 77, pointerType: 'touch', isPrimary: true, bubbles: true, clientX: tall ? x + dx : x, clientY: tall ? y : y + dx })), tall = innerHeight > innerWidth, at = () => (tall ? R.cam.x : R.cam.y) * R.scale;
     let c = at(), even = true; ev('pointerdown', 0); for (const d of [2, 5, 9, 14, 30]) { ev('pointermove', d); if (Math.abs(at() - (c - d)) > .01) even = false; } ev('pointerup', 30); const drag = taps; ev('pointerdown', 0); ev('pointermove', 2); ev('pointerup', 2); A.onBoard = was; R.stopCam(); return even && drag === 0 && taps === 1;
   }), 'the map follows the finger from the first pixel, and a tap is still a tap');
   /* Android's web view keeps canvases below 128 x 129 pixels off the graphics chip. A pattern from one of them drags the whole board off it, and one that is mixed anew
@@ -280,13 +278,13 @@ async function run(browser, name, viewport, touch) {
     const A = OMW.App, R = A.r, was = A.tick; if (!OMW.MAP.big || A.screen !== 'game') return true; const P = CanvasRenderingContext2D.prototype, d = P.drawImage, p = P.createPattern, small = v => v instanceof HTMLCanvasElement && v.width * v.height < 128 * 129, v = { run: A.run, sim: A.sim }, home = OMW.MAP.id, bad = new Map(); let n = 0;
     A.tick = () => {}; P.createPattern = function (im) { if (n > 30 && (this.canvas === R.cv || small(this.canvas) || small(im))) bad.set('pattern', (bad.get('pattern') || 0) + 1); return p.apply(this, arguments); };
     P.drawImage = function (im) { if (n > 30 && small(this.canvas) && im instanceof HTMLCanvasElement && !small(im)) { const k = 'copy to ' + this.canvas.width + 'x' + this.canvas.height; bad.set(k, (bad.get(k) || 0) + 1); } return d.apply(this, arguments); };
-    try { for (const id of ['temple', 'citadel', 'blossom', 'lagoon', 'monsoon']) { OMW.useMap(id); n = 0; const f = { temple: [18.8, 2], citadel: [14.4, 2], blossom: [8, 10], lagoon: [4, 8], monsoon: [4, 8] }[id]; for (; n < 120; n++) { R.look(f[0] + 7 * Math.sin(n / 12), f[1] + 4 * Math.sin(n / 19), null, true); R.time += 1 / 60; R.draw(v, 1 / 60, 0); } } } finally { P.drawImage = d; P.createPattern = p; A.tick = was; OMW.useMap(home); }
+    try { for (const id of ['blossom', 'lagoon', 'monsoon']) { OMW.useMap(id); n = 0; const f = { blossom: [8, 10], lagoon: [4, 8], monsoon: [4, 8] }[id]; for (; n < 120; n++) { R.look(f[0] + 7 * Math.sin(n / 12), f[1] + 4 * Math.sin(n / 19), null, true); R.time += 1 / 60; R.draw(v, 1 / 60, 0); } } } finally { P.drawImage = d; P.createPattern = p; A.tick = was; OMW.useMap(home); }
     const often = [...bad].filter(q => q[0] === 'pattern' || q[1] > 40); if (often.length) console.log('small canvases ' + JSON.stringify(often)); return !often.length;
   }), 'the water is mixed on canvases that Android keeps on the graphics chip');
   /* dragging must not make new pictures: thrown-away map pieces once filled the phone's memory */
   check(await page.evaluate(async () => {
     const A = OMW.App, R = A.r, was = A.tick; if (!OMW.MAP.big || A.screen !== 'game' || !R.hasSharp()) return true; const wait = ms => new Promise(r => setTimeout(r, ms)), v = { run: A.run, sim: A.sim };
-    R.look(16, 7, R.zoomRange().mid, true); let st; for (let i = 0; i < 400; i++) { await wait(20); st = R.sharpState(); if (st.held >= 20 && st.at === st.held && (st.held === 40 || st.bytes > 7e7)) break; }
+    R.look(6, 7, R.zoomRange().mid, true); let st; for (let i = 0; i < 400; i++) { await wait(20); st = R.sharpState(); if (st.held >= 20 && st.at === st.held && (st.held === 40 || st.bytes > 7e7)) break; }
     const o = CanvasRenderingContext2D.prototype.drawImage; let fresh = 0; A.tick = () => {}; CanvasRenderingContext2D.prototype.drawImage = function (im) { if (im instanceof ImageBitmap && im.width > 200 && im.width === Math.round((34.7 + 3.7) / 8 * 220 * st.level)) fresh++; return o.apply(this, arguments); };
     try { for (let i = 0; i < 160; i++) { R.dragCam(i % 80 < 40 ? -14 : 14, 0); R.draw(v, 1 / 60, 0); if (i % 8 === 0) await wait(4); } } finally { CanvasRenderingContext2D.prototype.drawImage = o; A.tick = was; }
     const end = R.sharpState(); return end.bytes < 1e8 && (st.held < 40 || fresh === 0) && st.held >= 12;
@@ -314,7 +312,7 @@ async function run(browser, name, viewport, touch) {
   /* music and every effect, at every hour, really make a sound */
   check(await page.evaluate(async () => {
     const A = OMW.Audio, loud = async (level, hour, name, map) => { const c = new OfflineAudioContext(2, 8000 * (name ? 2 : 8), 8000), b = await A.sketch(c, 8, level, hour, name, map); let p = 0; for (const v of b.getChannelData(0)) { if (!(v === v)) return 9; p = Math.max(p, Math.abs(v)); } return p; }, out = [];
-    for (const h of ['morning', 'noon', 'evening', 'night']) out.push(await loud(1, h), await loud(1, h, null, 'temple'), await loud(1, h, null, 'lagoon')); out.push(await loud(1, 'storm', null, 'monsoon'), await loud(4, 'storm', null, 'monsoon'), await loud(1, 'storm', 'rain'), await loud(1, 'storm', 'thunder')); out.push(await loud(4, 'evening'), await loud(4, 'evening', null, 'temple'), await loud(4, 'evening', null, 'lagoon')); for (const n of A.names) out.push(await loud(1, 'noon', n));
+    for (const h of ['morning', 'noon', 'evening', 'night']) out.push(await loud(1, h), await loud(1, h, null, 'lagoon')); out.push(await loud(1, 'storm', null, 'monsoon'), await loud(4, 'storm', null, 'monsoon'), await loud(1, 'storm', 'rain'), await loud(1, 'storm', 'thunder')); out.push(await loud(4, 'evening'), await loud(4, 'evening', null, 'lagoon')); for (const n of A.names) out.push(await loud(1, 'noon', n));
     return out.every(v => v > .01 && v <= 1.05);
   }), 'music and effects sound at every hour');
   /* fusing in the middle of a wave, from the panel */

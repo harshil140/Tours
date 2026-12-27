@@ -242,7 +242,7 @@
       const at = $('#commanders .maps') ? $('#commanders .maps').scrollTop : 0;
       $('#commanders').innerHTML = `<header class="hallhead"><button class="hbtn back" data-a="new-back" aria-label="Back"></button><h2>Choose your Battlefield</h2></header>
         <div class="modes" style="--c:${M.color}"><nav>${Object.entries(MODES).map(([k, m]) => `<button data-a="mode" data-v="${k}" class="${k === mode ? 'on' : ''}" style="--c:${m.color}">${m.name}</button>`).join('')}</nav><p><span>${M.text}</span><b>${UIG.gem}${M.win} for a victory</b></p></div><div class="maps">` +
-        OMW.MAPS.map(m => `<button class="mapcard" data-a="map" data-v="${m.id}"><img alt="" src="${Art.mapThumb(m.id)}"><h3>${m.name}</h3><p>${m.note}</p><span>${best[m.id] ? 'Best: wave ' + best[m.id] : 'Unplayed'}</span><div class="crowns" aria-label="Won in ${Object.keys(MODES).filter(k => won[m.id + ':' + k]).map(k => MODES[k].name).join(', ') || 'no mode yet'}">${Object.entries(MODES).map(([k, q]) => `<i class="${won[m.id + ':' + k] ? 'won' : ''}${k === mode ? ' on' : ''}" style="--c:${q.color}"></i>`).join('')}</div></button>`).join('') +
+        OMW.LANDS.map(m => `<button class="mapcard" data-a="map" data-v="${m.id}"><img alt="" src="${Art.mapThumb(m.id)}"><h3>${m.name}</h3><p>${m.note}</p><span>${best[m.id] ? 'Best: wave ' + best[m.id] : 'Unplayed'}</span><div class="crowns" aria-label="Won in ${Object.keys(MODES).filter(k => won[m.id + ':' + k]).map(k => MODES[k].name).join(', ') || 'no mode yet'}">${Object.entries(MODES).map(([k, q]) => `<i class="${won[m.id + ':' + k] ? 'won' : ''}${k === mode ? ' on' : ''}" style="--c:${q.color}"></i>`).join('')}</div></button>`).join('') +
         `<button class="mapcard fate" data-a="map" data-v="random">${Art.ui('dice')}<h3>Random</h3><span>Let fate choose</span></button></div>`;
       this.show('commanders'); $('#commanders .maps').scrollTop = at;
     },
@@ -404,7 +404,7 @@
     },
     /* single-use items: a column of coins beside the map while a wave runs */
     itemBar() {
-      const box = $('#items'), s = OMW.Items.stock(this.run), l = Object.entries(OMW.ITEMS).filter(([, d]) => this.sim.active || d.calm && this.run.phase === 'build'), sig = l.map(([k]) => k + s[k] + OMW.Items.can(this.sim, k)).join() + (this.cmd && this.cmd.item || ''); if (sig === this.itemSig) return; this.itemSig = sig;
+      const box = $('#items'), s = OMW.Items.stock(this.run), l = Object.entries(OMW.ITEMS).filter(([k, d]) => (s[k] > 0 || OMW.Items.most(k, this.run) > 0) && (this.sim.active || d.calm && this.run.phase === 'build')), sig = l.map(([k]) => k + s[k] + OMW.Items.can(this.sim, k)).join() + (this.cmd && this.cmd.item || ''); if (sig === this.itemSig) return; this.itemSig = sig;
       box.innerHTML = l.map(([k, d]) => `<button data-a="item" data-v="${k}" class="${OMW.Items.can(this.sim, k) ? '' : 'out'} ${this.cmd && this.cmd.item === k ? 'lit' : ''}" aria-label="${d.name}"><img alt="" src="${(globalThis.OMW_PAINT || {})[d.art] || ''}"><b>${s[k]}</b></button>`).join('');
     },
     useItem(id) {
@@ -659,7 +659,7 @@
       const bonus = d => OMW.clearBonus(run.wave, d, run.commander);
       const diffs = Object.entries(DIFFICULTIES).map(([id, d]) => `<button class="diff ${id === diff ? 'sel' : ''}" data-a="diff" data-v="${id}" style="--c:${d.color}"><b>${d.name}</b><small>${OMW.diffText(id, run.wave, run.mode)}</small><i>Clear bonus ${bonus(d)} gold</i></button>`).join('');
       const side = OMW.MAP.side, south = OMW.lanes(plan, run.wave).reduce((n, g) => n + (g.lane ? g.count : 0), 0), all = plan.reduce((n, g) => n + g.count, 0);
-      const learnt = (OMW.mapDef(run.map).learns && run.learn ? `<p class="roads">The rift has learned: <b>${run.learn}</b> damage is ${Math.round(OMW.LEARNT * 100)}% weaker this wave. Mix your towers.</p>` : '') + (run.grants > 0 ? '<p class="roads">The crown sends builders: <b>your next tower is free</b>.</p>' : '');
+      const learnt = (OMW.mapDef(run.map).learns && run.learn ? `<p class="roads">The rift has learned: <b>${run.learn}</b> damage is ${Math.round(OMW.learnt(run) * 100)}% weaker this wave${run.learnN > 1 ? ', and more each time it leads again' : ''}. Mix your towers.</p>` : '') + (run.grants > 0 ? '<p class="roads">The crown sends builders: <b>your next tower is free</b>.</p>' : '');
       const roads = !side || run.wave < side.from - 2 ? '' : run.wave < side.from ? `<p class="roads">The ${side.name.toLowerCase()} opens at wave ${side.from}. Guard the lower road in time.</p>` : `<p class="roads"><b>${all - south}</b> by the north road <i></i> <b>${south}</b> by the south road</p>`;
       this.modal('war', `<header><h2>Wave ${run.wave} · ${mode === MODES.normal ? OMW.mapDef(run.map).name : mode.name + ' mode'}</h2><button class="x" data-a="close" aria-label="Close">${UIG.close}</button></header>
         <div class="scroll war"><div class="foes">${roads}${learnt}${foes}</div><div class="diffs">${diffs}</div></div>
@@ -745,11 +745,11 @@
     openHelp() {
       this.modal('help', `<header><h2>How to Play</h2><button class="x" data-a="close" aria-label="Close">${UIG.close}</button></header><div class="scroll prose">
         <p><b>Build.</b> Tap a tower in the shop, then drag it over the grid and press Place. The circle under a tower is the ground it needs: circles may touch but never overlap, so pack towers carefully. Neighbours close enough to help each other are joined by a line. Tap any tower to upgrade, move, fuse or sell it. Every upgrade also widens its circle by 5%. Moving is free between waves.</p>
-        <p><b>Battle items.</b> The coins beside the map help in a fight: freeze every enemy for 5 seconds (you start with fifteen), call reinforcements, lay a landmine, drop a meteor or heal the citadel. The Royal Purse gives 500 gold at once, also between waves; you start with ten. Every boss you beat brings one more of each, and the merchant sells all but the purse cheaply under Skills.</p>
-        <p><b>Use the land.</b> On the Citadel Walk and in The Gorge, towers on high ground reach 18% further. In The Gorge your hero and soldiers can also cross the river on the two sheets of ice. Enemies hurry where nothing guards the road. Enemies fresh out of a rift are wrapped in purple haze and take half damage, so fight them further along. If one damage type does more than half the work, the rift learns it and resists it next wave. After waves 6, 9, 12, 15 and 18 the crown pays for a tower.</p>
+        <p><b>Battle items.</b> The coins beside the map help in a fight: freeze every enemy for 5 seconds (five to start with on Normal, fewer in harder modes), call reinforcements, lay a landmine, drop a meteor or heal the citadel. The Royal Purse gives 500 gold at once, also between waves: three on Normal, two on Reinforced, one on Elite, none on Nightmare. Every boss you beat brings one more of each but the purse, and the merchant sells all but the purse cheaply under Skills.</p>
+        <p><b>Use the land.</b> Enemies hurry where nothing guards the road. Enemies fresh out of a rift are wrapped in purple haze and take half damage, so fight them further along. If one damage type does about half the work, the rift learns it: that damage is much weaker next wave, and weaker again each time it leads. The harder the mode, the sooner and the more, so mix your towers. After waves 6, 9, 12, 15 and 18 the crown pays for a tower.</p>
         <p><b>Bosses.</b> One comes every fifth wave, and you are warned a wave ahead. The more you wear it down, the less it costs if it reaches the citadel. The Hollow Shade stops to gather power before it shrugs off your fire and poison: freeze it in that moment to break the spell.</p>
         <p><b>Fused towers</b> inspire the plain towers inside their circle, which then hit much harder. Build around them.</p>
-        <p><b>Battlefields.</b> Five lands, two of them small, each with its own road. The Daily Challenge gives everyone the same map, commander and seed for the day.</p>
+        <p><b>Battlefields.</b> Three lands, each with its own road. The Daily Challenge gives everyone the same map, commander and seed for the day.</p>
         <p><b>Your commander.</b> Fights beside your towers and blocks the road. Tap the commander, then tap anywhere to send them there: they walk straight across country and use the bridges. During a wave the buttons at the bottom left use two powers: tap one, then tap or drag to aim if it asks for a target. Enemies that fall nearby raise the commander's level; each level gives a skill point to spend between waves. A fallen commander returns after a short rest.</p>
         <p><b>Four modes.</b> Normal, Reinforced, Elite and Nightmare toughen the whole battle; you choose one with the map. The risk you may take on each wave comes on top.</p>
         <p><b>Gems and perks.</b> Bosses pay a few gems, a victory pays many: more in a harder mode, double the first time you win a map in that mode, and up to double again for calling its waves at a risk. Spend them under Perks in the main menu. Perks stay for good, count from your next battle, and can be taken back at any time for all their gems.</p>
@@ -809,7 +809,7 @@
         case 'crest': Audio.play('tap'); this.showCommanders(v); break;
         case 'new-back': this.showCommanders(); break;
         case 'zoom': this.r.wholeMap(); break;
-        case 'map': this.startRun(this.pickedCommander, v === 'random' ? OMW.MAPS[Math.floor(Math.random() * OMW.MAPS.length)].id : v, null, this.mode); break;
+        case 'map': this.startRun(this.pickedCommander, v === 'random' ? OMW.LANDS[Math.floor(Math.random() * OMW.LANDS.length)].id : v, null, this.mode); break;
         case 'mode': this.settings.mode = v; store.set(KEY.settings, JSON.stringify(this.settings)); this.showMaps(this.pickedCommander); break;
         case 'perks': this.showPerks(); break;
         case 'branch': this.showPerks(v); break;

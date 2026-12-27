@@ -877,7 +877,7 @@ header.win h2,header.loss h2{color:#fff0c8;text-shadow:0 1px 2px #4a0a08}
 #clock{position:absolute;z-index:4;left:max(12px,var(--sal));top:60px;width:46px;text-align:center;pointer-events:none;filter:drop-shadow(0 2px 4px #000a)}#clock canvas{display:block;width:46px;height:46px}#clock span{display:block;margin:-3px -10px 0;font:700 11px/1.2 var(--head);color:#ffe9bd;text-shadow:0 1px 0 #1a0c04,0 0 5px #1a0c04,0 0 3px #1a0c04}
 @media (orientation:landscape) and (max-height:370px){#clock{top:52px}}
 /* two battlefields and fate */
-.maps{grid-template-columns:repeat(6,minmax(0,1fr)) minmax(0,.5fr);align-content:safe center;max-width:1320px}.mapcard h3{font-size:16px}.mapcard p{font-size:13px}.mapcard span{font-size:12px}
+.maps{grid-template-columns:repeat(4,minmax(0,1fr));align-content:safe center;max-width:1100px}.mapcard h3{font-size:16px}.mapcard p{font-size:13px}.mapcard span{font-size:12px}
 @media (orientation:portrait){.maps{grid-template-columns:repeat(2,minmax(0,1fr));max-width:560px;gap:10px}.mapcard h3{font-size:15px}.mapcard p{font-size:12px}.mapcard{flex:none}.mapcard img{aspect-ratio:378/215;object-fit:cover}.maps{grid-auto-rows:max-content}.mapcard.fate{min-height:0;justify-content:center}.mapcard.fate .bicon{width:34px;height:34px}}
 @media (orientation:landscape) and (max-width:900px){.maps{gap:6px;padding-inline:8px}.mapcard.fate h3{font-size:12px}.mapcard:not(.fate) h3{font-size:12px}}
 @media (orientation:landscape) and (max-width:700px){.maps .mapcard:not(.fate) h3{font-size:12px;letter-spacing:0}.maps .mapcard.fate h3,.maps .mapcard.fate span{font-size:9.5px;letter-spacing:0}}
@@ -1027,7 +1027,7 @@ footer.pair{flex-wrap:nowrap!important;gap:8px}@media (orientation:portrait){foo
 <div id="overlay"></div>
 <noscript>One More Wave needs JavaScript.</noscript>
 <script>
-globalThis.OMW_FILES = {"base":"","packs":[["art/pack-0.json",3317210],["art/pack-1.json",3103396],["art/pack-2.json",3184725],["art/pack-3.json",3423294],["art/pack-4.json",3412756],["art/pack-5.json",3195547],["art/pack-6.json",3177624],["art/pack-7.json",3209096],["art/pack-8.json",3365517],["art/pack-9.json",3327672],["art/pack-10.json",3463472],["art/pack-11.json",3406350],["art/pack-12.json",3135769],["art/pack-13.json",3373248],["art/pack-14.json",3185212],["art/pack-15.json",3465476],["art/pack-16.json",839718],["art/sound.json",959235]],"files":[["world_blossom",1798312],["world_citadel",3138438],["world_gorge",2488164],["world_lagoon",770574],["world_monsoon",1005332],["world_temple",3092024]],"hd":["blossom_0_0","blossom_0_1","blossom_0_2","blossom_0_3","blossom_0_4","blossom_1_0","blossom_1_1","blossom_1_2","blossom_1_3","blossom_1_4","blossom_2_0","blossom_2_1","blossom_2_2","blossom_2_3","blossom_2_4","blossom_3_0","blossom_3_1","blossom_3_2","blossom_3_3","blossom_3_4","citadel_0_0","citadel_0_1","citadel_0_2","citadel_0_3","citadel_0_4","citadel_1_0","citadel_1_1","citadel_1_2","citadel_1_3","citadel_1_4","citadel_2_0","citadel_2_1","citadel_2_2","citadel_2_3","citadel_2_4","citadel_3_0","citadel_3_1","citadel_3_2","citadel_3_3","citadel_3_4","citadel_4_0","citadel_4_1","citadel_4_2","citadel_4_3","citadel_4_4","citadel_5_0","citadel_5_1","citadel_5_2","citadel_5_3","citadel_5_4","citadel_6_0","citadel_6_1","citadel_6_2","citadel_6_3","citadel_6_4","citadel_7_0","citadel_7_1","citadel_7_2","citadel_7_3","citadel_7_4","gorge_0_0","gorge_0_1","gorge_0_2","gorge_0_3","gorge_0_4","gorge_1_0","gorge_1_1","gorge_1_2","gorge_1_3","gorge_1_4","gorge_2_0","gorge_2_1","gorge_2_2","gorge_2_3","gorge_2_4","gorge_3_0","gorge_3_1","gorge_3_2","gorge_3_3","gorge_3_4","gorge_4_0","gorge_4_1","gorge_4_2","gorge_4_3","gorge_4_4","gorge_5_0","gorge_5_1","gorge_5_2","gorge_5_3","gorge_5_4","gorge_6_0","gorge_6_1","gorge_6_2","gorge_6_3","gorge_6_4","gorge_7_0","gorge_7_1","gorge_7_2","gorge_7_3","gorge_7_4","lagoon_0_0","lagoon_0_1","lagoon_0_2","lagoon_0_3","lagoon_0_4","lagoon_1_0","lagoon_1_1","lagoon_1_2","lagoon_1_3","lagoon_1_4","lagoon_2_0","lagoon_2_1","lagoon_2_2","lagoon_2_3","lagoon_2_4","lagoon_3_0","lagoon_3_1","lagoon_3_2","lagoon_3_3","lagoon_3_4","monsoon_0_0","monsoon_0_1","monsoon_0_2","monsoon_0_3","monsoon_0_4","monsoon_1_0","monsoon_1_1","monsoon_1_2","monsoon_1_3","monsoon_1_4","monsoon_2_0","monsoon_2_1","monsoon_2_2","monsoon_2_3","monsoon_2_4","monsoon_3_0","monsoon_3_1","monsoon_3_2","monsoon_3_3","monsoon_3_4","temple_0_0","temple_0_1","temple_0_2","temple_0_3","temple_0_4","temple_1_0","temple_1_1","temple_1_2","temple_1_3","temple_1_4","temple_2_0","temple_2_1","temple_2_2","temple_2_3","temple_2_4","temple_3_0","temple_3_1","temple_3_2","temple_3_3","temple_3_4","temple_4_0","temple_4_1","temple_4_2","temple_4_3","temple_4_4","temple_5_0","temple_5_1","temple_5_2","temple_5_3","temple_5_4","temple_6_0","temple_6_1","temple_6_2","temple_6_3","temple_6_4","temple_7_0","temple_7_1","temple_7_2","temple_7_3","temple_7_4","wide_blossom","wide_citadel","wide_gorge","wide_lagoon","wide_monsoon","wide_temple"]};
+globalThis.OMW_FILES = {"base":"","packs":[["art/pack-0.json",3317210],["art/pack-1.json",3103396],["art/pack-2.json",3184725],["art/pack-3.json",3423294],["art/pack-4.json",3412756],["art/pack-5.json",3195547],["art/pack-6.json",3177624],["art/pack-7.json",3209096],["art/pack-8.json",3365517],["art/pack-9.json",3327672],["art/pack-10.json",3463472],["art/pack-11.json",3406350],["art/pack-12.json",3135769],["art/pack-13.json",3373248],["art/pack-14.json",3185212],["art/pack-15.json",3465476],["art/pack-16.json",839718],["art/sound.json",959235]],"files":[["world_blossom",1798312],["world_citadel",3138438],["world_gorge",2488164],["world_lagoon",770574],["world_monsoon",1005332],["world_temple",3092024]],"hd":["blossom_0_0","blossom_0_1","blossom_0_2","blossom_0_3","blossom_0_4","blossom_1_0","blossom_1_1","blossom_1_2","blossom_1_3","blossom_1_4","blossom_2_0","blossom_2_1","blossom_2_2","blossom_2_3","blossom_2_4","blossom_3_0","blossom_3_1","blossom_3_2","blossom_3_3","blossom_3_4","lagoon_0_0","lagoon_0_1","lagoon_0_2","lagoon_0_3","lagoon_0_4","lagoon_1_0","lagoon_1_1","lagoon_1_2","lagoon_1_3","lagoon_1_4","lagoon_2_0","lagoon_2_1","lagoon_2_2","lagoon_2_3","lagoon_2_4","lagoon_3_0","lagoon_3_1","lagoon_3_2","lagoon_3_3","lagoon_3_4","monsoon_0_0","monsoon_0_1","monsoon_0_2","monsoon_0_3","monsoon_0_4","monsoon_1_0","monsoon_1_1","monsoon_1_2","monsoon_1_3","monsoon_1_4","monsoon_2_0","monsoon_2_1","monsoon_2_2","monsoon_2_3","monsoon_2_4","monsoon_3_0","monsoon_3_1","monsoon_3_2","monsoon_3_3","monsoon_3_4","wide_blossom","wide_lagoon","wide_monsoon"]};
 function OMW_START() {
 /* === relief.js === */
 (function(){
@@ -1095,27 +1095,27 @@ OMW.fmt = function (n) {
 OMW.PACE = 0.7; OMW.BREATH = 0.94 / OMW.PACE; OMW.RUSH = 1.7; /* how much faster they walk where no tower can reach them yet */ /* BREATH: how much longer everything the enemy does by the clock takes at this pace: arrivals, boss powers, blows. PACE: how fast the enemy marches; OMW.STAND in content.js pays back the longer time under fire */
 OMW.MAPS = [
   /* a rendered map: the land is sculpted from tools/world/citadel.json, where the same road and river are written down */
-  { id: 'citadel', name: 'Citadel Walk', note: 'A long road over terraces, a river and up the castle hill.', big: true, cols: 32, rows: 16, hp: 1.3, late: 1.05, dot: .44, boss: 0.5, herald: 1.5, haze: 9, learns: true, grants: [6, 9, 12, 15, 18], zones: [[6.9,1.3,2.0,0.95],[5.2,4.1,1.7,0.75],[4.2,6.05,1.7,0.6],[9.0,6.3,1.5,0.6],[5.7,8.4,1.8,0.85],[6.2,11.2,1.6,0.9],[10.0,11.0,1.3,0.75],[2.4,13.1,1.8,0.9],[20.1,1.5,1.7,0.95],[29.6,2.7,1.2,1.2],[26.2,5.0,1.0,1.1],[20.2,5.3,1.8,0.95],[19.8,8.3,1.9,0.6],[17.2,11.6,1.6,0.9],[22.7,11.0,1.4,1.0],[24.3,13.8,1.6,0.75]], grove: [[19, 10], [20, 10], [21, 10], [19, 11], [20, 11], [21, 11], [23, 4], [24, 4], [23, 5], [24, 5], [6, 5], [5, 5], [7, 5]],
+  { id: 'citadel', hidden: true, name: 'Citadel Walk', note: 'A long road over terraces, a river and up the castle hill.', big: true, cols: 32, rows: 16, hp: 1.3, late: 1.05, dot: .44, boss: 0.5, herald: 1.5, haze: 9, learns: true, grants: [6, 9, 12, 15, 18], zones: [[6.9,1.3,2.0,0.95],[5.2,4.1,1.7,0.75],[4.2,6.05,1.7,0.6],[9.0,6.3,1.5,0.6],[5.7,8.4,1.8,0.85],[6.2,11.2,1.6,0.9],[10.0,11.0,1.3,0.75],[2.4,13.1,1.8,0.9],[20.1,1.5,1.7,0.95],[29.6,2.7,1.2,1.2],[26.2,5.0,1.0,1.1],[20.2,5.3,1.8,0.95],[19.8,8.3,1.9,0.6],[17.2,11.6,1.6,0.9],[22.7,11.0,1.4,1.0],[24.3,13.8,1.6,0.75]], grove: [[19, 10], [20, 10], [21, 10], [19, 11], [20, 11], [21, 11], [23, 4], [24, 4], [23, 5], [24, 5], [6, 5], [5, 5], [7, 5]],
     river: [[14.6, -6], [14.4, -1], [14.5, 1], [13.8, 3.1], [14.7, 5.2], [13.7, 7.2], [14.2, 9.4], [13.3, 11.9], [12.2, 14.2], [13, 16.6], [13.6, 21]],
     way: [[-0.7, 3.0], [3.2, 2.3], [6.6, 3.3], [10, 3.4], [14, 3.0], [18.2, 3.7], [22, 2.4], [26, 2.5], [28.6, 4.3], [26.8, 6.6], [22.6, 6.6], [18.4, 7.4], [13.6, 7.2], [9.4, 7.9], [5.4, 7.0], [2.4, 8.8], [3.2, 11.8], [7, 12.9], [10.4, 12.0], [13.4, 11.9], [17.2, 13.2], [21.4, 12.9], [24.6, 11.6], [28, 10.4], [31.7, 10.2]] },
   /* rendered, see tools/world/gorge.json. `fords`: ice the hero and soldiers can walk over */
-  { id: 'gorge', name: 'The Gorge', note: 'A winter road above a black river. One bridge, two frozen crossings.', big: true, cols: 32, rows: 16, hp: 1.24, late: .85, dot: .5, boss: 0.5, haze: 9, learns: true, grants: [6, 9, 12, 15, 18], zones: [[3.9,1.95,1.8,0.85],[8.7,0.9,1.8,0.75],[3.4,4.9,1.8,0.7],[14.6,2.85,1.5,0.95],[17.2,5.3,1.7,0.7],[21.9,0.8,1.6,0.65],[29.5,2.6,1.1,1.0],[29.7,8.3,1.1,0.8],[24.6,8.6,1.4,0.75],[6.5,11.2,2.0,1.1],[14.6,11.0,1.5,0.65],[18.3,12.7,1.6,0.7],[23.8,11.9,1.9,0.75],[13.8,14.6,1.5,0.65],[23.2,14.4,1.5,0.65]], grove: [], fords: [[6.8,6.15,0.9],[17.4,6.75,0.9]],
+  { id: 'gorge', hidden: true, name: 'The Gorge', note: 'A winter road above a black river. One bridge, two frozen crossings.', big: true, cols: 32, rows: 16, hp: 1.24, late: .85, dot: .5, boss: 0.5, haze: 9, learns: true, grants: [6, 9, 12, 15, 18], zones: [[3.9,1.95,1.8,0.85],[8.7,0.9,1.8,0.75],[3.4,4.9,1.8,0.7],[14.6,2.85,1.5,0.95],[17.2,5.3,1.7,0.7],[21.9,0.8,1.6,0.65],[29.5,2.6,1.1,1.0],[29.7,8.3,1.1,0.8],[24.6,8.6,1.4,0.75],[6.5,11.2,2.0,1.1],[14.6,11.0,1.5,0.65],[18.3,12.7,1.6,0.7],[23.8,11.9,1.9,0.75],[13.8,14.6,1.5,0.65],[23.2,14.4,1.5,0.65]], grove: [], fords: [[6.8,6.15,0.9],[17.4,6.75,0.9]],
     river: [[-9,6.7],[-6,6.6],[-1,6.4],[3,6.9],[7,6.1],[11,6.6],[15,7.1],[19,6.5],[23,6.3],[27.7,6.5],[31,6.0],[36,6.3],[42,6.2]],
     way: [[-0.7,3.0],[3,3.6],[6.4,2.3],[10,2.5],[13.2,4.2],[16.8,4.3],[20.2,2.6],[24,2.1],[27.2,3.3],[27.7,6.4],[26.8,9.1],[23.6,10.3],[20,9.3],[16.4,9.4],[13,10.5],[9.4,9.6],[5.6,9.2],[2.7,10.8],[3.6,13.2],[7.4,13.9],[11.2,13.1],[15,13.3],[18.6,14.1],[22.4,13.1],[26,13.4],[29,12.3],[31.7,11.9]] },
   /* rendered, see tools/world/temple.json. `fords`: stepping stones for the hero and soldiers */
-  { id: 'temple', name: 'The Lost Temple', note: 'A jungle road round a forgotten temple. One rope bridge.', big: true, cols: 32, rows: 16, hp: 1.27, late: .95, dot: .47, boss: 0.5, haze: 9, learns: true, grants: [6, 9, 12, 15, 18], zones: [[5.6,12.1,2.7,0.85],[10.0,12.1,1.2,0.8],[5.0,6.6,1.5,1.5],[13.0,8.0,1.1,1.1],[13.1,5.5,1.4,0.6],[0.2,6.2,0.8,1.4],[7.6,1.0,1.9,0.75],[12.9,1.1,1.7,0.7],[23.0,0.8,1.8,0.7],[23.4,4.75,2.1,0.75],[29.9,3.0,1.1,1.1],[18.8,5.4,1.1,0.8],[24.8,9.2,2.4,0.8],[22.6,11.35,1.4,0.55],[16.9,12.2,1.0,1.1],[24.4,14.6,2.0,0.7]], grove: [[8,6],[8,7],[8,8],[9,6],[9,7],[9,8],[10,6],[10,7],[10,8],[11,6],[11,7],[11,8]], fords: [[15.9,6.7,0.9],[14.3,11.6,0.9]],
+  { id: 'temple', hidden: true, name: 'The Lost Temple', note: 'A jungle road round a forgotten temple. One rope bridge.', big: true, cols: 32, rows: 16, hp: 1.27, late: .95, dot: .47, boss: 0.5, haze: 9, learns: true, grants: [6, 9, 12, 15, 18], zones: [[5.6,12.1,2.7,0.85],[10.0,12.1,1.2,0.8],[5.0,6.6,1.5,1.5],[13.0,8.0,1.1,1.1],[13.1,5.5,1.4,0.6],[0.2,6.2,0.8,1.4],[7.6,1.0,1.9,0.75],[12.9,1.1,1.7,0.7],[23.0,0.8,1.8,0.7],[23.4,4.75,2.1,0.75],[29.9,3.0,1.1,1.1],[18.8,5.4,1.1,0.8],[24.8,9.2,2.4,0.8],[22.6,11.35,1.4,0.55],[16.9,12.2,1.0,1.1],[24.4,14.6,2.0,0.7]], grove: [[8,6],[8,7],[8,8],[9,6],[9,7],[9,8],[10,6],[10,7],[10,8],[11,6],[11,7],[11,8]], fords: [[15.9,6.7,0.9],[14.3,11.6,0.9]],
     river: [[19.6,-6],[19.4,-1],[18.4,1],[17.4,3.0],[16.6,5.2],[15.6,7.4],[14.9,9.6],[14.2,12],[14.8,14.4],[14.4,16.6],[13.8,21]],
     way: [[-0.7,13.5],[3,14.2],[7,13.9],[10.6,13.7],[12.6,12.3],[11.6,10.6],[8.4,10.3],[4.8,10.3],[2.4,9.0],[2.2,5.8],[3.6,3.3],[7,2.5],[11,2.6],[14.4,2.4],[17.4,2.9],[21.6,2.3],[25.6,2.3],[28.0,4.4],[26.2,6.9],[22.2,7.2],[18.7,8.7],[18.9,11.6],[22.2,12.9],[26,12.9],[29,11.3],[31.7,10.6]] },
   /* rendered, half as large as the others: `view` is what its picture shows, in tiles. See tools/world/blossom.json */
-  { id: 'blossom', name: 'Blossom Vale', note: 'A short spring road round a quiet pond. One red bridge.', big: true, view: [-3.7,-3.1,15.5,17.9], cols: 13, rows: 16, hp: 1.15, late: .95, dot: .47, boss: 0.26, haze: 5, learns: true, grants: [6, 9, 12, 15, 18], zones: [[5.0,4.75,2.2,0.65],[9.0,4.7,0.9,0.75],[0.8,5.6,1.0,1.0],[4.2,9.5,1.7,1.1],[12.1,8.0,0.8,1.1],[3.6,0.9,2.0,0.65],[8.6,0.7,1.4,0.55],[12.3,2.0,0.7,0.8],[8.6,14.2,1.1,0.5],[2.9,14.1,1.7,0.45],[0.2,12.9,0.7,0.8]], grove: [[9,15],[10,15],[11,15],[10,14],[1,15],[2,15]], fords: [[6.1,14.7,0.9]],
+  { id: 'blossom', name: 'Blossom Vale', note: 'A short spring road round a quiet pond. One red bridge.', big: true, view: [-3.7,-3.1,15.5,17.9], cols: 13, rows: 16, hp: 1.33, late: .95, dot: .47, boss: 0.26, haze: 10, learns: true, grants: [6, 9, 12, 15, 18], zones: [[5.0,4.75,2.2,0.65],[9.0,4.7,0.9,0.75],[0.8,5.6,1.0,1.0],[4.2,9.5,1.7,1.1],[12.1,8.0,0.8,1.1],[3.6,0.9,2.0,0.65],[8.6,0.7,1.4,0.55],[12.3,2.0,0.7,0.8],[8.6,14.2,1.1,0.5],[2.9,14.1,1.7,0.45],[0.2,12.9,0.7,0.8]], grove: [[9,15],[10,15],[11,15],[10,14],[1,15],[2,15]], fords: [[6.1,14.7,0.9]],
     river: [[8.0,8.9],[10.0,8.8],[10.9,9.6],[9.8,10.3],[7.8,10.2],[6.3,10.9],[5.8,12.6],[6.2,14.6],[5.6,17],[5.5,22]],
     way: [[-0.7,2.9],[2.6,2.4],[6,3.1],[9,2.5],[11.2,3.9],[10.6,6.5],[7.6,7.2],[4.2,6.9],[1.5,8.3],[1.7,11.2],[4.4,12.7],[7.6,12.3],[10.4,12.9],[12.7,12.1]] },
   /* the same size; its whole road shows in portrait. Open sea comes from relief.js (`sea`), so the river is a dummy far away. See tools/world/lagoon.json */
-  { id: 'lagoon', name: 'Turquoise Lagoon', note: 'Islands in a warm sea, joined by four wooden piers.', big: true, view: [-6.15,-3.1,13.05,17.9], fit: true, cols: 7, rows: 16, hp: 1.15, late: .95, dot: .47, boss: 0.3, haze: 5, learns: true, grants: [6, 9, 12, 15, 18], zones: [[3.1,0.0,3.0,0.75],[3.3,2.85,3.3,1.0],[3.6,5.7,2.9,0.95],[3.3,8.45,3.0,0.95],[2.8,12.35,2.4,0.8],[2.7,15.1,2.4,1.0]], grove: [], fords: [],
+  { id: 'lagoon', name: 'Turquoise Lagoon', note: 'Islands in a warm sea, joined by four wooden piers.', big: true, view: [-6.15,-3.1,13.05,17.9], fit: true, cols: 7, rows: 16, hp: 1.5, late: .95, dot: .47, boss: 0.3, haze: 10, learns: true, grants: [6, 9, 12, 15, 18], zones: [[3.1,0.0,3.0,0.75],[3.3,2.85,3.3,1.0],[3.6,5.7,2.9,0.95],[3.3,8.45,3.0,0.95],[2.8,12.35,2.4,0.8],[2.7,15.1,2.4,1.0]], grove: [], fords: [],
     river: [[-60,-60],[-60,-50]],
     way: [[-0.7,1.7],[1.2,1.2],[3.6,1.6],[5.8,1.2],[7.2,2.1],[6.9,3.7],[5,4.4],[2.6,4.1],[0.5,4.5],[-0.4,5.7],[0.5,7.0],[2.8,7.2],[5,6.9],[6.9,7.4],[7.3,8.7],[6.1,9.8],[4,9.7],[1.6,9.9],[-0.1,10.9],[-0.2,12.6],[1.3,13.8],[3.6,13.4],[5.4,14.2],[6.7,14.2]] },
   /* the same size and the same way of building, under a storm that never moves on: `storm` keeps one hour of its own (art-storm.js). See tools/world/monsoon.json */
-  { id: 'monsoon', name: 'Monsoon Bay', note: 'A jungle shore in warm rain. Thunder far out at sea.', big: true, view: [-6.15,-3.1,13.05,17.9], fit: true, storm: true, cols: 7, rows: 16, hp: 1.15, late: .95, dot: .47, boss: 0.3, haze: 5, learns: true, grants: [6, 9, 12, 15, 18], zones: [[3.9,0.2,2.2,0.75],[3.2,3.2,2.9,0.75],[4.9,6.3,2.0,0.85],[3.4,9.2,2.9,0.75],[4.3,12.2,2.3,0.95],[2.9,15.0,2.4,0.75]], grove: [], fords: [],
+  { id: 'monsoon', name: 'Monsoon Bay', note: 'A jungle shore in warm rain. Thunder far out at sea.', big: true, view: [-6.15,-3.1,13.05,17.9], fit: true, storm: true, cols: 7, rows: 16, hp: 1.5, late: .95, dot: .47, boss: 0.3, haze: 10, learns: true, grants: [6, 9, 12, 15, 18], zones: [[3.9,0.2,2.2,0.75],[3.2,3.2,2.9,0.75],[4.9,6.3,2.0,0.85],[3.4,9.2,2.9,0.75],[4.3,12.2,2.3,0.95],[2.9,15.0,2.4,0.75]], grove: [], fords: [],
     river: [[-60,-60],[-60,-50]],
     way: [[-0.7,1.2],[1.4,1.0],[3.0,1.9],[4.9,2.4],[6.7,1.9],[7.4,3.4],[6.2,4.8],[3.9,4.9],[1.9,4.4],[0.4,5.2],[0.1,6.9],[1.4,8.2],[3.8,8.0],[6.1,7.5],[7.3,8.8],[6.5,10.3],[4.3,10.7],[2.0,10.3],[0.3,11.1],[0.1,12.8],[1.6,14.1],[3.8,13.7],[5.4,14.3],[6.7,14.3]] }
 ];
@@ -1261,6 +1261,8 @@ OMW.MAP = {
     return c;
   }
 };
+/* the lands on offer. `hidden` ones are discarded: nobody is sent there any more, only a battle already begun can be finished */
+OMW.LANDS = OMW.MAPS.filter(m => !m.hidden);
 OMW.mapDef = id => OMW.MAPS.find(m => m.id === id) || OMW.MAPS[0];
 OMW.useMap = function (id) {
   const M = OMW.MAP, def = OMW.mapDef(id);
@@ -1828,7 +1830,7 @@ OMW.useMap('citadel');
   OMW.INSPIRE = 0.8;
   OMW.BOUNTY = 1.25;
   OMW.LENT = { most: 0.3, grow: 0.07 }; /* a watcher's shield: share of the wearer's health, and how much of that health grows back a second */
-  OMW.LEARNT = 0.2; OMW.COVERED = 0.25; /* what still gets through a pavise */
+  OMW.COVERED = 0.25; /* what still gets through a pavise */
   OMW.STAND = 1.7; /* more health for a calmer march: change it together with OMW.PACE */
   OMW.hpScale = function (w) {
     /* gentle while engines are being assembled, steep once they should be running */
@@ -1879,15 +1881,19 @@ OMW.useMap('citadel');
    Gems are paid for bosses and victories and buy perks that stay. A run carries a copy of them in run.perks, taken when it begins. */
 (function () {
   /* hp, speed and count climb with the battle as the risk of a wave does, but earn the player no extra bite against held, chilled or poisoned foes (diff.risk): they are real. echo: a risky wave called in this mode is that much tougher still (a power of its own health); mercy: how much of that bonus a risky wave itself still brings; bite: how much harder foes hit soldiers and the hero; boss, win: gems */
+  /* learnt: once one kind of damage does more than `share` of the work, the next wave shrugs off this much of it. coins, frost: how many Royal Purses and Frost Bombs a battle begins with */
   OMW.MODES = {
-    normal: { name: 'Normal', color: '#b9c2d0', echo: 1, mercy: 1, bite: 1, hp: 1, speed: 1, count: 1, late: 1, boss: 1, win: 12, text: 'The war as it was meant to be fought.' },
-    reinforced: { name: 'Reinforced', color: '#4aa8ff', echo: 1.04, mercy: 0.85, bite: 1.15, hp: 1.24, speed: 1.02, count: 1, late: 1, boss: 2, win: 20, text: 'Tougher enemies from start to end. A few perks help.' },
-    elite: { name: 'Elite', color: '#c46bff', echo: 1.08, mercy: 0.7, bite: 1.35, hp: 1.75, speed: 1.05, count: 1.05, late: 1.03, boss: 3, win: 32, text: 'Much tougher and faster. Come with a grown perk tree.' },
-    nightmare: { name: 'Nightmare', color: '#ff4a5a', echo: 1.15, mercy: 0.5, bite: 1.6, hp: 3.2, speed: 1.08, count: 1.1, late: 1.07, boss: 4, win: 50, text: 'Made for a full perk tree. Little hope without one.' }
+    normal: { name: 'Normal', color: '#b9c2d0', echo: 1, mercy: 1, bite: 1.1, hp: 2, speed: 1, count: 1, late: 1.045, learnt: 0.3, share: 0.5, coins: 3, frost: 5, boss: 2, win: 12, text: 'A fair fight. Mix your towers and place them well.' },
+    reinforced: { name: 'Reinforced', color: '#4aa8ff', echo: 1.04, mercy: 0.85, bite: 1.25, hp: 3.3, speed: 1.02, count: 1, late: 1.05, learnt: 0.35, share: 0.47, coins: 2, frost: 4, boss: 3, win: 20, text: 'Tougher enemies from start to end. Bring some perks and a plan.' },
+    elite: { name: 'Elite', color: '#c46bff', echo: 1.08, mercy: 0.7, bite: 1.5, hp: 6.2, speed: 1.05, count: 1.05, late: 1.06, learnt: 0.42, share: 0.44, coins: 1, frost: 3, boss: 4, win: 32, text: 'Much tougher and faster. Needs a grown perk tree and the right towers.' },
+    nightmare: { name: 'Nightmare', color: '#ff4a5a', echo: 1.15, mercy: 0.5, bite: 1.8, hp: 7.2, speed: 1.08, count: 1.1, late: 1.09, learnt: 0.5, share: 0.4, coins: 0, frost: 2, boss: 5, win: 50, text: 'Only a full perk tree and the right towers in the right places will do.' }
   };
+  OMW.modeOf = run => OMW.MODES[run && run.mode] || OMW.MODES.normal;
+  /* how much of the learned damage is lost this wave: more with every wave in a row that the same kind did most of the work */
+  OMW.learnt = run => Math.min(0.75, OMW.modeOf(run).learnt * (1 + 0.3 * Math.min(5, (run.learnN || 1) - 1)));
   const plain = OMW.diffAt;
   OMW.diffAt = function (id, wave, mode) {
-    const d = plain(id, wave), m = OMW.MODES[mode]; d.risk = Math.pow(d.hp, m ? m.mercy : 1); if (m) d.hp = Math.pow(d.hp, m.echo); d.bite = m ? m.bite : 1; if (!m || m === OMW.MODES.normal) return d;
+    const d = plain(id, wave), m = OMW.MODES[mode] || OMW.MODES.normal; d.risk = Math.pow(d.hp, m.mercy); d.hp = Math.pow(d.hp, m.echo); d.bite = m.bite;
     const r = OMW.riskRamp(wave), q = Math.min(1, r);
     d.hp *= (1 + (m.hp - 1) * r) * Math.pow(m.late, Math.max(0, wave - 9)); d.speed *= 1 + (m.speed - 1) * q; d.count *= 1 + (m.count - 1) * q; return d;
   };
@@ -2170,7 +2176,7 @@ OMW.useMap('citadel');
       this.counters = { collapse: 0, explosions: 0 };
       this.enemies = []; this.shots = []; this.beams = []; this.booms = []; this.pending = []; this.minions = []; this.fxq = [];
       this.rts = new Map(); this.time = 0; this.active = true; this.lost = false; this.nextEnemy = 1; this.goldFrac = 0; this.lastLabel = {};
-      this.haze = MAP.def.haze || 0; this.learn = MAP.def.learns && this.run.learn || null; this.camps = []; this.mines = []; this.drops = [];
+      this.haze = MAP.def.haze || 0; this.learn = MAP.def.learns && this.run.learn || null; this.learnt = OMW.learnt(this.run); this.camps = []; this.mines = []; this.drops = [];
       this.limit = 900;
       const queue = this.queue = this.line(0); this.qi = 0;
       this.total = queue.length;
@@ -2457,7 +2463,7 @@ OMW.useMap('citadel');
       if (e.cover && !e.cover.dead && e.cover.wall > 0) { const w = e.cover; w.struck = true; amt *= OMW.COVERED; if (type === 'explosion' && w === e && (w.wall -= 0.7) <= 0) this.breakWall(w); }
       if (e.adapt === type) amt *= 0.6;
       if (e.out < this.haze) amt *= 0.5;
-      if (this.learn === type) amt *= 1 - OMW.LEARNT;
+      if (this.learn === type) amt *= 1 - this.learnt;
       if (!info.dot) {
         /* a beam delivers one hit in slices, so each slice meets the same share of the armour */
         let armor = (e.armor - (info.pierce || 0)) * (info.share === undefined ? 1 : info.share);
@@ -3150,7 +3156,7 @@ OMW.useMap('citadel');
 (function(){
 'use strict';
 /* === battle items === single-use help the player may throw into a wave. DOM-free and deterministic like the rest of the simulation.
-   run.items holds how many of each are left: one of everything at the start (`stock` where it is more), one more of each after every boss. */
+   run.items holds how many of each are left: one of everything at the start (`gift`: as many as the mode grants), one more of each after every boss. */
 (function () {
   const MAP = OMW.MAP, MAX = 3;
   const near = (x, y) => { let d = 1, bd = 1e9; for (const [q, a, b] of MAP.spots) { const v = (a - x) ** 2 + (b - y) ** 2; if (v < bd - 1e-9) { bd = v; d = q; } } return d; };
@@ -3158,7 +3164,7 @@ OMW.useMap('citadel');
   OMW.ITEMS = {
     reinforce: { price: 20, shelf: 2, name: 'Reinforcements', art: 'i_guard', aim: true, road: true, r: 0.9, desc: 'Three soldiers hold the road where you tap for 20 seconds.',
       use(sim, x, y, u) { OMW.Items.camp(sim, x, y, u, 20); } },
-    freeze: { price: 25, shelf: 2, name: 'Frost Bomb', art: 'o_ice', r: 0, stock: 15, desc: 'Every enemy on the map is locked in ice for 5 seconds. Bosses for 2.',
+    freeze: { price: 25, shelf: 2, name: 'Frost Bomb', art: 'o_ice', r: 0, gift: true, desc: 'Every enemy on the map is locked in ice for 5 seconds. Bosses for 2.',
       use(sim) {
         let n = 0; sim.fx('frostbomb', { left: 5 });
         for (const e of [...sim.enemies]) { if (e.dead) continue; sim.applyChill(e, 0.6, null, 1, 1); if (e.dead) continue; e.frozen = Math.max(e.frozen, e.boss ? 2 : 5); if (n++ < 12) sim.fx('freeze', { x: e.x, y: e.y }); }
@@ -3170,7 +3176,7 @@ OMW.useMap('citadel');
     heal: { price: 35, shelf: 1, name: 'Healing Draught', art: 'u_heart', r: 0, desc: 'The citadel recovers 5 health at once.',
       ready: run => run.hp < run.maxHp, use(sim) { sim.run.hp = Math.min(sim.run.maxHp, sim.run.hp + 5); sim.fx('ring', { x: MAP.cols - 1, y: MAP.way[MAP.way.length - 1][1], r: 1.6, c: '#8effa0' }); } },
     /* a gift, not for sale; `calm`: may also be used between waves, when gold is spent */
-    coins: { name: 'Royal Purse', art: 'u_coins', r: 0, stock: 10, calm: true, gold: 500, desc: '500 gold at once, in a fight or between waves.', use(sim) { sim.run.gold += this.gold; } }
+    coins: { name: 'Royal Purse', art: 'u_coins', r: 0, gift: true, calm: true, gold: 500, desc: '500 gold at once, in a fight or between waves.', use(sim) { sim.run.gold += this.gold; } }
   };
   const FALL = 0.45;
   OMW.Items = {
@@ -3181,9 +3187,10 @@ OMW.useMap('citadel');
       for (let i = 0; i < 3; i++) { const m = { x, y, hp: 1, dead: false, respawn: 0, target: null, engaged: false, swing: 0, face: 1, wait: 0, tough: 1, beat: 0.2 * i }; sim.post(post, i, m); r.squad.push(m); sim.fx('impact', { x: m.x, y: m.y, kind: 'bolt' }); }
       sim.fx('ring', { x, y, r: 1, c: '#ffd86b' });
     },
-    MAX, most: id => OMW.ITEMS[id].stock || MAX,
-    stock(run) { if (!run.items || typeof run.items !== 'object') run.items = {}; if (run.items.freeze >= 0 && run.items.coins === undefined) run.items.freeze = OMW.ITEMS.freeze.stock; /* begun before the purse came: the new gifts are handed over */ for (const k in OMW.ITEMS) if (!(run.items[k] >= 0 && run.items[k] <= (OMW.ITEMS[k].stock || MAX))) run.items[k] = OMW.ITEMS[k].stock || 1; return run.items; },
-    refill(run) { const s = OMW.Items.stock(run); for (const k in s) if (OMW.ITEMS[k]) s[k] = Math.min(OMW.ITEMS[k].stock || MAX, s[k] + 1); },
+    MAX, most: (id, run) => { const m = OMW.modeOf(run); return id === 'freeze' ? m.frost : id === 'coins' ? m.coins : MAX; }, /* the gifts shrink with the mode */
+    stock(run) { if (!run.items || typeof run.items !== 'object') run.items = {}; for (const k in OMW.ITEMS) { const most = OMW.Items.most(k, run); if (!(run.items[k] >= 0)) run.items[k] = OMW.ITEMS[k].gift ? most : 1; else run.items[k] = Math.min(run.items[k], most); } return run.items; },
+    /* after a boss: one more of each; the purses are not filled again */
+    refill(run) { const s = OMW.Items.stock(run); for (const k in s) if (OMW.ITEMS[k] && k !== 'coins') s[k] = Math.max(s[k], Math.min(OMW.Items.most(k, run), s[k] + 1)); },
     can(sim, id) { const d = OMW.ITEMS[id]; return !!d && (sim.active || !!d.calm && sim.run.phase === 'build') && OMW.Items.stock(sim.run)[id] > 0 && (!d.ready || d.ready(sim.run)); },
     use(sim, id, x, y) {
       if (!OMW.Items.can(sim, id)) return false; const d = OMW.ITEMS[id];
@@ -3232,7 +3239,7 @@ OMW.useMap('citadel');
     /* the same seed, commander and map for everyone on a given date */
     daily(date) {
       const rng = new OMW.Rng(OMW.hash('daily:' + date));
-      const commander = rng.pick(Object.keys(COMMANDERS)), map = rng.pick(OMW.MAPS).id;
+      const commander = rng.pick(Object.keys(COMMANDERS)), map = rng.pick(OMW.LANDS).id;
       const run = Run.create(commander, rng.int(1e9), map);
       run.daily = date;
       return run;
@@ -3425,7 +3432,7 @@ OMW.useMap('citadel');
       for (const t of run.towers) delete t._pmax, delete t._bmax;
       /* some lands learn: whatever did more than half the damage works less well next wave. The crown also pays for a new tower now and then */
       const land = OMW.mapDef(run.map), worst = Object.entries(s.dmgByType).sort((a, b) => b[1] - a[1])[0];
-      run.learn = land.learns && sim.wave > 2 && worst && worst[1] > dmg / 2 ? worst[0] : null;
+      const known = run.learn; run.learn = land.learns && sim.wave > 2 && worst && worst[1] > dmg * OMW.modeOf(run).share ? worst[0] : null; run.learnN = run.learn ? (run.learn === known ? (run.learnN || 1) + 1 : 1) : 0;
       if (land.grants && land.grants.includes(sim.wave)) run.grants = (run.grants || 0) + 1;
       if (sim.lost) { run.phase = 'over'; return; }
       if (sim.wave === OMW.WIN_WAVE && !run.endless) { run.phase = 'won'; return; }
@@ -3457,7 +3464,7 @@ OMW.useMap('citadel');
     /* one-time skills over the same counter: cheap, but only a few of each per visit, and the bag holds only so many */
     itemPrice(run, id) { return Run.haggle(run, OMW.ITEMS[id].price * (1 + 0.04 * (run.wave - 2))); },
     itemLeft(run, id) { return Math.max(0, OMW.ITEMS[id].shelf - ((run.taken || {})[id] || 0)); },
-    itemFull(run, id) { return OMW.Items.stock(run)[id] >= OMW.Items.most(id); },
+    itemFull(run, id) { return OMW.Items.stock(run)[id] >= OMW.Items.most(id, run); },
     canBuyItem(run, id) { return !!OMW.ITEMS[id] && OMW.ITEMS[id].price > 0 && run.phase === 'build' && !!run.shop && Run.itemLeft(run, id) > 0 && !Run.itemFull(run, id) && run.gold >= Run.itemPrice(run, id); },
     buyItem(run, id) {
       if (!Run.canBuyItem(run, id)) return false;
@@ -10240,7 +10247,7 @@ Art.endScene = function (win) {
       const at = $('#commanders .maps') ? $('#commanders .maps').scrollTop : 0;
       $('#commanders').innerHTML = `<header class="hallhead"><button class="hbtn back" data-a="new-back" aria-label="Back"></button><h2>Choose your Battlefield</h2></header>
         <div class="modes" style="--c:${M.color}"><nav>${Object.entries(MODES).map(([k, m]) => `<button data-a="mode" data-v="${k}" class="${k === mode ? 'on' : ''}" style="--c:${m.color}">${m.name}</button>`).join('')}</nav><p><span>${M.text}</span><b>${UIG.gem}${M.win} for a victory</b></p></div><div class="maps">` +
-        OMW.MAPS.map(m => `<button class="mapcard" data-a="map" data-v="${m.id}"><img alt="" src="${Art.mapThumb(m.id)}"><h3>${m.name}</h3><p>${m.note}</p><span>${best[m.id] ? 'Best: wave ' + best[m.id] : 'Unplayed'}</span><div class="crowns" aria-label="Won in ${Object.keys(MODES).filter(k => won[m.id + ':' + k]).map(k => MODES[k].name).join(', ') || 'no mode yet'}">${Object.entries(MODES).map(([k, q]) => `<i class="${won[m.id + ':' + k] ? 'won' : ''}${k === mode ? ' on' : ''}" style="--c:${q.color}"></i>`).join('')}</div></button>`).join('') +
+        OMW.LANDS.map(m => `<button class="mapcard" data-a="map" data-v="${m.id}"><img alt="" src="${Art.mapThumb(m.id)}"><h3>${m.name}</h3><p>${m.note}</p><span>${best[m.id] ? 'Best: wave ' + best[m.id] : 'Unplayed'}</span><div class="crowns" aria-label="Won in ${Object.keys(MODES).filter(k => won[m.id + ':' + k]).map(k => MODES[k].name).join(', ') || 'no mode yet'}">${Object.entries(MODES).map(([k, q]) => `<i class="${won[m.id + ':' + k] ? 'won' : ''}${k === mode ? ' on' : ''}" style="--c:${q.color}"></i>`).join('')}</div></button>`).join('') +
         `<button class="mapcard fate" data-a="map" data-v="random">${Art.ui('dice')}<h3>Random</h3><span>Let fate choose</span></button></div>`;
       this.show('commanders'); $('#commanders .maps').scrollTop = at;
     },
@@ -10402,7 +10409,7 @@ Art.endScene = function (win) {
     },
     /* single-use items: a column of coins beside the map while a wave runs */
     itemBar() {
-      const box = $('#items'), s = OMW.Items.stock(this.run), l = Object.entries(OMW.ITEMS).filter(([, d]) => this.sim.active || d.calm && this.run.phase === 'build'), sig = l.map(([k]) => k + s[k] + OMW.Items.can(this.sim, k)).join() + (this.cmd && this.cmd.item || ''); if (sig === this.itemSig) return; this.itemSig = sig;
+      const box = $('#items'), s = OMW.Items.stock(this.run), l = Object.entries(OMW.ITEMS).filter(([k, d]) => (s[k] > 0 || OMW.Items.most(k, this.run) > 0) && (this.sim.active || d.calm && this.run.phase === 'build')), sig = l.map(([k]) => k + s[k] + OMW.Items.can(this.sim, k)).join() + (this.cmd && this.cmd.item || ''); if (sig === this.itemSig) return; this.itemSig = sig;
       box.innerHTML = l.map(([k, d]) => `<button data-a="item" data-v="${k}" class="${OMW.Items.can(this.sim, k) ? '' : 'out'} ${this.cmd && this.cmd.item === k ? 'lit' : ''}" aria-label="${d.name}"><img alt="" src="${(globalThis.OMW_PAINT || {})[d.art] || ''}"><b>${s[k]}</b></button>`).join('');
     },
     useItem(id) {
@@ -10657,7 +10664,7 @@ Art.endScene = function (win) {
       const bonus = d => OMW.clearBonus(run.wave, d, run.commander);
       const diffs = Object.entries(DIFFICULTIES).map(([id, d]) => `<button class="diff ${id === diff ? 'sel' : ''}" data-a="diff" data-v="${id}" style="--c:${d.color}"><b>${d.name}</b><small>${OMW.diffText(id, run.wave, run.mode)}</small><i>Clear bonus ${bonus(d)} gold</i></button>`).join('');
       const side = OMW.MAP.side, south = OMW.lanes(plan, run.wave).reduce((n, g) => n + (g.lane ? g.count : 0), 0), all = plan.reduce((n, g) => n + g.count, 0);
-      const learnt = (OMW.mapDef(run.map).learns && run.learn ? `<p class="roads">The rift has learned: <b>${run.learn}</b> damage is ${Math.round(OMW.LEARNT * 100)}% weaker this wave. Mix your towers.</p>` : '') + (run.grants > 0 ? '<p class="roads">The crown sends builders: <b>your next tower is free</b>.</p>' : '');
+      const learnt = (OMW.mapDef(run.map).learns && run.learn ? `<p class="roads">The rift has learned: <b>${run.learn}</b> damage is ${Math.round(OMW.learnt(run) * 100)}% weaker this wave${run.learnN > 1 ? ', and more each time it leads again' : ''}. Mix your towers.</p>` : '') + (run.grants > 0 ? '<p class="roads">The crown sends builders: <b>your next tower is free</b>.</p>' : '');
       const roads = !side || run.wave < side.from - 2 ? '' : run.wave < side.from ? `<p class="roads">The ${side.name.toLowerCase()} opens at wave ${side.from}. Guard the lower road in time.</p>` : `<p class="roads"><b>${all - south}</b> by the north road <i></i> <b>${south}</b> by the south road</p>`;
       this.modal('war', `<header><h2>Wave ${run.wave} · ${mode === MODES.normal ? OMW.mapDef(run.map).name : mode.name + ' mode'}</h2><button class="x" data-a="close" aria-label="Close">${UIG.close}</button></header>
         <div class="scroll war"><div class="foes">${roads}${learnt}${foes}</div><div class="diffs">${diffs}</div></div>
@@ -10743,11 +10750,11 @@ Art.endScene = function (win) {
     openHelp() {
       this.modal('help', `<header><h2>How to Play</h2><button class="x" data-a="close" aria-label="Close">${UIG.close}</button></header><div class="scroll prose">
         <p><b>Build.</b> Tap a tower in the shop, then drag it over the grid and press Place. The circle under a tower is the ground it needs: circles may touch but never overlap, so pack towers carefully. Neighbours close enough to help each other are joined by a line. Tap any tower to upgrade, move, fuse or sell it. Every upgrade also widens its circle by 5%. Moving is free between waves.</p>
-        <p><b>Battle items.</b> The coins beside the map help in a fight: freeze every enemy for 5 seconds (you start with fifteen), call reinforcements, lay a landmine, drop a meteor or heal the citadel. The Royal Purse gives 500 gold at once, also between waves; you start with ten. Every boss you beat brings one more of each, and the merchant sells all but the purse cheaply under Skills.</p>
-        <p><b>Use the land.</b> On the Citadel Walk and in The Gorge, towers on high ground reach 18% further. In The Gorge your hero and soldiers can also cross the river on the two sheets of ice. Enemies hurry where nothing guards the road. Enemies fresh out of a rift are wrapped in purple haze and take half damage, so fight them further along. If one damage type does more than half the work, the rift learns it and resists it next wave. After waves 6, 9, 12, 15 and 18 the crown pays for a tower.</p>
+        <p><b>Battle items.</b> The coins beside the map help in a fight: freeze every enemy for 5 seconds (five to start with on Normal, fewer in harder modes), call reinforcements, lay a landmine, drop a meteor or heal the citadel. The Royal Purse gives 500 gold at once, also between waves: three on Normal, two on Reinforced, one on Elite, none on Nightmare. Every boss you beat brings one more of each but the purse, and the merchant sells all but the purse cheaply under Skills.</p>
+        <p><b>Use the land.</b> Enemies hurry where nothing guards the road. Enemies fresh out of a rift are wrapped in purple haze and take half damage, so fight them further along. If one damage type does about half the work, the rift learns it: that damage is much weaker next wave, and weaker again each time it leads. The harder the mode, the sooner and the more, so mix your towers. After waves 6, 9, 12, 15 and 18 the crown pays for a tower.</p>
         <p><b>Bosses.</b> One comes every fifth wave, and you are warned a wave ahead. The more you wear it down, the less it costs if it reaches the citadel. The Hollow Shade stops to gather power before it shrugs off your fire and poison: freeze it in that moment to break the spell.</p>
         <p><b>Fused towers</b> inspire the plain towers inside their circle, which then hit much harder. Build around them.</p>
-        <p><b>Battlefields.</b> Five lands, two of them small, each with its own road. The Daily Challenge gives everyone the same map, commander and seed for the day.</p>
+        <p><b>Battlefields.</b> Three lands, each with its own road. The Daily Challenge gives everyone the same map, commander and seed for the day.</p>
         <p><b>Your commander.</b> Fights beside your towers and blocks the road. Tap the commander, then tap anywhere to send them there: they walk straight across country and use the bridges. During a wave the buttons at the bottom left use two powers: tap one, then tap or drag to aim if it asks for a target. Enemies that fall nearby raise the commander's level; each level gives a skill point to spend between waves. A fallen commander returns after a short rest.</p>
         <p><b>Four modes.</b> Normal, Reinforced, Elite and Nightmare toughen the whole battle; you choose one with the map. The risk you may take on each wave comes on top.</p>
         <p><b>Gems and perks.</b> Bosses pay a few gems, a victory pays many: more in a harder mode, double the first time you win a map in that mode, and up to double again for calling its waves at a risk. Spend them under Perks in the main menu. Perks stay for good, count from your next battle, and can be taken back at any time for all their gems.</p>
@@ -10807,7 +10814,7 @@ Art.endScene = function (win) {
         case 'crest': Audio.play('tap'); this.showCommanders(v); break;
         case 'new-back': this.showCommanders(); break;
         case 'zoom': this.r.wholeMap(); break;
-        case 'map': this.startRun(this.pickedCommander, v === 'random' ? OMW.MAPS[Math.floor(Math.random() * OMW.MAPS.length)].id : v, null, this.mode); break;
+        case 'map': this.startRun(this.pickedCommander, v === 'random' ? OMW.LANDS[Math.floor(Math.random() * OMW.LANDS.length)].id : v, null, this.mode); break;
         case 'mode': this.settings.mode = v; store.set(KEY.settings, JSON.stringify(this.settings)); this.showMaps(this.pickedCommander); break;
         case 'perks': this.showPerks(); break;
         case 'branch': this.showPerks(v); break;

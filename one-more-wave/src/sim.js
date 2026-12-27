@@ -198,7 +198,7 @@
       this.counters = { collapse: 0, explosions: 0 };
       this.enemies = []; this.shots = []; this.beams = []; this.booms = []; this.pending = []; this.minions = []; this.fxq = [];
       this.rts = new Map(); this.time = 0; this.active = true; this.lost = false; this.nextEnemy = 1; this.goldFrac = 0; this.lastLabel = {};
-      this.haze = MAP.def.haze || 0; this.learn = MAP.def.learns && this.run.learn || null; this.camps = []; this.mines = []; this.drops = [];
+      this.haze = MAP.def.haze || 0; this.learn = MAP.def.learns && this.run.learn || null; this.learnt = OMW.learnt(this.run); this.camps = []; this.mines = []; this.drops = [];
       this.limit = 900;
       const queue = this.queue = this.line(0); this.qi = 0;
       this.total = queue.length;
@@ -485,7 +485,7 @@
       if (e.cover && !e.cover.dead && e.cover.wall > 0) { const w = e.cover; w.struck = true; amt *= OMW.COVERED; if (type === 'explosion' && w === e && (w.wall -= 0.7) <= 0) this.breakWall(w); }
       if (e.adapt === type) amt *= 0.6;
       if (e.out < this.haze) amt *= 0.5;
-      if (this.learn === type) amt *= 1 - OMW.LEARNT;
+      if (this.learn === type) amt *= 1 - this.learnt;
       if (!info.dot) {
         /* a beam delivers one hit in slices, so each slice meets the same share of the armour */
         let armor = (e.armor - (info.pierce || 0)) * (info.share === undefined ? 1 : info.share);

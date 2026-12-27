@@ -20,7 +20,7 @@
     /* the same seed, commander and map for everyone on a given date */
     daily(date) {
       const rng = new OMW.Rng(OMW.hash('daily:' + date));
-      const commander = rng.pick(Object.keys(COMMANDERS)), map = rng.pick(OMW.MAPS).id;
+      const commander = rng.pick(Object.keys(COMMANDERS)), map = rng.pick(OMW.LANDS).id;
       const run = Run.create(commander, rng.int(1e9), map);
       run.daily = date;
       return run;
@@ -213,7 +213,7 @@
       for (const t of run.towers) delete t._pmax, delete t._bmax;
       /* some lands learn: whatever did more than half the damage works less well next wave. The crown also pays for a new tower now and then */
       const land = OMW.mapDef(run.map), worst = Object.entries(s.dmgByType).sort((a, b) => b[1] - a[1])[0];
-      run.learn = land.learns && sim.wave > 2 && worst && worst[1] > dmg / 2 ? worst[0] : null;
+      const known = run.learn; run.learn = land.learns && sim.wave > 2 && worst && worst[1] > dmg * OMW.modeOf(run).share ? worst[0] : null; run.learnN = run.learn ? (run.learn === known ? (run.learnN || 1) + 1 : 1) : 0;
       if (land.grants && land.grants.includes(sim.wave)) run.grants = (run.grants || 0) + 1;
       if (sim.lost) { run.phase = 'over'; return; }
       if (sim.wave === OMW.WIN_WAVE && !run.endless) { run.phase = 'won'; return; }
@@ -245,7 +245,7 @@
     /* one-time skills over the same counter: cheap, but only a few of each per visit, and the bag holds only so many */
     itemPrice(run, id) { return Run.haggle(run, OMW.ITEMS[id].price * (1 + 0.04 * (run.wave - 2))); },
     itemLeft(run, id) { return Math.max(0, OMW.ITEMS[id].shelf - ((run.taken || {})[id] || 0)); },
-    itemFull(run, id) { return OMW.Items.stock(run)[id] >= OMW.Items.most(id); },
+    itemFull(run, id) { return OMW.Items.stock(run)[id] >= OMW.Items.most(id, run); },
     canBuyItem(run, id) { return !!OMW.ITEMS[id] && OMW.ITEMS[id].price > 0 && run.phase === 'build' && !!run.shop && Run.itemLeft(run, id) > 0 && !Run.itemFull(run, id) && run.gold >= Run.itemPrice(run, id); },
     buyItem(run, id) {
       if (!Run.canBuyItem(run, id)) return false;

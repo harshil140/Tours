@@ -4,15 +4,19 @@
    Gems are paid for bosses and victories and buy perks that stay. A run carries a copy of them in run.perks, taken when it begins. */
 (function () {
   /* hp, speed and count climb with the battle as the risk of a wave does, but earn the player no extra bite against held, chilled or poisoned foes (diff.risk): they are real. echo: a risky wave called in this mode is that much tougher still (a power of its own health); mercy: how much of that bonus a risky wave itself still brings; bite: how much harder foes hit soldiers and the hero; boss, win: gems */
+  /* learnt: once one kind of damage does more than `share` of the work, the next wave shrugs off this much of it. coins, frost: how many Royal Purses and Frost Bombs a battle begins with */
   OMW.MODES = {
-    normal: { name: 'Normal', color: '#b9c2d0', echo: 1, mercy: 1, bite: 1, hp: 1, speed: 1, count: 1, late: 1, boss: 1, win: 12, text: 'The war as it was meant to be fought.' },
-    reinforced: { name: 'Reinforced', color: '#4aa8ff', echo: 1.04, mercy: 0.85, bite: 1.15, hp: 1.24, speed: 1.02, count: 1, late: 1, boss: 2, win: 20, text: 'Tougher enemies from start to end. A few perks help.' },
-    elite: { name: 'Elite', color: '#c46bff', echo: 1.08, mercy: 0.7, bite: 1.35, hp: 1.75, speed: 1.05, count: 1.05, late: 1.03, boss: 3, win: 32, text: 'Much tougher and faster. Come with a grown perk tree.' },
-    nightmare: { name: 'Nightmare', color: '#ff4a5a', echo: 1.15, mercy: 0.5, bite: 1.6, hp: 3.2, speed: 1.08, count: 1.1, late: 1.07, boss: 4, win: 50, text: 'Made for a full perk tree. Little hope without one.' }
+    normal: { name: 'Normal', color: '#b9c2d0', echo: 1, mercy: 1, bite: 1.1, hp: 2, speed: 1, count: 1, late: 1.045, learnt: 0.3, share: 0.5, coins: 3, frost: 5, boss: 2, win: 12, text: 'A fair fight. Mix your towers and place them well.' },
+    reinforced: { name: 'Reinforced', color: '#4aa8ff', echo: 1.04, mercy: 0.85, bite: 1.25, hp: 3.3, speed: 1.02, count: 1, late: 1.05, learnt: 0.35, share: 0.47, coins: 2, frost: 4, boss: 3, win: 20, text: 'Tougher enemies from start to end. Bring some perks and a plan.' },
+    elite: { name: 'Elite', color: '#c46bff', echo: 1.08, mercy: 0.7, bite: 1.5, hp: 6.2, speed: 1.05, count: 1.05, late: 1.06, learnt: 0.42, share: 0.44, coins: 1, frost: 3, boss: 4, win: 32, text: 'Much tougher and faster. Needs a grown perk tree and the right towers.' },
+    nightmare: { name: 'Nightmare', color: '#ff4a5a', echo: 1.15, mercy: 0.5, bite: 1.8, hp: 7.2, speed: 1.08, count: 1.1, late: 1.09, learnt: 0.5, share: 0.4, coins: 0, frost: 2, boss: 5, win: 50, text: 'Only a full perk tree and the right towers in the right places will do.' }
   };
+  OMW.modeOf = run => OMW.MODES[run && run.mode] || OMW.MODES.normal;
+  /* how much of the learned damage is lost this wave: more with every wave in a row that the same kind did most of the work */
+  OMW.learnt = run => Math.min(0.75, OMW.modeOf(run).learnt * (1 + 0.3 * Math.min(5, (run.learnN || 1) - 1)));
   const plain = OMW.diffAt;
   OMW.diffAt = function (id, wave, mode) {
-    const d = plain(id, wave), m = OMW.MODES[mode]; d.risk = Math.pow(d.hp, m ? m.mercy : 1); if (m) d.hp = Math.pow(d.hp, m.echo); d.bite = m ? m.bite : 1; if (!m || m === OMW.MODES.normal) return d;
+    const d = plain(id, wave), m = OMW.MODES[mode] || OMW.MODES.normal; d.risk = Math.pow(d.hp, m.mercy); d.hp = Math.pow(d.hp, m.echo); d.bite = m.bite;
     const r = OMW.riskRamp(wave), q = Math.min(1, r);
     d.hp *= (1 + (m.hp - 1) * r) * Math.pow(m.late, Math.max(0, wave - 9)); d.speed *= 1 + (m.speed - 1) * q; d.count *= 1 + (m.count - 1) * q; return d;
   };

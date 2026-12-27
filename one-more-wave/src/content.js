@@ -163,7 +163,7 @@
   OMW.INSPIRE = 0.8;
   OMW.BOUNTY = 1.25;
   OMW.LENT = { most: 0.3, grow: 0.07 }; /* a watcher's shield: share of the wearer's health, and how much of that health grows back a second */
-  OMW.LEARNT = 0.2; OMW.COVERED = 0.25; /* what still gets through a pavise */
+  OMW.COVERED = 0.25; /* what still gets through a pavise */
   OMW.STAND = 1.7; /* more health for a calmer march: change it together with OMW.PACE */
   OMW.hpScale = function (w) {
     /* gentle while engines are being assembled, steep once they should be running */

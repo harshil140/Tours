@@ -290,7 +290,7 @@ async function run(browser, name, viewport, touch) {
   }), 'lightning does not flash the screen');
   /* the plants at a tower's foot lie under the links, never over them */
   check(await page.evaluate(async () => {
-    const A = OMW.App, R = A.r, seen = [], foot = R.footing, at = R.drawTowerAt, was = A.run.towers.slice(), t = OMW.Run.newTower(A.run, 'venom', 5, 5, 0); A.run.towers.push(t); R.footing = function (...a) { seen.push('foot'); return foot.apply(this, a); }; R.drawTowerAt = function (...a) { if (a[0].id !== undefined) seen.push('tower'); return at.apply(this, a); };
+    const A = OMW.App, R = A.r, seen = [], foot = R.footing, at = R.drawTowerAt, was = A.run.towers.slice(), s = R.scale, t = OMW.Run.newTower(A.run, 'venom', (R.W / 2 - R.sx(0, 0)) / s, (R.H / 2 - R.sy(0, 0)) / (R.sy(0, 1) - R.sy(0, 0)), 0); /* in the middle of the picture: what is out of view is skipped */ A.run.towers.push(t); R.footing = function (...a) { seen.push('foot'); return foot.apply(this, a); }; R.drawTowerAt = function (...a) { if (a[0].id !== undefined) seen.push('tower'); return at.apply(this, a); };
     R.drawFeet(A.run, {}, (x, y) => R.sx(x, y), (x, y) => R.sy(x, y)); const alone = seen.length && !seen.includes('tower'); seen.length = 0; R.drawTowerAt(t, 'venom', 0, 0, 0, 0); const clean = !seen.includes('foot'); delete R.footing; R.footing = foot; R.drawTowerAt = at; A.run.towers = was; return !!alone && clean;
   }), 'no bush at a tower covers a link');
   /* fire towers pour one unbroken stream: once lit it stays lit while there is something to burn */

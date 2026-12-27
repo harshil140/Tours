@@ -11,7 +11,7 @@
   /* the realistic set (tools/slice_real.py): three buildings for every tower type, and walks for the eight common enemies */
   const REAL = { ballista: [.17, .22, .22], inferno: [.12, .1, .1], frost: [.12, .12, .1], venom: [.08, .08, .07], tesla: [.07, .1, .1], mortar: [.21, .18, .16], barracks: [.3, .3, .3],
     chronos: [.17, .2, .24], midas: [.2, .2, .22], parasite: [.05, .03, .04], reactor: [.36, .42, .42], mirror: [-.03, -.06, -.05], gale: [.33, .33, .33], bone: [.17, .27, .25],
-    plaguefire: [.14, .14], thunderstorm: [.1, .1], goldcannon: [.25, .25], overload: [.15, .15], frozeninfection: [.22, .22], royalguard: [.3, .3], prism: [.13, .13], cyclone: [.14, .14], plaguecrypt: [.22, .22],
+    plaguefire: [.14, .14], thunderstorm: [.1, .1], goldcannon: [.235, .235], overload: [.15, .15], frozeninfection: [.22, .22], royalguard: [.3, .3], prism: [.13, .13], cyclone: [.14, .14], plaguecrypt: [.22, .22],
     dragonbow: [.22, .22], winterbow: [.22, .22], stormlance: [.22, .22], serpentbow: [.22, .22] };
   const WALK = ['grunt', 'tank', 'regen', 'shield', 'splitter', 'support', 'runner', 'swarm', 'shard', 'colossus', 'brood', 'shade', 'devourer', 'raven', 'hound', 'pavise', 'jelly', 'watcher'];
   for (const t in REAL) { IMG[t] = IMG['r1_' + t]; if (!IMG['r2_' + t]) IMG['r2_' + t] = IMG[t]; /* the bows look the same when mastered */ if (IMG['rw_' + t]) IMG['w_' + t] = IMG['rw_' + t]; }
@@ -32,7 +32,7 @@
     chronos: { w: 36, m: .36, glow: '#6ef2d0' }, midas: { w: 41, m: .22, sway: .13, glow: '#ffd24a' }, parasite: { w: 41, m: .17, gun: [30, 'flip'] },
     reactor: { w: 41, m: .28, glow: '#4ac8ff' }, barracks: { w: 43, m: .3 }, mirror: { w: 40, m: .27, gun: [23, 'flip'] },
     gale: { w: 39, m: .2, sway: .36 }, bone: { w: 37, m: .24, glow: '#b8a8ff' },
-    plaguefire: { w: 40, m: .24, sway: .34, glow: '#b8f02a' }, thunderstorm: { w: 40, m: .14, sway: .2, glow: '#8fa4ff' }, goldcannon: { w: 48, m: .22, gun: [31, 'flip'] },
+    plaguefire: { w: 40, m: .24, sway: .34, glow: '#b8f02a' }, thunderstorm: { w: 40, m: .14, sway: .2, glow: '#8fa4ff' }, goldcannon: { w: 48, m: .22, tubes: true },
     overload: { w: 46, m: .12, glow: '#d06bff' }, frozeninfection: { w: 45, m: .17, gun: [29, 'flip'] }, royalguard: { w: 50, m: .3, sway: .14 },
     prism: { w: 41, m: .17, glow: '#e8d8ff' }, cyclone: { w: 43, m: .16, sway: .4, glow: '#ff7a1f' }, plaguecrypt: { w: 45, m: .24, glow: '#9ae83a' },
     dragonbow: { w: 42, m: .2, gun: [34, 'turn'], glow: '#ff7a1f' }, winterbow: { w: 42, m: .2, gun: [34, 'turn'], glow: '#7fd8ff' }, stormlance: { w: 42, m: .2, gun: [34, 'turn'], glow: '#a86aff' }, serpentbow: { w: 42, m: .2, gun: [34, 'turn'], glow: '#8ee04a' }
@@ -42,11 +42,11 @@
   const painted = type => T[type] && has(type) && (!T[type].gun || has('w_' + type));
   Art.hasGun = type => !!(T[type] && (T[type].gun || T[type].tubes) && painted(type));
   /* the mortar's tubes are sunk into its roof, mostly round holes with a short rim (the player's wish), one, then two, at most three (the player's wish), the second and third with the second and third step of a path: where each foot rests (from the middle of the roof), the farthest first, and how wide they are.
-     tube_1..3.webp come from tools/make_tubes.py; `mouth` is where the shell leaves */
-  const POTS = [null, [15.5, 0, [[0, 0]]], [11.7, 5.9, [[-1, 0], [1, 0]]], [10.8, 5.9, [[0, -1], [-1, .56], [1, .56]]]];
+     tube_1..4.webp come from tools/make_tubes.py; `mouth` is where the shell leaves */
+  const POTS = [null, [15.5, 0, [[0, 0]]], [11.7, 5.9, [[-1, 0], [1, 0]]], [10.8, 5.9, [[0, -1], [-1, .56], [1, .56]]], [12.4, 6.9, [[0, -1], [-1, .56], [1, .56]]]]; /* the last: the Golden Cannon's three */
   Art.tubes = function (type, st) {
     if (!T[type] || !T[type].tubes || !has('tube_1')) return null; if (!st) return true;
-    const n = Math.max(1, Math.min(3, Math.max(st.a || 0, st.b || 0))), [w, r, spots] = POTS[n], look = ['tube_1', 'tube_2', 'tube_2', 'tube_3'][st.stage], im = IMG[look], h = w * im.naturalHeight / im.naturalWidth, up = lip(type, st) - 1;
+    const gold = type === 'goldcannon', n = gold ? 3 : Math.max(1, Math.min(3, Math.max(st.a || 0, st.b || 0))), [w, r, spots] = POTS[gold ? 4 : n], look = gold && has('tube_4') ? 'tube_4' : ['tube_1', 'tube_2', 'tube_2', 'tube_3'][st.stage], im = IMG[look], h = w * im.naturalHeight / im.naturalWidth, up = lip(type, st) - 1;
     return { im, w, h, at: spots.map(([x, y]) => ({ x: x * r, y: y * r * .52 - up, mouth: y * r * .52 - up - h * .295 })) };
   };
   /* `fired`: seconds since each tube last fired; it jolts down into its bed and comes back slowly */

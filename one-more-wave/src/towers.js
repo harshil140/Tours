@@ -159,8 +159,8 @@
     },
     goldcannon: {
       name: 'Golden Cannon', cost: 0, color: '#ffc02e', kind: 'mortar', fused: true, tags: ['explosive', 'gold', 'economy', 'physical'],
-      dmg: 90, cd: 2.6, range: 5, minRange: 0.8, crit: 0.1, ex: { radius: 1.4, ammo: 3, wealth: 0.0015, loot: 1 },
-      desc: 'Fires coin shot (3 gold each). Damage grows with your treasury and blast kills drop loot.', good: 'Rich economies', bad: 'Empty pockets', target: 'first', paths: []
+      dmg: 90, cd: 2.6, range: 5, minRange: 0.8, crit: 0.1, ex: { radius: 1.4, tubes: 3, ammo: 3, wealth: 0.0015, loot: 1 },
+      desc: 'Three golden tubes lob coin shot at three targets (3 gold a volley). Damage grows with your treasury and blast kills drop loot.', good: 'Rich economies', bad: 'Empty pockets', target: 'first', paths: []
     },
     overload: {
       name: 'Overload Engine', cost: 0, color: '#d06bff', kind: 'overload', fused: true, tags: ['lightning', 'energy', 'crit', 'support'],

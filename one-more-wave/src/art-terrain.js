@@ -182,6 +182,7 @@
     const wrap = (v, m) => ((v % m) + m) % m;
     if (MAP.id === 'gorge') return snowfall.call(this, X(0, 0), Y(0, 0), k, T, wrap);
     if (MAP.id === 'temple') return Art.jungleAir(this, X(0, 0), Y(0, 0), T);
+    if (MAP.id === 'monsoon') return Art.stormAir(this, X(0, 0), Y(0, 0), T);
     if (MAP.id === 'lagoon') return Art.seaAir(this, X(0, 0), Y(0, 0), T);
     if (MAP.id === 'blossom') return Art.petalAir(this, X(0, 0), Y(0, 0), T);
     for (let i = 0; i < a.n; i++) {

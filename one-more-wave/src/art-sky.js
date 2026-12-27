@@ -32,6 +32,9 @@
     DAY,
     hour(clock) { const s = ((clock || 0) % DAY + DAY) % DAY; let i = 0; while (i < DIAL.length - 2 && s >= DIAL[i + 1][0]) i++; const [a, x] = DIAL[i], [b, y] = DIAL[i + 1]; return (x + (y - x) * (s - a) / (b - a)) % 24; },
     at(h) { let i = 0; while (i < HOURS.length - 2 && h >= HOURS[i + 1].h) i++; const a = HOURS[i], b = HOURS[i + 1], t0 = Math.max(0, Math.min(1, (h - a.h) / (b.h - a.h))), t = t0 * t0 * (3 - 2 * t0); return { mul: a.mul.map((v, j) => mix(v, b.mul[j], t)), far: a.far.map((v, j) => mix(v, b.far[j], t)), air: a.air.map((v, j) => mix(v, b.air[j], t)), lamp: mix(a.lamp, b.lamp, t), shade: mix(a.shade, b.shade, t) }; },
+    /* a land under a storm has one hour of its own, all day long: grey-blue light, lamps lit. clouds: how dark their shadows are */
+    STORM: { mul: [192, 208, 226], far: [122, 142, 172], air: [150, 178, 206, .05], lamp: .62, shade: .5, clouds: 1.35 },
+    now: clock => (MAP.def && MAP.def.storm ? Sky.STORM : Sky.at(Sky.hour(clock))), label: clock => (MAP.def && MAP.def.storm ? 'Storm' : Sky.name(Sky.hour(clock))),
     name: h => (h < 5 || h >= 21 ? 'Night' : h < 7 ? 'Dawn' : h < 11 ? 'Morning' : h < 15.5 ? 'Noon' : h < 19 ? 'Evening' : 'Dusk')
   };
 
@@ -43,6 +46,7 @@
     /* stone: lanterns of the picture that need no lamp post beside them, [foot x, y] */
     blossom: { lamps: [], stone: [[0.9,3.75],[7.4,1.85],[10.2,1.35],[12.1,5.2],[9.0,7.95],[5.4,7.95],[0.45,9.8],[3.4,11.2],[7.4,13.35],[10.6,11.7],[9.0,14.9]], glow: [[10.4, 14.35, .8, .1], [10.4, 13.8, .7, .1], [1.25, 14.95, .7, .06], [2.15, 14.95, .7, .06]] },
     lagoon: { lamps: [], glow: [[5.1, -2.35, 1.5, .14], [11.2, 3.75, .9, .05], [-4.2, 7.55, .9, .05], [7.7, 15.45, .8, .05]] },
+    monsoon: { lamps: [], glow: [[-.65, 8.2, 1.9, .14], [5.5, -1.3, 1.1, .06], [9.9, 5.6, 1.1, .06], [10.6, 11.3, 1.1, .06]] },
     citadel: { lamps: [], glow: [[19.98, 10.7, 1.3, .2], [6.15, 4.4, .8, 0]] }
   };
   let posts = null, of = '';
@@ -83,7 +87,7 @@
       const w = Math.ceil((W + M * 2) / Z), h = Math.ceil((H + M * 2) / Z); if (!map) { map = document.createElement('canvas'); map.width = map.height = 256; } if (map.width < w + 1 || map.height < h + 1) { map.width = Math.max(map.width, w + 1); map.height = Math.max(map.height, h + 1); } /* larger than needed on purpose: see Android in AGENTS.md */
       const g = map.getContext('2d'); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; const slope = g.createLinearGradient(0, 0, w * .9, h), rgb = q => `rgb(${k.mul.map((v, i) => Math.round(mix(v, k.far[i], q))).join()})`; for (const q of [0, .3, .65, 1]) slope.addColorStop(q, rgb(q * q * .4 + q * .6)); g.fillStyle = slope; g.fillRect(0, 0, w + 1, h + 1);
       /* the shadows of clouds drift over the land */
-      if (!this.calm) for (let i = 0; i < 7; i++) { const u = ((hash(i + 11) * 44 + T * (.22 + hash(i) * .1)) % 44) - 6, v = hash(i + 31) * 17, x = this.ox + u * s + px, y = this.oy + v * s + py; for (const [a, b, z] of [[0, 0, 3.4], [2.1, .5, 2.6], [-1.9, .7, 2.3]]) { const r = s * z; g.globalAlpha = .24 * k.shade; g.drawImage(pool('#141a3c'), (x + a * s - r + M) / Z, (y + b * s - r * .55 + M) / Z, r * 2 / Z, r * 1.1 / Z); } }
+      if (!this.calm) for (let i = 0; i < 7; i++) { const u = ((hash(i + 11) * 44 + T * (.22 + hash(i) * .1)) % 44) - 6, v = hash(i + 31) * 17, x = this.ox + u * s + px, y = this.oy + v * s + py; for (const [a, b, z] of [[0, 0, 3.4], [2.1, .5, 2.6], [-1.9, .7, 2.3]]) { const r = s * z; g.globalAlpha = .24 * (k.clouds || k.shade); g.drawImage(pool('#141a3c'), (x + a * s - r + M) / Z, (y + b * s - r * .55 + M) / Z, r * 2 / Z, r * 1.1 / Z); } }
       g.globalAlpha = 1; /* a lamp pulls the ground towards its own colour; adding it to the evening or the night turned the rim green and pink */
       const dim = Math.min(1, (1 - Math.min(...k.mul.map((v, i) => (v + k.far[i]) / 2)) / 255) * 1.45); /* the darker it is, the more a lamp shows */
       const lit = (x, y, r, col, a) => { x += px; y += py; if (x < -r || y < -r || x > W + r || y > H + r) return; g.globalAlpha = Math.max(0, Math.min(1, a * dim)); g.drawImage(pool(pale(col)), (x - r + M) / Z, (y - r * .86 + M) / Z, r * 2 / Z, r * 1.72 / Z); };
@@ -117,7 +121,7 @@
     if (fir) for (let i = 0; i < 46; i++) { const z = hash(i), a = hash(i + 50) * TAU, w = (1 - z) ** .85 * .95, x = this.ox + (fir[0] + .64 + Math.cos(a) * w) * s, y = this.oy + (fir[1] + .4 - z * 2.1 + Math.sin(a) * w * .3) * s; if (x < 0 || y < 0 || x > W || y > H) continue; c.globalAlpha = n * (.35 + .65 * Math.sin(T * (.7 + hash(i + 9)) + i * 1.9) ** 2); const r = s * .085; c.drawImage(pool(['#ffd27a', '#ffd27a', '#ff7a5a', '#7ab8ff'][i % 4]), x - r, y - r, r * 2, r * 2); }
     if (fir) { const x = this.ox + (fir[0] + .7) * s, y = this.oy + (fir[1] - 2.02) * s; c.globalAlpha = n * (.55 + .1 * Math.sin(T * 1.6)); c.drawImage(pool('#ffc45a'), x - s * .62, y - s * .62, s * 1.24, s * 1.24); }
     /* fireflies over the grass, on the green maps only */
-    if (OMW.themeOf(MAP.id) !== OMW.THEMES.frost && !this.calm) for (let i = 0; i < 46; i++) {
+    if (OMW.themeOf(MAP.id) !== OMW.THEMES.frost && !this.calm && !MAP.def.storm) for (let i = 0; i < 46; i++) {
       const x = this.ox + (hash(i + 3) * (MAP.cols - 1) + Math.sin(T * .21 + i * 2.7) * .9) * s, y = this.oy + (hash(i + 77) * 15.4 + Math.sin(T * .29 + i * 1.3) * .6) * s; if (x < 0 || y < 0 || x > W || y > H) continue;
       const f = Math.max(0, Math.sin(T * (.5 + hash(i) * .5) + i * 4)) ** 2, r = s * .11; c.globalAlpha = f * n * .9; c.drawImage(pool('#d8ff7a'), x - r, y - r, r * 2, r * 2);
     }
@@ -135,11 +139,21 @@
   /* bars wait until the light has fallen */
   const bar = R.bar, beams = R.drawBeams, draw = R.draw;
   R.bar = function () { if (this._bars) this._bars.push(arguments); else bar.apply(this, arguments); };
-  R.draw = function (view) { this.sky = Sky.at(Sky.hour(view.run.clock)); this._bars = []; try { return draw.apply(this, arguments); } finally { this._bars = null; } };
+  R.draw = function (view) { this.sky = Sky.now(view.run.clock); this._bars = []; try { return draw.apply(this, arguments); } finally { this._bars = null; } };
   R.drawBeams = function (sim, run, X, Y, T) { this.daylight(T); const l = this._bars; this._bars = null; if (l) spread(l, this); if (l) for (const a of l) bar.apply(this, a); return beams.apply(this, arguments); };
 
+  /* under the storm the dial shows a cloud and rain, and stays so */
+  const stormDial = cv => {
+    const z = Math.min(3, window.devicePixelRatio || 1), n = Math.round(46 * z); if (cv.width !== n) cv.width = cv.height = n; const g = cv.getContext('2d'); g.setTransform(n / 46, 0, 0, n / 46, 0, 0); g.clearRect(0, 0, 46, 46); g.save(); g.beginPath(); g.arc(23, 23, 17.4, 0, TAU); g.clip();
+    const sky = g.createLinearGradient(0, 5, 0, 41); sky.addColorStop(0, '#33465c'); sky.addColorStop(1, '#6f8c9c'); g.fillStyle = sky; g.fillRect(0, 0, 46, 46);
+    g.strokeStyle = '#cfe4f4'; g.lineWidth = 1.3; g.lineCap = 'round'; g.globalAlpha = .85; g.beginPath(); for (const [x, y] of [[14, 28], [19, 31], [24, 28], [29, 31], [33, 27], [16.5, 35], [26.5, 35]]) { g.moveTo(x, y); g.lineTo(x + 1.3, y + 4); } g.stroke(); g.globalAlpha = 1;
+    for (const [dy, col] of [[1.4, '#5d7186'], [0, '#c9d5e0']]) { g.fillStyle = col; g.beginPath(); for (const [x, y, r] of [[15, 21, 5], [21, 17, 6.4], [28, 18.5, 5.4], [32.5, 21.6, 4.2]]) { g.moveTo(x + r, y + dy); g.arc(x, y + dy, r, 0, TAU); } g.rect(14, 20 + dy, 19, 6); g.fill(); }
+    rim(g);
+  };
+  const rim = g => { g.restore(); g.lineWidth = 2.6; g.strokeStyle = '#3a200c'; g.beginPath(); g.arc(23, 23, 19.6, 0, TAU); g.stroke(); const ring = g.createLinearGradient(6, 4, 38, 42); ring.addColorStop(0, '#ffe7a4'); ring.addColorStop(.5, '#b98236'); ring.addColorStop(1, '#6e4416'); g.strokeStyle = ring; g.lineWidth = 2.6; g.beginPath(); g.arc(23, 23, 18, 0, TAU); g.stroke(); };
   /* ---------- the clock ---------- a small dial: the sun, then the moon, travels over the hills */
   Sky.dial = function (cv, clock) {
+    if (MAP.def && MAP.def.storm) return stormDial(cv);
     const z = Math.min(3, window.devicePixelRatio || 1), n = Math.round(46 * z); if (cv.width !== n) cv.width = cv.height = n; const g = cv.getContext('2d'), h = Sky.hour(clock), k = Sky.at(h), day = h >= 6 && h < 19.5, q = day ? (h - 6) / 13.5 : ((h + 24 - 19.5) % 24) / 10.5;
     g.setTransform(n / 46, 0, 0, n / 46, 0, 0); g.clearRect(0, 0, 46, 46); g.save(); g.beginPath(); g.arc(23, 23, 17.4, 0, TAU); g.clip();
     const top = k.mul.map((v, i) => v * [.42, .66, .92][i]), low = k.air, sky = g.createLinearGradient(0, 5, 0, 36), str = (a, m) => `rgb(${a.slice(0, 3).map(v => Math.round(Math.min(255, v * m))).join()})`; sky.addColorStop(0, str(top, k.lamp > .9 ? .55 : 1)); sky.addColorStop(1, str(low, k.lamp > .9 ? .62 : 1)); g.fillStyle = sky; g.fillRect(0, 0, 46, 46);
@@ -147,6 +161,6 @@
     const x = 23 - Math.cos(q * Math.PI) * 14, y = 31 - Math.sin(q * Math.PI) * 18; const glow = g.createRadialGradient(x, y, 0, x, y, 11); glow.addColorStop(0, day ? '#fff2b8d0' : '#dfe8ff90'); glow.addColorStop(1, day ? '#ffcf6a00' : '#a8c0ff00'); g.fillStyle = glow; g.fillRect(0, 0, 46, 46);
     g.fillStyle = day ? '#fff0b0' : '#f2f4ff'; g.beginPath(); g.arc(x, y, day ? 4.2 : 3.9, 0, TAU); g.fill(); if (!day) { g.fillStyle = '#c4cce8'; for (const [a, b, r] of [[-1.2, -.6, 1], [1.2, 1, .8], [.6, -1.7, .6]]) { g.beginPath(); g.arc(x + a, y + b, r, 0, TAU); g.fill(); } }
     for (const [b, a, f] of [[28, 3.4, .5], [32, 2.4, .3]]) { g.fillStyle = str(k.mul.map((v, i) => v * [.5, .62, .6][i]), f + .15); g.beginPath(); g.moveTo(0, 46); for (let i = 0; i <= 46; i += 2) g.lineTo(i, b + Math.sin(i * .17 + b) * a + Math.sin(i * .41) * 1.1); g.lineTo(46, 46); g.fill(); }
-    g.restore(); g.lineWidth = 2.6; g.strokeStyle = '#3a200c'; g.beginPath(); g.arc(23, 23, 19.6, 0, TAU); g.stroke(); const ring = g.createLinearGradient(6, 4, 38, 42); ring.addColorStop(0, '#ffe7a4'); ring.addColorStop(.5, '#b98236'); ring.addColorStop(1, '#6e4416'); g.strokeStyle = ring; g.lineWidth = 2.6; g.beginPath(); g.arc(23, 23, 18, 0, TAU); g.stroke();
+    rim(g);
   };
 })();

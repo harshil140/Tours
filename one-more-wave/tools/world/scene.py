@@ -14,7 +14,7 @@ EL = math.radians(52); SE, CE = math.sin(EL), math.cos(EL)
 rng = np.random.default_rng(11)
 W3 = lambda x, y, l: (x, -y / SE, l / CE)              # game tile + lift -> Blender
 at = lambda A, x, y: nd.map_coordinates(A, [np.atleast_1d((np.asarray(y) - Y0) * RES), np.atleast_1d((np.asarray(x) - X0) * RES)], order=1, mode='nearest')
-WATER = -.2; SNOW = D.get('theme') == 'snow'; WILD = D.get('theme') == 'jungle'; BLOOM = D.get('theme') == 'bloom'; SEA = D.get('theme') == 'lagoon'
+WATER = -.2; SNOW = D.get('theme') == 'snow'; WILD = D.get('theme') == 'jungle'; BLOOM = D.get('theme') == 'bloom'; STORM = D.get('theme') == 'storm'; SEA = STORM or D.get('theme') == 'lagoon'      # storm: the same coast under rain clouds
 
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; COL = sc.collection
 def mesh(name, v, f, mat=None, smooth=True, attrs=None):
@@ -95,6 +95,9 @@ if BLOOM:                                               # raked pale gravel, fre
 if SEA:                                                 # shell sand, rippled; fresh short grass
     sand = g.mix(mid, C('#c9b68f'), C('#e6d8b6')); sand = g.mix(g.ramp(fine, .54, .7, 0, .45), sand, C('#b7a47e')); sand = g.mix(g.ramp(g.noise(14., 2.), .66, .71, 0, .7), sand, C('#f6eedb')); sand = g.mix(g.ramp(g.n('TexWave', {'Vector': g.pos(), 'Scale': 1.7, 'Distortion': 5., 'Detail': 3.}, out=1), .55, .8, 0, .22), sand, C('#f0e4c6'))
     turf = g.mix(g.noise(5., 5., rough=.7), C('#42762c'), C('#8bb548')); turf = g.mix(g.ramp(big, .42, .66), turf, g.mix(mid, C('#4f8a34'), C('#a0c556'))); turf = g.mix(g.ramp(g.noise(10., 4., rough=.7), .6, .74, 0, .4), turf, C('#bcd672'))
+if STORM:                                               # rain-soaked: cool grey sand, deep green, everything a shade darker
+    sand = g.mix(mid, C('#8d8a7e'), C('#b4afa0')); sand = g.mix(g.ramp(fine, .54, .7, 0, .45), sand, C('#7b786d')); sand = g.mix(g.ramp(g.noise(14., 2.), .66, .71, 0, .6), sand, C('#d3cfc2')); sand = g.mix(g.ramp(g.n('TexWave', {'Vector': g.pos(), 'Scale': 1.7, 'Distortion': 5., 'Detail': 3.}, out=1), .55, .8, 0, .25), sand, C('#c4c1b4'))
+    turf = g.mix(g.noise(5., 5., rough=.7), C('#25502a'), C('#5b8a3e')); turf = g.mix(g.ramp(big, .42, .66), turf, g.mix(mid, C('#2f6033'), C('#6d9a45'))); turf = g.mix(g.ramp(g.noise(10., 4., rough=.7), .6, .74, 0, .4), turf, C('#86ad58'))
 rag = g.math('ADD', g.attr('green'), g.math('MULTIPLY', g.math('SUBTRACT', g.noise(4.5, 6., rough=.7), .5), .75)); col = g.mix(g.ramp(rag, .32, .56), sand, turf)
 d = g.attr('road'); warp = g.n('VectorMath', {0: g.pos(), 1: g.n('VectorMath', {0: g.n('TexNoise', {'Vector': g.pos(), 'Scale': 3., 'Detail': 2.}, out=1), 1: (.16, .16, 0)}, operation='MULTIPLY')}, operation='ADD')
 edge = g.n('TexVoronoi', {'Vector': warp, 'Scale': 6.2, 'Randomness': .85}, feature='DISTANCE_TO_EDGE'); cell = g.n('RGBToBW', {'Color': g.n('TexVoronoi', {'Vector': warp, 'Scale': 6.2, 'Randomness': .85}, out=1)})
@@ -110,6 +113,7 @@ if WILD:                                                # a trodden earth track,
     flag = g.mix(.25, flag, C('#8d8a62')); flag = g.mix(g.math('MULTIPLY', joint, .9), flag, C('#4a6a28'))
 if BLOOM: flag = g.mix(.42, flag, C('#d5d0c2')); flag = g.mix(g.math('MULTIPLY', joint, .75), flag, C('#6f8a48')); col = g.mix(g.ramp(d, .32, .5, .9, 0), col, sand)      # pale slabs, moss in the joints
 if SEA: flag = g.mix(.5, flag, C('#e6dfcc')); flag = g.mix(g.math('MULTIPLY', joint, .8), flag, C('#c9b88e')); col = g.mix(g.ramp(d, .32, .52, .95, 0), col, sand)      # sun-bleached slabs, sand in the joints
+if STORM: flag = g.mix(.42, flag, C('#7f8a8e')); flag = g.mix(g.math('MULTIPLY', joint, .75), flag, C('#4c6a3e'))      # dark wet slabs, moss in the joints
 col = g.mix(paved, col, flag)
 # old footings where towers may stand: smaller, warmer flagstones than the road, sunk in the earth, their edge lost slab by slab, sand and moss over them
 ed2 = g.n('TexVoronoi', {'Vector': warp, 'Scale': 8.5, 'Randomness': .8}, feature='DISTANCE_TO_EDGE'); ce2 = g.n('RGBToBW', {'Color': g.n('TexVoronoi', {'Vector': warp, 'Scale': 8.5, 'Randomness': .8}, out=1)}); jo2 = g.ramp(g.math('ADD', ed2, g.math('MULTIPLY', g.math('SUBTRACT', fine, .5), .05)), .008, .04, 1, 0)
@@ -120,7 +124,10 @@ bank = g.attr('river'); col = g.mix(g.ramp(g.math('ADD', bank, g.math('MULTIPLY'
 rockc = g.mix(g.noise(1.4, 6., rough=.7), C('#6a6258') if not SNOW else C('#5c6067'), C('#b5ab98') if not SNOW else C('#dfe6ef')); col = g.mix(g.ramp(g.attr('steep'), *((1.45, 2.1) if BLOOM or SEA else (.9, 1.5))), col, rockc)
 relief = g.math('ADD', g.math('MULTIPLY', g.noise(8., 7., rough=.72), .7), g.math('ADD', g.math('MULTIPLY', g.math('MULTIPLY', paved, g.math('SUBTRACT', 1., joint)), .55), g.math('MULTIPLY', g.math('MULTIPLY', laid, g.math('SUBTRACT', 1., jo2)), .55)))
 if WILD: col = g.mix(g.ramp(g.math('ADD', g.attr('steep'), g.math('MULTIPLY', g.noise(2.2, 5.), .8)), 1.5, 1.9, 0, .5), col, C('#3c5a24'))
-ground = g.surf(col, .95, relief, .75, .075)
+if STORM:                                               # rain stands in the hollows of the road and the sand, and mirrors the clouds
+    pud = g.ramp(g.math('ADD', g.noise(1.25, 4., rough=.5), g.ramp(d, .1, .75, .06, -.1)), .6, .64); pud = g.math('MULTIPLY', pud, g.ramp(g.attr('green'), .15, .4, 1, 0)); pud = g.math('MULTIPLY', pud, g.ramp(g.attr('steep'), .25, .5, 1, 0)); rim = g.ramp(g.math('ADD', g.noise(1.25, 4., rough=.5), g.ramp(d, .1, .75, .06, -.1)), .53, .62, 0, .42)
+    col = g.mix(rim, col, g.mix(1., col, C('#8e979a'), 'MULTIPLY')); col = g.mix(g.math('MULTIPLY', pud, .8), col, g.mix(g.noise(2.2, 3.), C('#5f7076'), C('#a3b0b3'))); wet = g.math('SUBTRACT', .62, g.math('MULTIPLY', pud, .56)); relief = g.math('MULTIPLY', relief, g.math('SUBTRACT', 1., g.math('MULTIPLY', pud, .96)))
+ground = g.surf(col, .95, relief, .75, .075) if not STORM else g.surf(col, wet, relief, .75, .075, spec=.5)
 
 if SNOW: H = H + .075 * np.exp(-((dRoad - .53 - .05 * field(.3, 61)) / .1) ** 2) * np.clip((dRiver - 1.1) / .4, 0, 1) * np.clip((PAD - .45) / .2, 0, 1) + .03 * field(.45, 62) * np.clip((dRoad - .5) / .3, 0, 1) * np.clip((PAD - .5) / .2, 0, 1)      # ploughed banks and soft drifts
 H = H + .018 * np.clip((.46 - PAD) / .2, 0, 1)
@@ -182,7 +189,7 @@ for q in range(0, len(road), 1):                       # kerb stones and pebbles
 # ---------- grass: long dry blades in clumps, each throwing its shadow ----------
 N = 330000; x = rng.uniform(VIEW[0] - .5, VIEW[2] + .5, N); y = rng.uniform(VIEW[1], VIEW[3] + 1, N); clump = at(field(.14, 21), x, y); gr = at(GREEN, x, y)
 ok = (gr + clump * .2 > .42 + rng.uniform(-.12, .3, N)) & (at(steep, x, y) < (1.3 if not BLOOM else np.where(at(dRiver, x, y) < 1.1, 9, 1.3))) & (at(dRoad, x, y) > .4); x, y = x[ok], y[ok]; l = at(H, x, y); clump = clump[ok]; N = len(x); tuft = np.clip(.8 + clump * .35, .4, 1.7); VV, FF, CC = [], [], []
-hue = np.clip(.5 + .3 * at(field(.7, 22), x, y) + rng.normal(0, .18, N), 0, 1)[:, None]; dry, lush = np.array(C('#a9bf5a' if BLOOM else '#b5cf62' if SEA else '#b89a44' if not WILD else '#9aa24a')[:3]), np.array(C('#8a7440' if SNOW else '#4a7a2a' if WILD else '#5c9a34' if BLOOM else '#66a63a' if SEA else '#6f9a2c')[:3])
+hue = np.clip(.5 + .3 * at(field(.7, 22), x, y) + rng.normal(0, .18, N), 0, 1)[:, None]; dry, lush = np.array(C('#93ae58' if STORM else '#a9bf5a' if BLOOM else '#b5cf62' if SEA else '#b89a44' if not WILD else '#9aa24a')[:3]), np.array(C('#8a7440' if SNOW else '#4a7a2a' if WILD else '#5c9a34' if BLOOM else '#4c8e3f' if STORM else '#66a63a' if SEA else '#6f9a2c')[:3])
 for b in range(5):
     a = rng.uniform(0, 6.28, N); lean = rng.uniform(.03, .13, N) * tuft; h = .15 * tuft * rng.uniform(.5, 1.25, N); wd = .009 + .006 * rng.random(N); px, py = x + rng.normal(0, .035, N), y + rng.normal(0, .035, N); sx_, sy_ = -np.sin(a) * wd, np.cos(a) * wd
     p0 = np.c_[px - sx_, -py / SE - sy_, l / CE - .01]; p1 = np.c_[px + sx_, -py / SE + sy_, l / CE - .01]; p2 = np.c_[px + np.cos(a) * lean, -py / SE + np.sin(a) * lean, l / CE + h]
@@ -203,6 +210,9 @@ if SNOW: foam = w.math('MULTIPLY', foam, .45)
 if SEA:                                                 # clear over white sand, turquoise, then blue
     wc = w.mix(w.ramp(dep, .0, .3), C('#b4dcc6'), C('#5fc0b4')); wc = w.mix(w.ramp(dep, .2, .55), wc, C('#2f9ca4')); wc = w.mix(w.ramp(dep, .55, 1.), wc, C('#1c748c')); wc = w.mix(w.ramp(w.noise(.55, 6., rough=.7), .54, .66, 0, .45), wc, C('#1f7480')); wc = w.mix(.18, wc, w.mix(w.noise(1.1, 5.), C('#1c8494'), C('#74cfc4')))
 if SEA: foam = w.math('MULTIPLY', w.ramp(w.math('ADD', dep, w.math('MULTIPLY', w.math('SUBTRACT', w.noise(4., 3.), .5), .12)), .025, .085, .8, 0), 1.)
+if STORM:                                               # grey-green and restless: long swells, broken white crests, broad surf
+    swell = w.n('VectorMath', {0: w.pos(), 1: (.55, 1.9, 1)}, operation='MULTIPLY'); wc = w.mix(w.ramp(dep, .0, .3), C('#a9beb2'), C('#5f918c')); wc = w.mix(w.ramp(dep, .18, .5), wc, C('#3b6f74')); wc = w.mix(w.ramp(dep, .5, 1.), wc, C('#274f5c')); wc = w.mix(.42, wc, w.mix(w.noise(1.5, 6., swell, .65), C('#1f4552'), C('#6fa09c')))
+    crest = w.math('MULTIPLY', w.ramp(w.noise(1.9, 7., swell, .72), .6, .67, 0, .85), w.ramp(w.noise(7., 5., swell, .7), .42, .6)); shore = w.ramp(w.math('ADD', dep, w.math('MULTIPLY', w.math('SUBTRACT', w.noise(3.2, 5., rough=.65), .5), .3)), .05, .16, .95, 0); lace = w.math('MULTIPLY', w.ramp(w.math('ABSOLUTE', w.math('SUBTRACT', w.math('ADD', dep, w.math('MULTIPLY', w.math('SUBTRACT', w.noise(2.2, 5., rough=.6), .5), .35)), .34)), .0, .055, .8, 0), w.ramp(w.noise(5.5, 5., rough=.7), .4, .58)); shore = w.math('MULTIPLY', shore, w.ramp(w.noise(6., 6., rough=.75), .36, .58, .42, 1.)); foam = w.math('MAXIMUM', w.math('MAXIMUM', shore, lace), crest)
 if BLOOM: foam = w.math('MULTIPLY', foam, .3)      # a still pond
 wc = w.mix(w.math('MINIMUM', foam, 1.), wc, C('#f2fdff')); wro = .16
 if SNOW:
@@ -342,12 +352,14 @@ def frond(o, a, long_, up, droop, wide, n_, r, thin=.2):   # one feathered leaf:
     v = np.concatenate(V_).reshape(-1, 3); i = np.arange(len(v) // 4)[:, None] * 4; return v, np.r_[i + [0, 1, 2], i + [0, 2, 3]], np.repeat(np.tile(t[:, 0], 2), 4)
 def bunch(parts): v, f = join([(a, b_) for a, b_, _ in parts]); return v, f, np.concatenate([c for *_, c in parts])
 def palm(seed):
-    r = np.random.default_rng(seed); h_ = r.uniform(1.75, 2.35); lean = r.uniform(-.35, .35, 2); q = np.linspace(0, 1, 9); T_ = [np.array([lean[0] * u * u, lean[1] * u * u, h_ * u - .1]) for u in q]; wood_ = [tube(T_[i], T_[i + 1], .085 - .035 * q[i], .083 - .035 * q[i + 1] , 9) for i in range(8)]; parts = []
+    r = np.random.default_rng(seed); h_ = r.uniform(1.75, 2.35); lean = r.uniform(-.35, .35, 2) if not STORM else np.array([r.uniform(.3, .8), r.uniform(-.3, .15)]); q = np.linspace(0, 1, 9); T_ = [np.array([lean[0] * u * u, lean[1] * u * u, h_ * u - .1]) for u in q]; wood_ = [tube(T_[i], T_[i + 1], .085 - .035 * q[i], .083 - .035 * q[i + 1] , 9) for i in range(8)]; parts = []
     for i in range(17): a = i * 2.4 + r.normal(0, .12); v, f, l = frond(T_[-1], a, r.uniform(.85, 1.12), r.uniform(.12, .62) * (1.15 - i / 20), r.uniform(.6, .95), .27, 34, r); parts.append((v, f, np.clip(.2 + .5 * l + r.normal(0, .12), 0, 1)))
     if SEA:                                              # a heart of young leaves and a ring of coconuts close the crown
         for i in range(9): v, f, l = frond(T_[-1] + [0, 0, .02], i * 2.4 + .7, r.uniform(.42, .6), r.uniform(.75, 1.05), r.uniform(.35, .6), .2, 22, r); parts.append((v, f, np.clip(.4 + .5 * l, 0, 1)))
         for i in range(6): a = i * 1.05; c_ = T_[-1] + [math.cos(a) * .1, math.sin(a) * .1, -.04]; wood_ += [tube(c_ - [0, 0, .06], c_, .03, .062, 9), tube(c_, c_ + [0, 0, .06], .062, .025, 9)]
-    v, f, l = bunch(parts); return v, f, l, join(wood_)
+    v, f, l = bunch(parts)
+    if STORM: o_ = v - T_[-1]; k_ = np.hypot(o_[:, 0], o_[:, 1]); v = v + np.c_[.2 * k_ ** 1.5, -.04 * k_, .1 * k_ * np.clip(-o_[:, 0], 0, 1) - .1 * k_ * np.clip(o_[:, 0], 0, 1)]      # the wind comes off the sea and combs every crown inland
+    return v, f, l, join(wood_)
 def fern(seed):
     r = np.random.default_rng(seed); parts = []
     for i in range(15): v, f, l = frond((0, 0, .02), i * 2.4 + r.normal(0, .15), r.uniform(.5, .72), r.uniform(.35, .75), r.uniform(.45, .75), .13, 26, r); parts.append((v, f, np.clip(.25 + .55 * l + r.normal(0, .12), 0, 1)))
@@ -378,8 +390,11 @@ if WILD:
     J1 = leafmat('j1', '#14321a', '#356a28', '#82a444'); J2 = leafmat('j2', '#223f16', '#567f2c', '#a9b955'); J3 = leafmat('j3', '#10301f', '#29583a', '#6a9a64'); PL = leafmat('pl', '#1f4219', '#52842f', '#b0c25c'); FE = leafmat('fe', '#1f4a1a', '#4c8a32', '#a0c45a'); BA = leafmat('ba', '#23571d', '#5a9636', '#bccd6c')
     grow('canopy', (1, 2, 3), giant, J1); grow('canopy2', (4, 5), giant, J2); grow('canopy3', (6, 7), giant, J3); grow('flame', (8,), giant, leafmat('flame', '#3a5a14', '#d8541c', '#ff9a3a')); grow('orchid', (9,), giant, leafmat('orchid', '#2c5a28', '#c0469c', '#f49ad8'))
     grow('palm', (11, 12, 13, 14), palm, PL); grow('fern', (21, 22, 23), fern, FE); grow('treefern', (24, 25), treefern, FE); grow('banana', (26, 27, 28), banana, BA); grow('bushjungle', (31, 32), shrub, J2); grow('bloom', (33, 34, 35), shrub, leafmat('bloom', '#1f5a1c', '#4c9430', '#ff5a96'))
+if STORM:                                               # wet dark palms, rainforest crowns behind the beach, broad leaves, a few flowers
+    PL = leafmat('pl', '#1c4a24', '#4b8038', '#a3bf62'); FE = leafmat('fe', '#1f5228', '#4a8a3c', '#9cc265'); J1 = leafmat('j1', '#153a22', '#3a7236', '#84a852'); J2 = leafmat('j2', '#1f4424', '#4d7f3a', '#9ab45e'); J3 = leafmat('j3', '#143828', '#326548', '#74a272'); BA = leafmat('ba', '#235c2c', '#589a42', '#b8cf74')
+    grow('palm', (11, 12, 13, 14, 15, 16), palm, PL); grow('fern', (21, 22, 23), fern, FE); grow('treefern', (24, 25), treefern, FE); grow('banana', (26, 27, 28), banana, BA); grow('canopy', (1, 2, 3), giant, J1); grow('canopy2', (4, 5), giant, J2); grow('canopy3', (6, 7), giant, J3)
 def plant(kind_, x, y, s_, lift=None):
-    lib = KINDS[kind_]; a, w_ = lib[rng.integers(len(lib))]; M = Matrix.Translation(W3(x, y, (at(H, x, y)[0] if lift is None else lift))) @ Matrix.Rotation(rng.uniform(0, 6.28), 4, 'Z') @ Matrix.Rotation(rng.normal(0, .05), 4, 'X') @ Matrix.Diagonal((s_, s_, s_ * rng.uniform(.9, 1.1), 1)); put(a, M); put(w_, M)
+    lib = KINDS[kind_]; a, w_ = lib[rng.integers(len(lib))]; M = Matrix.Translation(W3(x, y, (at(H, x, y)[0] if lift is None else lift))) @ Matrix.Rotation(rng.uniform(0, 6.28) if not (STORM and kind_ == 'palm') else rng.uniform(-.6, .6), 4, 'Z') @ Matrix.Rotation(rng.normal(0, .05), 4, 'X') @ Matrix.Diagonal((s_, s_, s_ * rng.uniform(.9, 1.1), 1)); put(a, M); put(w_, M)
 
 # ---------- building kit: everything below is modelled, in a local frame (u right, v away, z up) ----------
 gw = Sh('greywood'); gv = gw.n('VectorMath', {0: gw.n('TexCoord', out='Object'), 1: (1.2, 10, 10)}, operation='MULTIPLY'); gn = gw.n('TexNoise', {'Vector': gv, 'Scale': 2.4, 'Detail': 6., 'Roughness': .7}); greywood = gw.surf(gw.mix(gw.math('MULTIPLY', gw.n('ObjectInfo', out='Random'), .5), gw.mix(gn, C('#5d5850'), C('#c2bcae')), C('#8f7a5e')), .85, gn, .5, .03)
@@ -387,7 +402,7 @@ ss = Sh('slab'); sn = ss.noise(5., 6., rough=.7); slab = ss.surf(ss.mix(ss.math(
 if WILD or SEA:                                                # temple stone: grey, streaked, green where rain lies on it
     sm = Sh('moss'); s1 = sm.noise(5., 6., rough=.7); sc_ = sm.mix(sm.math('MULTIPLY', sm.n('ObjectInfo', out='Random'), .55), sm.mix(s1, C('#6d6a5a'), C('#c6bfa4')), C('#8a8f78')); up_ = sm.n('SeparateXYZ', {0: sm.n('NewGeometry', out='Normal')}, 2)
     sc_ = sm.mix(sm.ramp(sm.math('ADD', sm.math('MULTIPLY', up_, .3), sm.noise(2.6, 6., rough=.72)), .62, .8, 0, .8), sc_, sm.mix(sm.noise(9., 3.), C('#33601e'), C('#7c9c3c'))); slab = sm.surf(sc_, .92, sm.noise(16., 5.), .5, .035)
-    plain = Sh('plain'); plain = plain.surf(plain.mix(plain.noise(5., 6., rough=.7), C('#7a7664'), C('#d6ceb0')), .9, plain.noise(18., 5.), .45, .03); th_ = Sh('thatch'); tv_ = th_.n('VectorMath', {0: th_.n('TexCoord', out='Object'), 1: (2, 30, 30)}, operation='MULTIPLY'); thatch = th_.surf(th_.mix(th_.n('TexNoise', {'Vector': tv_, 'Scale': 2., 'Detail': 4.}), C('#6a4e24'), C('#d8b468')), .95)
+    plain = Sh('plain'); plain = plain.surf(plain.mix(plain.noise(5., 6., rough=.7), C('#7a7664'), C('#d6ceb0')), .9, plain.noise(18., 5.), .45, .03); th_ = Sh('thatch'); tv_ = th_.n('VectorMath', {0: th_.n('TexCoord', out='Object'), 1: (2, 30, 30)}, operation='MULTIPLY'); thatch = th_.surf(th_.mix(th_.n('TexNoise', {'Vector': tv_, 'Scale': 2., 'Detail': 4.}), C('#6a4e24') if not STORM else C('#5c503a'), C('#d8b468') if not STORM else C('#b9a478')), .95)
 cl = Sh('canvas'); cu = cl.n('SeparateXYZ', {0: cl.n('TexCoord', out='Object')}, 0); canvas = cl.surf(cl.mix(cl.ramp(cl.math('SINE', cl.math('MULTIPLY', cu, 16.)), -.1, .1), C('#d8c39a'), C('#a5352a')), .9, cl.noise(9., 4.), .3, .03)
 cs = Sh('sail'); sail = cs.surf(cs.mix(cs.noise(6., 4.), C('#cbb48a'), C('#f3e6c8')), .9)
 iron = Sh('iron').surf(C('#3c3a3a'), .6, spec=.5)
@@ -643,7 +658,12 @@ def rocks():                                            # smooth boulders half i
         done.append((x, y))
         for _ in range(rng.integers(2, 5)): s_ = rng.choice([.07, .11, .17, .23], p=[.35, .3, .22, .13]); u, v = x + rng.normal(0, .2), y + rng.normal(0, .16); block(u, v, max(at(H, u, v)[0], WATER - .04), s_ * 1.3, s_, s_ * .8, rng.uniform(0, 6), BLOCKS if s_ > .1 else STONES)
         if len(done) > 34: break
-MOREMAKE = {'rocks': rocks, 'lighthouse': lighthouse, 'sailboat': sailboat, 'pagoda': pagoda, 'teahouse': teahouse, 'torii': torii, 'toro': toro, 'pyramid': pyramid, 'torch': torch, 'ruin': ruin, 'gate': gate, 'stele': stele, 'hut': hut, 'canoe': canoe, 'serpent': serpent, 'lilies': lilies, 'stepping': stepping, 'hanging': hanging}
+def driftwood(x, y, turn=0., long_=.8):                    # a bleached trunk thrown up by the waves, two stumps of branches on it
+    S_ = Site(x, y, turn); vv, ff = tube((-long_ / 2, 0, .05), (long_ * .1, .03, .07), .06, .055, 10); put(mesh('drift', vv, ff, driftm, True), Matrix.Translation(S_.o) @ S_.R.to_4x4()); vv, ff = tube((long_ * .1, .03, .07), (long_ / 2, -.03, .1), .055, .03, 10); put(mesh('drift', vv, ff, driftm, True), Matrix.Translation(S_.o) @ S_.R.to_4x4())
+    for a, b_ in (((-.1, 0, .08), (.02, .16, .2)), ((.16, .02, .08), (.3, -.12, .16))): vv, ff = tube(a, b_, .028, .012, 7); put(mesh('twig', vv, ff, driftm, True), Matrix.Translation(S_.o) @ S_.R.to_4x4())
+def stack(x, y, s_=1.):                                 # a sea stack: black rocks the surf breaks on
+    for u, v, q, t in ((0, 0, .34, 1.7), (.3, .12, .22, 1.2), (-.28, .1, .2, 1.1), (.08, .26, .15, .9), (-.5, .2, .12, .8), (.52, .22, .11, .8)): block(x + u * s_, y + v * s_, WATER - .06, q * s_ * 1.15, q * s_, q * s_ * t, rng.uniform(0, 6))
+MOREMAKE = {'driftwood': driftwood, 'stack': stack, 'rocks': rocks, 'lighthouse': lighthouse, 'sailboat': sailboat, 'pagoda': pagoda, 'teahouse': teahouse, 'torii': torii, 'toro': toro, 'pyramid': pyramid, 'torch': torch, 'ruin': ruin, 'gate': gate, 'stele': stele, 'hut': hut, 'canoe': canoe, 'serpent': serpent, 'lilies': lilies, 'stepping': stepping, 'hanging': hanging}
 MAKE = {'lamp': lamp, 'fir': fir, 'gifts': gifts, 'chapel': chapel, 'mill': mill, 'hall': hall, 'house': house, 'well': well, 'tent': tent, 'logs': logs, 'crate': crate, 'fence': lambda *p: fence(p)}
 kind = np.array(K['kind']).reshape(K['rows'], K['cols']); liftT = np.array(K['lift']).reshape(kind.shape)
 keep = [(x + u * p, y + v * q - at(H, x + u * p, y + v * q)[0]) for x, y, p, q in D['zones'] for u in np.linspace(-1, 1, 9) for v in (-.7, 0, .8) if u * u + v * v < 1.2]
@@ -662,14 +682,14 @@ def tree(kind_, x, y, s_):                              # what would stand in or
     if abs(u) < 1.75 and -.75 < v < (.95 if kind_.startswith(('bush', 'fern', 'banana', 'bloom')) else 2.6) and (v > 0 or abs(u) < 1.6): [bpy.data.objects.remove(o) for o in list(COL.objects)[n_:]]; print('no', kind_, round(x, 2), round(y - at(H, x, y)[0], 2)); return
     woods.append((x, y, s_, kind_)); nt += 1
 for nm, x, y, s_ in D['trees']: tree(nm, x, y, s_); spots.append((x, y, s_ * .7))
-TREES = ['palm'] * 7 if SEA else ['sakura', 'sakura2', 'maple', 'sakura3', 'sakura', 'maple', 'sakura2'] if BLOOM else ['bare', 'bare', 'pine', 'bare', 'bare', 'bare', 'pine'] if SNOW else ['canopy', 'canopy2', 'palm', 'canopy3', 'canopy', 'canopy2', 'palm'] if WILD else ['amber', 'gold', 'amber', 'gold', 'scarlet', 'green', 'pine']; BUSH = ['bushhib', 'fern', 'bushgreen', 'bushvio', 'fern', 'bushsun'] if SEA else ['bushazalea', 'bushgreen', 'bushpink', 'bushgreen', 'bushazalea', 'bushgreen'] if BLOOM else ['bush', 'bushfrost', 'bushfrost', 'bush', 'bushfrost', 'bushfrost'] if SNOW else ['banana', 'fern', 'fern', 'bushjungle', 'fern', 'bloom'] if WILD else ['bush', 'bush', 'bushwine', 'bushred', 'bush', 'bushgold']
+TREES = ['palm', 'canopy', 'canopy2', 'palm', 'canopy3', 'palm'] if STORM else ['palm'] * 7 if SEA else ['sakura', 'sakura2', 'maple', 'sakura3', 'sakura', 'maple', 'sakura2'] if BLOOM else ['bare', 'bare', 'pine', 'bare', 'bare', 'bare', 'pine'] if SNOW else ['canopy', 'canopy2', 'palm', 'canopy3', 'canopy', 'canopy2', 'palm'] if WILD else ['amber', 'gold', 'amber', 'gold', 'scarlet', 'green', 'pine']; BUSH = ['banana', 'fern', 'bushgreen', 'treefern', 'fern', 'bushhib'] if STORM else ['bushhib', 'fern', 'bushgreen', 'bushvio', 'fern', 'bushsun'] if SEA else ['bushazalea', 'bushgreen', 'bushpink', 'bushgreen', 'bushazalea', 'bushgreen'] if BLOOM else ['bush', 'bushfrost', 'bushfrost', 'bush', 'bushfrost', 'bushfrost'] if SNOW else ['banana', 'fern', 'fern', 'bushjungle', 'fern', 'bloom'] if WILD else ['bush', 'bush', 'bushwine', 'bushred', 'bush', 'bushgold']
 for _ in range(9000):
     x, y = rng.uniform(VIEW[0] - .8, VIEW[2] + .8), rng.uniform(-1.2, VIEW[3] + 2.2); out = x < -.6 or x > EASTEND or y > 14.6 or y < .2; pines = at(forest, x, y)[0] > .35
     kind_ = ('palm' if WILD or SEA else 'pine') if (pines and rng.random() < (.45 if WILD else .3 if BLOOM else .75)) else TREES[rng.integers(6)]; s_ = rng.uniform(.8, 1.12) if kind_ != 'pine' else rng.uniform(.75, 1.15); R_ = (1.0 if kind_ not in ('pine', 'palm') else .55 if kind_ == 'pine' else .75) * s_; s_ *= 1 if out else .82; R_ *= 1 if out else .82; tall = (2.3 if not (WILD or SEA) else 2.95) * s_ * CE + R_ * SE * .6
     r = R_ * (.62 if out else .8); near = any((a - x) ** 2 + ((b - y) * 1.25) ** 2 < (r + c * .85) ** 2 for a, b, c in spots)
     if not near and (out or (DRAFT and rng.random() < .07)) and free(x, y, r * .45) and not hides(x, y, tall, R_ * 2): tree(kind_, x, y, s_); spots.append((x, y, r)); continue
     kind_ = BUSH[rng.integers(6)]; s_ = rng.uniform(.4, .95); r = .5 * s_
-    if rng.random() < (.3 if WILD else .12 if BLOOM or SEA else .035) and free(x, y, r * .8) and not hides(x, y, .55 * s_, s_) and not any((a - x) ** 2 + (b - y) ** 2 < (r + c * .8) ** 2 for a, b, c in spots): tree(kind_, x, y, s_); spots.append((x, y, r))
+    if rng.random() < (.3 if WILD or STORM else .12 if BLOOM or SEA else .035) and free(x, y, r * .8) and not hides(x, y, .55 * s_, s_) and not any((a - x) ** 2 + (b - y) ** 2 < (r + c * .8) ** 2 for a, b, c in spots): tree(kind_, x, y, s_); spots.append((x, y, r))
 json.dump([[round(float(x), 2), round(float(y - at(H, x, y)[0]), 2), round(float(s_), 2), k_] for x, y, s_, k_ in woods], open(os.path.join(WORK, 'woods.json'), 'w'))      # every tree and bush as the picture shows it, for the swaying in art-alive.js
 if DRAFT: json.dump([[k_, round(float(x), 2), round(float(y), 2), round(float(s_), 2)] for x, y, s_, k_ in woods if s_ > .6 and not k_.startswith(('bush', 'fern', 'banana', 'bloom')) and -.6 < x < EASTEND and .2 < y < 14.6], open(os.path.join(WORK, 'trees.json'), 'w'))
 # ---------- fallen leaves, thickest under the trees that dropped them ----------
@@ -735,7 +755,8 @@ if os.environ.get('OMW_SIGN'):                         # only the builder's sign
     sc.render.film_transparent = True; sc.render.image_settings.color_mode = 'RGBA'
 # ---------- light and camera ----------
 sun = bpy.data.lights.new('sun', 'SUN'); sun.energy = 3.5 if SNOW else 6.5 if WILD else 5.4 if BLOOM else 5.6 if SEA else 5.2; sun.angle = math.radians(.9); sun.color = (1, .93, .82) if SNOW else (1, .93, .74) if WILD else (1, .94, .84) if BLOOM or SEA else (1, .9, .74); o = bpy.data.objects.new('sun', sun); COL.objects.link(o); o.rotation_euler = Vector((-.6, -.8, 1.) if os.environ.get('OMW_SIGN') else (-1, .5, .95) if SNOW else (-1, .45, 1.25)).to_track_quat('Z', 'Y').to_euler()
-wl = bpy.data.worlds.new('sky'); sc.world = wl; wl.use_nodes = True; wl.node_tree.nodes['Background'].inputs[0].default_value = (.52, .66, 1, 1); wl.node_tree.nodes['Background'].inputs[1].default_value = .52 if SNOW else .7 if WILD else .62 if BLOOM or SEA else .5
+if STORM: sun.energy = 2.6; sun.angle = math.radians(34); sun.color = (.9, .96, 1)      # no sun, only the brighter side of the clouds: soft shadows
+wl = bpy.data.worlds.new('sky'); sc.world = wl; wl.use_nodes = True; wl.node_tree.nodes['Background'].inputs[0].default_value = (.52, .66, 1, 1) if not STORM else (.8, .89, 1, 1); wl.node_tree.nodes['Background'].inputs[1].default_value = 1.05 if STORM else .52 if SNOW else .7 if WILD else .62 if BLOOM or SEA else .5
 cam = bpy.data.cameras.new('cam'); cam.type = 'ORTHO'; co = bpy.data.objects.new('cam', cam); COL.objects.link(co); sc.camera = co; x0, y0, x1, y1 = CROP or VIEW; cam.clip_end = 400
 co.rotation_euler = (math.pi / 2 - EL, 0, 0); co.location = Vector(W3((x0 + x1) / 2, (y0 + y1) / 2, 0)) + Vector((0, -CE, SE)) * 90; r = sc.render
 r.resolution_x, r.resolution_y = round((x1 - x0) * PPT), round((y1 - y0) * PPT); cam.ortho_scale = max(x1 - x0, y1 - y0)

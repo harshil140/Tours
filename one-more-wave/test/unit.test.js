@@ -477,7 +477,7 @@ test('two towers can be fused in the middle of a wave', () => {
 });
 test('each land has its own twenty waves, and seeds vary them', () => {
   const plans = (map, seed) => { OMW.useMap(map); return Array.from({ length: 20 }, (_, i) => OMW.wavePlan(seed, i + 1, 'normal').map(g => g.type).join()); };
-  for (const m of ['citadel', 'gorge', 'temple', 'blossom', 'lagoon']) { assert.equal(OMW.WAVES[m].length, 20); for (const w of OMW.WAVES[m]) for (const p of w) for (const [type, n] of p) assert.ok(ENEMIES[type] && n > 0, type); for (const w of [5, 10, 15, 20]) assert.ok(OMW.WAVES[m][w - 1].every(p => p.some(g => ENEMIES[g[0]].boss))); }
+  for (const m of ['citadel', 'gorge', 'temple', 'blossom', 'lagoon', 'monsoon']) { assert.equal(OMW.WAVES[m].length, 20); for (const w of OMW.WAVES[m]) for (const p of w) for (const [type, n] of p) assert.ok(ENEMIES[type] && n > 0, type); for (const w of [5, 10, 15, 20]) assert.ok(OMW.WAVES[m][w - 1].every(p => p.some(g => ENEMIES[g[0]].boss))); }
   const a = plans('citadel', 1), b = plans('gorge', 1); assert.ok(a.filter((p, i) => p === b[i]).length <= 2); assert.deepEqual(plans('citadel', 1), a); assert.ok([2, 3, 4, 5].some(s => plans('citadel', s).join('|') !== a.join('|')));
 });
 test('the royal purse: ten times 500 gold, in a fight or between waves; older saves receive the gifts', () => {
@@ -488,7 +488,7 @@ test('the royal purse: ten times 500 gold, in a fight or between waves; older sa
 });
 test('battle items: used once, refilled by a boss, and each does its job', () => {
   const { Run, Sim, Items, MAP } = OMW;
-  for (const map of ['citadel', 'gorge', 'temple', 'blossom', 'lagoon']) {
+  for (const map of ['citadel', 'gorge', 'temple', 'blossom', 'lagoon', 'monsoon']) {
     const run = Run.create('engineer', 5, map); run.wave = 7; run.hp = 1e5; run.maxHp = 1e5 + 9; run.towers = []; run.hero = { x: 1, y: 7 }; Items.stock(run); const sim = new Sim(run);
     assert.equal(Items.use(sim, 'heal'), false, 'only during a wave'); sim.startWave('normal'); for (let i = 0; i < 6 / OMW.DT; i++) sim.step(OMW.DT);
     assert.ok(Items.use(sim, 'heal') && run.hp > 1e5 && !Items.use(sim, 'heal'));
@@ -540,7 +540,7 @@ test('the building grid: every tower keeps its own ground, and links with all th
   assert.ok(Run.fusionOptions(run, p).find(o => o.recipe === f).adjacent); assert.ok(Run.move(run, q, x + 1, y), 'a quarter step');
   q.x = x + far - .05; q.y = y; assert.ok(Run.fusionOptions(run, p).find(o => o.recipe === f).adjacent); q.x = x + far + .1; assert.ok(!Run.fusionOptions(run, p).find(o => o.recipe === f).adjacent);
   /* no spot has room for more neighbours than before */
-  for (const m of ['citadel', 'gorge', 'temple', 'blossom', 'lagoon']) { const r = Run.create('marshal', 1, m), n = Run.nearest(r, r.towers[0].x, r.towers[0].y); assert.ok(n && Math.hypot(n.x - r.towers[0].x, n.y - r.towers[0].y) >= 1); }
+  for (const m of ['citadel', 'gorge', 'temple', 'blossom', 'lagoon', 'monsoon']) { const r = Run.create('marshal', 1, m), n = Run.nearest(r, r.towers[0].x, r.towers[0].y); assert.ok(n && Math.hypot(n.x - r.towers[0].x, n.y - r.towers[0].y) >= 1); }
 });
 
 test('the hours only colour the picture: a day comes round, and no rule reads the clock', () => {

@@ -67,7 +67,11 @@ OMW.MAPS = [
   /* the same size; its whole road shows in portrait. Open sea comes from relief.js (`sea`), so the river is a dummy far away. See tools/world/lagoon.json */
   { id: 'lagoon', name: 'Turquoise Lagoon', note: 'Islands in a warm sea, joined by four wooden piers.', big: true, view: [-6.15,-3.1,13.05,17.9], fit: true, cols: 7, rows: 16, hp: 1.15, late: .95, dot: .47, boss: 0.3, haze: 5, learns: true, grants: [6, 9, 12, 15, 18], zones: [[3.1,0.0,3.0,0.75],[3.3,2.85,3.3,1.0],[3.6,5.7,2.9,0.95],[3.3,8.45,3.0,0.95],[2.8,12.35,2.4,0.8],[2.7,15.1,2.4,1.0]], grove: [], fords: [],
     river: [[-60,-60],[-60,-50]],
-    way: [[-0.7,1.7],[1.2,1.2],[3.6,1.6],[5.8,1.2],[7.2,2.1],[6.9,3.7],[5,4.4],[2.6,4.1],[0.5,4.5],[-0.4,5.7],[0.5,7.0],[2.8,7.2],[5,6.9],[6.9,7.4],[7.3,8.7],[6.1,9.8],[4,9.7],[1.6,9.9],[-0.1,10.9],[-0.2,12.6],[1.3,13.8],[3.6,13.4],[5.4,14.2],[6.7,14.2]] }
+    way: [[-0.7,1.7],[1.2,1.2],[3.6,1.6],[5.8,1.2],[7.2,2.1],[6.9,3.7],[5,4.4],[2.6,4.1],[0.5,4.5],[-0.4,5.7],[0.5,7.0],[2.8,7.2],[5,6.9],[6.9,7.4],[7.3,8.7],[6.1,9.8],[4,9.7],[1.6,9.9],[-0.1,10.9],[-0.2,12.6],[1.3,13.8],[3.6,13.4],[5.4,14.2],[6.7,14.2]] },
+  /* the same size and the same way of building, under a storm that never moves on: `storm` keeps one hour of its own (art-storm.js). See tools/world/monsoon.json */
+  { id: 'monsoon', name: 'Monsoon Bay', note: 'A jungle shore in warm rain. Thunder far out at sea.', big: true, view: [-6.15,-3.1,13.05,17.9], fit: true, storm: true, cols: 7, rows: 16, hp: 1.15, late: .95, dot: .47, boss: 0.3, haze: 5, learns: true, grants: [6, 9, 12, 15, 18], zones: [[3.9,0.2,2.2,0.75],[3.2,3.2,2.9,0.75],[4.9,6.3,2.0,0.85],[3.4,9.2,2.9,0.75],[4.3,12.2,2.3,0.95],[2.9,15.0,2.4,0.75]], grove: [], fords: [],
+    river: [[-60,-60],[-60,-50]],
+    way: [[-0.7,1.2],[1.4,1.0],[3.0,1.9],[4.9,2.4],[6.7,1.9],[7.4,3.4],[6.2,4.8],[3.9,4.9],[1.9,4.4],[0.4,5.2],[0.1,6.9],[1.4,8.2],[3.8,8.0],[6.1,7.5],[7.3,8.8],[6.5,10.3],[4.3,10.7],[2.0,10.3],[0.3,11.1],[0.1,12.8],[1.6,14.1],[3.8,13.7],[5.4,14.3],[6.7,14.3]] }
 ];
 
 /* centripetal-style smoothing: a dense line through the points */

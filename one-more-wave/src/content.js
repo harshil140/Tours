@@ -135,6 +135,13 @@
       v('splitter6 grunt6'), v('watcher2 swarm18'), v('raven8 pavise2 grunt6'), v('jelly9 hound6', 'regen8 runner8'), v('grunt9 shade1'),
       v('tank6 jelly6'), v('watcher3 raven9'), v('swarm28 splitter6', 'hound12 jelly7'), v('pavise2 regen7 raven8 jelly4'), v('jelly6 swarm14 devourer1')
     ],
+    /* the storm coast: jelly and spiders washed ashore, birds blown in, things that heal in the rain */
+    monsoon: [
+      v('grunt6'), v('swarm12', 'jelly2 grunt4'), v('jelly3 grunt4'), v('swarm12 grunt4', 'regen3 grunt5'), v('grunt5 colossus1'),
+      v('hound5 jelly3'), v('raven6 grunt5', 'swarm18 regen3'), v('jelly6 runner5'), v('regen6 swarm12'), v('swarm12 brood1'),
+      v('splitter5 jelly5'), v('pavise2 hound7'), v('watcher2 swarm20 jelly3'), v('raven8 regen7', 'tank5 jelly6'), v('swarm14 shade1'),
+      v('tank5 splitter6'), v('watcher3 jelly9'), v('hound12 raven7', 'swarm28 regen7'), v('pavise2 splitter6 jelly7'), v('swarm18 regen4 devourer1')
+    ],
     /* the spring valley: a short road, so fewer of everything, and spiders early */
     blossom: [
       v('grunt6'), v('swarm12', 'grunt4 swarm7'), v('grunt5 jelly2'), v('swarm14 grunt4', 'hound4 grunt4'), v('grunt5 colossus1'),

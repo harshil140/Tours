@@ -73,7 +73,7 @@
   const harm = (...a) => a.map(s => s.split(' '));
   /* q: seconds to a quaver. plan: verse by verse, which tune, and whether it is sung; a verse without a tune lets the hall breathe.
      hour: lead is who sings (low pipe or not) and how far from the written octave, other is who answers; pad: how full the chords are */
-  const OWN = { temple: 'jungle', blossom: 'jungle', lagoon: 'beach' }, songOf = map => SONGS[OWN[map] || 'hall']; /* lands with a song of their own */
+  const OWN = { temple: 'jungle', blossom: 'jungle', lagoon: 'beach', monsoon: 'rain' }, songOf = map => SONGS[OWN[map] || 'hall']; /* lands with a song of their own */
   const SONGS = {
     /* D dorian, 3/4: the old hall, calm and a little wistful */
     hall: {
@@ -102,6 +102,15 @@
       harm: harm('Fj Ej Dj Cj Fj Ej Dj Cj', 'Cj Aj Fj Gj Cj Aj Fj Cj', 'Aj Ej Fj Cj Aj Ej Dj Gj'), plan: [[0, 1], [1, 1], [0, 0], [2, 1], [0, 1], [1, 0], [1, 1], [2, 0]],
       hour: { morning: { lead: [false, 0], other: [true, 0], pad: 0.9, steel: 1 }, noon: { lead: [false, 0], other: [false, 0], pad: 1, steel: 1 }, evening: { lead: [true, 0], other: [false, 0], pad: 1.2, steel: 0.45 }, night: { lead: [true, -12], other: [true, 0], pad: 1.2, steel: 0.3, hush: 1 } }
     }
+  };
+  /* A minor turning to C, a slow four: indoors while it rains. Low flutes over long bowed chords, and single bells like drops from a roof. One hour only */
+  SONGS.rain = {
+    n: 8, q: 0.47, play: rainBar, tune: [
+      verse('E4:3 G4:1 A4:4 | C5:3 B4:1 G4:4 | A4:2 G4:2 E4:4 | D4:6 -:2 | E4:3 G4:1 A4:4 | C5:2 D5:2 E5:4 | D5:3 C5:1 A4:4 | A4:6 -:2'),
+      verse('C5:4 A4:4 | G4:3 A4:1 C5:4 | D5:3 C5:1 A4:4 | B4:6 -:2 | C5:4 E5:4 | D5:3 B4:1 G4:4 | A4:2 C5:2 D5:4 | E5:6 -:2'),
+      verse('E5:6 D5:2 | C5:6 -:2 | A4:4 C5:4 | E5:6 -:2 | D5:4 A4:4 | G4:4 B4:4 | C5:4 A4:4 | A4:6 -:2')],
+    harm: harm('Aj Cj Fj Gj Aj Cj Dj Aj', 'Fj Cj Dj Gj Fj Gj Dj Aj', 'Cj Aj Fj Cj Dj Ej Fj Aj'), plan: [[0, 1], [0, 0], [1, 1], [2, 0], [0, 1], [2, 1], [1, 0], [1, 1]],
+    hour: { evening: { lead: [true, 0], other: [false, 0], pad: 1.15 } }
   };
   let song = SONGS.hall, step = 0, nextAt = 0, wildAt = 0, turnAt = 0;
   const hum = () => rand(-0.008, 0.012);
@@ -168,10 +177,41 @@
     const k = L >= 4 ? 1.7 : L >= 2 ? 1.15 : H.hush ? 0.4 : 0.75; if ((!H.hush || L >= 2) && (i % 2 === 0 || i === 7)) puff(t, i % 4 === 2 ? 0.018 : 0.01, 0.08, 'bandpass', 5200, 4300, m, 0.025, 0.9);
     if (i === 3) drum(t, 0.045 * k, 128, m); else if (i === 6) drum(at, 0.055 * k, 100, m); else if (i === 7 && bar % 2) drum(t, 0.035 * k, 128, m); else if (i === 0 && L >= 2) drum(at, 0.075 * k, 62, m);
   }
+  function rainBar(at, L, H, p, Q, m) {
+    const { i, bar, v, sings, ch } = p, b = 0.018 * H.pad, up = k => ch[k] < 52 ? ch[k] + 12 : ch[k];
+    if (i === 0) { hold(ch[1], at, Q * 8, b * 1.2, m, -0.25, true); hold(ch[2], at, Q * 8, b, m, 0.25, true); hold(ch[3], at, Q * 8, b * 0.7, m, 0, true); hold(ch[0], at, Q * 8, b * (L >= 4 ? 2 : 1.4), m); if (bar % 2 === 0) bow(ch[1], at, Q * 15, 0.007, m, 0.3); }
+    if (i === 4) hold(up(2), at, Q * 4, b * 0.9, m, 0.15, true);
+    sing(at, p, H, m, (n, l, [low, oct]) => flute(n + oct, at + hum() + 0.012, l * Q, low ? 0.076 : 0.062, m, low, 0.08));
+    if (!sings && i === 0) flute(up(bar % 2 ? 2 : 3), at + 0.05, Q * 6.4, 0.042, m, true, -0.3);
+    /* drops from the eaves: never two alike, more of them where nobody sings */
+    if ((i * 5 + bar * 3 + v) % (sings ? 11 : 6) === 0) bell(up(1 + (i + bar) % 3) + 12, at + rand(0, 0.12), rand(0.008, 0.014), 2.6, m, rand(-0.6, 0.6));
+    if (L >= 2) { if (i === 0) drum(at, L >= 4 ? 0.15 : 0.08, 58, m); else if (i === 5) drum(at, L >= 4 ? 0.08 : 0.04, 70, m); }
+  }
+  /* ---------- the weather ---------- a soft bed of rain that runs as long as the land is up, and thunder far away. Both follow the sound slider */
+  let bed = null, drops = null;
+  const rainfall = () => { /* eight seconds, joined without a seam: a low wash, a little hiss, and single drops on leaves */
+    if (drops) return drops; const rate = ctx.sampleRate, n = rate * 8, fade = rate, b = ctx.createBuffer(2, n, rate);
+    for (let c = 0; c < 2; c++) { const d = b.getChannelData(c), t = new Float32Array(n + fade); let lp = 0, hp = 0, w = 0; for (let i = 0; i < t.length; i++) { w = Math.random() * 2 - 1; lp += (w - lp) * 0.12; hp += (w - hp) * 0.45; t[i] = lp * 0.9 + (hp - lp) * 0.3; }
+      for (let k = 0; k < 230; k++) { const at = Math.floor(Math.random() * (t.length - 900)), f = 0.12 + Math.random() * 0.3, a = 0.05 + Math.random() * 0.14; for (let i = 0; i < 700; i++) t[at + i] += Math.sin(i * f) * a * Math.exp(-i / 110) * Math.min(1, i / 12); }
+      for (let i = 0; i < n; i++) d[i] = i < fade ? t[i] * Math.sqrt(i / fade) + t[n + i] * Math.sqrt(1 - i / fade) : t[i]; }
+    return (drops = b);
+  };
+  function shower(to, at) {
+    const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), slow = ctx.createOscillator(), k = ctx.createGain(); s.buffer = rainfall(); s.loop = true; f.type = 'lowpass'; f.frequency.value = 2600; f.Q.value = 0.2; g.gain.setValueAtTime(0.0001, at); g.gain.linearRampToValueAtTime(RAIN, at + 3);
+    slow.frequency.value = 0.07; k.gain.value = 500; slow.connect(k); k.connect(f.frequency); slow.start(at); s.connect(f); f.connect(g); g.connect(to); s.start(at); return { s, g, slow };
+  }
+  const RAIN = 0.12;
+  /* it rolls: a low swell, then a few slower ones behind it. far: 0 near .. 1 only a murmur. No crack, no jump */
+  function rumble(at, far, to) {
+    const loud = 0.95 - 0.45 * far, long = 5 + far * 2.5; for (let i = 0; i < 5; i++) {
+      const t = at + i * long * rand(0.1, 0.17), dur = long * rand(0.4, 0.6), s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), v = loud * [0.7, 1, 0.75, 0.5, 0.32][i]; s.buffer = noise; s.loop = true; s.playbackRate.value = 0.5; f.type = 'lowpass'; f.Q.value = 0.6; f.frequency.setValueAtTime(rand(150, 240) - 60 * far, t); f.frequency.linearRampToValueAtTime(75, t + dur);
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + dur * 0.3); g.gain.linearRampToValueAtTime(v * 0.55, t + dur * 0.6); g.gain.linearRampToValueAtTime(0.0001, t + dur); s.connect(f); f.connect(g); if (ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = rand(-0.6, 0.3); g.connect(p); p.connect(to); } else g.connect(to); s.start(t, rand(0, 1)); s.stop(t + dur + 0.05);
+    }
+  }
   /* birds in the morning, crickets at night, now and then */
   function wild(at, hour) {
     const to = out.fx, pan = rand(-0.8, 0.8);
-    if (hour === 'night') for (let k = 0; k < 3; k++) for (let i = 0; i < 4; i++) { const g = gain(at + k * 0.42 + i * 0.055, 0.006, 0.008, 0.035, to, pan); osc('sine', 4150, at + k * 0.42 + i * 0.055, 0.06, g); }
+    if (hour === 'storm') surf(at, 0.03, rand(5, 8), to, pan); /* a wave on the sand */ else if (hour === 'night') for (let k = 0; k < 3; k++) for (let i = 0; i < 4; i++) { const g = gain(at + k * 0.42 + i * 0.055, 0.006, 0.008, 0.035, to, pan); osc('sine', 4150, at + k * 0.42 + i * 0.055, 0.06, g); }
     else if (hour !== 'evening' || Math.random() < 0.4) { const f = rand(2300, 3300), n = 2 + Math.floor(rand(0, 4)); for (let i = 0; i < n; i++) { const t = at + i * rand(0.13, 0.19), g = gain(t, 0.007, 0.02, 0.1, to, pan), o = osc('sine', f, t, 0.12, g); o.frequency.exponentialRampToValueAtTime(f * rand(0.8, 1.35), t + 0.09); } }
   }
 
@@ -219,6 +259,11 @@
       if (nextAt < now) { nextAt = now + 0.08; const n = song.n || 6; step = Math.floor(step / n) * n; } /* after a pause, from the start of the bar */
       while (nextAt < now + 1.1) { /* written well ahead: a hiccup of the picture must never be heard */ quaver(nextAt, this.level, song.hour[hour] || song.hour.evening); nextAt += song.q; }
     },
+    rain(want) {
+      if (!ctx || ctx.state !== 'running') return; want = !!want && vol.sound > 0; if (want === !!bed) return; if (!out) build();
+      if (want) bed = shower(out.fx, ctx.currentTime + 0.05); else { const { s, g, slow } = bed, t = ctx.currentTime; bed = null; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, 0.5); s.stop(t + 3); slow.stop(t + 3); }
+    },
+    thunder(far) { if (vol.sound && ctx && ctx.state === 'running') { if (!out) build(); rumble(ctx.currentTime + 0.05, far || 0, out.fx); } },
     unlock() {
       if (!ctx) { const A = window.AudioContext || window.webkitAudioContext; if (A) ctx = new A({ latencyHint: 0.1, sampleRate: 32000 }); }
       if (ctx && ctx.state === 'suspended' && !document.hidden) ctx.resume();
@@ -230,7 +275,7 @@
       const now = ctx.currentTime; if (now - (last[name] === undefined ? -9 : last[name]) < (GAP[name] || 0.06)) return; last[name] = now; FX[name](now + 0.005, out.fx, size);
     },
     /* for checking by ear or by numbers: write some seconds of music, or one effect, into an offline context */
-    sketch(c, secs, level, hour, name, map) { const keep = [ctx, out, step, noise, song]; song = songOf(map); ctx = c; build(); if (name) FX[name](0.05, out.fx); else { out.music.gain.value = loud(level); step = level > 1 ? (song.n || 6) * 8 : 0; for (let t = 0.1; t < secs; t += song.q) quaver(t, level, song.hour[hour]); } [ctx, out, step, noise, song] = keep; return c.startRendering(); }
+    sketch(c, secs, level, hour, name, map) { const keep = [ctx, out, step, noise, song]; song = songOf(map); ctx = c; build(); if (name === 'rain') { drops = null; shower(out.fx, 0); drops = null; } else if (name === 'thunder') rumble(0.05, 0, out.fx); else if (name) FX[name](0.05, out.fx); else { out.music.gain.value = loud(level); step = level > 1 ? (song.n || 6) * 8 : 0; for (let t = 0.1; t < secs; t += song.q) quaver(t, level, song.hour[hour] || song.hour.evening); } [ctx, out, step, noise, song] = keep; return c.startRendering(); }
   };
   OMW.Audio = Audio;
 })();

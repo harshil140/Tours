@@ -40,12 +40,7 @@
     }
     c.globalAlpha = 1; if (rain < .02) return;
     /* a warm shower: thin strokes in two depths, all in one line, and rings where drops land */
-    const u = Math.max(.8, Math.min(1.5, s / 44)); c.lineCap = 'round';
-    for (const [n, len, fall, wide, a, slide] of [[70, 15, 620, .9, .36, .6], [34, 26, 860, 1.3, .44, 1.2]]) {
-      c.globalAlpha = a * rain; c.strokeStyle = '#dcefff'; c.lineWidth = wide * u; c.beginPath(); const m = Math.round(n * rain * Math.min(1.5, W * H / 290000));
-      for (let i = 0; i < m; i++) { const v = .85 + hash(i + n) * .3, x = wrap(hash(i) * (W + 60) + ox * slide - T * fall * .16 * v, W + 60) - 30, y = wrap(hash(i + 90) * (H + 60) + oy * slide + T * fall * v, H + 60) - 40; c.moveTo(x, y); c.lineTo(x - len * .16 * u, y + len * u); } c.stroke();
-    }
-    c.strokeStyle = '#e8f6ff'; c.lineWidth = .8 * u; for (let i = 0; i < 16 * rain; i++) { const p = T * 1.9 + hash(i) * 7, n = Math.floor(p), q = p - n, x = ox + (hash(i * 7 + n) * 38 - 3) * s, y = oy + (hash(i * 13 + n + 5) * 20 - 3) * s; if (x < 0 || y < 0 || x > W || y > H) continue; c.globalAlpha = (1 - q) * .4 * rain; c.beginPath(); c.ellipse(x, y, s * .16 * q, s * .075 * q, 0, 0, TAU); c.stroke(); }
+    Art.rainfall(r, ox, oy, T, rain, -1, [[70, 15, 620, .9, .36, .6], [34, 26, 860, 1.3, .44, 1.2]], 16, .16);
     c.globalAlpha = 1;
   };
 })();

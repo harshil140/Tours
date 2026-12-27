@@ -298,7 +298,8 @@
       if (this.drawFeet) this.drawFeet(run, view, X, Y); /* under the links, so that no bush cuts one */
       /* energy links: glowing bridges between neighbouring towers, with a travelling pulse */
       const lines = new Map(), pulses = [];
-      for (const { a: A, b: B, fusion, support, close, near } of sim.pairs()) {
+      for (const { a: A, b: B, fusion, support, close, near, over } of sim.pairs()) {
+        if (over) continue; /* no line across the road */
         const col = fusion ? '#ffd86b' : support === 'chronos' ? '#6ef2d0' : support ? '#4ac8ff' : A.type === B.type ? TOWERS[A.type].color : '#c99c58';
         const sel = view.selected && (view.selected.id === A.id || view.selected.id === B.id);
         if (!near && !sel) continue;

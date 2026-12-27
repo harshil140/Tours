@@ -4,7 +4,7 @@
   const { TOWERS, MUT, MUTATIONS, RARITY, COMMANDERS, DIFFICULTIES, ENEMIES, FUSIONS, Run, Sim, Art, Audio, MAP, fmt, MODES, PERKS, BRANCHES, Perks } = OMW;
   const $ = sel => document.querySelector(sel);
 /* the same note from several neighbours is written once, with a count */
-  const once = links => [...links.reduce((m, l) => m.set(l.text, { kind: l.kind, text: l.text, n: (m.get(l.text) || { n: 0 }).n + 1 }), new Map()).values()].map(l => ({ kind: l.kind, text: l.text + (l.n > 1 ? ' ×' + l.n : '') }));
+  const once = links => [...links.filter(l => l.text).reduce((m, l) => m.set(l.text, { kind: l.kind, text: l.text, n: (m.get(l.text) || { n: 0 }).n + 1 }), new Map()).values()].map(l => ({ kind: l.kind, text: l.text + (l.n > 1 ? ' ×' + l.n : '') }));
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const QUALITY = { best: 'Best', auto: 'Auto', smooth: 'Smooth' };
   const KEY = { run: 'omw.run', settings: 'omw.settings', stats: 'omw.stats', perks: 'omw.perks' };
@@ -472,9 +472,9 @@
     },
     /* a slim strip in place of the footer, so the whole map stays free to tap */
     placingHtml() {
-      const type = this.placing, d = TOWERS[type], run = this.run, g = this.ghost, cost = Run.price(run, type), links = g && g.ok ? once(g.links) : [], notes = Run.comboNotes(run, type);
+      const type = this.placing, d = TOWERS[type], run = this.run, g = this.ghost, cost = Run.price(run, type), links = g && g.ok ? once(g.links) : [], notes = Run.comboNotes(run, type), n = g && g.ok ? new Set(g.links.map(l => l.tower).filter(Boolean)).size : 0, count = n ? `<b class="count">${n} link${n > 1 ? 's' : ''}</b> ` : '';
       const high = g && g.ok && OMW.MAP.high(g.x, g.y) ? '<span class="pro">High ground: +18% range</span> ' : '', fog = g && g.ok && OMW.MAP.mist(g.x, g.y, d.range || 1) > 2.5 ? '<span class="con">Rift haze: enemies here take half damage</span> ' : '';
-      const text = g && !g.ok ? `<span class="con">${esc(g.why)}</span> Drag it to free ground on the grid.` : high + fog + (links.length ? links.slice(0, 3).map(l => `<span class="${l.kind}">${esc(l.text)}</span>`).join(' ') : g ? `<span class="pro">Strong: ${d.good}</span> <span class="con">Weak: ${d.bad}</span>` : 'There is no free ground left on the grid.');
+      const text = g && !g.ok ? `<span class="con">${esc(g.why)}</span> Drag it to free ground on the grid.` : count + high + fog + (links.length ? links.slice(0, 3).map(l => `<span class="${l.kind}">${esc(l.text)}</span>`).join(' ') : g ? `<span class="pro">Strong: ${d.good}</span> <span class="con">Weak: ${d.bad}</span>` : 'There is no free ground left on the grid.');
       return `<div class="phead" style="--c:${d.color}">${towerImg(type)}<div><h3>${d.name}</h3><small>${d.tags.join(' · ')}</small></div></div>
         <p class="tell">${text}<i>${notes.length ? esc(notes[0]) : d.desc}</i></p>
         ${g ? `<button class="btn primary ${cost > run.gold ? 'poor' : ''}" data-a="place" data-cost="${cost}" ${g.ok ? '' : 'disabled'}>Place · ${cost || 'Free'}</button>` : ''}<button class="x" data-a="cancel" aria-label="Close">${UIG.close}</button>`;
@@ -508,7 +508,7 @@
         <div class="panel-body"><div class="ups">${up(0)}${up(1)}${up('emp')}</div>
         ${pairs.map(f => `<button class="btn primary fuse-now${f.gold ? '' : ' poor'}" data-a="fuse" data-v="${f.recipe.result}" data-cost="${OMW.FUSION_COST}">Fuse into ${TOWERS[f.recipe.result].name} · ${OMW.FUSION_COST}</button>`).join('')}
         ${this.more ? `<div class="stats">${stats}</div>${fusions}` : ''}
-        ${this.more && links.length ? `<h4>Links</h4><ul>${once(links).map(l => `<li class="${l.kind}">${esc(l.text)}</li>`).join('')}</ul>` : ''}
+        ${this.more && once(links).length ? `<h4>Links</h4><ul>${once(links).map(l => `<li class="${l.kind}">${esc(l.text)}</li>`).join('')}</ul>` : ''}
         ${this.more ? `<p class="dim">${d.desc}</p>` : ''}</div>
         <div class="dockfoot actions">
           <button class="btn small danger" data-a="sell">${this.confirmSell ? 'Confirm?' : 'Sell ' + Run.sellValue(run, t)}</button>

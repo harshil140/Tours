@@ -776,7 +776,7 @@ header.win h2,header.loss h2{color:#fff0c8;text-shadow:0 1px 2px #4a0a08}
 #dock.shopping .shop .ticon{width:56px;height:36px}
 #dock.placing{left:0;right:0;bottom:0;height:calc(var(--footh) + 5px);border-radius:14px 14px 0 0;border-bottom:0;flex-direction:row;align-items:center;gap:8px;padding:0 6px;animation:rise .14s ease-out}
 .placing .phead{flex:0 1 auto;border:0;background:none;padding:0}.placing .phead .ticon{width:44px;height:44px}.placing .phead h3{white-space:nowrap}.placing .phead small{font-size:10.5px;white-space:nowrap}
-.placing .tell{flex:1;min-width:0;margin:0;font-size:12px;line-height:1.3;max-height:3.9em;overflow:hidden;color:#f0e2c4}.placing .tell i{display:block;font-style:normal;color:var(--dim);font-size:11px}.placing .tell span{margin-right:7px}
+.placing .tell .count{color:#6ef2d0;margin-right:7px}.placing .tell{flex:1;min-width:0;margin:0;font-size:12px;line-height:1.3;max-height:3.9em;overflow:hidden;color:#f0e2c4}.placing .tell i{display:block;font-style:normal;color:var(--dim);font-size:11px}.placing .tell span{margin-right:7px}
 .placing .btn{flex:none;min-height:42px}
 #game.inspecting #dock.tower,#dock.chief{right:0;left:auto;bottom:0;border-radius:14px 0 0 0;border-right:0;border-bottom:0}
 @media (orientation:landscape){
@@ -1140,6 +1140,8 @@ OMW.curve = function (pts, step) {
 /* the one live battlefield; OMW.useMap rebuilds it in place */
 OMW.MAP = {
   cols: 22, rows: 8, relief: null, big: false, side: null, bridges: [], spots: [], sites: [], _site: new Set(), step: 0.05, id: '', def: null, way: null, line: null, river: null, length: 0, _kind: null,
+  /* does the straight line between two towers run over the road? */
+  crosses(a, b) { const n = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 0.1); for (let i = 1; i < n; i++) if (this.away(a.x + (b.x - a.x) * i / n, a.y + (b.y - a.y) * i / n) < 0.5) return true; return false; },
   isPath(x, y) { return this._kind[y * this.cols + x] === 1; },
   /* woods and water, too far from the road to be worth a tower */
   isWild(x, y) { return this._kind[y * this.cols + x] === 2; },
@@ -2083,14 +2085,14 @@ OMW.useMap('citadel');
     }
     /* does a's range hold b? */
     isAdjacent(a, b) { return a !== b && this.neighbors(a).some(o => o.id === b.id); }
-    /* the links worth drawing: support from its source to all it reaches, pairs that can fuse, and towers inside each other's range (`near`: among the three nearest of either; the rest show once one of them is picked) */
+    /* the links worth drawing: support from its source to all it reaches, pairs that can fuse, and towers inside each other's range (`near`: among the three nearest of either; the rest show once one of them is picked). `over`: it runs across the road; it works like any other but is never drawn */
     pairs() {
       if (this._pairs) return this._pairs; const l = this._pairs = [], T = this.run.towers, src = t => t.type === 'chronos' || t.type === 'reactor' || t.type === 'overload', holds = (a, b) => src(a) && this.trueNeighbors(a).some(o => o.id === b.id);
       for (let i = 0; i < T.length; i++) for (let j = i + 1; j < T.length; j++) {
-        const a = T[i], b = T[j], fusion = OMW.FUSIONS.some(f => (f.a === a.type && f.b === b.type) || (f.b === a.type && f.a === b.type)) && OMW.Run.paired(this.run, a, b), ab = holds(a, b), ba = holds(b, a), close = OMW.linked(a, b), both = close || (this.trueNeighbors(a).some(o => o.id === b.id) && this.trueNeighbors(b).some(o => o.id === a.id));
-        if (fusion || ab || ba || both) l.push({ a: ba && !ab ? b : a, b: ba && !ab ? a : b, fusion, support: ab || ba ? (ab ? a : b).type : '', close, near: fusion || ab || ba || close, d: OMW.apart(a, b) });
+        const a = T[i], b = T[j], fusion = OMW.FUSIONS.some(f => (f.a === a.type && f.b === b.type) || (f.b === a.type && f.a === b.type)) && OMW.Run.paired(this.run, a, b), ab = holds(a, b), ba = holds(b, a), close = OMW.linked(a, b), both = OMW.Run.linkedPair(this.run, a, b);
+        if (fusion || ab || ba || both) l.push({ a: ba && !ab ? b : a, b: ba && !ab ? a : b, fusion, support: ab || ba ? (ab ? a : b).type : '', close, near: fusion || ab || ba || close, over: OMW.MAP.crosses(a, b), d: OMW.apart(a, b) });
       }
-      const n = {}; for (const p of l.slice().sort((x, y) => x.d - y.d)) { const i = p.a.id, j = p.b.id; if ((n[i] || 0) < 3 || (n[j] || 0) < 3) p.near = true; n[i] = (n[i] || 0) + 1; n[j] = (n[j] || 0) + 1; }
+      const n = {}; for (const p of l.filter(p => !p.over).sort((x, y) => x.d - y.d)) { const i = p.a.id, j = p.b.id; if ((n[i] || 0) < 3 || (n[j] || 0) < 3) p.near = true; n[i] = (n[i] || 0) + 1; n[j] = (n[j] || 0) + 1; }
       return l;
     }
     /* how much the fused towers around it lift a plain tower */
@@ -2997,7 +2999,7 @@ OMW.useMap('citadel');
       { name: 'Fortress Mode', art: 'i_fortress', cd: 34, r: 2.2, desc: 'Locks down: every enemy near you is stopped for 3 seconds while the Titan repairs itself.', cast(sim, h, x, y, u, k) { h.hp = 1; for (const e of sim.enemiesNear(h.x, h.y, this.r)) if (!e.boss) e.holdT = Math.max(e.holdT, 3 + 0.6 * k); } }] },
     /* the phoenix: `rise` is what happens when she returns from her ashes */
     sunpriest: { range: 2.2, rise(sim, h, u) { for (const e of sim.enemiesNear(h.x, h.y, 1.6)) { sim.applyBurn(e, 4, u * 0.1, null, true); sim.damage(e, u * 1.8, { type: 'fire', hero: true }); } }, powers: [
-      { name: 'Falling Sun', art: 'i_fallingsun', cd: 20, aim: true, r: 1.4, fly: 0.8, desc: 'She dives out of the sky as a ball of fire that sears and sets alight.', cast(sim, h, x, y, u) { for (const e of sim.enemiesNear(x, y, this.r)) { sim.applyBurn(e, 6, u * 0.12, null, true); sim.damage(e, u * 2.5, { type: 'fire', hero: true }); } } },
+      { name: 'Unbroken Flame', art: 'i_fallingsun', cd: 20, aim: true, r: 1.4, fly: 0.25, desc: 'She breathes one unbroken flame for 5 seconds. When the foe it holds falls, it leaps to the next.', cast(sim, h, x, y, u, k) { h.flame = { t: 5 + 0.5 * k, u: u * 2.2, x, y, e: null, next: 0 }; h.beat = h.flame.t; h.blow = null; } },
       { name: 'Rebirth', art: 'i_rebirth', cd: 34, r: 2.6, desc: 'Heals her. Towers near you gain 30% speed and damage for 6 seconds. If she falls, she returns in a burst of fire.', cast(sim, h, x, y, u, k) { h.hp = 1; boost(sim, h, this.r, 6 + k, 0.3 + 0.08 * k, 0.3 + 0.08 * k); } }] },
     /* shot: the painter shows what flies from them even when the foe stands close */
     tempest: { might: 1.3, range: 2.4, shot: true, powers: [
@@ -3020,6 +3022,17 @@ OMW.useMap('citadel');
   };
   for (const id in SPECIAL) OMW.HEROES[id].special = SPECIAL[id];
 
+  /* the Phoenix's flame: it holds one foe until that one falls (or is gone), then takes the one nearest to where it burned. A boss takes 0.6 of it */
+  const FLAME = { near: 3.5, far: 5.5, tick: 0.2 };
+  function burn(sim, h, dt) {
+    const f = h.flame; if ((f.t -= dt) <= 0) { h.flame = null; return; }
+    if (!f.e || f.e.dead || !sim.enemies.includes(f.e)) {
+      const pick = (x, y, r) => { let best = null, bd = r * r; for (const e of sim.enemies) if (!e.dead && e.out >= 0.8) { const q = (e.x - x) ** 2 + (e.y - y) ** 2; if (q < bd) { bd = q; best = e; } } return best; };
+      f.e = pick(f.x, f.y, FLAME.near) || pick(h.x, h.y, FLAME.far); f.next = 0; if (!f.e) return;
+    }
+    const e = f.e; f.x = e.x; f.y = e.y; if (Math.abs(e.x - h.x) > 0.05) h.face = e.x < h.x ? -1 : 1;
+    if ((f.next -= dt) <= 0) { f.next += FLAME.tick; sim.applyBurn(e, 1, f.u * 0.05, null, true); sim.damage(e, f.u * FLAME.tick * (e.boss ? 0.6 : 1), { type: 'fire', hero: true }); }
+  }
   const BEAT = 0.8, WIND = 0.2, FLY = 0.32, SPEED = 2.5, REACH = 1.1, RESPAWN = 14, TOUGH = 5, MAXR = 3;
   const rank = (sim, i) => sim.run.heroSk[i];
 
@@ -3059,11 +3072,11 @@ OMW.useMap('citadel');
       const at = run.hero; if (!at || !(at.x >= -1 && at.x <= MAP.cols && at.y >= -1 && at.y <= MAP.rows)) { const t = run.towers[0]; run.hero = MAP.pos(at >= 1 && at <= MAP.length - 1 ? at : t ? Hero.nearest(t.x, t.y).d : MAP.length / 2, {}); }
       if (!(run.heroXp >= 0)) run.heroXp = 0;
       if (!Array.isArray(run.heroSk) || run.heroSk.length !== 4 || !run.heroSk.every(v => v >= 0 && v <= MAXR)) run.heroSk = [0, 0, 0, 0];
-      const h = { hero: true, id: run.commander, x: run.hero.x, y: run.hero.y, hp: 1, dead: false, respawn: 0, target: null, engaged: false, moving: false, swing: 0, beat: 0, face: 1, ready: [0, 0], casts: [], pools: [], blow: null, blows: 0, xp: 0, pose: '', poseN: 0 };
+      const h = { hero: true, id: run.commander, x: run.hero.x, y: run.hero.y, hp: 1, dead: false, respawn: 0, target: null, engaged: false, moving: false, swing: 0, beat: 0, face: 1, ready: [0, 0], casts: [], pools: [], flame: null, blow: null, blows: 0, xp: 0, pose: '', poseN: 0 };
       return h;
     },
     /* a new wave: rested, both powers ready */
-    muster(sim) { Object.assign(sim.hero, { hp: 1, saved: false, dead: false, respawn: 0, target: null, engaged: false, beat: 0.3, swing: 0, ready: [0, 0], casts: [], pools: [], blow: null, blows: 0, xp: 0 }); },
+    muster(sim) { Object.assign(sim.hero, { hp: 1, saved: false, dead: false, respawn: 0, target: null, engaged: false, beat: 0.3, swing: 0, ready: [0, 0], casts: [], pools: [], flame: null, blow: null, blows: 0, xp: 0 }); },
     order(sim, x, y) { sim.run.hero = MAP.stand(x, y, sim.run.towers); sim.hero.target = null; sim.hero.march = true; sim.hero.blow = null; sim.fx('heroflag', { ...sim.run.hero, c: OMW.COMMANDERS[sim.run.commander].color }); },
     act(h, pose) { h.pose = pose; h.poseN++; }, /* tells the painter to start an animation */
     /* the power is thrown now and lands FLY seconds later, when its picture arrives */
@@ -3086,6 +3099,7 @@ OMW.useMap('citadel');
       for (let i = h.casts.length - 1; i >= 0; i--) { const q = h.casts[i]; if ((q.t -= dt) > 0) continue; h.casts.splice(i, 1); const k = rank(sim, q.i); def.powers[q.i].cast(sim, h, q.x, q.y, Hero.unit(sim) * (1 + 0.3 * k) * (1 + sim.pk.valor), k); }
       /* ground she has set on fire keeps burning, whether she stands or not */
       for (let i = h.pools.length - 1; i >= 0; i--) { const q = h.pools[i]; if ((q.next -= dt) <= 0) { q.next += 0.5; for (const e of sim.enemiesNear(q.x, q.y, q.r)) sim.damage(e, q.u, { type: 'fire', hero: true }); } if ((q.t -= dt) <= 0) h.pools.splice(i, 1); }
+      if (h.flame) { if (h.dead) h.flame = null; else burn(sim, h, dt); }
       if (h.swing > 0) h.swing -= dt;
       h.engaged = h.moving = false;
       const home = sim.run.hero;
@@ -3108,7 +3122,7 @@ OMW.useMap('citadel');
           e.holdT = Math.max(e.holdT, 0.1); /* a boss stops too, and only goes on over a beaten commander */
           if (!(e.frozen > 0)) h.hp -= (e.boss ? OMW.BOSS_SMITE : 0.3 + 0.15 * e.def.leak) * sim.diff.bite * dt / OMW.BREATH / (TOUGH * (1 + 0.35 * rank(sim, 3)) * (1 + sim.pk.vigour));
           if (h.hp <= 0 && sim.pk.legend && !h.saved) { h.saved = true; h.hp = 1; Hero.act(h, 'rise'); sim.fx('herorise', { x: h.x, y: h.y, c: sim.commander.color }); }
-          if (h.hp <= 0) { Object.assign(h, { dead: true, respawn: RESPAWN - 2 * rank(sim, 3) - sim.pk.return, target: null, engaged: false, blow: null, casts: [] }); sim.fx('herofall', { x: h.x, y: h.y, id: h.id, face: h.face, c: sim.commander.color }); sim.fx('label', { x: h.x, y: h.y, text: 'Commander down' }); return; }
+          if (h.hp <= 0) { Object.assign(h, { dead: true, respawn: RESPAWN - 2 * rank(sim, 3) - sim.pk.return, target: null, engaged: false, blow: null, casts: [], flame: null }); sim.fx('herofall', { x: h.x, y: h.y, id: h.id, face: h.face, c: sim.commander.color }); sim.fx('label', { x: h.x, y: h.y, text: 'Commander down' }); return; }
         }
       } else { Hero.walk(sim, h, home, dt); h.hp = Math.min(1, h.hp + 0.12 * dt); }
       /* the weapon lands a moment after the swing begins */
@@ -3324,6 +3338,8 @@ OMW.useMap('citadel');
       return r * Run.widen(t) * (1 + OMW.Perks.of(run, 'reach')) * (r && MAP.high(t.x, t.y) ? 1 + MAP.HIGH : 1);
     },
     inReach(run, t) { const r = Math.max(OMW.LINK, Run.reach(run, t)) + 1e-6; return run.towers.filter(o => o.id !== t.id && OMW.apart(o, t) <= r); },
+    /* do two towers link? They stand side by side, or inside each other's range. The one rule for the links on the board (sim.pairs) and for those shown before a tower is placed (previewLinks) */
+    linkedPair(run, a, b) { const d = OMW.apart(a, b) - 1e-6; return d <= OMW.LINK || (d <= Run.reach(run, a) && d <= Run.reach(run, b)); },
     /* a pair can fuse when either one's range holds the other */
     paired(run, a, b) { return OMW.apart(a, b) <= Math.max(OMW.LINK, Run.reach(run, a), Run.reach(run, b)) + 1e-6; },
 
@@ -3365,9 +3381,10 @@ OMW.useMap('citadel');
       const links = [];
       const self = { a: 0, b: 0, ...(run.towers.find(t => t.id === ignoreId) || {}), id: ignoreId === undefined ? -1 : ignoreId, type, x, y };
       const mine = Run.reach(run, self), ley = run.muts.ley_lines, me = TOWERS[type], close = run.towers.some(t => t.id !== self.id && OMW.linked(t, self));
-      const say = (tower, text, kind) => links.push({ tower, text, kind });
+      const say = (tower, text, kind) => links.push({ tower, text, kind }), then = { ...run, towers: run.towers.filter(o => o.id !== self.id).concat(self) };
       for (const o of run.towers) {
         if (o.id === self.id) continue;
+        if (Run.linkedPair(then, self, o)) say(o, '', 'link'); /* no words, only the line */
         const far = OMW.apart(o, self), out = ley || far <= Math.max(OMW.LINK, mine) + 1e-6, into = ley || far <= Math.max(OMW.LINK, Run.reach(run, o)) + 1e-6; if (!out && !into) continue; /* out: I reach it; into: it reaches me */
         const od = TOWERS[o.type];
         const f = FUSIONS.find(f => (f.a === type && f.b === o.type) || (f.b === type && f.a === o.type));
@@ -4208,7 +4225,8 @@ OMW.useMap('citadel');
       if (this.drawFeet) this.drawFeet(run, view, X, Y); /* under the links, so that no bush cuts one */
       /* energy links: glowing bridges between neighbouring towers, with a travelling pulse */
       const lines = new Map(), pulses = [];
-      for (const { a: A, b: B, fusion, support, close, near } of sim.pairs()) {
+      for (const { a: A, b: B, fusion, support, close, near, over } of sim.pairs()) {
+        if (over) continue; /* no line across the road */
         const col = fusion ? '#ffd86b' : support === 'chronos' ? '#6ef2d0' : support ? '#4ac8ff' : A.type === B.type ? TOWERS[A.type].color : '#c99c58';
         const sel = view.selected && (view.selected.id === A.id || view.selected.id === B.id);
         if (!near && !sel) continue;
@@ -7144,7 +7162,7 @@ Art.endScene = function (win) {
   R.worldAt = function (px, py) { const u = (px - this.pan.x - this.ox) / this.scale - .5, v = (py - this.pan.y - this.oy) / this.scale - .5; return this.portrait ? { x: v, y: u } : { x: u, y: v }; };
 
   /* ---------- blows and powers ---------- */
-  const VOICE = { alchemist: 'breath', sunpriest: 'feather', alchemist0: 'roar', alchemist1: 'roar', marshal0: 'rockets', marshal1: 'dome', sunpriest0: 'dive', sunpriest1: 'rebirth',
+  const VOICE = { alchemist: 'breath', sunpriest: 'feather', alchemist0: 'roar', alchemist1: 'roar', marshal0: 'rockets', marshal1: 'dome', sunpriest0: 'breath', sunpriest1: 'rebirth',
     tempest: 'gust', necromancer: 'dust', engineer0: 'crystals', engineer1: 'heart', merchant0: 'talons', merchant1: 'wings', tempest0: 'whirl', tempest1: 'herd', necromancer0: 'moonfall', necromancer1: 'swarm' };
   const consume = R.consume;
   R.consume = function (sim) {
@@ -7325,12 +7343,23 @@ Art.endScene = function (win) {
   };
 
   /* ---------- the great powers ---------- */
-  Art.mythLife = { alchemist0: 5, alchemist1: 1.5, marshal0: 1.5, marshal1: 2, sunpriest0: 2.4, sunpriest1: 1.9 };
+  Art.mythLife = { alchemist0: 5, alchemist1: 1.5, marshal0: 1.5, marshal1: 2, sunpriest0: .6, sunpriest1: 1.9 };
   Art.mythLife.shot = Art.mythShot.life;
   const UP = .3; /* so long she spreads her wings before she is gone from the ground */
-  const FLIES = new Set(['alchemist', 'sunpriest', 'merchant']);
-  /* dragon, phoenix and griffin fly the attack themselves: how much of them is still seen on the ground */
+  const FLIES = new Set(['alchemist', 'merchant']);
+  /* dragon and griffin fly the attack themselves: how much of them is still seen on the ground */
   Art.mythHere = r => { for (const o of r.feats || []) { const f = o.f; if (f.k === 'hero' && f.own && f.i === 0 && FLIES.has(f.id)) { const back = f.fly + .4; if (o.t < back + .3) return o.t < UP ? 1 - ease((o.t - UP + .12) / .12) : ease((o.t - back) / .3); } } return 1; };
+  /* the Phoenix's unbroken flame, from her beak to whoever it holds */
+  const R = OMW.Renderer.prototype, draw = R.draw, impacts = R.drawImpacts; let crackle = 0;
+  R.draw = function (view) { this._flameOf = view.sim; return draw.apply(this, arguments); };
+  R.drawImpacts = function (X, Y) {
+    impacts.apply(this, arguments);
+    const h = this._flameOf && this._flameOf.hero, f = h && h.id === 'sunpriest' && !h.dead && h.flame, e = f && f.e; if (!e || e.dead) return;
+    const c = this.c, s = this.scale, k = s / Art.TILE, t = this.time, mx = X(h.x, h.y) + h.face * 6 * k, my = Y(h.x, h.y) - 52 * k, tx = X(e.x, e.y), ty = Y(e.x, e.y) - 10 * k, len = Math.hypot(tx - mx, ty - my) || 1, more = 1 + s * .3 / len, live = clamp(f.t / .4);
+    c.save(); c.globalCompositeOperation = 'lighter'; this.blob('#ff8a2a', tx, ty, s * (.55 + .05 * Math.sin(t * 17)), .45 * live); this.blob('#ffb256', mx, my, s * .25, .5 * live); c.restore();
+    jet(c, 0, mx, my, mx + (tx - mx) * more, my + (ty - my) * more, Math.min(s * 1.1, s * .45 + len * .25), t, .95 * live, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+    const at = this._flameOf.time; if (at - crackle > .4 || at < crackle) { crackle = at; OMW.Audio.play('breath'); }
+  };
   /* the stretch of road inside the circle, from its beginning to its end */
   const stretch = f => { if (f._road) return f._road; const p = []; let last = -9; for (const [d, x, y] of MAP.spots) if (Math.hypot(x - f.x, y - f.y) <= f.r * .92 && d - last > .42) { p.push([x, y]); last = d; } if (p.length < 3) { p.length = 0; for (let i = 0; i < 6; i++) p.push([f.x + (i / 5 - .5) * f.r * 1.7, f.y]); } return (f._road = p); };
   const POWER = {
@@ -7370,19 +7399,8 @@ Art.endScene = function (win) {
         for (let i = 0; i < n; i++) { const w = (i + (row % 2) * .5) * TAU / n, z = Math.sin(w), hw = TAU / n * .44, P = (h, u) => { const e = h * 1.45, rad = Math.cos(e) * R; return [x + Math.cos(u) * rad, cy + Math.sin(u) * rad * .55 - Math.sin(e) * R * .98]; }, m = (h0 + h1) / 2, pts = [P(h0, w - hw * .55), P(h0, w + hw * .55), P(m, w + hw), P(h1, w + hw * .55), P(h1, w - hw * .55), P(m, w - hw)]; c.beginPath(); pts.forEach((p, k) => k ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath(); c.globalAlpha = a * grow * (z > 0 ? .16 : .07) * (.5 + lit * 1.6); c.fill(); c.globalAlpha = a * grow * (z > 0 ? .5 : .2) * (.45 + lit * .8); c.stroke(); }
       }
     },
-    /* she climbs out of sight, falls as fire, and feathers drift down where she struck */
-    sunpriest0(r, c, s, f, t, x, y, X, Y, was) {
-      const T = r.time, TOP = .5, gx = X(f.x0, f.y0), gy = Y(f.x0, f.y0), dir = gx > x ? -1 : 1, up = (t - UP + .12) / (TOP - UP + .12), q = (t - TOP) / (f.fly - TOP), o = t - f.fly, sx = x - dir * s * 2, sy = y - s * 3.9;
-      if (was < f.fly && t >= f.fly) { r.playSheet('explosion', f.x, f.y, 3.6, .85, { dy: .2 }); r.playSheet('fire', f.x - .5, f.y + .15, 1.5, 1.1, { t: -.15 }); r.playSheet('fire', f.x + .55, f.y - .1, 1.4, 1.1, { t: -.22 }); r.burst(f.x, f.y, '#ffb256', 26, 3.4, .09); }
-      if (up > 0 && up < 1) { const e = up * (.4 + .6 * up), py = gy - s * .55 - e * s * 3.2, a = clamp((1 - up) * 4); c.globalAlpha = 1; jet(c, 0, gx, py + s * .3, gx, py + s * (.6 + e * 2.2), s * 1.1, T, a * .8 * clamp(up * 3)); figure(c, 'sunpriest', '_pow', 6, gx, py, s * 1.5, 0, x < gx, a); }
-      if (q > 0 && q < 1) {
-        const e = q * q * .55 + q * .45, px = sx + (x - sx) * e, py = sy + (y - s * .3 - sy) * e, a = clamp(q * 9), back = Math.atan2(y - sy, x - sx);
-        c.fillStyle = `rgba(0,0,0,${.28 * e})`; c.beginPath(); c.ellipse(x, y, s * (.3 + .7 * e), s * (.12 + .28 * e), 0, 0, TAU); c.fill();
-        jet(c, 0, px + Math.cos(back) * s * .5, py + Math.sin(back) * s * .5, px - Math.cos(back) * s * 2.6, py - Math.sin(back) * s * 2.6, s * 1.9, T, a * .95);
-        c.globalCompositeOperation = 'lighter'; r.blob('#ff9a3a', px, py, s * 1.1, .5 * a); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; figure(c, 'sunpriest', '_pow', 7, px, py, s * 1.5, back + Math.PI / 2, dir < 0, a);
-      }
-      if (o > 0) { wave(c, x, y, f.r * s * 1.25 * Math.sqrt(clamp(o / .5)), '#ffb256', 1 - o / .5); for (let i = 0; i < 6; i++) { const p = o / (1 + i % 3 * .2); if (p >= 1) continue; const w = i * 2.4, d = f.r * s * (.35 + .6 * Math.sqrt(p)); put(c, feather(), x + Math.cos(w) * d + Math.sin(o * 4 + i) * s * .12, y - s * (1.3 * Math.sin(p * Math.PI) + .1) + Math.sin(w) * d * .5, s * .36, Math.sin(o * 3 + i * 2) * .9 + w, (1 - p) * 2); } }
-    },
+    /* a flash at her breast as the flame begins; the flame itself is drawn for as long as the rules keep it (below) */
+    sunpriest0(r, c, s, f, t, x, y, X, Y) { const q = clamp(t / .6), gx = X(f.x0, f.y0), gy = Y(f.x0, f.y0) - s * .7; if (q < 1) { c.globalCompositeOperation = 'lighter'; r.blob('#ff9a3a', gx, gy, s * (.5 + q), (1 - q) * .8); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; wave(c, gx, gy + s * .7, s * 1.3 * Math.sqrt(q), '#ffb256', 1 - q); } },
     /* a wheel of fire opens round her and golden feathers climb out of it */
     sunpriest1(r, c, s, f, t, x, y) {
       const T = r.time, a = Math.min(1, t / .3, (1.9 - t) / .5), R = f.r * s * (.3 + .62 * ease(t / .55)); if (a <= 0) return; wave(c, x, y, R * 1.25, '#ffb256', a * .7);
@@ -10013,7 +10031,7 @@ Art.endScene = function (win) {
   const { TOWERS, MUT, MUTATIONS, RARITY, COMMANDERS, DIFFICULTIES, ENEMIES, FUSIONS, Run, Sim, Art, Audio, MAP, fmt, MODES, PERKS, BRANCHES, Perks } = OMW;
   const $ = sel => document.querySelector(sel);
 /* the same note from several neighbours is written once, with a count */
-  const once = links => [...links.reduce((m, l) => m.set(l.text, { kind: l.kind, text: l.text, n: (m.get(l.text) || { n: 0 }).n + 1 }), new Map()).values()].map(l => ({ kind: l.kind, text: l.text + (l.n > 1 ? ' ×' + l.n : '') }));
+  const once = links => [...links.filter(l => l.text).reduce((m, l) => m.set(l.text, { kind: l.kind, text: l.text, n: (m.get(l.text) || { n: 0 }).n + 1 }), new Map()).values()].map(l => ({ kind: l.kind, text: l.text + (l.n > 1 ? ' ×' + l.n : '') }));
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const QUALITY = { best: 'Best', auto: 'Auto', smooth: 'Smooth' };
   const KEY = { run: 'omw.run', settings: 'omw.settings', stats: 'omw.stats', perks: 'omw.perks' };
@@ -10481,9 +10499,9 @@ Art.endScene = function (win) {
     },
     /* a slim strip in place of the footer, so the whole map stays free to tap */
     placingHtml() {
-      const type = this.placing, d = TOWERS[type], run = this.run, g = this.ghost, cost = Run.price(run, type), links = g && g.ok ? once(g.links) : [], notes = Run.comboNotes(run, type);
+      const type = this.placing, d = TOWERS[type], run = this.run, g = this.ghost, cost = Run.price(run, type), links = g && g.ok ? once(g.links) : [], notes = Run.comboNotes(run, type), n = g && g.ok ? new Set(g.links.map(l => l.tower).filter(Boolean)).size : 0, count = n ? `<b class="count">${n} link${n > 1 ? 's' : ''}</b> ` : '';
       const high = g && g.ok && OMW.MAP.high(g.x, g.y) ? '<span class="pro">High ground: +18% range</span> ' : '', fog = g && g.ok && OMW.MAP.mist(g.x, g.y, d.range || 1) > 2.5 ? '<span class="con">Rift haze: enemies here take half damage</span> ' : '';
-      const text = g && !g.ok ? `<span class="con">${esc(g.why)}</span> Drag it to free ground on the grid.` : high + fog + (links.length ? links.slice(0, 3).map(l => `<span class="${l.kind}">${esc(l.text)}</span>`).join(' ') : g ? `<span class="pro">Strong: ${d.good}</span> <span class="con">Weak: ${d.bad}</span>` : 'There is no free ground left on the grid.');
+      const text = g && !g.ok ? `<span class="con">${esc(g.why)}</span> Drag it to free ground on the grid.` : count + high + fog + (links.length ? links.slice(0, 3).map(l => `<span class="${l.kind}">${esc(l.text)}</span>`).join(' ') : g ? `<span class="pro">Strong: ${d.good}</span> <span class="con">Weak: ${d.bad}</span>` : 'There is no free ground left on the grid.');
       return `<div class="phead" style="--c:${d.color}">${towerImg(type)}<div><h3>${d.name}</h3><small>${d.tags.join(' · ')}</small></div></div>
         <p class="tell">${text}<i>${notes.length ? esc(notes[0]) : d.desc}</i></p>
         ${g ? `<button class="btn primary ${cost > run.gold ? 'poor' : ''}" data-a="place" data-cost="${cost}" ${g.ok ? '' : 'disabled'}>Place · ${cost || 'Free'}</button>` : ''}<button class="x" data-a="cancel" aria-label="Close">${UIG.close}</button>`;
@@ -10517,7 +10535,7 @@ Art.endScene = function (win) {
         <div class="panel-body"><div class="ups">${up(0)}${up(1)}${up('emp')}</div>
         ${pairs.map(f => `<button class="btn primary fuse-now${f.gold ? '' : ' poor'}" data-a="fuse" data-v="${f.recipe.result}" data-cost="${OMW.FUSION_COST}">Fuse into ${TOWERS[f.recipe.result].name} · ${OMW.FUSION_COST}</button>`).join('')}
         ${this.more ? `<div class="stats">${stats}</div>${fusions}` : ''}
-        ${this.more && links.length ? `<h4>Links</h4><ul>${once(links).map(l => `<li class="${l.kind}">${esc(l.text)}</li>`).join('')}</ul>` : ''}
+        ${this.more && once(links).length ? `<h4>Links</h4><ul>${once(links).map(l => `<li class="${l.kind}">${esc(l.text)}</li>`).join('')}</ul>` : ''}
         ${this.more ? `<p class="dim">${d.desc}</p>` : ''}</div>
         <div class="dockfoot actions">
           <button class="btn small danger" data-a="sell">${this.confirmSell ? 'Confirm?' : 'Sell ' + Run.sellValue(run, t)}</button>

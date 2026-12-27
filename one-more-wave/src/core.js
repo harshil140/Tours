@@ -94,6 +94,8 @@ OMW.curve = function (pts, step) {
 /* the one live battlefield; OMW.useMap rebuilds it in place */
 OMW.MAP = {
   cols: 22, rows: 8, relief: null, big: false, side: null, bridges: [], spots: [], sites: [], _site: new Set(), step: 0.05, id: '', def: null, way: null, line: null, river: null, length: 0, _kind: null,
+  /* does the straight line between two towers run over the road? */
+  crosses(a, b) { const n = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 0.1); for (let i = 1; i < n; i++) if (this.away(a.x + (b.x - a.x) * i / n, a.y + (b.y - a.y) * i / n) < 0.5) return true; return false; },
   isPath(x, y) { return this._kind[y * this.cols + x] === 1; },
   /* woods and water, too far from the road to be worth a tower */
   isWild(x, y) { return this._kind[y * this.cols + x] === 2; },

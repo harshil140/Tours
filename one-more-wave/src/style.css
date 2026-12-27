@@ -567,7 +567,7 @@ header.win h2,header.loss h2{color:#fff0c8;text-shadow:0 1px 2px #4a0a08}
 #dock.shopping .shop .ticon{width:56px;height:36px}
 #dock.placing{left:0;right:0;bottom:0;height:calc(var(--footh) + 5px);border-radius:14px 14px 0 0;border-bottom:0;flex-direction:row;align-items:center;gap:8px;padding:0 6px;animation:rise .14s ease-out}
 .placing .phead{flex:0 1 auto;border:0;background:none;padding:0}.placing .phead .ticon{width:44px;height:44px}.placing .phead h3{white-space:nowrap}.placing .phead small{font-size:10.5px;white-space:nowrap}
-.placing .tell{flex:1;min-width:0;margin:0;font-size:12px;line-height:1.3;max-height:3.9em;overflow:hidden;color:#f0e2c4}.placing .tell i{display:block;font-style:normal;color:var(--dim);font-size:11px}.placing .tell span{margin-right:7px}
+.placing .tell .count{color:#6ef2d0;margin-right:7px}.placing .tell{flex:1;min-width:0;margin:0;font-size:12px;line-height:1.3;max-height:3.9em;overflow:hidden;color:#f0e2c4}.placing .tell i{display:block;font-style:normal;color:var(--dim);font-size:11px}.placing .tell span{margin-right:7px}
 .placing .btn{flex:none;min-height:42px}
 #game.inspecting #dock.tower,#dock.chief{right:0;left:auto;bottom:0;border-radius:14px 0 0 0;border-right:0;border-bottom:0}
 @media (orientation:landscape){

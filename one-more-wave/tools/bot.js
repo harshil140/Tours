@@ -44,7 +44,7 @@ function spot(run, type, strat) {
   let best = null, bv = -1e9;
   for (const [x, y] of MAP.sites) {
     if (!Run.canPlace(run, x, y)) continue;
-    const links = Run.previewLinks(run, type, x, y).filter(l => l.kind !== 'warn').length;
+    const links = Run.previewLinks(run, type, x, y).filter(l => l.text && l.kind !== 'warn').length;
     /* a player planning a fusion puts the partners side by side */
     const pairs = !strat ? 0 : OMW.FUSIONS.filter(f => strat.fuse.includes(f.result) && (f.a === type || f.b === type))
       .filter(f => run.towers.some(t => t.type === (f.a === type ? f.b : f.a) && Run.paired(run, t, { a: 0, b: 0, id: -1, type, x, y }))).length;

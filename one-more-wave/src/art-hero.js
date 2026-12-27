@@ -105,7 +105,7 @@
   R.worldAt = function (px, py) { const u = (px - this.pan.x - this.ox) / this.scale - .5, v = (py - this.pan.y - this.oy) / this.scale - .5; return this.portrait ? { x: v, y: u } : { x: u, y: v }; };
 
   /* ---------- blows and powers ---------- */
-  const VOICE = { alchemist: 'breath', sunpriest: 'feather', alchemist0: 'roar', alchemist1: 'roar', marshal0: 'rockets', marshal1: 'dome', sunpriest0: 'dive', sunpriest1: 'rebirth',
+  const VOICE = { alchemist: 'breath', sunpriest: 'feather', alchemist0: 'roar', alchemist1: 'roar', marshal0: 'rockets', marshal1: 'dome', sunpriest0: 'breath', sunpriest1: 'rebirth',
     tempest: 'gust', necromancer: 'dust', engineer0: 'crystals', engineer1: 'heart', merchant0: 'talons', merchant1: 'wings', tempest0: 'whirl', tempest1: 'herd', necromancer0: 'moonfall', necromancer1: 'swarm' };
   const consume = R.consume;
   R.consume = function (sim) {

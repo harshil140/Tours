@@ -116,6 +116,8 @@
       return r * Run.widen(t) * (1 + OMW.Perks.of(run, 'reach')) * (r && MAP.high(t.x, t.y) ? 1 + MAP.HIGH : 1);
     },
     inReach(run, t) { const r = Math.max(OMW.LINK, Run.reach(run, t)) + 1e-6; return run.towers.filter(o => o.id !== t.id && OMW.apart(o, t) <= r); },
+    /* do two towers link? They stand side by side, or inside each other's range. The one rule for the links on the board (sim.pairs) and for those shown before a tower is placed (previewLinks) */
+    linkedPair(run, a, b) { const d = OMW.apart(a, b) - 1e-6; return d <= OMW.LINK || (d <= Run.reach(run, a) && d <= Run.reach(run, b)); },
     /* a pair can fuse when either one's range holds the other */
     paired(run, a, b) { return OMW.apart(a, b) <= Math.max(OMW.LINK, Run.reach(run, a), Run.reach(run, b)) + 1e-6; },
 
@@ -157,9 +159,10 @@
       const links = [];
       const self = { a: 0, b: 0, ...(run.towers.find(t => t.id === ignoreId) || {}), id: ignoreId === undefined ? -1 : ignoreId, type, x, y };
       const mine = Run.reach(run, self), ley = run.muts.ley_lines, me = TOWERS[type], close = run.towers.some(t => t.id !== self.id && OMW.linked(t, self));
-      const say = (tower, text, kind) => links.push({ tower, text, kind });
+      const say = (tower, text, kind) => links.push({ tower, text, kind }), then = { ...run, towers: run.towers.filter(o => o.id !== self.id).concat(self) };
       for (const o of run.towers) {
         if (o.id === self.id) continue;
+        if (Run.linkedPair(then, self, o)) say(o, '', 'link'); /* no words, only the line */
         const far = OMW.apart(o, self), out = ley || far <= Math.max(OMW.LINK, mine) + 1e-6, into = ley || far <= Math.max(OMW.LINK, Run.reach(run, o)) + 1e-6; if (!out && !into) continue; /* out: I reach it; into: it reaches me */
         const od = TOWERS[o.type];
         const f = FUSIONS.find(f => (f.a === type && f.b === o.type) || (f.b === type && f.a === o.type));

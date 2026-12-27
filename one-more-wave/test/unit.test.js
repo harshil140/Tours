@@ -373,6 +373,7 @@ test('the dragon leaves the road burning, her breath changes, and the phoenix ri
   const { Hero } = OMW, fight = id => { const run = Run.create(id, 4, 'citadel'); run.towers = []; run.hero = 12; const sim = new Sim(run); sim.startWave('normal'); sim.queue = []; const e = sim.spawn('grunt', 12); e.hp = e.maxHp = 1e6; return { sim, e }; }, go = (sim, s) => { for (let i = 0; i < s / OMW.DT; i++) sim.step(OMW.DT); };
   let { sim, e } = fight('alchemist'), kinds = new Set(); for (let i = 0; i < 5 / OMW.DT; i++) { sim.step(OMW.DT); if (e.burnN > 0) kinds.add('fire'); if (e.poisonN > 0) kinds.add('poison'); if (e.chillT > 0) kinds.add('frost'); } assert.strictEqual(kinds.size, 3);
   assert.ok(Hero.power(sim, 0, e.x, e.y)); go(sim, 1); assert.strictEqual(sim.hero.pools.length, 1); go(sim, 4.5); assert.strictEqual(sim.hero.pools.length, 0, 'burnt out');
+  ({ sim, e } = fight('sunpriest')); { const [a, b] = [e, sim.spawn('grunt', e.d - 0.6)]; b.hp = b.maxHp = 1e9; b.out = 2; sim.place(b); a.hp = 1; assert.ok(Hero.power(sim, 0, a.x, a.y)); go(sim, 1.2); assert.ok(a.dead && sim.hero.flame && sim.hero.flame.e === b && b.hp < b.maxHp, 'the flame leaps on'); go(sim, 5); assert.strictEqual(sim.hero.flame, null, 'and ends'); }
   ({ sim, e } = fight('sunpriest')); go(sim, 1); sim.hero.hp = 1e-4; go(sim, 2); assert.ok(sim.hero.dead); for (let i = 0; i < 20 / OMW.DT && sim.hero.dead; i++) { e.d = 12; e.burnN = 0; sim.step(OMW.DT); } assert.ok(!sim.hero.dead && e.burnN > 0, 'a burst of fire');
 });
 
@@ -538,6 +539,17 @@ test('the building grid: every tower keeps its own ground, and links with all th
   });
   /* any two towers inside each other's circles show a link: Frost and Venom two tiles apart, but not when only one reaches */
   { const f = at('frost', 0, 0, 920), v = at('venom', 1.2, 1.6, 921), g = at('barracks', -2, 0, 922), q = l => l.map(p => [p.a.type, p.b.type].sort().join()); run.towers = [f, v]; assert.deepEqual(q(sim().pairs()), ['frost,venom']); run.towers = [f, g]; assert.deepEqual(q(sim().pairs()), []); }
+  /* before a tower stands, the preview names every tower it will link with, across the road too; once it stands the line over the road is hidden, the link is not */
+  for (const m of ['lagoon', 'monsoon', 'citadel']) {
+    const r = Run.create('marshal', 3, m); let over = 0, beside = 0;
+    for (const base of MAP.sites.filter((_, i) => i % 61 === 0)) for (const [px, py] of MAP.sites.filter((q, i) => i % 5 === 0 && Math.hypot(q[0] - base[0], q[1] - base[1]) < 3)) {
+      const a = { ...Run.newTower(r, 'frost', ...base), id: 1 }, b = { ...Run.newTower(r, 'midas', px, py), id: 2 }; if (OMW.apart(a, b) < 1) continue;
+      r.towers = [a]; const seen = Run.previewLinks(r, 'midas', px, py).some(l => l.tower === a); r.towers = [a, b]; const p = new Sim(r).pairs();
+      assert.equal(p.length > 0, seen, 'shown before as it is after'); if (p.length) { assert.equal(p[0].over, MAP.crosses(a, b)); if (p[0].over) over++; else beside++; }
+    }
+    assert.ok(over && beside, m + ': both kinds were tried');
+  }
+  OMW.useMap('drill');
   /* a second clock adds half, a third a quarter */
   const h = OMW.TOWERS.chronos.ex.haste; run.towers = [c, at('chronos', 0, 1, 904), at('chronos', 1, 1, 905), l[0]]; assert.ok(Math.abs(sim().stats4(l[0]).rate - lone(l[0]) - h * 1.75) < 1e-9);
   /* a reactor feeds on every shot in its range, however many towers fire */

@@ -25,7 +25,7 @@
      v: worth of one level; cost: gems for the first level, more: added for each further one */
   const P = (branch, name, art, max, cost, more, v, need, text) => ({ branch, name, art, max, cost, more, v, need, text });
   const pct = v => Math.round(v * 1000) / 10 + '%';
-  OMW.BRANCHES = { arms: { name: 'Towers', art: 'r_anvil', color: '#ff9a4a' }, hero: { name: 'Hero', art: 'u_swords', color: '#ff6a7a' }, gold: { name: 'Fortune', art: 'r_war_chest', color: '#ffd24a' }, wall: { name: 'Citadel', art: 'r_rampart', color: '#6ac8ff' } };
+  OMW.BRANCHES = { arms: { name: 'Towers', art: 'p_edge', color: '#ff9a4a' }, hero: { name: 'Hero', art: 'p_valor', color: '#ff6a7a' }, gold: { name: 'Fortune', art: 'p_purse', color: '#ffd24a' }, wall: { name: 'Citadel', art: 'p_walls', color: '#6ac8ff' } };
   OMW.PERKS = {
     edge: P('arms', 'Sharpened Arms', 'r_anvil', 5, 3, 1, 0.05, [], v => `Towers deal ${pct(v)} more damage`),
     keen: P('arms', 'Keen Eye', 'r_lens', 4, 5, 2, 0.025, ['edge'], v => `Towers have ${pct(v)} more critical chance`),

@@ -4,7 +4,7 @@
 (function () {
   const OMW = globalThis.OMW, Art = OMW.Art, R = OMW.Renderer.prototype;
   /* name: [frame width, height, ground point x, y], all in pixels of the 512 painting */
-  const META = { explosion: [426, 394, 212, 303], lightning: [415, 469, 212, 394], ice: [411, 270, 203, 143], fire: [371, 326, 185, 300], acid: [444, 299, 223, 204], sword: [379, 400, 189.5, 200], magic: [232, 327, 115, 273], puff: [378, 361, 190, 332], gold: [435, 346, 216, 301], built: [411, 386, 205, 324], burn: [306, 331, 153, 304], poison: [251, 346, 125, 339], mist: [376, 229, 188, 114.5], shield: [373, 364, 186.5, 182], stun: [378, 251, 189, 125.5], portal: [302, 378, 151, 189], zap: [430, 350, 216, 216], sun: [345, 380, 173, 297], chip: [401, 389, 207, 209] };
+  const META = { explosion: [426, 394, 212, 303], lightning: [415, 469, 212, 394], ice: [411, 270, 203, 143], fire: [371, 326, 185, 300], acid: [444, 299, 223, 204], sword: [354, 367, 163, 188], magic: [232, 327, 115, 273], puff: [378, 361, 190, 332], gold: [435, 346, 216, 301], built: [411, 386, 205, 324], burn: [306, 331, 153, 304], poison: [251, 346, 125, 339], mist: [376, 229, 188, 114.5], shield: [373, 364, 186.5, 182], stun: [378, 251, 189, 125.5], portal: [302, 378, 151, 189], zap: [430, 350, 216, 216], sun: [345, 380, 173, 297], chip: [401, 389, 207, 209] };
   const N = 7, img = n => Art.img('z_' + n), rand = (a, b) => a + Math.random() * (b - a);
   Art.sheet = (c, name, f, x, y, z, a) => { const im = img(name), m = META[name]; if (!im) return false; const iw = im.naturalWidth / N, old = c.globalAlpha; if (a !== undefined) c.globalAlpha = old * a; c.drawImage(im, iw * f, 0, iw, im.naturalHeight, x - m[2] * z, y - m[3] * z, m[0] * z, m[1] * z); c.globalAlpha = old; return true; };
 

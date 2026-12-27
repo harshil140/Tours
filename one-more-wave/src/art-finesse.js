@@ -33,7 +33,8 @@
   const impacts = R.drawImpacts;
   R.drawImpacts = function (X, Y) {
     impacts.apply(this, arguments); const l = this.sweeps, now = this.time, dt = Math.max(0, Math.min(.05, now - (this._swAt === undefined ? now : this._swAt))); this._swAt = now; if (!l || !l.length) return;
-    const c = this.c, s = this.scale; for (const p of l) { p.t += dt; const q = p.t / .24; if (q < 1) { Art.swing(c, X(p.x, p.y), Y(p.x, p.y) - s * .24, p.r * s, p.a, q, '#c4d8ee', p.side, .8); if (q < .45) { c.save(); c.globalCompositeOperation = 'lighter'; Art.glint(c, X(p.x, p.y) + Math.cos(p.a) * s * .16, Y(p.x, p.y) - s * .24, s * .2, '#ffd890', 1 - q * 2.2, p.r * 9); c.restore(); } } } this.sweeps = l.filter(p => p.t < .24);
+    const c = this.c, s = this.scale; for (const p of l) { p.t += dt; const lit = Art.img('z_sword'), q = p.t / (lit ? .36 : .24); if (q < 1 && lit) { /* the painted stroke, its bow turned towards the one it hits */
+      c.save(); c.globalCompositeOperation = 'lighter'; c.translate(X(p.x, p.y), Y(p.x, p.y) - s * .24); c.rotate(p.a + Math.PI); c.scale(1, p.side); c.rotate(Math.PI / 4); Art.sheetAt(c, 'sword', q * 6.6, 0, 0, p.r * s * 2 / 280, .72); c.restore(); } else if (q < 1) { Art.swing(c, X(p.x, p.y), Y(p.x, p.y) - s * .24, p.r * s, p.a, q, '#c4d8ee', p.side, .8); if (q < .45) { c.save(); c.globalCompositeOperation = 'lighter'; Art.glint(c, X(p.x, p.y) + Math.cos(p.a) * s * .16, Y(p.x, p.y) - s * .24, s * .2, '#ffd890', 1 - q * 2.2, p.r * 9); c.restore(); } } } this.sweeps = l.filter(p => p.t < (Art.img('z_sword') ? .36 : .24));
   };
   const wipe = R.clearFx; R.clearFx = function () { this.sweeps = []; return wipe && wipe.apply(this, arguments); };
 

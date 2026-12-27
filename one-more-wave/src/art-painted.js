@@ -333,9 +333,9 @@ if (ice && this.iceFront) this.iceFront(e, px, foot, W, k);
     const side = MAP.side, asleep = side && !(this.wave >= side.from), gateway = (key, spin) => this.budget('prift' + (spin ? '' : 'x'), key, 88, 94, 44, 80, g => {
       const im = Art.img('rift');
       if (im) { /* a standing stone gate; the storm inside it turns */
-        const w = 66, h = w * im.naturalHeight / im.naturalWidth, x = -w / 2, y = 12 - h, cx = x + w * .566, cy = y + h * .596, rx = w * .185, ry = h * .225;
-        smooth(g); Pen(g).ell(1, 7, w * .5, 9, '#0008'); g.drawImage(im, x, y, w, h);
-        g.save(); g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, TAU); g.clip(); if (!spin) { g.fillStyle = '#17102a'; g.fillRect(x, y, w, h); } else if (swirl) { const iw = swirl.naturalWidth / 7; g.drawImage(swirl, iw * pf, 0, iw, swirl.naturalHeight, cx - rx * 1.12, cy - ry * 1.1, rx * 2.24, ry * 2.2); } else { g.globalAlpha = .8; vortex(g, cx, cy, rx, ry, f / 24, 5); } g.restore(); return;
+        const w = 78, h = w * im.naturalHeight / im.naturalWidth, x = -w / 2, y = 12 - h, cx = x + w * .499, cy = y + h * .552, rx = w * .256, ry = h * .335;
+        smooth(g); Pen(g).ell(1, 7, w * .5, 9, '#0008'); /* the opening is cut clear: the storm turns behind the arch */
+        g.save(); g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, TAU); g.clip(); g.fillStyle = '#17102a'; g.fillRect(x, y, w, h); if (!spin) { /* asleep */ } else if (swirl) { const iw = swirl.naturalWidth / 7; g.drawImage(swirl, iw * pf, 0, iw, swirl.naturalHeight, cx - rx * 1.12, cy - ry * 1.1, rx * 2.24, ry * 2.2); } else { g.globalAlpha = .8; vortex(g, cx, cy, rx, ry, f / 24, 5); } g.restore(); g.drawImage(im, x, y, w, h); return;
       }
       smooth(g); const x = -W / 2, y = 10 - H, t = f / 24;
       vortex(g, x + W * .635, y + H * .245, W * .13, H * .17, t, 3); g.drawImage(IMG.plot, x, y, W, H); vortex(g, x + W * .52, y + H * .565, W * .225, H * .125, t, 4);

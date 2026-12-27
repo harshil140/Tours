@@ -113,7 +113,7 @@
       c.save(); c.globalAlpha = a * (this.sky ? this.sky.shade : 1); c.translate(x, y); c.transform(k, 0, -SUN[0] * k, -SUN[1] * k, 0, 0); c.drawImage(im, -ax, -ay, w, h); c.restore();
     };
     const { run, sim } = this.view, last = MAP.way[MAP.way.length - 1][1], pic_ = (key, name, w, x, y) => { const im = Art.img(name); if (!im) return; const h = w * im.naturalHeight / im.naturalWidth; cast(key, w + 4, h + 4, w / 2 + 2, h, x, y, .42, g => g.drawImage(im, -w / 2, -h + 2, w, h)); };
-    pic_('sh:rift', 'rift', 66, this.sx(0, MAP.way[0][1]), this.sy(0, MAP.way[0][1]) + 13 * k); if (MAP.side) pic_('sh:rift', 'rift', 66, this.sx(0, MAP.side.at[1]), this.sy(0, MAP.side.at[1]) + 13 * k);
+    pic_('sh:rift', 'rift', 78, this.sx(0, MAP.way[0][1]), this.sy(0, MAP.way[0][1]) + 13 * k); if (MAP.side) pic_('sh:rift', 'rift', 78, this.sx(0, MAP.side.at[1]), this.sy(0, MAP.side.at[1]) + 13 * k);
     if (!Art.img('gate_' + MAP.id)) pic_('sh:gate', 'gate', 108, this.sx(MAP.cols - .5, last), this.sy(MAP.cols - .5, last) + 14 * k);
     for (const t of run.towers) { const st = Art.stage.of(t.type, t.a, t.b, t.emp); cast('sh:' + t.type + st.a + st.b + st.stage, 84, 100, 42, 86, this.sx(t.x, t.y), this.sy(t.x, t.y) + 11 * k, .42, g => { g.translate(0, -11); Art.drawTower(g, t.type, -.4, .1, 0, false, st); }); }
     if (sim.active && (this.calm || !this.sky || !this.shadowOf)) /* otherwise everyone brings a shadow of their own shape: art-body.js */ for (const e of sim.enemies) if (!e.dead && e.out > .75 && !e.def.fly) { const h = Art.unitHeight(e.type), w = h * 1.7; cast('sh:' + e.type, w, h + 16, w / 2, h + 8, this.sx(e.x, e.y), this.sy(e.x, e.y) + 9 * k, .34, g => { g.translate(0, -8); Art.drawEnemy(g, e.type, 0, { bare: true }); }); }

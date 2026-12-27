@@ -41,12 +41,12 @@
   const height = type => T[type].w * IMG[type].naturalHeight / IMG[type].naturalWidth;
   const painted = type => T[type] && has(type) && (!T[type].gun || has('w_' + type));
   Art.hasGun = type => !!(T[type] && (T[type].gun || T[type].tubes) && painted(type));
-  /* the mortar's tubes stand upright on its roof, one more with every upgrade: where each foot rests (from the middle of the roof), the farthest first, and how wide they are.
+  /* the mortar's tubes stand upright on its roof, one, then two, at most three (the player's wish), the second and third with the second and third step of a path: where each foot rests (from the middle of the roof), the farthest first, and how wide they are.
      tube_1..3.webp come from tools/make_tubes.py; `mouth` is where the shell leaves */
-  const POTS = [null, [12.6, 0, [[0, 0]]], [10.4, 5.4, [[-1, 0], [1, 0]]], [9, 5.2, [[0, -1], [-1, .5], [1, .5]]], [8.2, 5.2, [[0, -1], [-1.05, 0], [1.05, 0], [0, 1]]], [7.6, 5, [[-.62, -.95], [.62, -.95], [-1.15, .25], [1.15, .25], [0, .95]]]];
+  const POTS = [null, [12.6, 0, [[0, 0]]], [10.4, 5.4, [[-1, 0], [1, 0]]], [9.4, 5.4, [[0, -1], [-1, .5], [1, .5]]]];
   Art.tubes = function (type, st) {
     if (!T[type] || !T[type].tubes || !has('tube_1')) return null; if (!st) return true;
-    const n = Math.min(5, 1 + (st.a || 0) + (st.b || 0)), [w, r, spots] = POTS[n], look = ['tube_1', 'tube_2', 'tube_2', 'tube_3'][st.stage], im = IMG[look], h = w * im.naturalHeight / im.naturalWidth, up = lip(type, st) - 1;
+    const n = Math.max(1, Math.min(3, Math.max(st.a || 0, st.b || 0))), [w, r, spots] = POTS[n], look = ['tube_1', 'tube_2', 'tube_2', 'tube_3'][st.stage], im = IMG[look], h = w * im.naturalHeight / im.naturalWidth, up = lip(type, st) - 1;
     return { im, w, h, at: spots.map(([x, y]) => ({ x: x * r, y: y * r * .52 - up, mouth: y * r * .52 - up - h * .66 })) };
   };
   /* `fired`: seconds since each tube last fired; it jolts down into its bed and comes back slowly */

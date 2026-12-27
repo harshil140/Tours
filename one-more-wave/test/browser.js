@@ -294,7 +294,7 @@ async function run(browser, name, viewport, touch) {
     R.drawFeet(A.run, {}, (x, y) => R.sx(x, y), (x, y) => R.sy(x, y)); const alone = seen.length && !seen.includes('tower'); seen.length = 0; R.drawTowerAt(t, 'venom', 0, 0, 0, 0); const clean = !seen.includes('foot'); delete R.footing; R.footing = foot; R.drawTowerAt = at; A.run.towers = was; return !!alone && clean;
   }), 'no bush at a tower covers a link');
   /* the mortar shows as many tubes as it fires */
-  check(await page.evaluate(() => { const A = OMW.App.r && OMW.Art, st = (a, b) => A.stage.of('mortar', a, b, 0); return !!A.tubes('mortar') && [[0, 0], [1, 0], [1, 1], [2, 1], [3, 1]].every(([a, b], i) => A.tubes('mortar', st(a, b)).at.length === i + 1) && !A.tubes('goldcannon'); }), 'the mortar grows a tube with every upgrade');
+  check(await page.evaluate(() => { const A = OMW.App.r && OMW.Art, st = (a, b) => A.stage.of('mortar', a, b, 0); return !!A.tubes('mortar') && [[0, 0, 1], [1, 1, 1], [2, 0, 2], [1, 2, 2], [3, 1, 3], [1, 3, 3]].every(([a, b, n]) => A.tubes('mortar', st(a, b)).at.length === n && OMW.Run && 1 + (a > 1) + (a > 2) + (b > 1) + (b > 2) === n) && !A.tubes('goldcannon'); }), 'the mortar grows to three tubes and no more');
   /* fire towers pour one unbroken stream: once lit it stays lit while there is something to burn */
   check(await page.evaluate(async () => {
     const A = OMW.App, R = A.r; await new Promise(r => setTimeout(r, 300)); const t = { id: 991, type: 'inferno', x: 5, y: 5, a: 0, b: 0 }, foe = { x: 6, y: 5.5, def: {} }, rt = {}, sim = { active: true, time: 1, rt: () => rt }, was = R._jets, X = (x, y) => R.sx(x, y), Y = (x, y) => R.sy(x, y), time = R.time; R._jets = null; let ok = 0;

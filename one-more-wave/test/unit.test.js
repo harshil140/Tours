@@ -69,8 +69,8 @@ test('Economic Empire: marks pay, interest accrues, wealth adds damage', () => {
   assert.ok(s.stats.syn['Compound Interest'] === 1 && run.gold > 560);
 });
 
-test('every upgrade gives the mortar a tube, and every tube a foe of its own', () => {
-  for (const [a, b, n] of [[0, 0, 1], [1, 0, 2], [1, 1, 3], [3, 1, 5], [1, 3, 5]]) {
+test('a mortar grows to three tubes and no more, and every tube has a foe of its own', () => {
+  for (const [a, b, n] of [[0, 0, 1], [1, 0, 1], [1, 1, 1], [2, 1, 2], [0, 2, 2], [3, 1, 3], [1, 3, 3]]) {
     const run = setup([['mortar', 3, 2]], [], { wave: 6 }), t = run.towers[0]; t.a = a; t.b = b; const sim = new Sim(run); sim.startWave('normal'); sim.queue = []; sim.enemies.length = 0;
     const s = sim.stats4(t), foes = []; let d0 = 0, best = 99; for (let d = 1; d < OMW.MAP.length; d += .5) { const p = OMW.MAP.pos(d, {}, 0), q = Math.abs(Math.hypot(p.x - t.x, p.y - t.y) - 2.2); if (q < best) { best = q; d0 = d; } }
     for (let i = 0; i < 6; i++) { const e = sim.spawn('grunt', d0 + (i - 3) * .3); foes.push(e); }

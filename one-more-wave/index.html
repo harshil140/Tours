@@ -1353,11 +1353,11 @@ OMW.useMap('citadel');
     mortar: {
       name: 'Mortar', cost: 100, color: '#e8605a', kind: 'mortar', tags: ['explosive', 'physical'],
       dmg: 50, cd: 2.8, range: 4.6, minRange: 1.0, crit: 0.05, ex: { radius: 1.1, tubes: 1 },
-      desc: 'Upright tubes lob shells in a high arc that blast an area. Every upgrade adds a tube, and each tube finds a target of its own. Cannot hit point-blank.',
+      desc: 'Upright tubes lob shells in a high arc that blast an area. The greater upgrades add a second and a third tube, and each finds a target of its own. Cannot hit point-blank.',
       good: 'Clumps of enemies, long range', bad: 'Runners, adjacent path', target: 'first',
       paths: [
-        { name: 'Payload', tiers: [T('Black Powder', '+1 tube, +45% damage', 80, { dmg: 0.45, ex: { tubes: 1 } }), T('High Explosive', '+1 tube, +60% damage', 140, { dmg: 0.6, ex: { tubes: 1 } }), T('Doom Shell', '+1 tube, damage x1.8, bigger blast', 260, { mul: 1.8, ex: { radius: 0.35, tubes: 1 } })] },
-        { name: 'Barrage', tiers: [T('Quick Loader', '+1 tube, +25% attack speed', 70, { rate: 0.25, ex: { tubes: 1 } }), T('Wide Charge', '+1 tube, bigger blast', 110, { ex: { radius: 0.4, tubes: 1 } }), T('Artillery Line', '+1 tube, +55% attack speed', 220, { rate: 0.55, ex: { tubes: 1 } })] }
+        { name: 'Payload', tiers: [T('Black Powder', '+45% damage', 80, { dmg: 0.45 }), T('High Explosive', '+1 tube, +60% damage', 140, { dmg: 0.6, ex: { tubes: 1 } }), T('Doom Shell', '+1 tube, damage x1.8, bigger blast', 260, { mul: 1.8, ex: { radius: 0.35, tubes: 1 } })] },
+        { name: 'Barrage', tiers: [T('Quick Loader', '+25% attack speed', 70, { rate: 0.25 }), T('Wide Charge', '+1 tube, bigger blast', 110, { ex: { radius: 0.4, tubes: 1 } }), T('Artillery Line', '+1 tube, +55% attack speed', 220, { rate: 0.55, ex: { tubes: 1 } })] }
       ]
     },
     chronos: {
@@ -1528,7 +1528,7 @@ OMW.useMap('citadel');
     { result: 'serpentbow', a: 'ballista', b: 'venom' }
   ];
   OMW.SPLIT = 0.45;          /* what each further arrow of a split shot deals */
-  OMW.SHELL = 0.27;          /* what each further shell of a mortar's volley deals, and */
+  OMW.SHELL = 0.35;          /* what each further shell of a mortar's volley deals, and */
   OMW.SHELL_SIZE = 0.8;      /* how wide it blasts, next to the first */
   OMW.FUSION_COST = 120;
   OMW.FUSION_TIERS = 2;      /* upgrade tiers each ingredient needs */
@@ -5327,12 +5327,12 @@ Art.card = function (id, tags) {
   const height = type => T[type].w * IMG[type].naturalHeight / IMG[type].naturalWidth;
   const painted = type => T[type] && has(type) && (!T[type].gun || has('w_' + type));
   Art.hasGun = type => !!(T[type] && (T[type].gun || T[type].tubes) && painted(type));
-  /* the mortar's tubes stand upright on its roof, one more with every upgrade: where each foot rests (from the middle of the roof), the farthest first, and how wide they are.
+  /* the mortar's tubes stand upright on its roof, one, then two, at most three (the player's wish), the second and third with the second and third step of a path: where each foot rests (from the middle of the roof), the farthest first, and how wide they are.
      tube_1..3.webp come from tools/make_tubes.py; `mouth` is where the shell leaves */
-  const POTS = [null, [12.6, 0, [[0, 0]]], [10.4, 5.4, [[-1, 0], [1, 0]]], [9, 5.2, [[0, -1], [-1, .5], [1, .5]]], [8.2, 5.2, [[0, -1], [-1.05, 0], [1.05, 0], [0, 1]]], [7.6, 5, [[-.62, -.95], [.62, -.95], [-1.15, .25], [1.15, .25], [0, .95]]]];
+  const POTS = [null, [12.6, 0, [[0, 0]]], [10.4, 5.4, [[-1, 0], [1, 0]]], [9.4, 5.4, [[0, -1], [-1, .5], [1, .5]]]];
   Art.tubes = function (type, st) {
     if (!T[type] || !T[type].tubes || !has('tube_1')) return null; if (!st) return true;
-    const n = Math.min(5, 1 + (st.a || 0) + (st.b || 0)), [w, r, spots] = POTS[n], look = ['tube_1', 'tube_2', 'tube_2', 'tube_3'][st.stage], im = IMG[look], h = w * im.naturalHeight / im.naturalWidth, up = lip(type, st) - 1;
+    const n = Math.max(1, Math.min(3, Math.max(st.a || 0, st.b || 0))), [w, r, spots] = POTS[n], look = ['tube_1', 'tube_2', 'tube_2', 'tube_3'][st.stage], im = IMG[look], h = w * im.naturalHeight / im.naturalWidth, up = lip(type, st) - 1;
     return { im, w, h, at: spots.map(([x, y]) => ({ x: x * r, y: y * r * .52 - up, mouth: y * r * .52 - up - h * .66 })) };
   };
   /* `fired`: seconds since each tube last fired; it jolts down into its bed and comes back slowly */

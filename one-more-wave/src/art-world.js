@@ -96,7 +96,7 @@ R.squads = function (sim, run) {
   if (sim.active && this._posts) this._posts.clear();
   for (const t of sim.active ? run.towers.concat(sim.camps) : run.towers) {
     if (OMW.TOWERS[t.type].kind !== 'guard') continue;
-    const gold = t.type === 'royalguard';
+    const gold = t.type === 'royalguard' || !!t.gold;
     if (sim.active) { for (const m of sim.rt(t).squad) if (!m.dead && !(m.wait > 0)) out.push(Object.assign({ gold, src: m, t }, m)); continue; }
     const d = sim.rally(t), n = sim.stats4(t).ex.guards;
     const walk = this._posts || (this._posts = new Map()), dt = Math.min(.05, this.squadDt || 0);

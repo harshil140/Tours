@@ -85,24 +85,16 @@
     for (let i = 0; i < 9; i++) { const w = i * TAU / 9 + t * 2.1, px = x + Math.cos(w) * R, py = y + Math.sin(w) * R * .5 - (12 + 22 * ease(t / .7) + Math.sin(t * 4 + i * 2) * 4) * k; shade(c, px, y + Math.sin(w) * R * .5, s * .11, .22 * a); if (i % 3 === n % 3) soft(c, () => spark(c, x, hy, px, py, s * .018, '#6fdcff', a * .8, n + i)); put(c, stone(), px, py, s * (.2 + (i % 3) * .06), t * (1 + i % 3 * .6) + i, a); }
   };
   LIFE.engineer1 = 2.1;
-  /* she springs into the sky, dives with her talons out, and gold and feathers fly */
-  POWER.merchant0 = (r, c, s, f, t, x, y, X, Y, was) => {
-    const TOP = .48, gx = X(f.x0, f.y0), gy = Y(f.x0, f.y0), dir = gx > x ? -1 : 1, up = (t - UP + .12) / (TOP - UP + .12), q = (t - TOP) / (f.fly - TOP), o = t - f.fly, sx = x - dir * s * 2.4, sy = y - s * 3.4;
-    if (was < f.fly && t >= f.fly) r.burst(f.x, f.y, '#ffd86b', 22, 3.2, .08);
-    if (up > 0 && up < 1) { const e = up * (.4 + .6 * up); figure(c, 'merchant', '_atk', 4, gx + dir * e * s * .5, gy - s * .6 - e * s * 3, s * 1.65, -dir * .25, dir < 0, clamp((1 - up) * 4)); }
-    if (q > 0 && o < .22) {
-      const e = Math.min(1, q * q * .5 + q * .5), px = sx + (x - sx) * e, py = sy + (y - s * .55 - sy) * e, a = o > 0 ? 1 - o / .22 : clamp(q * 8), rot = o > 0 ? dir * .1 : dir * .55; shade(c, x, y, s * (.3 + .6 * e), .28 * e * a);
-      soft(c, () => { for (let j = 1; j < 7; j++) { const b = Math.max(0, e - j * .075); r.blob('#ffc84a', sx + (x - sx) * b, sy + (y - s * .55 - sy) * b, s * (.62 - j * .06), (.3 - j * .035) * a * (o > 0 ? 0 : 1)); } });
-      for (let j = 0; j < 5; j++) { const b = e - .12 - j * .1; if (b > 0) put(c, feather('gold'), sx + (x - sx) * b + Math.sin(j * 9) * s * .3, sy + (y - sy) * b - s * .4 + Math.cos(j * 7) * s * .25, s * .4, Math.atan2(y - sy, x - sx) + Math.sin(j + t * 9) * .5, a * .9); }
-      figure(c, 'merchant', '_atk', 7, px, py, s * 1.75, rot, dir < 0, a);
-    }
+  /* a ripple of gold, coins and feathers where her knights step out */
+  POWER.merchant0 = (r, c, s, f, t, x, y) => {
+    const o = t - f.fly;
     if (o > 0) {
       wave(c, x, y, f.r * s * 1.25 * Math.sqrt(clamp(o / .5)), '#ffd24a', 1 - o / .5);
       for (let i = 0; i < 14; i++) { const v = .7 + i % 3 * .35, w = i * 2.4, p = o / (.62 + i % 3 * .12); if (p < 1) { const d = f.r * s * .75 * v * p; c.save(); c.globalAlpha = clamp((1 - p) * 3); c.translate(x + Math.cos(w) * d, y + Math.sin(w) * d * .5 - Math.sin(p * Math.PI) * s * (.7 + v * .7)); c.rotate(o * 2 + i); const z = s * .2; c.scale(.25 + .75 * Math.abs(Math.cos(o * 9 + i * 1.3)), 1); c.drawImage(penny(), -z / 2, -z / 2, z, z); c.restore(); } }
       for (let i = 0; i < 7; i++) { const p = o / (1.1 + i % 3 * .2); if (p >= 1) continue; const w = i * 2.4 + .6, d = f.r * s * (.3 + .6 * Math.sqrt(p)); put(c, feather('gold'), x + Math.cos(w) * d + Math.sin(o * 4 + i) * s * .14, y - s * (1.4 * Math.sin(p * Math.PI) + .1) + Math.sin(w) * d * .5, s * .38, Math.sin(o * 3 + i * 2) * .9 + w, (1 - p) * 2); }
     }
   };
-  LIFE.merchant0 = 2.3;
+  LIFE.merchant0 = 1.8;
   /* golden feathers stream out over the towers and sink down among them */
   POWER.merchant1 = (r, c, s, f, t, x, y) => {
     const a = Math.min(1, t / .25, (2.3 - t) / .5), k = s / Art.TILE; if (a <= 0) return; soft(c, () => r.blob('#ffcf5a', x, y - 24 * k, s * 1.5, .34 * a)); for (const d of [.3, .75]) { const p = (t - d) / .9; if (p > 0 && p < 1) wave(c, x, y, f.r * s * 1.15 * Math.sqrt(p), '#ffd86b', (1 - p) * .9); }

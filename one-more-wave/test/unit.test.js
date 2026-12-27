@@ -373,7 +373,7 @@ test('the dragon leaves the road burning, her breath changes, and the phoenix ri
   const { Hero } = OMW, fight = id => { const run = Run.create(id, 4, 'citadel'); run.towers = []; run.hero = 12; const sim = new Sim(run); sim.startWave('normal'); sim.queue = []; const e = sim.spawn('grunt', 12); e.hp = e.maxHp = 1e6; return { sim, e }; }, go = (sim, s) => { for (let i = 0; i < s / OMW.DT; i++) sim.step(OMW.DT); };
   let { sim, e } = fight('alchemist'), kinds = new Set(); for (let i = 0; i < 5 / OMW.DT; i++) { sim.step(OMW.DT); if (e.burnN > 0) kinds.add('fire'); if (e.poisonN > 0) kinds.add('poison'); if (e.chillT > 0) kinds.add('frost'); } assert.strictEqual(kinds.size, 3);
   assert.ok(Hero.power(sim, 0, e.x, e.y)); go(sim, 1); assert.strictEqual(sim.hero.pools.length, 1); go(sim, 4.5); assert.strictEqual(sim.hero.pools.length, 0, 'burnt out');
-  ({ sim, e } = fight('sunpriest')); { const [a, b] = [e, sim.spawn('grunt', e.d - 0.6)]; b.hp = b.maxHp = 1e9; b.out = 2; sim.place(b); a.hp = 1; assert.ok(Hero.power(sim, 0, a.x, a.y)); go(sim, 1.2); assert.ok(a.dead && sim.hero.flame && sim.hero.flame.e === b && b.hp < b.maxHp, 'the flame leaps on'); go(sim, 5); assert.strictEqual(sim.hero.flame, null, 'and ends'); }
+  ({ sim, e } = fight('sunpriest')); assert.ok(Hero.power(sim, 0, e.x, e.y)); go(sim, 0.5); assert.strictEqual(e.burnN, 0, 'the rock is still falling'); go(sim, 0.3); assert.ok(e.burnN > 0 && e.hp < 1e6, 'the meteor');
   ({ sim, e } = fight('sunpriest')); go(sim, 1); sim.hero.hp = 1e-4; go(sim, 2); assert.ok(sim.hero.dead); for (let i = 0; i < 20 / OMW.DT && sim.hero.dead; i++) { e.d = 12; e.burnN = 0; sim.step(OMW.DT); } assert.ok(!sim.hero.dead && e.burnN > 0, 'a burst of fire');
 });
 
@@ -646,7 +646,10 @@ test('the second four mystical heroes: crystals hold, the griffin marks, the her
   const { Hero, Run, Sim } = OMW, set = id => { const run = Run.create(id, 5, 'citadel'); run.towers = []; run.wave = 6; const at = OMW.MAP.pos(20, {}); run.hero = { x: at.x, y: at.y }; const sim = new Sim(run); sim.visual = true; sim.startWave('normal'); sim.queue = []; const foes = [19.6, 20, 20.4].map(d => { const e = sim.spawn('grunt', d); e.hp = e.maxHp = 1e7; return e; }); return { sim, foes, at }; };
   const cast = (id, i) => { const q = set(id), seen = []; q.sim.step(OMW.DT); assert.ok(Hero.power(q.sim, i, q.at.x, q.at.y)); const wait = OMW.HEROES[id].powers[i].fly || 0.32; for (let t = 0; t < wait + 0.1; t += OMW.DT) { q.sim.fxq.length = 0; q.sim.step(OMW.DT); seen.push(...q.sim.fxq.map(f => f.k)); } return { ...q, seen }; };
   assert.ok(cast('engineer', 0).foes.every(e => e.holdT > 1 && e.hp < 1e7));
-  const g = cast('merchant', 0); assert.ok(g.foes.every(e => e.mark > 0 && e.markGold >= 3 && e.hp < 1e7)); assert.ok(!g.seen.includes('boom'));
+  const g = cast('merchant', 0); assert.ok(g.foes.every(e => e.mark > 0 && e.markGold >= 3)); assert.ok(!g.seen.includes('boom'));
+  { const s = g.sim, first = s.camps[0]; assert.ok(first.gold && s.rt(first).squad.length === 3); for (let i = 0; i < 4 / OMW.DT; i++) s.step(OMW.DT); assert.ok(g.foes.some(e => e.hp < 1e7), 'the knights fight');
+    /* a second troop while the first still stands: each keeps its own three */
+    OMW.Items.camp(s, g.at.x, g.at.y, 1, 20); assert.equal(s.camps.length, 2); s.camps[0].left = 0; s.step(OMW.DT); OMW.Items.camp(s, g.at.x, g.at.y, 1, 20); assert.deepEqual(s.camps.map(t => s.rt(t).squad.length), [3, 3]); }
   assert.ok(cast('tempest', 1).foes.every(e => e.chillT > 0));
   const m = cast('necromancer', 1); assert.ok(m.seen.includes('moonburst') || m.sim.minions.some(x => x.moth)); assert.ok(!m.seen.includes('boom'));
 });

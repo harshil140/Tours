@@ -105,8 +105,8 @@
   R.worldAt = function (px, py) { const u = (px - this.pan.x - this.ox) / this.scale - .5, v = (py - this.pan.y - this.oy) / this.scale - .5; return this.portrait ? { x: v, y: u } : { x: u, y: v }; };
 
   /* ---------- blows and powers ---------- */
-  const VOICE = { alchemist: 'breath', sunpriest: 'feather', alchemist0: 'roar', alchemist1: 'roar', marshal0: 'rockets', marshal1: 'dome', sunpriest0: 'breath', sunpriest1: 'rebirth',
-    tempest: 'gust', necromancer: 'dust', engineer0: 'crystals', engineer1: 'heart', merchant0: 'talons', merchant1: 'wings', tempest0: 'whirl', tempest1: 'herd', necromancer0: 'moonfall', necromancer1: 'swarm' };
+  const VOICE = { alchemist: 'breath', sunpriest: 'feather', alchemist0: 'roar', alchemist1: 'roar', marshal0: 'rockets', marshal1: 'dome', sunpriest0: 'smite', sunpriest1: 'rebirth',
+    tempest: 'gust', necromancer: 'dust', engineer0: 'crystals', engineer1: 'heart', merchant0: 'wings', merchant1: 'wings', tempest0: 'whirl', tempest1: 'herd', necromancer0: 'moonfall', necromancer1: 'swarm' };
   const consume = R.consume;
   R.consume = function (sim) {
     const add = (f, life) => (this.feats || (this.feats = [])).push({ f, t: 0, life }), shout = (f, word, up) => { this._shoutAt = this.time; this._shout = { x: f.x, y: f.y - up, col: f.c, word, tilt: 0 }; };
@@ -122,7 +122,7 @@
     }
     return consume.apply(this, arguments);
   };
-  const pic = (c, n, x, y, h, rot, a) => { const im = img(n); if (!im) return; const w = h * im.naturalWidth / im.naturalHeight; c.save(); if (a !== undefined) c.globalAlpha *= Math.max(0, a); c.translate(x, y); if (rot) c.rotate(rot); c.drawImage(im, -w / 2, -h / 2, w, h); c.restore(); };
+  const pic = Art.pic = (c, n, x, y, h, rot, a) => { const im = img(n); if (!im) return; const w = h * im.naturalWidth / im.naturalHeight; c.save(); if (a !== undefined) c.globalAlpha *= Math.max(0, a); c.translate(x, y); if (rot) c.rotate(rot); c.drawImage(im, -w / 2, -h / 2, w, h); c.restore(); };
   /* a ripple running out over the ground: brightest at its front, fading away inside, never a drawn line */
   const ring = (c, x, y, r, col, w, a) => { if (r <= 1 || a <= 0) return; const o = r + w * 1.5, k = Math.max(0, 1 - w * 5 / o), g = c.createRadialGradient(0, 0, 0, 0, 0, o); g.addColorStop(0, col + '00'); g.addColorStop(k, col + '00'); g.addColorStop(k + (1 - k) * .7, col + '88'); g.addColorStop(1, col + '00'); c.save(); c.globalAlpha = Math.min(1, a) * .7; c.fillStyle = g; c.translate(x, y); c.scale(1, .55); c.beginPath(); c.arc(0, 0, o, 0, Math.PI * 2); c.fill(); c.restore(); };
   /* a breath of light standing over a spot: no edges, no beam */

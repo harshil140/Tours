@@ -52,23 +52,12 @@
   };
 
   /* ---------- the great powers ---------- */
-  Art.mythLife = { alchemist0: 5, alchemist1: 1.5, marshal0: 1.5, marshal1: 2, sunpriest0: .6, sunpriest1: 1.9 };
+  Art.mythLife = { alchemist0: 5, alchemist1: 1.5, marshal0: 1.5, marshal1: 2, sunpriest0: 2, sunpriest1: 1.9 };
   Art.mythLife.shot = Art.mythShot.life;
   const UP = .3; /* so long she spreads her wings before she is gone from the ground */
-  const FLIES = new Set(['alchemist', 'merchant']);
-  /* dragon and griffin fly the attack themselves: how much of them is still seen on the ground */
+  const FLIES = new Set(['alchemist']);
+  /* the dragon flies the attack herself: how much of them is still seen on the ground */
   Art.mythHere = r => { for (const o of r.feats || []) { const f = o.f; if (f.k === 'hero' && f.own && f.i === 0 && FLIES.has(f.id)) { const back = f.fly + .4; if (o.t < back + .3) return o.t < UP ? 1 - ease((o.t - UP + .12) / .12) : ease((o.t - back) / .3); } } return 1; };
-  /* the Phoenix's unbroken flame, from her beak to whoever it holds */
-  const R = OMW.Renderer.prototype, draw = R.draw, impacts = R.drawImpacts; let crackle = 0;
-  R.draw = function (view) { this._flameOf = view.sim; return draw.apply(this, arguments); };
-  R.drawImpacts = function (X, Y) {
-    impacts.apply(this, arguments);
-    const h = this._flameOf && this._flameOf.hero, f = h && h.id === 'sunpriest' && !h.dead && h.flame, e = f && f.e; if (!e || e.dead) return;
-    const c = this.c, s = this.scale, k = s / Art.TILE, t = this.time, mx = X(h.x, h.y) + h.face * 6 * k, my = Y(h.x, h.y) - 52 * k, tx = X(e.x, e.y), ty = Y(e.x, e.y) - 10 * k, len = Math.hypot(tx - mx, ty - my) || 1, more = 1 + s * .3 / len, live = clamp(f.t / .4);
-    c.save(); c.globalCompositeOperation = 'lighter'; this.blob('#ff8a2a', tx, ty, s * (.55 + .05 * Math.sin(t * 17)), .45 * live); this.blob('#ffb256', mx, my, s * .25, .5 * live); c.restore();
-    jet(c, 0, mx, my, mx + (tx - mx) * more, my + (ty - my) * more, Math.min(s * 1.1, s * .45 + len * .25), t, .95 * live, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
-    const at = this._flameOf.time; if (at - crackle > .4 || at < crackle) { crackle = at; OMW.Audio.play('breath'); }
-  };
   /* the stretch of road inside the circle, from its beginning to its end */
   const stretch = f => { if (f._road) return f._road; const p = []; let last = -9; for (const [d, x, y] of MAP.spots) if (Math.hypot(x - f.x, y - f.y) <= f.r * .92 && d - last > .42) { p.push([x, y]); last = d; } if (p.length < 3) { p.length = 0; for (let i = 0; i < 6; i++) p.push([f.x + (i / 5 - .5) * f.r * 1.7, f.y]); } return (f._road = p); };
   const POWER = {
@@ -108,8 +97,8 @@
         for (let i = 0; i < n; i++) { const w = (i + (row % 2) * .5) * TAU / n, z = Math.sin(w), hw = TAU / n * .44, P = (h, u) => { const e = h * 1.45, rad = Math.cos(e) * R; return [x + Math.cos(u) * rad, cy + Math.sin(u) * rad * .55 - Math.sin(e) * R * .98]; }, m = (h0 + h1) / 2, pts = [P(h0, w - hw * .55), P(h0, w + hw * .55), P(m, w + hw), P(h1, w + hw * .55), P(h1, w - hw * .55), P(m, w - hw)]; c.beginPath(); pts.forEach((p, k) => k ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath(); c.globalAlpha = a * grow * (z > 0 ? .16 : .07) * (.5 + lit * 1.6); c.fill(); c.globalAlpha = a * grow * (z > 0 ? .5 : .2) * (.45 + lit * .8); c.stroke(); }
       }
     },
-    /* a flash at her breast as the flame begins; the flame itself is drawn for as long as the rules keep it (below) */
-    sunpriest0(r, c, s, f, t, x, y, X, Y) { const q = clamp(t / .6), gx = X(f.x0, f.y0), gy = Y(f.x0, f.y0) - s * .7; if (q < 1) { c.globalCompositeOperation = 'lighter'; r.blob('#ff9a3a', gx, gy, s * (.5 + q), (1 - q) * .8); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; wave(c, gx, gy + s * .7, s * 1.3 * Math.sqrt(q), '#ffb256', 1 - q); } },
+    /* the shop's own Meteor (art-powers.js): a rock and two smaller ones */
+    sunpriest0(r, c, s, f, t, x, y) { Art.powerOver(r, c, s, { ...f, id: 'marshal', i: 0 }, t, x, y, Art.pic); },
     /* a wheel of fire opens round her and golden feathers climb out of it */
     sunpriest1(r, c, s, f, t, x, y) {
       const T = r.time, a = Math.min(1, t / .3, (1.9 - t) / .5), R = f.r * s * (.3 + .62 * ease(t / .55)); if (a <= 0) return; wave(c, x, y, R * 1.25, '#ffb256', a * .7);

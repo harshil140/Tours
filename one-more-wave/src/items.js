@@ -7,12 +7,7 @@
   /* price: gold at the merchant's; shelf: how many he has each visit; art: picture on the button; aim: the player taps a spot; r: what it covers; road: it always lands on the road */
   OMW.ITEMS = {
     reinforce: { price: 20, shelf: 2, name: 'Reinforcements', art: 'i_guard', aim: true, road: true, r: 0.9, desc: 'Three soldiers hold the road where you tap for 20 seconds.',
-      use(sim, x, y, u) {
-        const post = near(x, y), t = { id: -100 - sim.camps.length, type: 'barracks', x, y, a: 0, b: 0, emp: 0, perm: 0, spent: 0, fusion: 0, dealt: 0, kills: 0, target: 'first', post, camp: true, left: 20, u };
-        sim.camps.push(t); const r = sim.rt(t); r.rally = post;
-        for (let i = 0; i < 3; i++) { const m = { x, y, hp: 1, dead: false, respawn: 0, target: null, engaged: false, swing: 0, face: 1, wait: 0, tough: 1, beat: 0.2 * i }; sim.post(post, i, m); r.squad.push(m); sim.fx('impact', { x: m.x, y: m.y, kind: 'bolt' }); }
-        sim.fx('ring', { x, y, r: 1, c: '#ffd86b' });
-      } },
+      use(sim, x, y, u) { OMW.Items.camp(sim, x, y, u, 20); } },
     freeze: { price: 25, shelf: 2, name: 'Frost Bomb', art: 'o_ice', r: 0, stock: 15, desc: 'Every enemy on the map is locked in ice for 5 seconds. Bosses for 2.',
       use(sim) {
         let n = 0; sim.fx('frostbomb', { left: 5 });
@@ -29,6 +24,13 @@
   };
   const FALL = 0.45;
   OMW.Items = {
+    /* three soldiers for a while (`gold`: the Griffin's knights). Every camp has a number of its own, so that a second one never takes over the first one's men */
+    camp(sim, x, y, u, left, gold) {
+      const post = near(x, y), t = { id: -100 - (sim.campN = (sim.campN || 0) + 1), type: 'barracks', x, y, a: 0, b: 0, emp: 0, perm: 0, spent: 0, fusion: 0, dealt: 0, kills: 0, target: 'first', post, camp: true, gold: !!gold, left, u };
+      sim.camps.push(t); const r = sim.rt(t); r.rally = post;
+      for (let i = 0; i < 3; i++) { const m = { x, y, hp: 1, dead: false, respawn: 0, target: null, engaged: false, swing: 0, face: 1, wait: 0, tough: 1, beat: 0.2 * i }; sim.post(post, i, m); r.squad.push(m); sim.fx('impact', { x: m.x, y: m.y, kind: 'bolt' }); }
+      sim.fx('ring', { x, y, r: 1, c: '#ffd86b' });
+    },
     MAX, most: id => OMW.ITEMS[id].stock || MAX,
     stock(run) { if (!run.items || typeof run.items !== 'object') run.items = {}; if (run.items.freeze >= 0 && run.items.coins === undefined) run.items.freeze = OMW.ITEMS.freeze.stock; /* begun before the purse came: the new gifts are handed over */ for (const k in OMW.ITEMS) if (!(run.items[k] >= 0 && run.items[k] <= (OMW.ITEMS[k].stock || MAX))) run.items[k] = OMW.ITEMS[k].stock || 1; return run.items; },
     refill(run) { const s = OMW.Items.stock(run); for (const k in s) if (OMW.ITEMS[k]) s[k] = Math.min(OMW.ITEMS[k].stock || MAX, s[k] + 1); },
@@ -49,7 +51,7 @@
       for (let i = sim.camps.length - 1; i >= 0; i--) {
         const t = sim.camps[i], squad = sim.rt(t).squad;
         for (const m of squad) { if (m.dead) { m.respawn = 99; continue; } if (!m.engaged || !m.target || m.target.dead) continue; if ((m.beat -= dt) > 0) continue; m.beat = 0.8; m.swing = 0.22; const e = m.target; sim.fx('clash', { x: e.x, y: e.y, x2: m.x, y2: m.y, c: '#ffd86b' }); sim.damage(e, t.u * 0.55, { type: 'physical', hero: true, pierce: 5 + sim.wave }); }
-        if ((t.left -= dt) <= 0 || squad.every(m => m.dead)) { for (const m of squad) if (!m.dead) sim.fx('impact', { x: m.x, y: m.y, kind: 'bolt' }); sim.camps.splice(i, 1); }
+        if ((t.left -= dt) <= 0 || squad.every(m => m.dead)) { for (const m of squad) if (!m.dead) sim.fx('impact', { x: m.x, y: m.y, kind: 'bolt' }); sim.rts.delete(t.id); sim.camps.splice(i, 1); }
       }
     }
   };

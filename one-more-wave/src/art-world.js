@@ -90,6 +90,8 @@ R.drawTowerAt = function (t, type, angle, anim, time, tier) {
   c.drawImage(img, px - 42 * k * sx, py + 18 * k - 86 * k * sy, 84 * k * sx, 100 * k * sy);
 };
 
+/* what makes one man differ from the next, 0 to 1: the same before, during and after a wave */
+const own = (t, i) => (Math.abs(t.id || 0) * .381966 + i * .618034) % 1;
 /* every soldier on the field, back to front; between waves they stand at their posts */
 R.squads = function (sim, run) {
   const out = this.troops = [];
@@ -97,12 +99,12 @@ R.squads = function (sim, run) {
   for (const t of sim.active ? run.towers.concat(sim.camps) : run.towers) {
     if (OMW.TOWERS[t.type].kind !== 'guard') continue;
     const gold = t.type === 'royalguard' || !!t.gold;
-    if (sim.active) { for (const m of sim.rt(t).squad) if (!m.dead && !(m.wait > 0)) out.push(Object.assign({ gold, src: m, t }, m)); continue; }
+    if (sim.active) { sim.rt(t).squad.forEach((m, i) => { m._own = own(t, i); }); for (const m of sim.rt(t).squad) if (!m.dead && !(m.wait > 0)) out.push(Object.assign({ gold, src: m, t }, m)); continue; }
     const d = sim.rally(t), n = sim.stats4(t).ex.guards;
     const walk = this._posts || (this._posts = new Map()), dt = Math.min(.05, this.squadDt || 0);
     for (let i = 0; i < n; i++) {
       const key = run.seed + ':' + t.id + ':' + i, goal = sim.post(d, i, {});
-      let m = walk.get(key); if (!m) walk.set(key, m = { x: goal.x, y: goal.y, face: 1 });
+      let m = walk.get(key); if (!m) walk.set(key, m = { x: goal.x, y: goal.y, face: 1, _own: own(t, i) });
       MAP.stride(m, goal, 2.1 * dt, run.towers);
       out.push({ x: m.x, y: m.y, face: m.face, moving: m.moving, gold, hp: 1, id: i, t, src: m });
     }

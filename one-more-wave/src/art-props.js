@@ -80,7 +80,7 @@
     const dt = a._at === undefined ? 0 : Math.max(0, Math.min(.05, time - a._at)); a._at = time;
     if (m.swing > 0 && !(a._was > 0)) a._blow = 0; a._was = m.swing;
     /* no two men are quite alike in pace and size; time all but stops for the instant the blade meets something */
-    if (a._id === undefined) a._id = Math.random(); const pace = .92 + a._id * .2, before = a._blow;
+    if (a._own === undefined) a._own = Math.random(); /* `_id` belongs to art-smooth.js: sharing that name once gave him a new size at every step of the fight */ const pace = .92 + a._own * .2, before = a._blow;
     if (a._blow !== undefined) { a._blow += dt * pace * (a._blow > .165 && a._blow < .19 ? .4 : 1); if (before < .165 && a._blow >= .165 && m.engaged && m.target && this.clash) this.clash(m.target, m.target.type, m.x, m.y, m.gold ? 1.25 : 1); if (a._blow > BLOW) a._blow = undefined; }
     /* the stride follows the ground covered, and a short memory of walking hides single still frames */
     const went = a._gx === undefined ? 0 : Math.hypot(m.x - a._gx, m.y - a._gy); a._gx = m.x; a._gy = m.y; a._stride = ((a._stride || 0) + Math.min(.4, went) * 1.25) % 1; const gx = went > .0004 ? (m.x - a._ox0) / Math.max(dt, .008) : 0; a._ox0 = m.x; a._go = m.moving && went > 0 ? .12 : Math.max(0, (a._go || 0) - dt);
@@ -91,10 +91,10 @@
       if (m.gold && who === 'guard') { g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(255,190,50,.34)'; g.fillRect(-w, -h, w * 2, h * 2); }
     });
     /* standing, waiting for a foe or between two blows, is the same calm breath: once in four seconds, the whole picture as one, feet planted. (Rocking and picture bands looked like shaking.) */
-    const pic = paintAt(f), lung = !walks && b === undefined ? .5 - .5 * Math.cos(time * 1.55 * pace + a._id * 40) : 0;
+    const pic = paintAt(f), calm = !walks && b === undefined ? 1 : 0, rest = a._calm = a._calm === undefined ? calm : a._calm + (calm - a._calm) * Math.min(1, dt * 6), lung = rest * (.5 - .5 * Math.cos(time * 1.55 * pace + a._own * 40)); /* the breath fades in and out: cut off at every blow it jerked */
     /* on guard he shifts his weight; in a blow he gathers, steps in behind the blade and draws back */
     /* in a blow he gathers, steps in behind the blade and draws back */
-    const body = Art.body(a, time, m.face, walks ? Math.max(-1, Math.min(1, gx)) : 0), size = .97 + a._id * .07, side = Art.side(body);
+    const body = Art.body(a, time, m.face, walks ? Math.max(-1, Math.min(1, gx)) : 0), size = .97 + a._own * .07, side = Art.side(body);
     const go = b === undefined ? 0 : b < .13 ? -2.4 * Math.sin(b / .13 * Math.PI / 2) : b < .18 ? -2.4 + 8.2 * (b - .13) / .05 : b < .24 ? 5.8 : Math.max(0, 5.8 * (1 - (b - .24) / .3)), lean = b === undefined ? 0 : go * .016;
     if (walks) this.tread(a, (a._tread = (a._tread || 0) + Math.min(.4, went) * 2.5), m.x, m.y + .02, .8);
     const give = .4 /* a blow taken only nudges him: at full strength, blow after blow, it read as shaking */, tall = 1 + .014 * lung - body.s * give, ox = m.face * go + body.x * give;

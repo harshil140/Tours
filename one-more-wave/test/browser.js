@@ -167,6 +167,15 @@ async function run(browser, name, viewport, touch) {
   check(await page.evaluate(() => !!OMW.App.cmd && OMW.App.cmd.kind === 'rally'), 'tapping a soldier picks up the troops');
   const go2 = await roadAt(camp.d - 1.2), was = await post(); await tapTile(page, go2.x, go2.y, touch); check(await post() < was - 1, 'and sends them back');
 
+  /* a soldier standing at his post breathes as calmly in a wave as before it: his size once jumped with every step of the fight */
+  check(await page.evaluate(() => {
+    const A = OMW.App, R = A.r, keep = [A.run, A.sim], od = R.drawSoldier, run = OMW.Run.deserialize(OMW.Run.serialize(A.run)), sim = new OMW.Sim(run), seen = new Map(), t = run.towers.find(t => t.type === 'barracks'), at = OMW.MAP.pos(sim.rally(t), {}), cam = { ...R.cam }; let worst = 0, n = 0;
+    R.look(at.x, at.y, null, true); sim.startWave('normal'); sim.queue = []; sim.spawn('grunt', .1).speed = 1e-6;
+    R.drawSoldier = function (m) { if (m.hero) return od.apply(this, arguments); const c = this.c, sc = c.scale; let v; c.scale = function (x, y) { v = y; return sc.apply(c, arguments); }; try { od.apply(this, arguments); } finally { delete c.scale; } const o = m.src, was = seen.get(o); if (was !== undefined) { worst = Math.max(worst, Math.abs(v - was)); n++; } seen.set(o, v); };
+    try { for (let i = 0; i < 40; i++) { OMW.Art.mark(sim); sim.step(OMW.DT); OMW.Art.between(sim, .5, () => R.draw({ run, sim }, 1 / 60, OMW.DT)); } } finally { R.drawSoldier = od; R.cam = cam; R.placeCam(); R._cover = null; }
+    if (!(n > 30 && worst < .003)) console.log('soldiers ' + n + ' ' + worst); return n > 30 && worst < .003 && A.run === keep[0] && A.sim === keep[1];
+  }), 'soldiers at their posts stand calmly when a wave begins');
+
   /* wave */
   await tap('[data-a=warroom]'); await page.waitForTimeout(450); await layout(page, 'war room'); await shot(page, name + '-5war');
   await tap('[data-a=diff][data-v=elite]'); await tap('[data-a=diff][data-v=normal]');

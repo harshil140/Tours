@@ -28,7 +28,7 @@
       { name: 'Fortress Mode', art: 'i_fortress', cd: 34, r: 2.2, desc: 'Locks down: every enemy near you is stopped for 3 seconds while the Titan repairs itself.', cast(sim, h, x, y, u, k) { h.hp = 1; for (const e of sim.enemiesNear(h.x, h.y, this.r)) if (!e.boss) e.holdT = Math.max(e.holdT, 3 + 0.6 * k); } }] },
     /* the phoenix: `rise` is what happens when she returns from her ashes */
     sunpriest: { range: 2.2, rise(sim, h, u) { for (const e of sim.enemiesNear(h.x, h.y, 1.6)) { sim.applyBurn(e, 4, u * 0.1, null, true); sim.damage(e, u * 1.8, { type: 'fire', hero: true }); } }, powers: [
-      { name: 'Unbroken Flame', art: 'i_fallingsun', cd: 20, aim: true, r: 1.4, fly: 0.25, desc: 'She breathes one unbroken flame for 5 seconds. When the foe it holds falls, it leaps to the next.', cast(sim, h, x, y, u, k) { h.flame = { t: 5 + 0.5 * k, u: u * 2.2, x, y, e: null, next: 0 }; h.beat = h.flame.t; h.blow = null; } },
+      { name: 'Unbroken Flame', art: 'i_unbrokenflame', cd: 20, aim: true, r: 1.4, fly: 0.25, desc: 'She breathes one unbroken flame for 5 seconds. When the foe it holds falls, it leaps to the next.', cast(sim, h, x, y, u, k) { h.flame = { t: 5 + 0.5 * k, u: u * 2.2, x, y, e: null, next: 0 }; h.beat = h.flame.t; h.blow = null; } },
       { name: 'Rebirth', art: 'i_rebirth', cd: 34, r: 2.6, desc: 'Heals her. Towers near you gain 30% speed and damage for 6 seconds. If she falls, she returns in a burst of fire.', cast(sim, h, x, y, u, k) { h.hp = 1; boost(sim, h, this.r, 6 + k, 0.3 + 0.08 * k, 0.3 + 0.08 * k); } }] },
     /* shot: the painter shows what flies from them even when the foe stands close */
     tempest: { might: 1.3, range: 2.4, shot: true, powers: [

@@ -19,11 +19,16 @@
       const my = MYTH[id], atk = act === 'cast' && img('h_' + id + '_pow') || img('h_' + id + '_atk'), hit = act === 'cast' ? .5 : my ? my.hit : .4, TALL = tall(id), other = act === 'fall' ? img('h_' + id + '_fall') : act === 'walk' ? null : atk, im = other || walk;
       /* the sheets with sixteen cells: twelve pictures of the walk (or six of one step), three of standing; fifteen of a blow that lands on the eighth; fifteen of the fall */
       const n = SMOOTH[id] || 12;
-      const sit = act === 'walk' || act === 'idle', from = sit ? walk : im, cells = sit ? n + 3 : 15, i = act === 'idle' ? (my && my.hover ? Math.floor(u * n) : n + [0, 1, 2, 1][Math.floor(u * 4)]) : act === 'walk' ? Math.floor(u * (n === 6 ? 12 : n)) % n : act === 'fall' ? Math.floor(u * 15) : u < hit ? Math.floor(u / hit * 7) : Math.min(14, 7 + Math.floor((u - hit) / (1 - hit) * 8));
-      const w0 = from.naturalWidth / cells, h1 = TALL * k * from.naturalHeight / walk.naturalHeight, w1 = h1 * w0 / from.naturalHeight; c.drawImage(Art.finished(from), w0 * i, 0, w0, from.naturalHeight, -w1 / 2, -h1, w1, h1);
-      /* breathing melts from one picture into the next */
-      if (act === 'idle' && my && my.hover || act === 'walk' && my) { const z = u * n % 1, a = c.globalAlpha; const w = my.stays ? .72 : .5; /* limbs far apart melt only briefly */ if (z > w) { c.globalAlpha = a * (z - w) / (1 - w); c.drawImage(Art.finished(from), w0 * ((i + 1) % n), 0, w0, from.naturalHeight, -w1 / 2, -h1, w1, h1); c.globalAlpha = a; } }
-      else if (act === 'idle') { const z = u * 4 % 1, a = c.globalAlpha; c.globalAlpha = a * z * z * (3 - 2 * z); c.drawImage(Art.finished(from), w0 * (n + [1, 2, 1, 0][Math.floor(u * 4)]), 0, w0, from.naturalHeight, -w1 / 2, -h1, w1, h1); c.globalAlpha = a; }
+      const sit = act === 'walk' || act === 'idle', from = sit ? walk : im, cells = sit ? n + 3 : 15, i = act === 'idle' ? (my && my.hover ? 0 : n) : act === 'walk' ? Math.floor(u * (n === 6 ? 12 : n)) % n : act === 'fall' ? Math.floor(u * 15) : u < hit ? Math.floor(u / hit * 7) : Math.min(14, 7 + Math.floor((u - hit) / (1 - hit) * 8));
+      const w0 = from.naturalWidth / cells, h1 = TALL * k * from.naturalHeight / walk.naturalHeight, w1 = h1 * w0 / from.naturalHeight;
+      const cell = (j, a) => { if (a < 1) { const was = c.globalAlpha; c.globalAlpha = was * a; c.drawImage(Art.finished(from), w0 * j, 0, w0, from.naturalHeight, -w1 / 2, -h1, w1, h1); c.globalAlpha = was; } else c.drawImage(Art.finished(from), w0 * j, 0, w0, from.naturalHeight, -w1 / 2, -h1, w1, h1); };
+      /* standing: ONE picture that swells and settles with her breath; changing pictures was seen as jumping */
+      if (act === 'idle') { const b = Math.sin(u * Math.PI * 2); c.save(); c.scale(1 - .005 * b, 1 + .012 * b); cell(i, 1); c.restore(); return; }
+      /* the Dragon breathes fire upright: the first six pictures of the blow melt into one another and back. The lunge after them was too far a step to melt */
+      if (act === 'strike' && id === 'alchemist') { const q = u < hit ? 0 : (u - hit) / (1 - hit), p = u < hit ? 5 * u / hit : 5 * (1 - Math.max(0, (q - .15) / .85)), j = Math.min(4, Math.floor(p)); cell(j, 1); cell(j + 1, Math.min(1, p - j)); return; }
+      c.drawImage(Art.finished(from), w0 * i, 0, w0, from.naturalHeight, -w1 / 2, -h1, w1, h1);
+      /* the walk melts from one picture into the next */
+      if (act === 'walk' && my) { const z = u * n % 1, a = c.globalAlpha, w = my.stays ? .72 : .5; /* limbs far apart melt only briefly */ if (z > w) { c.globalAlpha = a * (z - w) / (1 - w); c.drawImage(Art.finished(from), w0 * ((i + 1) % n), 0, w0, from.naturalHeight, -w1 / 2, -h1, w1, h1); c.globalAlpha = a; } }
       return;
     }
     const s = Art.heroSheet(id), q = TALL * k / (112 * s.k);

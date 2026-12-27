@@ -33,7 +33,7 @@
     const k = s / Art.TILE, T = r.time, x2 = X(f.x2, f.y2), y2 = Y(f.x2, f.y2) - 6 * k;
     if (SHOT[f.id]) SHOT[f.id](r, c, s, f, t, x, y, x2, y2);
     else if (f.id === 'alchemist') {
-      const p = (t - f.wind) / (Art.mythShot.life.alchemist - f.wind); if (p <= 0) return; const kind = f.n % 3, grow = clamp(p / .22), gone = clamp((p - .62) / .38), mx = x + f.face * 27 * k, my = y - 18 * k, near = (x2 - mx) * f.face < s * .7, tx = near ? mx + f.face * s * .95 : x2, ty = near ? Math.min(y2, y) + 3 * k : y2, /* a foe at her feet: she breathes along the ground */ ex = mx + (tx - mx) * (.3 + .7 * grow), ey = my + (ty - my) * (.3 + .7 * grow), big = f.n % 4 === 0;
+      const p = (t - f.wind) / (Art.mythShot.life.alchemist - f.wind); if (p <= 0) return; const kind = f.n % 3, grow = clamp(p / .22), gone = clamp((p - .62) / .38), mx = x + f.face * 18 * k, my = y - 26 * k /* her mouth, upright: see Art.heroFrame */, near = (x2 - mx) * f.face < s * .7, tx = near ? mx + f.face * s * .95 : x2, ty = near ? Math.min(y2, y) + 3 * k : y2, /* a foe at her feet: she breathes along the ground */ ex = mx + (tx - mx) * (.3 + .7 * grow), ey = my + (ty - my) * (.3 + .7 * grow), big = f.n % 4 === 0;
       const len = Math.hypot(ex - mx, ey - my) || 1, more = 1 + s * .3 / len;
       c.globalCompositeOperation = 'lighter'; r.blob(BREATH[kind][1], tx, ty, s * (big ? .95 : .6), .3 * grow * (1 - gone)); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
       jet(c, kind, mx, my, mx + (ex - mx) * more, my + (ey - my) * more, Math.min(s * 1.25, s * .5 + len * .3) * (big ? 1.35 : 1), T, .95 * (1 - gone * gone), gone * .75);

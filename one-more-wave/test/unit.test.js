@@ -629,3 +629,12 @@ test('split arrows give each enemy an arrow of its own, and every fused bow has 
   const [f, w, l, v] = ['dragonbow', 'winterbow', 'stormlance', 'serpentbow'].map(t => field(t, 0)); for (const o of [f, w, l, v]) assert.ok(o.volley === 3 && o.hurt >= 3);
   assert.ok(f.fire > 0 && !f.poison && w.cold > 0 && !w.fire && l.leaps > 0 && !w.leaps && v.poison > 0 && !v.cold);
 });
+
+test('the second four mystical heroes: crystals hold, the griffin marks, the herd chills all, moths of moonlight burst without fire', () => {
+  const { Hero, Run, Sim } = OMW, set = id => { const run = Run.create(id, 5, 'citadel'); run.towers = []; run.wave = 6; const at = OMW.MAP.pos(20, {}); run.hero = { x: at.x, y: at.y }; const sim = new Sim(run); sim.visual = true; sim.startWave('normal'); sim.queue = []; const foes = [19.6, 20, 20.4].map(d => { const e = sim.spawn('grunt', d); e.hp = e.maxHp = 1e7; return e; }); return { sim, foes, at }; };
+  const cast = (id, i) => { const q = set(id), seen = []; q.sim.step(OMW.DT); assert.ok(Hero.power(q.sim, i, q.at.x, q.at.y)); const wait = OMW.HEROES[id].powers[i].fly || 0.32; for (let t = 0; t < wait + 0.1; t += OMW.DT) { q.sim.fxq.length = 0; q.sim.step(OMW.DT); seen.push(...q.sim.fxq.map(f => f.k)); } return { ...q, seen }; };
+  assert.ok(cast('engineer', 0).foes.every(e => e.holdT > 1 && e.hp < 1e7));
+  const g = cast('merchant', 0); assert.ok(g.foes.every(e => e.mark > 0 && e.markGold >= 3 && e.hp < 1e7)); assert.ok(!g.seen.includes('boom'));
+  assert.ok(cast('tempest', 1).foes.every(e => e.chillT > 0));
+  const m = cast('necromancer', 1); assert.ok(m.seen.includes('moonburst') || m.sim.minions.some(x => x.moth)); assert.ok(!m.seen.includes('boom'));
+});

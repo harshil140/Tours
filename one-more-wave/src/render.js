@@ -348,6 +348,7 @@
 
       /* freed souls drift back to the portal as little flames */
       for (const m of sim.minions) {
+        if (m.moth && OMW.Art.moonling && OMW.Art.moonling(this, c, m, X(m.x, m.y), Y(m.x, m.y), s, T)) continue; /* the Moon Moth's */
         const px = X(m.x, m.y), py = Y(m.x, m.y) - s * 0.08 + Math.sin(T * 7 + m.d * 9) * s * 0.05, col = m.tower.type === 'plaguecrypt' ? '#8ee04a' : '#a884ff', w = Math.sin(T * 13 + m.d * 7) * s * 0.05;
         this.blob(col, px, py, s * 0.42, 0.75);
         const spirit = Art.img('a_spirit');

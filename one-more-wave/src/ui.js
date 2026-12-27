@@ -279,7 +279,7 @@
           ${OMW.HEROES[id].powers.map(p => `<li><i><img alt="" src="${paint[p.art] || ''}"></i><div><b>${p.name}</b><span>${p.desc}</span></div></li>`).join('')}</ul>`
         : `<h3>Random</h3><em>Let fate choose</em><p class="say">A stranger takes command.</p><ul><li><i>${Art.ui('dice')}</i><div><b>One of seven</b><span>You learn who leads you when the gates open. The battlefield is still yours to choose.</span></div></li></ul>`;
       $('#commanders').innerHTML = `<header class="hallhead"><button class="hbtn back" data-a="menu" aria-label="Back"></button><h2>Choose your Commander</h2></header>
-        <div class="hall" style="--c:${col}"><div class="stage"><canvas></canvas>${T ? `<span>Starts with <b>${T.name}</b></span>` : ''}</div><div class="about">${about}<button class="btn primary choose" data-a="start" data-v="${id}">${c ? 'Lead as ' + short(c.name) : 'Roll the dice'}</button></div></div>
+        <div class="hall" style="--c:${col}"><div class="stage"><canvas></canvas>${T ? `<span>Starts with <b>${T.name}</b></span>` : ''}</div><div class="about">${about}<button class="btn primary choose${c && c.name.length > 14 ? ' long' : ''}" data-a="start" data-v="${id}">${c ? 'Lead as ' + short(c.name) : 'Roll the dice'}</button></div></div>
         <nav class="crests">${all.map(k => `<button data-a="crest" data-v="${k}" class="${k === id ? 'on' : ''}" style="--c:${COMMANDERS[k].color}">${emblem(k, true)}<small>${short(COMMANDERS[k].name)}</small></button>`).join('')}<button data-a="crest" data-v="random" class="${c ? '' : 'on'}" style="--c:#d9b06a"><div class="emblem">${Art.ui('dice')}</div><small>Random</small></button></nav>`;
       this.show('commanders'); this.paintHall();
     },

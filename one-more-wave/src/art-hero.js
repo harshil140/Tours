@@ -7,9 +7,11 @@
 
   /* one frame of an action at u = 0..1, drawn with the feet at 0, 0 (k = pixels per art unit) */
   const MELEE = new Set(['marshal', 'merchant', 'engineer']);
-  const SMOOTH = { marshal: 10, alchemist: 10, merchant: 6, necromancer: 12, sunpriest: 10, engineer: 6, tempest: 6 };
-  /* the mystical heroes (pictures: tools/slice_myth.py, magic: art-myth.js). tall: height of the walking picture; last: seconds for each act; hit: when the eighth picture of a blow falls; hover: never touches the ground */
-  const MYTH = Art.MYTH = { alchemist: { tall: 57, last: { shoot: .78, cast: 1.15, fall: 1.1, rise: 1 }, hit: .28, hold: 2.4 }, marshal: { tall: 55, last: { strike: .66, cast: 1.2, fall: 1.1, rise: 1 }, hit: .32, steam: true }, sunpriest: { tall: 66, last: { shoot: .72, cast: 1.2, fall: 1.35, rise: 1.25 }, hit: .3, hover: true } };
+  const SMOOTH = { marshal: 10, alchemist: 10, merchant: 12, necromancer: 12, sunpriest: 10, engineer: 11, tempest: 12 };
+  /* the mystical heroes (pictures: tools/slice_myth.py, magic: art-myth.js). tall: height of the walking picture; stays: does not fade while it lies there; last: seconds for each act; hit: when the eighth picture of a blow falls; hover: never touches the ground */
+  const MYTH = Art.MYTH = { alchemist: { tall: 57, last: { shoot: .78, cast: 1.15, fall: 1.1, rise: 1 }, hit: .28, hold: 2.4 }, marshal: { tall: 55, last: { strike: .66, cast: 1.2, fall: 1.1, rise: 1 }, hit: .32, steam: true }, sunpriest: { tall: 66, last: { shoot: .72, cast: 1.2, fall: 1.35, rise: 1.25 }, hit: .3, hover: true },
+    engineer: { tall: 58, last: { strike: .68, cast: 1.3, fall: 1.2, rise: 1.1 }, hit: .32, stays: true }, merchant: { tall: 53, last: { strike: .7, cast: 1.25, fall: 1.2, rise: 1 }, hit: .3, stays: true },
+    tempest: { tall: 64, last: { shoot: .74, cast: 1.35, fall: 1.2, rise: 1.1 }, hit: .32, stays: true }, necromancer: { tall: 56, last: { shoot: .74, cast: 1.3, fall: 1.35, rise: 1.3 }, hit: .32, hover: true } };
   const lasts = (id, a) => MYTH[id] && MYTH[id].last[a] || LAST[a], tall = id => MYTH[id] ? MYTH[id].tall : TALL;
   Art.heroFrame = function (c, id, act, u, k) {
     const walk = img('h_' + id); u = Math.max(0, Math.min(.9999, u));
@@ -20,7 +22,7 @@
       const sit = act === 'walk' || act === 'idle', from = sit ? walk : im, cells = sit ? n + 3 : 15, i = act === 'idle' ? (my && my.hover ? Math.floor(u * n) : n + [0, 1, 2, 1][Math.floor(u * 4)]) : act === 'walk' ? Math.floor(u * (n === 6 ? 12 : n)) % n : act === 'fall' ? Math.floor(u * 15) : u < hit ? Math.floor(u / hit * 7) : Math.min(14, 7 + Math.floor((u - hit) / (1 - hit) * 8));
       const w0 = from.naturalWidth / cells, h1 = TALL * k * from.naturalHeight / walk.naturalHeight, w1 = h1 * w0 / from.naturalHeight; c.drawImage(Art.finished(from), w0 * i, 0, w0, from.naturalHeight, -w1 / 2, -h1, w1, h1);
       /* breathing melts from one picture into the next */
-      if (act === 'idle' && my && my.hover || act === 'walk' && my) { const z = u * n % 1, a = c.globalAlpha; if (z > .5) { c.globalAlpha = a * (z - .5) * 2; c.drawImage(Art.finished(from), w0 * ((i + 1) % n), 0, w0, from.naturalHeight, -w1 / 2, -h1, w1, h1); c.globalAlpha = a; } }
+      if (act === 'idle' && my && my.hover || act === 'walk' && my) { const z = u * n % 1, a = c.globalAlpha; const w = my.stays ? .72 : .5; /* limbs far apart melt only briefly */ if (z > w) { c.globalAlpha = a * (z - w) / (1 - w); c.drawImage(Art.finished(from), w0 * ((i + 1) % n), 0, w0, from.naturalHeight, -w1 / 2, -h1, w1, h1); c.globalAlpha = a; } }
       else if (act === 'idle') { const z = u * 4 % 1, a = c.globalAlpha; c.globalAlpha = a * z * z * (3 - 2 * z); c.drawImage(Art.finished(from), w0 * (n + [1, 2, 1, 0][Math.floor(u * 4)]), 0, w0, from.naturalHeight, -w1 / 2, -h1, w1, h1); c.globalAlpha = a; }
       return;
     }
@@ -40,7 +42,7 @@
   const soldier = R.drawSoldier;
   R.drawSoldier = function (m, X, Y, time) {
     if (!m.hero) return soldier.call(this, m, X, Y, time);
-    const face = Art.facing ? Art.facing(m, m.face, time) : m.face, c = this.c, k = this.scale / Art.TILE, col = OMW.COMMANDERS[m.id].color, dt = m._at === undefined ? 0 : Math.max(0, Math.min(.05, time - m._at)); m._at = time; const my = MYTH[m.id], at = my ? my.hit : .4, TALL = tall(m.id);
+    if (MYTH[m.id] && m._act && m._act.a === 'shoot') m._look = m.face; /* she looks where she aims */ const face = Art.facing ? Art.facing(m, m.face, time) : m.face, c = this.c, k = this.scale / Art.TILE, col = OMW.COMMANDERS[m.id].color, dt = m._at === undefined ? 0 : Math.max(0, Math.min(.05, time - m._at)); m._at = time; const my = MYTH[m.id], at = my ? my.hit : .4, TALL = tall(m.id);
     if (m.poseN !== m._n) { if (m._n !== undefined && m.poseN) m._act = { a: m.pose === 'strike' && m.shot ? 'shoot' : m.pose, t: 0 }; m._n = m.poseN; }
     if (m.dead) { m._act = null; m._down = (m._down || 0) + dt; } else m._down = 0;
     if (m._act) { /* the blow hangs for a breath as it lands */
@@ -57,7 +59,7 @@
     /* fighters step into the blow, casters are pushed back by their own spell; between blows the weight shifts from foot to foot */
     const hits = act === 'strike' && !m.dead, near = MELEE.has(m.id), v = u < at ? u / at * .4 : .4 + (u - at) / (1 - at) * .6, go = !hits ? 0 : v < .36 ? -2.6 * Math.sin(v / .36 * Math.PI / 2) : v < .42 ? -2.6 + (near ? 9.6 : 4.4) * (v - .36) / .06 : (near ? 7 : 1.8) * Math.max(0, 1 - (v - .42) / .42), sway = act === 'idle' ? Math.sin(time * 1.3) : 0, ox = (face * go + body.x + sway * .5) * k, lean = face * go * .012 + body.a + sway * .008;
     const here = my && !m.dead ? Art.mythHere(this) : 1; if (here <= .02) return; /* she is in the air, see art-myth.js */
-    c.save(); if (here < 1) c.globalAlpha = here; if (m.dead && !(my && my.hover)) c.globalAlpha = Math.max(.45, 1 - Math.max(0, m._down - 1) * .4);
+    c.save(); if (here < 1) c.globalAlpha = here; if (m.dead && !(my && (my.hover || my.stays))) c.globalAlpha = Math.max(.45, 1 - Math.max(0, m._down - 1) * .4);
     const lift = my && my.hover && !m.dead && act !== 'fall' ? (5 + Math.sin(time * 5.03) * 1.6) * k : 0; Art.contact(c, px, py, (my ? 21 : 16) * k, (my ? 7 : 5.6) * k);
     if (!m.dead) {
       c.globalCompositeOperation = 'lighter'; this.blob(col, px, py, (18.5 + pulse * 2.5) * k, lit ? .7 : .3); c.globalCompositeOperation = 'source-over';
@@ -77,37 +79,31 @@
   R.worldAt = function (px, py) { const u = (px - this.pan.x - this.ox) / this.scale - .5, v = (py - this.pan.y - this.oy) / this.scale - .5; return this.portrait ? { x: v, y: u } : { x: u, y: v }; };
 
   /* ---------- blows and powers ---------- */
-  const VOICE = { alchemist: 'breath', sunpriest: 'feather', alchemist0: 'roar', alchemist1: 'roar', marshal0: 'rockets', marshal1: 'dome', sunpriest0: 'dive', sunpriest1: 'rebirth' };
+  const VOICE = { alchemist: 'breath', sunpriest: 'feather', alchemist0: 'roar', alchemist1: 'roar', marshal0: 'rockets', marshal1: 'dome', sunpriest0: 'dive', sunpriest1: 'rebirth',
+    tempest: 'gust', necromancer: 'dust', engineer0: 'crystals', engineer1: 'heart', merchant0: 'talons', merchant1: 'wings', tempest0: 'whirl', tempest1: 'herd', necromancer0: 'moonfall', necromancer1: 'swarm' };
   const consume = R.consume;
   R.consume = function (sim) {
     const add = (f, life) => (this.feats || (this.feats = [])).push({ f, t: 0, life }), shout = (f, word, up) => { this._shoutAt = this.time; this._shout = { x: f.x, y: f.y - up, col: f.c, word, tilt: 0 }; };
     for (const f of sim.fxq) {
       if (f.k === 'hero') { add(f, Art.power(f) || f.own && Art.mythLife[f.id + f.i] ? Art.powerLife(f) : f.aim ? 1.15 : 1); if (f.aim) shout({ x: f.x, y: f.y, c: f.c }, f.name.toUpperCase(), 1.9); else shout(f, f.name.toUpperCase(), 2); OMW.Audio.play(f.own && VOICE[f.id + f.i] || (f.aim ? 'smite' : 'chain')); }
       else if (f.k === 'heroshot') { if (VOICE[f.id]) OMW.Audio.play(VOICE[f.id]); add(f, Art.mythShot && Art.mythShot.life[f.id] || f.wind + f.fly); }
-      else if (f.k === 'herohit') { add(f, .3); if (f.id === 'marshal') OMW.Audio.play('fist'); this.burst(f.x, f.y - .2, f.big ? '#fff2c0' : f.c, f.big ? 9 : 4, f.big ? 2.6 : 1.8, .045); if (f.big && this.opts.shake) this.shake = Math.max(this.shake, 2.5); }
+      else if (f.k === 'herohit') { add(f, .3); if (f.id === 'marshal' || f.id === 'engineer') OMW.Audio.play('fist'); this.burst(f.x, f.y - .2, f.big ? '#fff2c0' : f.c, f.big ? 9 : 4, f.big ? 2.6 : 1.8, .045); if (f.big && this.opts.shake) this.shake = Math.max(this.shake, 2.5); }
+      else if (f.k === 'moonburst') { add(f, .55); OMW.Audio.play('dust'); }
       else if (f.k === 'heroflag') { this.feats = (this.feats || []).filter(o => o.f.k !== 'heroflag'); add(f, 1.1); }
-      else if (f.k === 'herorise') { add(f, .9); if (f.id === 'sunpriest') { this.playSheet('explosion', f.x, f.y, 3.2, .8, { dy: .2 }); OMW.Audio.play('rebirth'); } this.burst(f.x, f.y, f.c, 22, 2.6, .08); }
+      else if (f.k === 'herorise') { add(f, .9); if (f.id === 'sunpriest') { this.playSheet('explosion', f.x, f.y, 3.2, .8, { dy: .2 }); OMW.Audio.play('rebirth'); } else if (f.id === 'necromancer') OMW.Audio.play('swarm'); this.burst(f.x, f.y, f.c, 22, 2.6, .08); }
       else if (f.k === 'herolevel') { add(f, 1.2); this.burst(f.x, f.y, '#ffd86b', 34, 3.2, .09); shout({ ...f, c: '#ffd86b' }, 'LEVEL ' + f.level, 1.6); OMW.Audio.play('chain'); }
       else if (f.k === 'herofall') { this.burst(f.x, f.y, f.c, 14, 2, .07); if (this.opts.shake) this.shake = Math.max(this.shake, 5); OMW.Audio.play('fell'); }
     }
     return consume.apply(this, arguments);
   };
-  const DART = { alchemist: 'f_goo', tempest: 'f_wind', necromancer: 'f_bolt' };
   const pic = (c, n, x, y, h, rot, a) => { const im = img(n); if (!im) return; const w = h * im.naturalWidth / im.naturalHeight; c.save(); if (a !== undefined) c.globalAlpha *= Math.max(0, a); c.translate(x, y); if (rot) c.rotate(rot); c.drawImage(im, -w / 2, -h / 2, w, h); c.restore(); };
   /* a ripple running out over the ground: brightest at its front, fading away inside, never a drawn line */
   const ring = (c, x, y, r, col, w, a) => { if (r <= 1 || a <= 0) return; const o = r + w * 1.5, k = Math.max(0, 1 - w * 5 / o), g = c.createRadialGradient(0, 0, 0, 0, 0, o); g.addColorStop(0, col + '00'); g.addColorStop(k, col + '00'); g.addColorStop(k + (1 - k) * .7, col + '88'); g.addColorStop(1, col + '00'); c.save(); c.globalAlpha = Math.min(1, a) * .7; c.fillStyle = g; c.translate(x, y); c.scale(1, .55); c.beginPath(); c.arc(0, 0, o, 0, Math.PI * 2); c.fill(); c.restore(); };
   /* a breath of light standing over a spot: no edges, no beam */
   const column = (c, x, y, w, h, col, a) => { h = Math.min(h, w * 5); const g = c.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, '#fff6dccc'); g.addColorStop(.22, col + '99'); g.addColorStop(.6, col + '2c'); g.addColorStop(1, col + '00'); c.save(); c.globalAlpha = Math.max(0, a); c.fillStyle = g; c.translate(x, y - h * .3); c.scale(Math.max(.1, w * 1.5), Math.max(.1, h * .5)); c.beginPath(); c.arc(0, 0, 1, 0, Math.PI * 2); c.fill(); c.restore(); };
-  /* each aimed power arrives in its own way; o.t runs from the throw, the hit is at f.fly */
+  /* the Meteor of the shop before its sheet is here; everything else is drawn by art-myth.js */
   const ARRIVE = {
-    lob(R, c, s, f, t, x, y, x0, y0, art) { const q = t / f.fly; if (q >= 1) return; const yy = y0 - s + (y - y0 + s) * q - Math.sin(q * Math.PI) * s * 1.7; c.globalCompositeOperation = 'lighter'; for (let i = 1; i < 6; i++) { const p = Math.max(0, q - i * .06); R.blob(f.c, x0 + (x - x0) * p, y0 - s + (y - y0 + s) * p - Math.sin(p * Math.PI) * s * 1.7, s * (.3 - i * .035), .5); } c.globalCompositeOperation = 'source-over'; pic(c, art, x0 + (x - x0) * q, yy, s * .62, q * 9); },
-    alchemist(...a) { ARRIVE.lob(...a, 'o_vat'); },
-    engineer(...a) { ARRIVE.lob(...a, 'o_cell'); },
-    merchant(R, c, s, f, t, x, y) { const q = Math.min(1, t / f.fly), over = t - f.fly; pic(c, 'u_chest', x, y - s * .3 - (1 - q * q) * s * 5, s * 1.15 * (over > 0 && over < .12 ? .88 : 1), (1 - q) * .5, over > .4 ? 1 - (over - .4) / .35 : 1); if (over > 0) for (let i = 0; i < 9; i++) { const a = i * 2.4, v = 1 + i % 3 * .4; pic(c, 'u_coins', x + Math.cos(a) * v * over * s * 1.7, y - s * .4 - (2.6 * v * over - 4.4 * over * over) * s, s * .3, over * 6 + i, 1.2 - over * 1.6); } },
-    marshal(R, c, s, f, t, x, y) { for (let i = 0; i < 3; i++) { const bx = x + [0, .45, -.45][i] * s, by = y + [0, .3, -.25][i] * s, q = (t - i * .16) / f.fly; if (q > 0 && q < 1) { c.fillStyle = `rgba(0,0,0,${.4 * q})`; c.beginPath(); c.ellipse(bx, by, s * .4 * q, s * .2 * q, 0, 0, TAU); c.fill(); pic(c, 's_boulder', bx - (1 - q) * s * 2.2, by - (1 - q * q) * s * 5.5, s * .85, q * 5); } else if (q >= 1) pic(c, 's_rocks', bx, by, s * .5, 0, 1.6 - (q - 1) * .9); } },
-    sunpriest(R, c, s, f, t, x, y) { const q = t / f.fly, o = (t - f.fly) / .8; c.globalCompositeOperation = 'lighter'; if (q < 1) { column(c, x, y, s * .08, s * 7, f.c, .7); ring(c, x, y, f.r * s * (1.5 - q * .6), f.c, 2, q); } else { const w = s * .75 * (1 - o * .75); column(c, x, y, w, s * 7, f.c, 1 - o); column(c, x, y, w * .45, s * 7, '#fff6d8', 1 - o); R.blob('#ffdf6a', x, y, f.r * s * 1.6, (1 - o) * .9); pic(c, 'f_sun', x, y - s * .2, s * (1.5 + o), t * 2, 1 - o); } },
-    tempest(R, c, s, f, t, x, y) { const grow = Math.min(1, t / f.fly), a = Math.min(1, (1.15 - t) * 3) * grow, dx = Math.sin(t * 5) * s * .15; c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(x, y, s * .5, s * .22, 0, 0, TAU); c.fill(); for (let i = 0; i < 13; i++) { const h = i / 12, w = s * (.16 + h * .85) * grow, cy = y - h * s * 2.2 * grow, cx = x + dx * h + Math.sin(t * 12 + i * .7) * s * .1, st = t * 17 + i * .9; c.globalAlpha = a * .32; c.strokeStyle = '#1f6a72'; c.lineWidth = s * .16; c.beginPath(); c.ellipse(cx, cy, w, w * .3, 0, 0, TAU); c.stroke(); c.globalAlpha = a * .95; c.strokeStyle = i % 3 ? '#a8f4ec' : '#ffffff'; c.lineWidth = s * .05; c.beginPath(); c.ellipse(cx, cy, w, w * .3, 0, st, st + 2.6); c.stroke(); } for (let i = 0; i < 6; i++) { const q = t * 9 + i, h = (i * .37 + t) % 1; pic(c, i % 2 ? 's_shrub' : 's_rocks', x + Math.cos(q) * s * (.3 + h * .7), y - h * s * 2, s * .2, q, a); } },
-    necromancer(R, c, s, f, t, x, y) { const o = t - f.fly; if (o < 0) { c.globalCompositeOperation = 'lighter'; ring(c, x, y, f.r * s * (1.1 - t), f.c, 3, t * 3); R.blob('#a05cff', x, y, f.r * s, t * 2.2); return; } const up = Math.min(1, o / .1), a = Math.min(1, (.83 - o) * 3); for (let i = 0; i < 12; i++) { const q = i * 2.4, r = Math.sqrt(i / 12) * f.r * s, bx = x + Math.cos(q) * r, by = y + Math.sin(q) * r * .6, h = s * (1.15 - i * .04) * up, l = Math.cos(q) * s * .28; c.globalAlpha = a; c.beginPath(); c.moveTo(bx - s * .12, by); c.quadraticCurveTo(bx - s * .05 + l * .2, by - h * .6, bx + l, by - h); c.quadraticCurveTo(bx + s * .14 + l * .3, by - h * .4, bx + s * .13, by); c.closePath(); c.strokeStyle = '#1b0f12'; c.lineWidth = s * .07; c.stroke(); const g = c.createLinearGradient(bx - s * .1, 0, bx + s * .15, 0); g.addColorStop(0, '#fff6e2'); g.addColorStop(1, '#a2927e'); c.fillStyle = g; c.fill(); } }
+    marshal(R, c, s, f, t, x, y) { for (let i = 0; i < 3; i++) { const bx = x + [0, .45, -.45][i] * s, by = y + [0, .3, -.25][i] * s, q = (t - i * .16) / f.fly; if (q > 0 && q < 1) { c.fillStyle = `rgba(0,0,0,${.4 * q})`; c.beginPath(); c.ellipse(bx, by, s * .4 * q, s * .2 * q, 0, 0, TAU); c.fill(); pic(c, 's_boulder', bx - (1 - q) * s * 2.2, by - (1 - q * q) * s * 5.5, s * .85, q * 5); } else if (q >= 1) pic(c, 's_rocks', bx, by, s * .5, 0, 1.6 - (q - 1) * .9); } }
   };
   const impacts = R.drawImpacts;
   R.drawImpacts = function (X, Y) {
@@ -127,11 +123,10 @@
         for (const d of [0, .14]) { const p = (t - d) / .65; if (p > 0 && p < 1) ring(c, x, y, wide * s * Math.sqrt(p), f.c, s * .14 * (1 - p) + 1.5, 1 - p); }
         c.globalAlpha = 1; this.blob(f.c, x, y, f.r * s, (1 - q) * .45); c.globalCompositeOperation = 'source-over'; pic(c, f.art, x, y - s * (1.35 + q * .5), s * .75 * Math.min(1, t / .12), 0, (1 - q) * 2.5);
       } else if (f.k === 'heroshot' && MYTH[f.id]) Art.mythShot(this, c, s, f, t, x, y, X, Y);
-      else if (f.k === 'heroshot') {
-        const p = (t - f.wind) / f.fly; if (p > 0) { const x1 = x, y1 = y - s * .55, x2 = X(f.x2, f.y2), y2 = Y(f.x2, f.y2) - s * .15, lob = f.id === 'alchemist' ? Math.sin(p * Math.PI) * s * .6 : 0, im = img(DART[f.id]), w = s * .7; if (im) { const h = w * im.naturalHeight / im.naturalWidth; c.translate(x1 + (x2 - x1) * p, y1 + (y2 - y1) * p - lob); c.globalCompositeOperation = 'lighter'; this.blob(f.c, 0, 0, s * .35, .6); c.globalCompositeOperation = 'source-over'; c.rotate(Math.atan2(y2 - y1, x2 - x1)); c.drawImage(im, -w * .7, -h / 2, w, h); } }
-      } else if (f.k === 'herohit') {
-        c.globalCompositeOperation = 'lighter'; const r = s * (f.big ? .8 : .42) * (.5 + q * .7), yy = y - s * .25; this.blob(f.big ? '#fff2c0' : f.c, x, yy, r, (1 - q) * .32); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; if (f.id === 'marshal' && Art.mythPunch) Art.mythPunch(this, c, s, f, q, x, yy); else if (!f.far && MELEE.has(f.id)) Art.swing(c, x - f.face * s * .22, yy, s * (f.big ? .62 : .46), f.face < 0 ? Math.PI : 0, q, f.big ? '#ffe2a6' : '#d4e0f0', f.big ? -1 : 1, .8); else { c.globalCompositeOperation = 'lighter'; Art.glint(c, x, yy, s * (f.big ? .5 : .3) * (.6 + q * .6), f.c, (1 - q) * .8, q * .6); }
-      } else if (f.k === 'heroflag') { ring(c, x, y, s * (.55 - .3 * Math.min(1, t * 3)), '#fff4c8', 2, 1 - q); pic(c, 'o_flag', x + s * .1, y - s * .45 - Math.max(0, .15 - t) * s * 4, s * .8, 0, (1 - q) * 3); }
+      else if (f.k === 'herohit') {
+        c.globalCompositeOperation = 'lighter'; const r = s * (f.big ? .8 : .42) * (.5 + q * .7), yy = y - s * .25; this.blob(f.big ? '#fff2c0' : f.c, x, yy, r, (1 - q) * .32); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; if (!f.far && MELEE.has(f.id) && MYTH[f.id]) Art.mythPunch(this, c, s, f, q, x, yy); else if (!f.far && MELEE.has(f.id)) Art.swing(c, x - f.face * s * .22, yy, s * (f.big ? .62 : .46), f.face < 0 ? Math.PI : 0, q, f.big ? '#ffe2a6' : '#d4e0f0', f.big ? -1 : 1, .8); else { c.globalCompositeOperation = 'lighter'; Art.glint(c, x, yy, s * (f.big ? .5 : .3) * (.6 + q * .6), f.c, (1 - q) * .8, q * .6); }
+      } else if (f.k === 'moonburst') Art.mythBurst(this, c, s, f, t, x, y);
+      else if (f.k === 'heroflag') { ring(c, x, y, s * (.55 - .3 * Math.min(1, t * 3)), '#fff4c8', 2, 1 - q); pic(c, 'o_flag', x + s * .1, y - s * .45 - Math.max(0, .15 - t) * s * 4, s * .8, 0, (1 - q) * 3); }
       else { const col = f.k === 'herolevel' ? '#ffd86b' : f.c; c.globalCompositeOperation = 'lighter'; if (!(MYTH[f.id] && f.k === 'herorise')) column(c, x, y, s * .6 * (1 - q * .7), s * 4.5, col, (1 - q) * .9); for (const d of [0, .2]) { const p = (t - d) / .7; if (p > 0 && p < 1) ring(c, x, y, s * 1.5 * Math.sqrt(p), col, s * .1 * (1 - p) + 1, 1 - p); } }
       c.restore();
     }

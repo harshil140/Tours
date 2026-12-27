@@ -398,8 +398,8 @@
         MAP.pos(m.d, m, m.lane);
         if (!this.enemiesNear(m.x, m.y, 0.4).length) continue;
         m.done = true;
-        const x = m.ex;
-        this.explode({ x: m.x, y: m.y, radius: x.radius, dmg: m.dmg, tower: m.hero ? null : m.tower, fromTower: !m.hero, hero: m.hero, delay: 0, color: OMW.TOWERS[m.tower.type].color, poison: x.poison, poisonDps: x.poison ? x.poisonDps + this.wave * 0.2 : 0 });
+        const x = m.ex; if (m.moth) this.fx('moonburst', { x: m.x, y: m.y, r: x.radius });
+        this.explode({ x: m.x, y: m.y, radius: x.radius, dmg: m.dmg, tower: m.hero ? null : m.tower, fromTower: !m.hero, hero: m.hero, delay: 0, bare: m.moth, color: OMW.TOWERS[m.tower.type].color, poison: x.poison, poisonDps: x.poison ? x.poisonDps + this.wave * 0.2 : 0 });
       }
       this.minions = this.minions.filter(m => !m.done);
     }
@@ -456,7 +456,7 @@
       this.counters.explosions++;
       const dmg = safe(o.dmg * doom), radius = Math.min(3.5, o.radius);
       const hit = this.enemiesNear(o.x, o.y, radius + 0.15);
-      this.fx('boom', { x: o.x, y: o.y, r: radius, c: o.color || '#ff9a3a', soft: o.soft });
+      if (!o.bare) this.fx('boom', { x: o.x, y: o.y, r: radius, c: o.color || '#ff9a3a', soft: o.soft });
       if (radius > 1.8) this.fx('shake', { a: 5 });
       for (const e of hit) {
         if (o.poison) this.applyPoison(e, o.poison, o.poisonDps, o.tower, 5, true);

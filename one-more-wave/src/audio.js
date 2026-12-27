@@ -247,6 +247,16 @@
     dome: (t, o) => { drum(t, 0.22, 55, o); ['D4', 'A4', 'D5', 'F5'].forEach((n, i) => bell(note(n), t + 0.08 + i * 0.09, 0.035, 1.6, o, -0.3 + i * 0.2)); puff(t, 0.05, 0.9, 'bandpass', 300, 900, o, 0.3); },
     dive: (t, o) => { puff(t + 0.15, 0.07, 0.4, 'bandpass', 500, 1300, o, 0.15); puff(t + 0.45, 0.13, 0.4, 'bandpass', 1500, 380, o, 0.2, 0.9); drum(t + 0.8, 0.2, 48, o); puff(t + 0.8, 0.07, 0.8, 'lowpass', 1000, 140, o); },
     rebirth: (t, o) => { puff(t, 0.09, 1, 'bandpass', 320, 1000, o, 0.3); ['D4', 'F4', 'A4', 'D5', 'A5'].forEach((n, i) => bell(note(n), t + i * 0.1, 0.035, 1.9, o, -0.3 + i * 0.15)); },
+    gust: (t, o) => { puff(t + 0.05, 0.08, 0.32, 'bandpass', 420, 1100, o, 0.09, 0.9); puff(t + 0.12, 0.03, 0.3, 'bandpass', 1500, 800, o, 0.06, 1); },
+    dust: (t, o) => { puff(t + 0.06, 0.028, 0.3, 'bandpass', 1900, 1100, o, 0.08, 1.2); bell(SCALE[2 + (rung++ % 5)] + 12, t + 0.12, 0.014, 0.8, o); },
+    crystals: (t, o) => { drum(t, 0.16, 58, o); puff(t, 0.06, 0.55, 'lowpass', 300, 700, o, 0.2); drum(t + 0.52, 0.17, 72, o); ['A4', 'D5', 'F5', 'A5'].forEach((n, i) => bell(note(n), t + 0.52 + i * 0.05, 0.03, 1.4, o, -0.3 + i * 0.2)); },
+    heart: (t, o) => { for (const d of [0, 0.22, 0.75, 0.97]) drum(t + d, d === 0 || d === 0.75 ? 0.12 : 0.07, 52, o); bow(note('D3'), t + 0.1, 1.3, 0.05, o); puff(t + 0.1, 0.05, 1.1, 'bandpass', 260, 900, o, 0.4); },
+    talons: (t, o) => { puff(t + 0.12, 0.09, 0.35, 'bandpass', 420, 1200, o, 0.12); puff(t + 0.45, 0.12, 0.38, 'bandpass', 1500, 420, o, 0.2, 0.9); drum(t + 0.8, 0.18, 60, o); ['D5', 'F5', 'A5'].forEach((n, i) => bell(note(n), t + 0.84 + i * 0.06, 0.026, 1, o, -0.2 + i * 0.2)); },
+    wings: (t, o) => { for (const d of [0, 0.28]) puff(t + d, 0.09, 0.35, 'bandpass', 320, 760, o, 0.12); ['F4', 'A4', 'C5', 'F5'].forEach((n, i) => bell(note(n), t + 0.15 + i * 0.1, 0.032, 1.8, o, -0.3 + i * 0.2)); },
+    whirl: (t, o) => { puff(t, 0.12, 1.6, 'bandpass', 300, 780, o, 0.45, 1); puff(t + 0.25, 0.06, 1.3, 'bandpass', 900, 500, o, 0.4, 1.2); },
+    herd: (t, o) => { puff(t, 0.12, 2.1, 'bandpass', 340, 640, o, 0.7, 0.9); for (let i = 0; i < 12; i++) drum(t + 0.15 + i * 0.14 + (i % 3 === 2 ? 0.03 : 0), 0.03 + 0.035 * Math.sin((i + 1) / 13 * Math.PI), 66 + i % 3 * 6, o); bell(note('A4'), t + 0.2, 0.025, 2, o); bell(note('D5'), t + 0.5, 0.025, 2, o); },
+    moonfall: (t, o) => { ['D4', 'F4', 'A4', 'C5'].forEach((n, i) => bell(note(n), t + i * 0.17, 0.026, 1.5, o, -0.3 + i * 0.2)); puff(t + 0.8, 0.08, 0.7, 'bandpass', 1300, 380, o, 0.02); drum(t + 0.8, 0.15, 62, o); bell(note('D5'), t + 0.8, 0.035, 2, o); },
+    swarm: (t, o) => { ['A4', 'D5', 'E5', 'A5', 'D6'].forEach((n, i) => bell(note(n), t + i * 0.09, 0.024, 1.6, o, -0.4 + i * 0.2)); puff(t, 0.045, 0.9, 'bandpass', 1100, 2000, o, 0.3, 1.1); },
     fell: (t, o) => { drum(t, 0.34, 44, o); drum(t + 0.3, 0.2, 48, o); for (const [n, d] of [['D3', 0], ['A3', 0.12], ['D4', 0.24], ['F4', 0.36], ['A4', 0.48]]) bell(note(n), t + d, 0.05, 3.2, o); }
   };
   const GAP = { boom: 0.17, bolt: 0.14, coin: 0.16, die: 0.17, freeze: 0.35, gust: 0.5, leak: 0.3, tap: 0.04 };

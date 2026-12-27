@@ -1,7 +1,7 @@
 'use strict';
 /* Commanders, enemies, bosses, difficulties and wave composition. */
 (function () {
-  /* ids are those of the first, human commanders, so that saved games go on: alchemist = the Dragon, marshal = the Titan, sunpriest = the Phoenix */
+  /* ids are those of the first, human commanders, so that saved games go on: alchemist = the Dragon, engineer = the Storm Golem, merchant = the Golden Griffin, marshal = the Titan, sunpriest = the Phoenix, tempest = the Sky Stag, necromancer = the Moon Moth */
   OMW.COMMANDERS = {
     alchemist: {
       name: 'The Dragon', title: 'Last of the Emerald Flight', color: '#6fd98a', starter: 'venom',
@@ -11,14 +11,14 @@
       taken(sim, e) { return (e.burnN > 0) + (e.poisonN > 0) + (e.chillT > 0 || e.frozen > 0) >= 2 ? 1.2 : 1; }
     },
     engineer: {
-      name: 'The Engineer', title: 'Architect of the Grid', color: '#4ac8ff', starter: 'tesla',
+      name: 'The Storm Golem', title: 'Heart of the Thunder Mountain', color: '#4ac8ff', starter: 'tesla',
       passive: 'Grid: each tower in range grants +4% attack speed (max 40%). Reactors and Engines gain +50% energy.',
       style: 'Pack towers together into one machine.', tags: ['energy', 'lightning', 'time', 'adjacency', 'crit'],
       energy: 1.5,
       mod(s, c) { s.rate += Math.min(0.4, 0.04 * c.sim.neighbors(c.tower).length); }
     },
     merchant: {
-      name: 'The Merchant', title: 'Banker of the Last Citadel', color: '#ffd24a', starter: 'midas',
+      name: 'The Golden Griffin', title: 'Keeper of the Sun Hoard', color: '#ffd24a', starter: 'midas',
       passive: 'Ledger: +1% damage per 25 unspent gold (max +60%). Wave bounties pay 20% more.',
       style: 'Hoard, invest, and weaponise your wealth.', tags: ['gold', 'economy'],
       bonus: 1.2,
@@ -38,16 +38,16 @@
       mod(s) { s.range += 0.4; if (s.ex.focus) { s.ex.focus *= 1.2; s.ex.rays += 1; } }
     },
     tempest: {
-      name: 'The Tempest', title: 'Voice of the High Winds', color: '#8fe8d8', starter: 'gale',
+      name: 'The Sky Stag', title: 'Voice of the High Winds', color: '#8fe8d8', starter: 'gale',
       passive: 'Slipstream: gusts push 30% farther. Enemies blown back take +40% damage for 2 seconds.',
       style: 'Never let them arrive.', tags: ['wind', 'control'],
       mod(s) { if (s.ex.push) s.ex.push *= 1.3; },
       taken(sim, e) { return e.reelT > 0 ? 1.4 : 1; }
     },
     necromancer: {
-      name: 'The Necromancer', title: 'Warden of the Ossuary', color: '#b8a8ff', starter: 'bone',
+      name: 'The Moon Moth', title: 'Lantern of the Long Night', color: '#b8a8ff', starter: 'bone',
       passive: 'Dominion: shrines need 1 fewer soul and spirits hit 20% harder. All towers gain +1% damage per 40 kills (max +50%).',
-      style: 'Every death feeds the next.', tags: ['death', 'explosive'],
+      style: 'Every fallen foe makes you stronger.', tags: ['death', 'explosive'],
       mod(s, c) { if (s.ex.souls) { s.ex.souls -= 1; s.ex.skull *= 1.2; } s.add += Math.min(0.5, (c.sim.run.totals.kills + c.sim.stats.kills) / 4000); }
     }
   };

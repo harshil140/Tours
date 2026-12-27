@@ -1,6 +1,6 @@
 'use strict';
 /* === the magic of the mystical heroes === breath, feathers, rockets and their great powers. Visual only: hero.js decides what is hit and when.
-   The figures are in art-hero.js (MYTH), their pictures come from tools/slice_myth.py. Ids are the old commanders': alchemist = Dragon, marshal = Titan, sunpriest = Phoenix. */
+   The figures are in art-hero.js (MYTH), their pictures come from tools/slice_myth.py. Ids are the old commanders': alchemist = Dragon, marshal = Titan, sunpriest = Phoenix. The other four are in art-myth2.js. */
 (function () {
   const OMW = globalThis.OMW, Art = OMW.Art, MAP = OMW.MAP, TAU = Math.PI * 2, img = n => Art.img(n), clamp = v => Math.max(0, Math.min(1, v)), ease = v => { v = clamp(v); return v * v * (3 - 2 * v); };
   const JW = 512, JH = 192, BREATH = [['j_flame', '#ff8a3a'], ['j_plaguefire', '#4fae3a'], ['j_frost', '#8fd8ff']]; /* by the count of blows: fire, poison, frost, as in hero.js */
@@ -15,21 +15,24 @@
   };
   const wave = (c, x, y, r, col, a) => { if (r <= 1 || a <= 0) return; const g = c.createRadialGradient(0, 0, r * .55, 0, 0, r); g.addColorStop(0, col + '00'); g.addColorStop(.8, col + '90'); g.addColorStop(1, col + '00'); c.save(); c.globalAlpha = Math.min(1, a); c.translate(x, y); c.scale(1, .55); c.fillStyle = g; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fill(); c.restore(); };
   /* small things drawn once */
-  let plume = null, rocket = null;
+  const plume = {}; let rocket = null;
   const canvas = (w, h, f) => { const v = document.createElement('canvas'); v.width = w; v.height = h; f(v.getContext('2d')); return v; };
-  const feather = () => plume || (plume = canvas(128, 44, c => {
-    c.translate(4, 22); const g = c.createLinearGradient(0, 0, 118, 0); g.addColorStop(0, '#a3240c'); g.addColorStop(.45, '#f0701a'); g.addColorStop(1, '#ffe08a'); c.fillStyle = g; c.beginPath(); c.moveTo(0, 0); c.bezierCurveTo(26, -20, 78, -22, 120, -2); c.bezierCurveTo(84, 16, 34, 18, 0, 0); c.fill();
-    c.strokeStyle = '#7a1c0880'; c.lineWidth = 1.4; for (let i = 0; i < 7; i++) { c.beginPath(); c.moveTo(18 + i * 13, 0); c.lineTo(32 + i * 13, -11 + i * .5); c.moveTo(18 + i * 13, 0); c.lineTo(32 + i * 13, 9 - i * .6); c.stroke(); } c.strokeStyle = '#fff0b8'; c.lineWidth = 2.2; c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(60, -4, 114, -2); c.stroke(); }));
+  const PLUME = { fire: ['#a3240c', '#f0701a', '#ffe08a', '#7a1c0880', '#fff0b8'], gold: ['#8a5212', '#e0a030', '#fff0b4', '#7a481080', '#fffbe0'] };
+  const feather = kind => { kind = kind || 'fire'; const K = PLUME[kind]; return plume[kind] || (plume[kind] = canvas(128, 44, c => {
+    c.translate(4, 22); const g = c.createLinearGradient(0, 0, 118, 0); g.addColorStop(0, K[0]); g.addColorStop(.45, K[1]); g.addColorStop(1, K[2]); c.fillStyle = g; c.beginPath(); c.moveTo(0, 0); c.bezierCurveTo(26, -20, 78, -22, 120, -2); c.bezierCurveTo(84, 16, 34, 18, 0, 0); c.fill();
+    c.strokeStyle = K[3]; c.lineWidth = 1.4; for (let i = 0; i < 7; i++) { c.beginPath(); c.moveTo(18 + i * 13, 0); c.lineTo(32 + i * 13, -11 + i * .5); c.moveTo(18 + i * 13, 0); c.lineTo(32 + i * 13, 9 - i * .6); c.stroke(); } c.strokeStyle = K[4]; c.lineWidth = 2.2; c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(60, -4, 114, -2); c.stroke(); })); };
   const shell = () => rocket || (rocket = canvas(96, 40, c => {
     c.translate(0, 20); c.fillStyle = '#8a5a22'; for (const q of [-1, 1]) { c.beginPath(); c.moveTo(12, q * 6); c.lineTo(4, q * 17); c.lineTo(20, q * 15); c.lineTo(32, q * 7); c.fill(); }
     let g = c.createLinearGradient(0, -10, 0, 10); g.addColorStop(0, '#aab8c4'); g.addColorStop(.35, '#66737f'); g.addColorStop(1, '#262d36'); c.fillStyle = g; c.beginPath(); c.moveTo(10, -9); c.lineTo(62, -9); c.quadraticCurveTo(84, -7, 92, 0); c.quadraticCurveTo(84, 7, 62, 9); c.lineTo(10, 9); c.fill();
     g = c.createLinearGradient(0, -10, 0, 10); g.addColorStop(0, '#f0c878'); g.addColorStop(1, '#6e4416'); c.fillStyle = g; c.fillRect(56, -9.4, 6, 18.8); c.fillRect(12, -9.4, 5, 18.8); c.fillStyle = '#7fe8ff'; c.fillRect(30, -3, 18, 4); }));
+  const SHOT = {}; /* art-myth2.js adds its own */
   const put = (c, im, x, y, w, rot, a) => { const h = w * im.height / im.width; c.save(); c.globalAlpha *= clamp(a); c.translate(x, y); c.rotate(rot); c.drawImage(im, -w / 2, -h / 2, w, h); c.restore(); };
 
   /* ---------- the ordinary blow from afar ---------- */
   Art.mythShot = function (r, c, s, f, t, x, y, X, Y) {
     const k = s / Art.TILE, T = r.time, x2 = X(f.x2, f.y2), y2 = Y(f.x2, f.y2) - 6 * k;
-    if (f.id === 'alchemist') {
+    if (SHOT[f.id]) SHOT[f.id](r, c, s, f, t, x, y, x2, y2);
+    else if (f.id === 'alchemist') {
       const p = (t - f.wind) / (Art.mythShot.life.alchemist - f.wind); if (p <= 0) return; const kind = f.n % 3, grow = clamp(p / .22), gone = clamp((p - .62) / .38), mx = x + f.face * 27 * k, my = y - 18 * k, near = (x2 - mx) * f.face < s * .7, tx = near ? mx + f.face * s * .95 : x2, ty = near ? Math.min(y2, y) + 3 * k : y2, /* a foe at her feet: she breathes along the ground */ ex = mx + (tx - mx) * (.3 + .7 * grow), ey = my + (ty - my) * (.3 + .7 * grow), big = f.n % 4 === 0;
       const len = Math.hypot(ex - mx, ey - my) || 1, more = 1 + s * .3 / len;
       c.globalCompositeOperation = 'lighter'; r.blob(BREATH[kind][1], tx, ty, s * (big ? .95 : .6), .3 * grow * (1 - gone)); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
@@ -50,9 +53,11 @@
 
   /* ---------- the great powers ---------- */
   Art.mythLife = { alchemist0: 5, alchemist1: 1.5, marshal0: 1.5, marshal1: 2, sunpriest0: 2.4, sunpriest1: 1.9 };
+  Art.mythLife.shot = Art.mythShot.life;
   const UP = .3; /* so long she spreads her wings before she is gone from the ground */
-  /* dragon and phoenix fly the attack themselves: how much of them is still seen on the ground */
-  Art.mythHere = r => { for (const o of r.feats || []) { const f = o.f; if (f.k === 'hero' && f.own && f.i === 0 && (f.id === 'alchemist' || f.id === 'sunpriest')) { const back = f.fly + .4; if (o.t < back + .3) return o.t < UP ? 1 - ease((o.t - UP + .12) / .12) : ease((o.t - back) / .3); } } return 1; };
+  const FLIES = new Set(['alchemist', 'sunpriest', 'merchant']);
+  /* dragon, phoenix and griffin fly the attack themselves: how much of them is still seen on the ground */
+  Art.mythHere = r => { for (const o of r.feats || []) { const f = o.f; if (f.k === 'hero' && f.own && f.i === 0 && FLIES.has(f.id)) { const back = f.fly + .4; if (o.t < back + .3) return o.t < UP ? 1 - ease((o.t - UP + .12) / .12) : ease((o.t - back) / .3); } } return 1; };
   /* the stretch of road inside the circle, from its beginning to its end */
   const stretch = f => { if (f._road) return f._road; const p = []; let last = -9; for (const [d, x, y] of MAP.spots) if (Math.hypot(x - f.x, y - f.y) <= f.r * .92 && d - last > .42) { p.push([x, y]); last = d; } if (p.length < 3) { p.length = 0; for (let i = 0; i < 6; i++) p.push([f.x + (i / 5 - .5) * f.r * 1.7, f.y]); } return (f._road = p); };
   const POWER = {
@@ -112,6 +117,7 @@
       for (let i = 0; i < 9; i++) { const p = (t * .62 + i / 9) % 1, w = i * 2.4 + t * 2.6, d = R * (.85 - p * .5); put(c, feather(), x + Math.cos(w) * d, y + Math.sin(w) * d * .5 - p * s * 2.4, s * .4, Math.sin(t * 3 + i) * .6 - 1.2, a * Math.min(1, p * 5, (1 - p) * 3)); }
     }
   };
+  Art.mythKit = { figure, wave, canvas, put, clamp, ease, feather, SHOT, POWER };
   Art.mythPower = (r, c, s, f, t, x, y, X, Y, was) => { const p = POWER[f.id + f.i]; if (!p) return false; p(r, c, s, f, t, x, y, X, Y, was); return true; };
 
   /* ---------- what hangs in the air about them ---------- steam from the Titan's pipes, sparks from the Phoenix; the first thing to rest in a crowd */

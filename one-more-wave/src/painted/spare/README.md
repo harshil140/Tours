@@ -15,3 +15,5 @@ To bring one back in place of an enemy `<type>`: copy the four files to `src/pai
 `lantern_jelly` and `watcher` are in the game now; only the jelly's blow (`x.webp`) stays here, as nobody can fight it.
 
 The human heroes `h_*`, `p_*` (alchemist, marshal, sunpriest) with their powers `e_*`, `i_*`: replaced by the Dragon, the Titan and the Phoenix. To bring one back: copy the files up, remove the id from `MYTH` (src/art-hero.js), set `SMOOTH` to 12 (sunpriest 6) and restore its lines in src/hero.js and src/art-powers.js from the git history before version 3.2.
+
+The same for engineer, merchant, tempest and necromancer (`h_*`, `p_*`, `e_*`, `i_*`), replaced in version 3.3 by the Storm Golem, the Golden Griffin, the Sky Stag and the Moon Moth; their lines are in the git history before version 3.3.

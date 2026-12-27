@@ -201,11 +201,16 @@
     slow.frequency.value = 0.07; k.gain.value = 500; slow.connect(k); k.connect(f.frequency); slow.start(at); s.connect(f); f.connect(g); g.connect(to); s.start(at); return { s, g, slow };
   }
   const RAIN = 0.12;
-  /* it rolls: a low swell, then a few slower ones behind it. far: 0 near .. 1 only a murmur. No crack, no jump */
+  /* lightning first: a soft, far tearing of the air (many small grains, never one bang). Then it rolls: a low swell and slower ones behind it, each with a
+     body in the middle pitches so that earphones carry it over the rain. far: 0 near .. 1 only a murmur */
   function rumble(at, far, to) {
-    const loud = 0.95 - 0.45 * far, long = 5 + far * 2.5; for (let i = 0; i < 5; i++) {
-      const t = at + i * long * rand(0.1, 0.17), dur = long * rand(0.4, 0.6), s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), v = loud * [0.7, 1, 0.75, 0.5, 0.32][i]; s.buffer = noise; s.loop = true; s.playbackRate.value = 0.5; f.type = 'lowpass'; f.Q.value = 0.6; f.frequency.setValueAtTime(rand(150, 240) - 60 * far, t); f.frequency.linearRampToValueAtTime(75, t + dur);
-      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + dur * 0.3); g.gain.linearRampToValueAtTime(v * 0.55, t + dur * 0.6); g.gain.linearRampToValueAtTime(0.0001, t + dur); s.connect(f); f.connect(g); if (ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = rand(-0.6, 0.3); g.connect(p); p.connect(to); } else g.connect(to); s.start(t, rand(0, 1)); s.stop(t + dur + 0.05);
+    const loud = 0.95 - 0.35 * far, long = 5 + far * 2.5;
+    const voice = (t, dur, type, f0, f1, v, attack, rate, pan) => { const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = noise; s.loop = true; s.playbackRate.value = rate; f.type = type; f.Q.value = 0.7; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur);
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + attack); g.gain.linearRampToValueAtTime(v * 0.5, t + Math.max(attack, dur * 0.55)); g.gain.linearRampToValueAtTime(0.0001, t + dur); s.connect(f); f.connect(g); if (ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = pan; g.connect(p); p.connect(to); } else g.connect(to); s.start(t, rand(0, 1)); s.stop(t + dur + 0.05); };
+    for (let i = 0, t = at; i < 14; i++, t += rand(0.025, 0.075)) voice(t, rand(0.12, 0.24), 'bandpass', rand(1500, 3200) * (1 - 0.35 * far), rand(600, 1100), (0.34 - 0.18 * far) * (0.45 + 0.55 * Math.sin((i + 1) / 15 * Math.PI)) * rand(0.6, 1), 0.02, 1, rand(-0.5, 0.2));
+    for (let i = 0; i < 5; i++) {
+      const t = at + 0.35 + i * long * rand(0.1, 0.17), dur = long * rand(0.4, 0.6), v = loud * [0.75, 1, 0.75, 0.5, 0.32][i], pan = rand(-0.6, 0.3);
+      voice(t, dur, 'lowpass', rand(170, 260) - 60 * far, 75, v, dur * 0.25, 0.5, pan); voice(t, dur * 0.7, 'bandpass', rand(380, 620) - 140 * far, 170, v * (0.75 - 0.3 * far), dur * 0.12, 0.7, pan);
     }
   }
   /* birds in the morning, crickets at night, now and then */

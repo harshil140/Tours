@@ -197,6 +197,11 @@
   /* strips from the sixteen-frame sheets (tools/slice_smooth.py): n pictures of the walk (six: one step, played twice), x of a blow with the hit on the eighth, drawn at xb and db px for the height of a walk strip */
   const BOSS = { n: 8, x: 15, d: 15 }, ROUND = { n: 12, x: 15, d: 15, xb: 260, db: 260 }, BALL = { n: 1, x: 15, d: 15, xb: 240, db: 240 }, CUT = { colossus: BOSS, brood: BOSS, devourer: BOSS, shade: BOSS, grunt: ROUND, jelly: ROUND, watcher: ROUND, shield: { n: 6, x: 12, xb: 300, db: 246 }, support: { n: 6, x: 15, xb: 300, db: 246 }, tank: { n: 12, x: 15, xb: 300, db: 246 }, hound: BALL, raven: { n: 12, x: 15 }, pavise: { n: 6, x: 15, xb: 300, db: 270 }, regen: { n: 12, x: 15, xb: 300, db: 246 }, splitter: { n: 12, x: 15, xb: 300, db: 246 }, runner: BALL, swarm: { n: 12, x: 15, xb: 220, db: 126 } };
   CUT.shard = CUT.splitter;
+  /* how far above the ground point a bar must sit (negative: up), in board px. REACH: the tallest picture of the walk or the blow against the walk's own height
+     (measured from the strips); floaters and birds also hang in the air */
+  const REACH = { brood: 1.11, colossus: 1.05, devourer: 1.01, shade: 1.05, shield: 1.03, splitter: 1.07, shard: 1.07, support: 1.1, regen: 1.1, swarm: 1.22, tank: 1.13, pavise: 1.01 };
+  Art.barRise = e => { const H = Art.unitHeight(e.type), grown = OMW.ENEMIES[e.type].boss || !OMW.MAP.big ? 1 : 1.24, spread = e.type === 'swarm' || e.type === 'runner' || e.type === 'hound' || e.type === 'shard' ? ((e.id % 3) - 1) * 6.5 * grown : 0;
+    return 11 + spread - H * 1.06 * (REACH[e.type] || 1) - (e.def.drift || e.def.fly ? 11 * grown : 0); };
   const steps = type => (CUT[type] ? CUT[type].n : 8), acts = (kind, type) => (CUT[type] && CUT[type][kind[0]]) || 8; Art.fallN = type => acts('d_', type); Art.stepN = type => steps(type);
   /* round creatures have no left or right: they never turn over on a bend, only a blow points at whoever is hit. A ball is one picture that rolls */
   const round = type => CUT[type] === ROUND, rolls = type => CUT[type] === BALL;

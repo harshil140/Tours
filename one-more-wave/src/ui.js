@@ -137,7 +137,7 @@
       const fighting = sim.active && !this.paused && !this.modalName;
       Audio.music(!fighting ? 1 : sim.enemies.some(e => e.boss) ? 4 : sim.wave >= 8 ? 3 : 2, { Night: 'night', Dusk: 'evening', Evening: 'evening', Noon: 'noon', Storm: 'storm' }[OMW.Sky.label(this.run.clock)] || 'morning', this.run.map);
       /* rain, and thunder some seconds after the light in the clouds */
-      const storm = !!OMW.MAP.def.storm; Audio.rain(storm); if (storm) { const k = Art.strike(this.r.time); if (k.n !== this._thunder && k.age > k.wait) { if (this._thunder !== undefined && k.age < k.wait + 1) Audio.thunder(k.far); this._thunder = k.n; } }
+      const storm = !!OMW.MAP.def.storm; Audio.rain(storm); if (storm) { const k = Art.strike(this.r.time); if (k.n !== this._thunder && k.age > k.wait) { if (k.age < k.wait + 1) Audio.thunder(k.far); /* the first storm of a visit is heard too */ this._thunder = k.n; } }
       let simDt = 0;
       if (sim.active && !this.paused && !this.modalName) {
         if (this.slow > 0) this.slow -= dt;

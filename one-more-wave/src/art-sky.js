@@ -129,19 +129,11 @@
     c.restore();
   };
 
-  /* in a crowd the bars stack upwards instead of covering each other; they glide, so nothing jumps */
-  const spread = (l, r) => {
-    const set = []; for (const a of l) if (a[5] === 'boss') set.push([a[0], a[1], a[2], a[3] + 5]);
-    for (const a of [...l].filter(a => a[6] && a[5] !== 'boss').sort((p, q) => q[1] - p[1])) {
-      const [x, y, w, h, , , e] = a, step = h + 3.4; let up = 0; while (up < 4 && set.some(b => Math.abs(b[0] - x) < (b[2] + w) * .46 && Math.abs(b[1] - (y - up * step)) < (b[3] + h) / 2 + 2)) up++;
-      set.push([x, y - up * step, w, h]); e._up = e._up === undefined ? up : e._up + (up - e._up) * .14; a[1] = y - e._up * step;
-    }
-  };
   /* bars wait until the light has fallen */
   const bar = R.bar, beams = R.drawBeams, draw = R.draw;
   R.bar = function () { if (this._bars) this._bars.push(arguments); else bar.apply(this, arguments); };
   R.draw = function (view) { this.sky = Sky.now(view.run.clock); this._bars = []; try { return draw.apply(this, arguments); } finally { this._bars = null; } };
-  R.drawBeams = function (sim, run, X, Y, T) { this.daylight(T); const l = this._bars; this._bars = null; if (l) spread(l, this); if (l) for (const a of l) bar.apply(this, a); return beams.apply(this, arguments); };
+  R.drawBeams = function (sim, run, X, Y, T) { this.daylight(T); const l = this._bars; this._bars = null; if (l) for (const a of l) bar.apply(this, a); return beams.apply(this, arguments); };
 
   /* under the storm the dial shows a cloud and rain, and stays so */
   const stormDial = cv => {

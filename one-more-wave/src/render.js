@@ -387,6 +387,7 @@
       }
 
       march(Infinity);
+      if (this.drawCanopy) this.drawCanopy(sim, soldiers); /* leaves that hang over the road cover whoever walks beneath */
 
       this.drawBeams(sim, run, X, Y, T);
 

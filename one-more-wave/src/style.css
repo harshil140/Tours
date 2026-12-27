@@ -113,7 +113,7 @@ h4{font-family:var(--head);font-size:10.5px;text-transform:uppercase;letter-spac
 #card{position:absolute;left:0;right:0;top:12%;display:flex;flex-direction:column;align-items:center;gap:2px;pointer-events:none;opacity:0;text-align:center;padding:0 10px}
 #card b{font-family:var(--head);font-weight:900;font-size:clamp(20px,6vmin,46px);letter-spacing:.06em;text-transform:uppercase;line-height:1.1}
 #card span{font-size:clamp(11px,2.4vmin,15px);color:var(--parch);background:#0c0b12cc;padding:2px 12px;max-width:92%}
-#card.boss,#card.slain{background:linear-gradient(90deg,transparent,#14060ce6 20% 80%,transparent);padding-block:8px}
+#card.boss,#card.slain{background:radial-gradient(closest-side,#100a08c4,#100a08a0 55%,#100a0800);padding-block:22px}#card.boss span,#card.slain span{background:none;text-shadow:0 1px 2px #000,0 0 6px #000c}
 /* clear of the skill buttons down the right side; long enough to be read */
 #card.boss{left:58px;right:58px;padding-inline:4px}#card.boss b{font-size:clamp(17px,5vmin,40px);text-wrap:balance}#card.boss span{font-size:clamp(13px,2.6vmin,16px);line-height:1.3;max-width:100%;text-wrap:balance}#card.boss.go{animation-duration:4.6s}
 #card.boss b{color:#ff8a9a;text-shadow:0 0 22px #ff2a4a,0 3px 0 #1a0408}
@@ -337,7 +337,7 @@ header.win h2{color:var(--gold);text-shadow:0 0 18px #ffb02e}header.loss h2{colo
 
 
 
-.mapcard img{width:100%;aspect-ratio:378/228;display:block;border-radius:6px;border:1px solid #6a5230}
+.mapcard img{width:100%;object-fit:cover;aspect-ratio:378/228;display:block;border-radius:6px;border:1px solid #6a5230}
 .mapcard{position:relative;overflow:hidden}
 .mapcard h3{margin-top:2px}
 .mapcard.fate{align-items:center;justify-content:center;min-height:110px}
@@ -757,7 +757,7 @@ header.win h2,header.loss h2{color:#fff0c8;text-shadow:0 1px 2px #4a0a08}
 footer.pair{flex-wrap:nowrap!important;gap:8px}@media (orientation:portrait){footer.pair .btn{flex:1 1 0;min-width:0;padding-inline:12px!important;font-size:12.5px;letter-spacing:0;white-space:nowrap}}
 /* === battle modes, gems and perks === */
 .modes{flex:none;width:calc(100% - 28px);max-width:720px;margin:6px auto 2px}.modes nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
-.modes button{min-height:40px;padding:4px 2px;border-radius:10px;border:1.5px solid color-mix(in srgb,var(--c) 45%,#6e5128);background:linear-gradient(#0c0604a0,#0c0604c0),var(--ui-wood) 50%/380px;color:color-mix(in srgb,var(--c) 70%,#fff);font:700 clamp(11.5px,3.3vmin,15px)/1.1 var(--head);text-shadow:0 1px 2px #000}
+.modes button{min-height:40px;padding:4px 2px;border-radius:10px;border:1.5px solid color-mix(in srgb,var(--c) 45%,#6e5128);background:linear-gradient(#0c0604a0,#0c0604c0),var(--ui-wood) 50%/380px;color:color-mix(in srgb,var(--c) 70%,#fff);font:700 clamp(11px,2.95vmin,15px)/1.1 var(--head);text-shadow:0 1px 2px #000}
 .modes .on{border-color:var(--c);background:linear-gradient(color-mix(in srgb,var(--c) 42%,#0000),color-mix(in srgb,var(--c) 14%,#0008)),var(--ui-wood) 50%/380px;color:#fff;box-shadow:0 0 0 1px var(--c),0 0 16px -3px var(--c)}
 .modes p{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 12px;margin-top:5px;font-size:13px;line-height:1.3;color:#eadcc0;text-shadow:0 1px 3px #000}.modes p b{display:inline-flex;align-items:center;gap:4px;color:#a8dcff;font-weight:700}.modes .gem,.choose .gem{width:18px;height:18px;margin:0}
 .crowns{display:flex;justify-content:center;gap:7px;padding:2px 0 3px}.crowns i{width:9px;height:9px;transform:rotate(45deg);border:1.5px solid color-mix(in srgb,var(--c) 60%,#000);background:#0c0604;border-radius:2px}.crowns .won{background:var(--c);border-color:#fff8;box-shadow:0 0 7px var(--c)}

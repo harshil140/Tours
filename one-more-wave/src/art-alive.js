@@ -76,7 +76,7 @@
       const r = t[3] * s, x = X(t[0]), y = Y(t[1]); if (x < -r || y < -r || x > this.W + r || y > this.H + r) return; const had = crowns.get(i); if (!had && (++made > 1 || moved)) return;
       if (had && had.soft && !moved && !made && Math.random() < .03) { made++; crowns.delete(i); crown(p, i, t, had); } /* painted before the sharp piece was here: once more */
       const im = crown(p, i, t), gust = .55 + .45 * Math.sin(T * .37 - t[0] * .22), a = (Math.sin(T * 1.5 - t[0] * .5 + i) * .7 + Math.sin(T * 2.9 + i * 2.1) * .3 + .35) * gust * .042 * this.wind * (MAP.def.storm ? 1.7 : 1);
-      c.save(); c.translate(x, y + r); c.transform(1, 0, -a, 1 + a * .25, 0, 0); c.drawImage(im, -r, -r * 2, r * 2, r * 2); c.restore();
+      (this._lean || (this._lean = {}))[i] = a; c.save(); c.translate(x, y + r); c.transform(1, 0, -a, 1 + a * .25, 0, 0); c.drawImage(im, -r, -r * 2, r * 2, r * 2); c.restore();
     });
     /* the mill: a render without sails, and the sails turning on the slanted plane the camera sees */
     const bare = Art.img('mill_bare'), sails = Art.img('mill_sails'), m = L.mill;
@@ -86,6 +86,27 @@
     }
     /* what the battle leaves: scorched earth and stains that take half a minute to fade */
     for (const d of this.marks || []) { const k = (T - d.t) / 34; if (k > 1) continue; const x = this.sx(d.x, d.y), y = this.sy(d.x, d.y); if (x > -s && y > -s && x < this.W + s && y < this.H + s) Art.stain(c, x, y + s * .12, d.r * s, d.c, Math.min(1, (1 - k) * 2) * d.a); }
+  };
+  /* ---------- leaves over the road ---------- these few trees stand in front of the road and their crowns reach over it. Only the leaves are cut out
+     (by colour, the pale road between them stays away), and only while somebody walks behind them. [x, y] as in the lists above */
+  const FRONT = { citadel: [[8.13, 7.6], [2.81, 1.86]], temple: [[8.25, 1.86]] }, leaves = new Map();
+  const leaf = (p, i, t, im) => {
+    let v = leaves.get(i); if (v && v.of === im && v.soft === im.soft) return v;
+    v = v || document.createElement('canvas'); v.width = im.width; v.height = im.height; v.of = im; v.soft = im.soft; const g = v.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
+    const d = g.getImageData(0, 0, v.width, v.height), a = d.data, green = MAP.id === 'temple';
+    for (let j = 0; j < a.length; j += 4) { const R0 = a[j], G = a[j + 1], B = a[j + 2], m = Math.max(R0, G, B, 1), k = green ? (G - R0 * 1.02) / (m * .1) : ((m - Math.min(R0, G, B)) / m - .5) / .16; a[j + 3] *= Math.max(0, Math.min(1, k)); }
+    g.putImageData(d, 0, 0); leaves.set(i, v); return v;
+  };
+  R.drawCanopy = function (sim, soldiers) {
+    const F = FRONT[MAP.id], L = LAND[MAP.id], p = pic(); if (!F || !L || !p || !sim.active || this.scale <= 30) return;
+    if (leaves.map !== p) { leaves.clear(); leaves.map = p; }
+    const c = this.c, s = this.scale;
+    for (const [fx, fy] of F) {
+      const i = L.woods.findIndex(t => t[0] === fx && t[1] === fy), t = L.woods[i], im = t && crowns.get(i); if (!im) continue; const r = t[3], x = this.ox + (fx + .5) * s, y = this.oy + (fy + .5) * s; if (!this.seen(x, y, r * s)) continue;
+      const under = o => !o.dead && Math.abs(o.x - fx) < r + .4 && o.y < fy + r && o.y > fy - r - .3;
+      if (!(sim.enemies.some(e => !e.def.fly && under(e)) || soldiers.some(under)) || sim.run.towers.some(o => Math.abs(o.x - fx) < r + .5 && o.y > fy && o.y < fy + r + 1.6)) continue;
+      const a = this._lean && this._lean[i] || 0; c.save(); c.translate(x, y + r * s); c.transform(1, 0, -a, 1 + a * .25, 0, 0); c.drawImage(leaf(p, i, t, im), -r * s, -r * s * 2, r * s * 2, r * s * 2); c.restore();
+    }
   };
   const mark = (r, x, y, c, size, a) => { if (MAP.id === 'gorge') { c = c === '#2c4a10' ? '#4a6a4a' : '#59617a'; a *= .8; } /* soot on snow is grey */ const m = r.marks || (r.marks = []); if (m.some(d => Math.hypot(d.x - x, d.y - y) < size * .6 && r.time - d.t < 6)) return; if (m.length > 70) m.shift(); m.push({ x, y, c, r: size, a, t: r.time }); };
   const decal = R.addDecal;

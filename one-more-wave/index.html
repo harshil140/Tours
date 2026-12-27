@@ -322,7 +322,7 @@ h4{font-family:var(--head);font-size:10.5px;text-transform:uppercase;letter-spac
 #card{position:absolute;left:0;right:0;top:12%;display:flex;flex-direction:column;align-items:center;gap:2px;pointer-events:none;opacity:0;text-align:center;padding:0 10px}
 #card b{font-family:var(--head);font-weight:900;font-size:clamp(20px,6vmin,46px);letter-spacing:.06em;text-transform:uppercase;line-height:1.1}
 #card span{font-size:clamp(11px,2.4vmin,15px);color:var(--parch);background:#0c0b12cc;padding:2px 12px;max-width:92%}
-#card.boss,#card.slain{background:linear-gradient(90deg,transparent,#14060ce6 20% 80%,transparent);padding-block:8px}
+#card.boss,#card.slain{background:radial-gradient(closest-side,#100a08c4,#100a08a0 55%,#100a0800);padding-block:22px}#card.boss span,#card.slain span{background:none;text-shadow:0 1px 2px #000,0 0 6px #000c}
 /* clear of the skill buttons down the right side; long enough to be read */
 #card.boss{left:58px;right:58px;padding-inline:4px}#card.boss b{font-size:clamp(17px,5vmin,40px);text-wrap:balance}#card.boss span{font-size:clamp(13px,2.6vmin,16px);line-height:1.3;max-width:100%;text-wrap:balance}#card.boss.go{animation-duration:4.6s}
 #card.boss b{color:#ff8a9a;text-shadow:0 0 22px #ff2a4a,0 3px 0 #1a0408}
@@ -546,7 +546,7 @@ header.win h2{color:var(--gold);text-shadow:0 0 18px #ffb02e}header.loss h2{colo
 
 
 
-.mapcard img{width:100%;aspect-ratio:378/228;display:block;border-radius:6px;border:1px solid #6a5230}
+.mapcard img{width:100%;object-fit:cover;aspect-ratio:378/228;display:block;border-radius:6px;border:1px solid #6a5230}
 .mapcard{position:relative;overflow:hidden}
 .mapcard h3{margin-top:2px}
 .mapcard.fate{align-items:center;justify-content:center;min-height:110px}
@@ -966,7 +966,7 @@ header.win h2,header.loss h2{color:#fff0c8;text-shadow:0 1px 2px #4a0a08}
 footer.pair{flex-wrap:nowrap!important;gap:8px}@media (orientation:portrait){footer.pair .btn{flex:1 1 0;min-width:0;padding-inline:12px!important;font-size:12.5px;letter-spacing:0;white-space:nowrap}}
 /* === battle modes, gems and perks === */
 .modes{flex:none;width:calc(100% - 28px);max-width:720px;margin:6px auto 2px}.modes nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
-.modes button{min-height:40px;padding:4px 2px;border-radius:10px;border:1.5px solid color-mix(in srgb,var(--c) 45%,#6e5128);background:linear-gradient(#0c0604a0,#0c0604c0),var(--ui-wood) 50%/380px;color:color-mix(in srgb,var(--c) 70%,#fff);font:700 clamp(11.5px,3.3vmin,15px)/1.1 var(--head);text-shadow:0 1px 2px #000}
+.modes button{min-height:40px;padding:4px 2px;border-radius:10px;border:1.5px solid color-mix(in srgb,var(--c) 45%,#6e5128);background:linear-gradient(#0c0604a0,#0c0604c0),var(--ui-wood) 50%/380px;color:color-mix(in srgb,var(--c) 70%,#fff);font:700 clamp(11px,2.95vmin,15px)/1.1 var(--head);text-shadow:0 1px 2px #000}
 .modes .on{border-color:var(--c);background:linear-gradient(color-mix(in srgb,var(--c) 42%,#0000),color-mix(in srgb,var(--c) 14%,#0008)),var(--ui-wood) 50%/380px;color:#fff;box-shadow:0 0 0 1px var(--c),0 0 16px -3px var(--c)}
 .modes p{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 12px;margin-top:5px;font-size:13px;line-height:1.3;color:#eadcc0;text-shadow:0 1px 3px #000}.modes p b{display:inline-flex;align-items:center;gap:4px;color:#a8dcff;font-weight:700}.modes .gem,.choose .gem{width:18px;height:18px;margin:0}
 .crowns{display:flex;justify-content:center;gap:7px;padding:2px 0 3px}.crowns i{width:9px;height:9px;transform:rotate(45deg);border:1.5px solid color-mix(in srgb,var(--c) 60%,#000);background:#0c0604;border-radius:2px}.crowns .won{background:var(--c);border-color:#fff8;box-shadow:0 0 7px var(--c)}
@@ -4279,6 +4279,7 @@ OMW.useMap('citadel');
       }
 
       march(Infinity);
+      if (this.drawCanopy) this.drawCanopy(sim, soldiers); /* leaves that hang over the road cover whoever walks beneath */
 
       this.drawBeams(sim, run, X, Y, T);
 
@@ -7734,7 +7735,7 @@ Art.endScene = function (win) {
   /* the picture's edges in tile-centre coordinates: VIEW in tools/world/scene.py */
   const FULL = [-3.7, -3.1, 34.7, 17.9], view = def => def.view || FULL; /* a smaller land names its own window in core.js */
   const V = { get x0() { return view(MAP.def)[0]; }, get y0() { return view(MAP.def)[1]; }, get x1() { return view(MAP.def)[2]; }, get y1() { return view(MAP.def)[3]; }, get w() { return this.x1 - this.x0; }, get h() { return this.y1 - this.y0; } };
-  const LIVE = { gorge: { fires: [[12.2, 15.9], [29.6, 9.7], [1.2, 4.9]] }, citadel: { fires: [[10.7, 17.1], [3.6, 1.05], [24.4, 15.2], [30.6, 14]], fall: { x: 14.42, y: -.62, w: .74, h: 3.4 } }, temple: { fires: [] }, blossom: { fires: [] }, lagoon: { fires: [] }, monsoon: { fires: [] } };
+  const LIVE = { gorge: { fires: [[12.2, 15.9], [29.6, 9.7], [1.2, 4.9]] }, citadel: { fires: [[11.15, 16.25], [3.6, 1.05], [29.15, 12.75]], fall: { x: 14.42, y: -.62, w: .74, h: 3.4 } }, temple: { fires: [] }, blossom: { fires: [] }, lagoon: { fires: [] }, monsoon: { fires: [] } };
   const pic = () => MAP.big && Art.img('world_' + MAP.id);
   const clamp = (v, a, b) => (a > b ? (a + b) / 2 : Math.max(a, Math.min(b, v)));
 
@@ -7906,7 +7907,7 @@ Art.endScene = function (win) {
   const thumb = Art.mapThumb, thumbs = {};
   Art.mapThumb = function (id) {
     const p = OMW.mapDef(id).big && Art.img('world_' + id); if (!p) return thumb(id); if (thumbs[id]) return thumbs[id];
-    const v = document.createElement('canvas'); v.width = 402; v.height = 234; const c = v.getContext('2d'), E = view(OMW.mapDef(id)), z = 402 / (E[2] - E[0]), top = { blossom: 5.6, lagoon: 6.4, monsoon: 6.4 }[id] || 0, w = p.naturalWidth, k = w / 402; c.imageSmoothingQuality = 'high'; c.drawImage(p, 0, top * z * k, w, 234 * k, 0, 0, 402, 234); /* top: how many tiles of the picture's upper edge the card leaves out */
+    const v = document.createElement('canvas'); v.width = 402; v.height = 234; const c = v.getContext('2d'), E = view(OMW.mapDef(id)), z = 402 / (E[2] - E[0]), top = { blossom: 5.6, lagoon: 6.4, monsoon: 6.4 }[id] || 0, w = p.naturalWidth, k = w / 402, H = v.height = Math.min(234, Math.floor(p.naturalHeight / k - top * z)); c.imageSmoothingQuality = 'high'; c.drawImage(p, 0, top * z * k, w, H * k, 0, 0, 402, H); /* top: how many tiles of the picture's upper edge the card leaves out */
     { const g = Art.img('gate_' + id), e = { citadel: [31.75, 7.65], gorge: [31.7, 10.35], temple: [31.6, 10.1], blossom: [12.6, 11.6], lagoon: [6.6, 13.7], monsoon: [6.6, 13.8] }[id]; if (g && e) { const gw = 2.9 * z, gh = gw * g.naturalHeight / g.naturalWidth; c.drawImage(g, (e[0] - E[0]) * z - gw / 2, (e[1] - E[1] - top + 1.1) * z - gh, gw, gh); } } /* the castle, which the game draws over the land */
     return (thumbs[id] = v.toDataURL('image/jpeg', .88));
   };
@@ -8053,7 +8054,7 @@ Art.endScene = function (win) {
       const r = t[3] * s, x = X(t[0]), y = Y(t[1]); if (x < -r || y < -r || x > this.W + r || y > this.H + r) return; const had = crowns.get(i); if (!had && (++made > 1 || moved)) return;
       if (had && had.soft && !moved && !made && Math.random() < .03) { made++; crowns.delete(i); crown(p, i, t, had); } /* painted before the sharp piece was here: once more */
       const im = crown(p, i, t), gust = .55 + .45 * Math.sin(T * .37 - t[0] * .22), a = (Math.sin(T * 1.5 - t[0] * .5 + i) * .7 + Math.sin(T * 2.9 + i * 2.1) * .3 + .35) * gust * .042 * this.wind * (MAP.def.storm ? 1.7 : 1);
-      c.save(); c.translate(x, y + r); c.transform(1, 0, -a, 1 + a * .25, 0, 0); c.drawImage(im, -r, -r * 2, r * 2, r * 2); c.restore();
+      (this._lean || (this._lean = {}))[i] = a; c.save(); c.translate(x, y + r); c.transform(1, 0, -a, 1 + a * .25, 0, 0); c.drawImage(im, -r, -r * 2, r * 2, r * 2); c.restore();
     });
     /* the mill: a render without sails, and the sails turning on the slanted plane the camera sees */
     const bare = Art.img('mill_bare'), sails = Art.img('mill_sails'), m = L.mill;
@@ -8063,6 +8064,27 @@ Art.endScene = function (win) {
     }
     /* what the battle leaves: scorched earth and stains that take half a minute to fade */
     for (const d of this.marks || []) { const k = (T - d.t) / 34; if (k > 1) continue; const x = this.sx(d.x, d.y), y = this.sy(d.x, d.y); if (x > -s && y > -s && x < this.W + s && y < this.H + s) Art.stain(c, x, y + s * .12, d.r * s, d.c, Math.min(1, (1 - k) * 2) * d.a); }
+  };
+  /* ---------- leaves over the road ---------- these few trees stand in front of the road and their crowns reach over it. Only the leaves are cut out
+     (by colour, the pale road between them stays away), and only while somebody walks behind them. [x, y] as in the lists above */
+  const FRONT = { citadel: [[8.13, 7.6], [2.81, 1.86]], temple: [[8.25, 1.86]] }, leaves = new Map();
+  const leaf = (p, i, t, im) => {
+    let v = leaves.get(i); if (v && v.of === im && v.soft === im.soft) return v;
+    v = v || document.createElement('canvas'); v.width = im.width; v.height = im.height; v.of = im; v.soft = im.soft; const g = v.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
+    const d = g.getImageData(0, 0, v.width, v.height), a = d.data, green = MAP.id === 'temple';
+    for (let j = 0; j < a.length; j += 4) { const R0 = a[j], G = a[j + 1], B = a[j + 2], m = Math.max(R0, G, B, 1), k = green ? (G - R0 * 1.02) / (m * .1) : ((m - Math.min(R0, G, B)) / m - .5) / .16; a[j + 3] *= Math.max(0, Math.min(1, k)); }
+    g.putImageData(d, 0, 0); leaves.set(i, v); return v;
+  };
+  R.drawCanopy = function (sim, soldiers) {
+    const F = FRONT[MAP.id], L = LAND[MAP.id], p = pic(); if (!F || !L || !p || !sim.active || this.scale <= 30) return;
+    if (leaves.map !== p) { leaves.clear(); leaves.map = p; }
+    const c = this.c, s = this.scale;
+    for (const [fx, fy] of F) {
+      const i = L.woods.findIndex(t => t[0] === fx && t[1] === fy), t = L.woods[i], im = t && crowns.get(i); if (!im) continue; const r = t[3], x = this.ox + (fx + .5) * s, y = this.oy + (fy + .5) * s; if (!this.seen(x, y, r * s)) continue;
+      const under = o => !o.dead && Math.abs(o.x - fx) < r + .4 && o.y < fy + r && o.y > fy - r - .3;
+      if (!(sim.enemies.some(e => !e.def.fly && under(e)) || soldiers.some(under)) || sim.run.towers.some(o => Math.abs(o.x - fx) < r + .5 && o.y > fy && o.y < fy + r + 1.6)) continue;
+      const a = this._lean && this._lean[i] || 0; c.save(); c.translate(x, y + r * s); c.transform(1, 0, -a, 1 + a * .25, 0, 0); c.drawImage(leaf(p, i, t, im), -r * s, -r * s * 2, r * s * 2, r * s * 2); c.restore();
+    }
   };
   const mark = (r, x, y, c, size, a) => { if (MAP.id === 'gorge') { c = c === '#2c4a10' ? '#4a6a4a' : '#59617a'; a *= .8; } /* soot on snow is grey */ const m = r.marks || (r.marks = []); if (m.some(d => Math.hypot(d.x - x, d.y - y) < size * .6 && r.time - d.t < 6)) return; if (m.length > 70) m.shift(); m.push({ x, y, c, r: size, a, t: r.time }); };
   const decal = R.addDecal;

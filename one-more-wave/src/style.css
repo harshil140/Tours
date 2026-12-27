@@ -785,3 +785,4 @@ footer.pair{flex-wrap:nowrap!important;gap:8px}@media (orientation:portrait){foo
 @media (max-width:400px){.orbs{gap:10px!important}.modes nav{gap:4px}.modes button{font-size:10.8px;letter-spacing:-.01em}}
 @media (orientation:landscape) and (max-height:380px){.perks .about{padding:3px 10px 2px 12px}.perks .about h3{display:inline;font-size:16px}.perks .about em{font-size:11.5px}.perks .about p{font-size:12.5px;line-height:1.2;margin-top:2px}.perks .about p small{display:inline-block;font-size:10px;margin-right:6px}.perks .deal{padding-top:3px;flex-wrap:nowrap}.perks .about .choose,.perks .deal .small{min-height:40px;font-size:11.5px;padding-inline:8px;min-width:0}.node i{--n:44px}.branches button{min-height:36px}}
 .perks .about .bars{color:#ffb48a}
+.emblem.face{overflow:hidden}.emblem.face img{inset:0;width:100%!important;height:100%!important;object-fit:cover;filter:none}

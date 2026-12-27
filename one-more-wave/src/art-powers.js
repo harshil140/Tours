@@ -21,14 +21,14 @@
   };
   /* [sheet, how much of a cell its picture fills, where it lies: over, flat, or split at the hero's feet] */
   const CAST = {
-    alchemist: [['volatile_flask', .78], ['catalyst', .84, 'split']], engineer: [['arc_charge', .8], ['overclock', .84, 'flat']],
-    merchant: [['treasure_drop', .74], ['paid_in_full', .74, 'flat']], marshal: [['catapult_strike', .8], ['hold_the_line', .82, 'split']],
-    sunpriest: [['sunstrike', .66], ['blessing', .7, 'flat']], tempest: [['twister', .86], ['cold_front', .8]], necromancer: [['grave_burst', .7], ['raise_the_fallen', .5, 'split']]
+    engineer: [['arc_charge', .8], ['overclock', .84, 'flat']],
+    merchant: [['treasure_drop', .74], ['paid_in_full', .74, 'flat']], marshal: [['catapult_strike', .8]],
+    sunpriest: null, tempest: [['twister', .86], ['cold_front', .8]], necromancer: [['grave_burst', .7], ['raise_the_fallen', .5, 'split']]
   };
   /* when each frame begins, in seconds: a strike snaps open and lingers as it fades; a ring opens, holds, then goes */
   const SNAP = [0, .055, .12, .19, .38, .58, .8, 1.02], HOLD = [0, .07, .15, .24, .95, 1.2, 1.4, 1.6];
   Art.power = f => { const q = CAST[f.id] && CAST[f.id][f.i]; return q && img('e_' + q[0]) ? q : null; };
-  Art.powerLife = f => f.aim ? f.fly + (f.id === 'marshal' ? 1.4 : 1.05) : f.r >= 3 ? 1.5 : 1.6;
+  Art.powerLife = f => f.own && Art.mythLife && Art.mythLife[f.id + f.i] ? Art.mythLife[f.id + f.i] : f.aim ? f.fly + (f.id === 'marshal' ? 1.4 : 1.05) : f.r >= 3 ? 1.5 : 1.6;
 
   const cell = (c, name, i, x, y, z, a, top, bottom) => {
     const im = img('e_' + name), [w, h, ax, ay] = SHEET[name], iw = im.naturalWidth / 7, ih = im.naturalHeight, t = top || 0, b = bottom === undefined ? 1 : bottom;

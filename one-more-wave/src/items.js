@@ -37,7 +37,7 @@
       if (!OMW.Items.can(sim, id)) return false; const d = OMW.ITEMS[id];
       if (d.road) { const p = MAP.pos(near(x, y), {}); x = p.x; y = p.y; }
       sim.run.items[id]--; const u = OMW.Hero.unit(sim) * (1 + OMW.Perks.of(sim.run, 'arsenal'));
-      if (d.show) { sim.drops.push({ t: FALL, d, x, y, u }); sim.fx('hero', { x, y, art: OMW.HEROES[d.show[0]].powers[d.show[1]].art, r: d.r, c: '#ffd86b', name: d.name, x0: x, y0: y - 3, aim: true, id: d.show[0], i: d.show[1], fly: FALL }); } else d.use(sim, x, y, u);
+      if (d.show) { sim.drops.push({ t: FALL, d, x, y, u }); sim.fx('hero', { x, y, art: d.art, r: d.r, c: '#ffd86b', name: d.name, x0: x, y0: y - 3, aim: true, id: d.show[0], i: d.show[1], fly: FALL }); } else d.use(sim, x, y, u);
       return true;
     },
     step(sim, dt) {

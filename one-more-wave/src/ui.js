@@ -41,7 +41,7 @@
   }
   /* a faction is chosen by its symbol, not by a face */
   const EMBLEM = { alchemist: 'o_vat', engineer: 'o_gear', merchant: 'u_coins', marshal: 'u_swords', sunpriest: 'f_sun', tempest: 'f_wind', necromancer: 'o_soul' };
-  const emblem = id => `<div class="emblem" style="--c:${COMMANDERS[id].color}"><img alt="" src="${(globalThis.OMW_PAINT || {})[EMBLEM[id]] || ''}"></div>`;
+  const emblem = (id, face) => { const P = globalThis.OMW_PAINT || {}, own = face && P['s_' + id] && P['p_' + id]; return `<div class="emblem${own ? ' face' : ''}" style="--c:${COMMANDERS[id].color}"><img alt="" src="${own || P[EMBLEM[id]] || ''}"></div>`; }; /* face: the mystical heroes show themselves */
   const towerImg = type => `<img class="ticon" alt="" style="--c:${TOWERS[type].color}" src="${sprite('t' + type, 160, (g, n) => Art.towerIcon(g, type, n))}">`;
   /* the tower as it stands, or as it would look one upgrade from now */
   const stageImg = (t, p) => { const n = { a: t.a + (p === 0), b: t.b + (p === 1), emp: t.emp + (p === 'emp') }; return sprite(['t', t.type, n.a, n.b, n.emp], 160, (g, z) => Art.towerIcon(g, t.type, z, n)); };
@@ -224,7 +224,7 @@
       const record = st.runs ? `<div class="record"><span><b>${st.bestWave}</b>Best wave</span><span><b>${st.wins}</b>Victories</span><span><b>${fmt(st.kills)}</b>Defeated</span></div>` : '';
       const round = (a, icon, text) => `<button class="orb" data-a="${a}"><i>${Art.ui(icon)}</i><span>${text}</span></button>`;
       $('#menu').innerHTML = `<div class="title">${(globalThis.OMW_PAINT || {}).logo ? `<h1><img class="logo" alt="One More Wave" src="${globalThis.OMW_PAINT.logo}"></h1>` : '<h1><span>ONE MORE</span><b>WAVE</b></h1>'}</div>
-        <nav>${s ? `<button class="btn primary resume play" data-a="continue">${emblem(s.commander)}<div><b>Continue</b><small>${esc(COMMANDERS[s.commander].name)} · Wave ${s.wave}${s.endless ? ' · Endless' : ''}${s.mode && s.mode !== 'normal' ? ' · ' + MODES[s.mode].name : ''}</small><s><u style="width:${Math.min(100, s.wave / OMW.WIN_WAVE * 100)}%"></u></s></div>${Art.ui('play')}</button>` : `<button class="btn primary play" data-a="new">${label('play', 'Play')}</button>`}
+        <nav>${s ? `<button class="btn primary resume play" data-a="continue">${emblem(s.commander, true)}<div><b>Continue</b><small>${esc(COMMANDERS[s.commander].name)} · Wave ${s.wave}${s.endless ? ' · Endless' : ''}${s.mode && s.mode !== 'normal' ? ' · ' + MODES[s.mode].name : ''}</small><s><u style="width:${Math.min(100, s.wave / OMW.WIN_WAVE * 100)}%"></u></s></div>${Art.ui('play')}</button>` : `<button class="btn primary play" data-a="new">${label('play', 'Play')}</button>`}
         <div class="row">${s ? `<button class="btn small" data-a="new">${label('swords', 'New Run')}</button>` : ''}<button class="btn small" data-a="daily">${label('sun', 'Daily Battle')}<small>${this.dailyNote()}</small></button></div>
         <div class="orbs"><button class="orb gems${Object.keys(PERKS).some(k => Perks.can(this.perks, k)) ? ' new' : ''}" data-a="perks"><i>${UIG.gem}<em>${this.perks.gems}</em></i><span>Perks</span></button>${round('codex', 'book', 'Codex')}${round('stats', 'cup', 'Records')}${round('help', 'help', 'Guide')}${round('settings', 'gear', 'Settings')}</div></nav>${record}`;
       this.show('menu');
@@ -280,7 +280,7 @@
         : `<h3>Random</h3><em>Let fate choose</em><p class="say">A stranger takes command.</p><ul><li><i>${Art.ui('dice')}</i><div><b>One of seven</b><span>You learn who leads you when the gates open. The battlefield is still yours to choose.</span></div></li></ul>`;
       $('#commanders').innerHTML = `<header class="hallhead"><button class="hbtn back" data-a="menu" aria-label="Back"></button><h2>Choose your Commander</h2></header>
         <div class="hall" style="--c:${col}"><div class="stage"><canvas></canvas>${T ? `<span>Starts with <b>${T.name}</b></span>` : ''}</div><div class="about">${about}<button class="btn primary choose" data-a="start" data-v="${id}">${c ? 'Lead as ' + short(c.name) : 'Roll the dice'}</button></div></div>
-        <nav class="crests">${all.map(k => `<button data-a="crest" data-v="${k}" class="${k === id ? 'on' : ''}" style="--c:${COMMANDERS[k].color}">${emblem(k)}<small>${short(COMMANDERS[k].name)}</small></button>`).join('')}<button data-a="crest" data-v="random" class="${c ? '' : 'on'}" style="--c:#d9b06a"><div class="emblem">${Art.ui('dice')}</div><small>Random</small></button></nav>`;
+        <nav class="crests">${all.map(k => `<button data-a="crest" data-v="${k}" class="${k === id ? 'on' : ''}" style="--c:${COMMANDERS[k].color}">${emblem(k, true)}<small>${short(COMMANDERS[k].name)}</small></button>`).join('')}<button data-a="crest" data-v="random" class="${c ? '' : 'on'}" style="--c:#d9b06a"><div class="emblem">${Art.ui('dice')}</div><small>Random</small></button></nav>`;
       this.show('commanders'); this.paintHall();
     },
     paintHall() {

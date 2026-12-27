@@ -1,4 +1,4 @@
-/* === the commander hall === the scene behind the chosen commander: a corner of the real battlefield, their banner and their first tower. Symbols only, no faces. */
+/* === the commander hall === a corner of the real battlefield, the banner and the first tower. No human faces; the mystical heroes (s_<id>) show themselves. */
 (function () {
   const Art = OMW.Art, TAU = Math.PI * 2;
   /* map and the spot on it (0..1) that each commander stands on */
@@ -28,7 +28,11 @@
     /* shafts of light */
     for (const [a, w, o] of [[-.42, .13, '16'], [-.2, .08, '1c'], [.02, .16, '12']]) { c.save(); c.translate(W * .85, -H * .1); c.rotate(.5 + a); const q = c.createLinearGradient(-w * H, 0, w * H, 0); q.addColorStop(0, '#ffe9b000'); q.addColorStop(.5, '#ffe9b0' + o); q.addColorStop(1, '#ffe9b000'); c.fillStyle = q; c.fillRect(-w * H, 0, w * 2 * H, H * 1.8); c.restore(); }
     c.globalCompositeOperation = 'source-over';
-    if (tower) { const n = document.createElement('canvas'); n.width = n.height = Math.round(z); const q = n.getContext('2d'); q.imageSmoothingQuality = 'high'; q.translate(n.width / 2, n.height / 2); Art.towerIcon(q, tower, n.width * .9, { a: 0, b: 0, emp: 0 }); g = c.createRadialGradient(0, 0, 0, 0, 0, z * .36); g.addColorStop(0, '#0009'); g.addColorStop(1, '#0000'); c.save(); c.translate(X + z * .05, foot - z * .04); c.scale(1, .3); c.fillStyle = g; c.fillRect(-z, -z, z * 2, z * 2); c.restore(); c.drawImage(n, X - z / 2, foot - z * .95); }
+    /* a mystical hero shows herself: her portrait melts into the land, her first tower stands small beside it */
+    const face = Art.img('s_' + id);
+    if (face) { const q = document.createElement('canvas'), n = q.width = q.height = Math.round(Math.max(H * 1.12, W * .62)), b = q.getContext('2d'); b.imageSmoothingQuality = 'high'; b.drawImage(face, 0, 0, n, n); b.globalCompositeOperation = 'destination-in'; let m = b.createRadialGradient(n * .54, n * .42, n * .26, n * .5, n * .46, n * .5); m.addColorStop(0, '#000'); m.addColorStop(.55, '#000c'); m.addColorStop(1, '#0000'); b.fillStyle = m; b.fillRect(0, 0, n, n); c.drawImage(q, W * .57 - n / 2, H * .5 - n * .46); }
+    const z0 = z; if (face && tower) { const z = z0 * .5, X = W * .87, foot = H * .9, n = document.createElement('canvas'); n.width = n.height = Math.round(z); const q = n.getContext('2d'); q.imageSmoothingQuality = 'high'; q.translate(n.width / 2, n.height / 2); Art.towerIcon(q, tower, n.width * .9, { a: 0, b: 0, emp: 0 }); c.drawImage(n, X - z / 2, foot - z * .95); }
+    else if (tower) { const n = document.createElement('canvas'); n.width = n.height = Math.round(z); const q = n.getContext('2d'); q.imageSmoothingQuality = 'high'; q.translate(n.width / 2, n.height / 2); Art.towerIcon(q, tower, n.width * .9, { a: 0, b: 0, emp: 0 }); g = c.createRadialGradient(0, 0, 0, 0, 0, z * .36); g.addColorStop(0, '#0009'); g.addColorStop(1, '#0000'); c.save(); c.translate(X + z * .05, foot - z * .04); c.scale(1, .3); c.fillStyle = g; c.fillRect(-z, -z, z * 2, z * 2); c.restore(); c.drawImage(n, X - z / 2, foot - z * .95); }
     const pw = Math.min(W * .3, H * .3), pic = crest && Art.img(crest); pennant(c, tower ? W * .2 : W * .5, H * .1, tower ? pw : pw * 1.5, (tower ? pw : pw * 1.5) * 1.55, col, pic);
     g = c.createLinearGradient(0, H * .8, 0, H); g.addColorStop(0, '#0a040800'); g.addColorStop(1, '#0a0408c0'); c.fillStyle = g; c.fillRect(0, H * .8, W, H * .2);
   };

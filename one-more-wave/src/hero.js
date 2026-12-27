@@ -9,11 +9,13 @@
   const towers = (sim, h, r) => sim.run.towers.filter(t => (t.x - h.x) ** 2 + (t.y - h.y) ** 2 <= r * r);
   const boost = (sim, h, r, dur, rate, dmg) => { for (const t of towers(sim, h, r)) { const q = sim.rt(t); q.boost = Math.max(q.boost, dur); q.boostRate = Math.max(q.boostRate, rate); q.boostDmg = Math.max(q.boostDmg, dmg); sim.fx('arc', { x: h.x, y: h.y, x2: t.x, y2: t.y, c: sim.commander.color }); } };
   const raise = (sim, d, dmg) => { if (sim.minions.length >= 40) return; const at = MAP.progress(d), m = { d: Math.max(MAP.start(at.lane) + 0.5, at.d), lane: at.lane, x: 0, y: 0, hero: true, tower: { type: 'bone' }, dmg, ex: { radius: 0.8 } }; MAP.pos(m.d, m, m.lane); sim.minions.push(m); };
+  const ROCKETS = OMW.ROCKETS = [[0, 0], [0.62, 0.26], [-0.58, -0.24], [0.4, -0.5], [-0.42, 0.52], [0.05, 0.1]]; /* where each one comes down */
   /* aim: the player taps a spot; otherwise it happens around the hero. art: picture for the button and the flash */
   OMW.HEROES = {
-    alchemist: { might: 1.1, range: 2.4, powers: [
-      { name: 'Volatile Flask', art: 'i_volatile_flask', cd: 20, aim: true, r: 1.4, desc: 'Throw a flask of acid that burns through everything it splashes.', cast(sim, h, x, y, u) { sim.fx('boom', { x, y, r: this.r, c: '#8ee04a' }); for (const e of sim.enemiesNear(x, y, this.r)) sim.damage(e, u * 2.6, { type: 'poison', hero: true }); /* no poison stacks: they made the Infection build unbeatable */ } },
-      { name: 'Catalyst', art: 'f_gas', cd: 34, r: 2.6, desc: 'Burn and poison flare up on every enemy near you.', cast(sim, h, x, y, u) { for (const e of sim.enemiesNear(h.x, h.y, this.r)) { sim.applyPoison(e, Math.max(2, Math.min(5, Math.ceil(e.poisonN / 4))), u * 0.03, null, 6, true); if (e.burnN) sim.applyBurn(e, Math.min(5, Math.ceil(e.burnN / 4)), e.burnDps, null, true); } } }] },
+    /* the dragon: her breath turns from fire to poison to frost (`touch`: what an ordinary blow leaves behind, n counts the blows) */
+    alchemist: { might: 1.05, range: 2.4, touch(sim, h, e, u, n) { if (n % 3 === 0) sim.applyBurn(e, 1, u * 0.05, null, true); else if (n % 3 === 1) sim.applyPoison(e, 1, u * 0.02, null, 4, true); else sim.applyChill(e, 0.3, null, 9, 0.5); }, powers: [
+      { name: 'Dragonfire Pass', art: 'i_dragonfire', cd: 20, aim: true, r: 1.6, fly: 0.8, desc: 'She sweeps over the road and leaves it burning for 4 seconds.', cast(sim, h, x, y, u) { h.pools.push({ x, y, r: this.r, t: 4, next: 0.5, u: u * 0.14 }); for (const e of sim.enemiesNear(x, y, this.r)) { sim.applyBurn(e, 3, u * 0.05, null, true); sim.damage(e, u * 1.7, { type: 'fire', hero: true }); } } },
+      { name: 'Three Breaths', art: 'i_threebreaths', cd: 34, r: 2.6, desc: 'Fire, poison and frost whirl around her: every enemy near you burns, sickens and slows.', cast(sim, h, x, y, u, k) { for (const e of sim.enemiesNear(h.x, h.y, this.r)) { sim.applyPoison(e, Math.max(2, Math.min(5, Math.ceil(e.poisonN / 4))), u * 0.03, null, 6, true); sim.applyBurn(e, Math.max(2, Math.min(5, Math.ceil(e.burnN / 4))), Math.max(e.burnDps, u * 0.04), null, true); sim.applyChill(e, 0.4 + 0.05 * k, null, 4, 0.8); } } }] },
     engineer: { powers: [
       { name: 'Arc Charge', art: 'i_arc_charge', cd: 20, aim: true, r: 1.4, desc: 'A lightning charge that shocks a group and stops it for 1.5 seconds.', cast(sim, h, x, y, u) { for (const e of sim.enemiesNear(x, y, this.r)) { sim.fx('bolt', { x, y: y - 1.2, x2: e.x, y2: e.y, c: '#7fd8ff' }); if (!e.boss) e.holdT = Math.max(e.holdT, 1.5); sim.damage(e, u * 2.4, { type: 'lightning', hero: true }); } } },
       { name: 'Overclock', art: 'o_gear', cd: 34, r: 2.6, desc: 'Towers near you attack twice as fast for 7 seconds.', cast(sim, h, x, y, u, k) { boost(sim, h, this.r, 7 + k, 1 + 0.15 * k, 0); } }] },
@@ -21,11 +23,12 @@
       { name: 'Treasure Drop', art: 'i_treasure_drop', cd: 20, aim: true, r: 1.4, desc: 'Drop a chest on them. Survivors are marked and pay extra when they fall.', cast(sim, h, x, y, u) { for (const e of sim.enemiesNear(x, y, this.r)) { e.mark = Math.max(e.mark, 8); e.markGold = Math.max(e.markGold, 3); } sim.explode({ x, y, radius: this.r, dmg: u * 2.6, delay: 0, hero: true, color: '#ffd24a' }); } },
       { name: 'Paid in Full', art: 'u_crown', cd: 34, r: 2.6, desc: 'Towers near you deal 60% more damage for 6 seconds.', cast(sim, h, x, y, u, k) { boost(sim, h, this.r, 6 + k, 0, 0.6 + 0.15 * k); } }] },
     marshal: { might: 1.7, powers: [
-      { name: 'Catapult Strike', art: 'i_catapult_strike', cd: 20, aim: true, r: 1.2, desc: 'Three boulders crash down where you point.', cast(sim, h, x, y, u) { for (let i = 0; i < 3; i++) sim.explode({ x: x + [0, 0.45, -0.45][i], y: y + [0, 0.3, -0.25][i], radius: this.r, dmg: u * 1.6, delay: i * 0.16, hero: true, color: '#ff9a3a' }); } },
-      { name: 'Hold the Line', art: 'u_shield', cd: 34, r: 2.2, desc: 'Stop every enemy near you for 3 seconds and recover your health.', cast(sim, h, x, y, u, k) { h.hp = 1; for (const e of sim.enemiesNear(h.x, h.y, this.r)) if (!e.boss) e.holdT = Math.max(e.holdT, 3 + 0.6 * k); } }] },
-    sunpriest: { powers: [
-      { name: 'Sunstrike', art: 'i_sunstrike', cd: 20, aim: true, r: 1.3, desc: 'A pillar of noon light that sears and sets alight.', cast(sim, h, x, y, u) { for (const e of sim.enemiesNear(x, y, this.r)) { sim.applyBurn(e, 6, u * 0.12, null, true); sim.damage(e, u * 2.6, { type: 'light', hero: true }); } } },
-      { name: 'Blessing', art: 'o_halo', cd: 34, r: 2.6, desc: 'Recover your health; towers near you gain 30% speed and damage for 6 seconds.', cast(sim, h, x, y, u, k) { h.hp = 1; boost(sim, h, this.r, 6 + k, 0.3 + 0.08 * k, 0.3 + 0.08 * k); } }] },
+      { name: 'Rocket Rain', art: 'i_rockets', cd: 20, aim: true, r: 1.3, fly: 0.5, desc: 'Six small rockets rise from the shoulders and come down where you point.', cast(sim, h, x, y, u) { for (let i = 0; i < 6; i++) { const [a, b] = ROCKETS[i]; sim.explode({ x: x + a, y: y + b, radius: 1, dmg: u * 0.95, delay: i * 0.11, hero: true, soft: true, color: '#ff9a3a' }); } } },
+      { name: 'Fortress Mode', art: 'i_fortress', cd: 34, r: 2.2, desc: 'Locks down: every enemy near you is stopped for 3 seconds while the Titan repairs itself.', cast(sim, h, x, y, u, k) { h.hp = 1; for (const e of sim.enemiesNear(h.x, h.y, this.r)) if (!e.boss) e.holdT = Math.max(e.holdT, 3 + 0.6 * k); } }] },
+    /* the phoenix: `rise` is what happens when she returns from her ashes */
+    sunpriest: { range: 2.2, rise(sim, h, u) { for (const e of sim.enemiesNear(h.x, h.y, 1.6)) { sim.applyBurn(e, 4, u * 0.1, null, true); sim.damage(e, u * 1.8, { type: 'fire', hero: true }); } }, powers: [
+      { name: 'Falling Sun', art: 'i_fallingsun', cd: 20, aim: true, r: 1.4, fly: 0.8, desc: 'She dives out of the sky as a ball of fire that sears and sets alight.', cast(sim, h, x, y, u) { for (const e of sim.enemiesNear(x, y, this.r)) { sim.applyBurn(e, 6, u * 0.12, null, true); sim.damage(e, u * 2.5, { type: 'fire', hero: true }); } } },
+      { name: 'Rebirth', art: 'i_rebirth', cd: 34, r: 2.6, desc: 'Heals her. Towers near you gain 30% speed and damage for 6 seconds. If she falls, she returns in a burst of fire.', cast(sim, h, x, y, u, k) { h.hp = 1; boost(sim, h, this.r, 6 + k, 0.3 + 0.08 * k, 0.3 + 0.08 * k); } }] },
     tempest: { might: 1.3, range: 2.4, powers: [
       { name: 'Twister', art: 'i_twister', cd: 20, aim: true, r: 1.5, desc: 'A whirlwind that throws a group back down the road.', cast(sim, h, x, y, u) { for (const e of sim.enemiesNear(x, y, this.r)) { push(sim, e, 2); sim.damage(e, u * 2.4, { type: 'wind', hero: true }); } } },
       { name: 'Cold Front', art: 'i_cold_front', cd: 34, r: 99, desc: 'Every enemy on the road is chilled and slowed.', cast(sim, h, x, y, u, k) { for (const e of sim.enemies.slice()) if (!e.dead) sim.applyChill(e, 0.5, null, 3 + k, 1); } }] },
@@ -36,11 +39,11 @@
   /* every fourth blow is the hero's own: special(sim, hero, enemy, u) on top of the normal hit */
   const near = (sim, e, r) => sim.enemiesNear(e.x, e.y, r).filter(o => o !== e && !o.dead);
   const SPECIAL = {
-    alchemist: { name: 'Acid Splash', desc: 'Every 4th throw splashes acid over everyone around the target.', hit(sim, h, e, u) { for (const o of near(sim, e, 0.9)) sim.damage(o, u * 0.7, { type: 'poison', hero: true }); } },
+    alchemist: { name: 'Wide Breath', desc: 'Every 4th breath engulfs everyone around the target.', hit(sim, h, e, u) { for (const o of near(sim, e, 0.9)) sim.damage(o, u * 0.7, { type: 'fire', hero: true }); } },
     engineer: { name: 'Short Circuit', desc: 'Every 4th blow jumps to three more enemies.', hit(sim, h, e, u) { for (const o of near(sim, e, 1.8).slice(0, 3)) { sim.fx('bolt', { x: e.x, y: e.y, x2: o.x, y2: o.y, c: '#7fd8ff' }); sim.damage(o, u * 0.8, { type: 'lightning', hero: true }); } } },
     merchant: { name: 'Debt Collector', desc: 'Every 4th blow marks the target: it takes more damage and pays extra gold.', hit(sim, h, e) { e.mark = Math.max(e.mark, 5); e.markGold = Math.max(e.markGold, 2); } },
-    marshal: { name: 'Cleave', desc: 'Every 4th blow is a wide sweep that hits everyone in front.', hit(sim, h, e, u) { for (const o of near(sim, e, 1.1)) sim.damage(o, u * 1.1, { type: 'physical', hero: true, pierce: 5 + sim.wave }); } },
-    sunpriest: { name: 'Searing Light', desc: 'Every 4th blow sets the target and its neighbours alight.', hit(sim, h, e, u) { for (const o of [e, ...near(sim, e, 0.9)]) sim.applyBurn(o, 3, u * 0.08, null, true); } },
+    marshal: { name: 'Shockwave', desc: 'Every 4th punch sends a shockwave through everyone around the target.', hit(sim, h, e, u) { for (const o of near(sim, e, 1.1)) sim.damage(o, u * 1.1, { type: 'physical', hero: true, pierce: 5 + sim.wave }); } },
+    sunpriest: { name: 'Ember Feathers', desc: 'Every 4th throw sets the target and its neighbours alight.', hit(sim, h, e, u) { for (const o of [e, ...near(sim, e, 0.9)]) sim.applyBurn(o, 3, u * 0.08, null, true); } },
     tempest: { name: 'Gust', desc: 'Every 4th strike throws the target back.', hit(sim, h, e) { push(sim, e, 0.7); } },
     necromancer: { name: 'Spirit Servant', desc: 'Every 4th strike calls up a spirit.', hit(sim, h, e, u) { raise(sim, OMW.Hero.nearest(h.x, h.y).d, u * 0.8); } }
   };
@@ -85,11 +88,11 @@
       const at = run.hero; if (!at || !(at.x >= -1 && at.x <= MAP.cols && at.y >= -1 && at.y <= MAP.rows)) { const t = run.towers[0]; run.hero = MAP.pos(at >= 1 && at <= MAP.length - 1 ? at : t ? Hero.nearest(t.x, t.y).d : MAP.length / 2, {}); }
       if (!(run.heroXp >= 0)) run.heroXp = 0;
       if (!Array.isArray(run.heroSk) || run.heroSk.length !== 4 || !run.heroSk.every(v => v >= 0 && v <= MAXR)) run.heroSk = [0, 0, 0, 0];
-      const h = { hero: true, id: run.commander, x: run.hero.x, y: run.hero.y, hp: 1, dead: false, respawn: 0, target: null, engaged: false, moving: false, swing: 0, beat: 0, face: 1, ready: [0, 0], casts: [], blow: null, blows: 0, xp: 0, pose: '', poseN: 0 };
+      const h = { hero: true, id: run.commander, x: run.hero.x, y: run.hero.y, hp: 1, dead: false, respawn: 0, target: null, engaged: false, moving: false, swing: 0, beat: 0, face: 1, ready: [0, 0], casts: [], pools: [], blow: null, blows: 0, xp: 0, pose: '', poseN: 0 };
       return h;
     },
     /* a new wave: rested, both powers ready */
-    muster(sim) { Object.assign(sim.hero, { hp: 1, saved: false, dead: false, respawn: 0, target: null, engaged: false, beat: 0.3, swing: 0, ready: [0, 0], casts: [], blow: null, blows: 0, xp: 0 }); },
+    muster(sim) { Object.assign(sim.hero, { hp: 1, saved: false, dead: false, respawn: 0, target: null, engaged: false, beat: 0.3, swing: 0, ready: [0, 0], casts: [], pools: [], blow: null, blows: 0, xp: 0 }); },
     order(sim, x, y) { sim.run.hero = MAP.stand(x, y, sim.run.towers); sim.hero.target = null; sim.hero.march = true; sim.hero.blow = null; sim.fx('heroflag', { ...sim.run.hero, c: OMW.COMMANDERS[sim.run.commander].color }); },
     act(h, pose) { h.pose = pose; h.poseN++; }, /* tells the painter to start an animation */
     /* the power is thrown now and lands FLY seconds later, when its picture arrives */
@@ -98,9 +101,9 @@
       if (!sim.active || h.dead || h.ready[i] > 0) return false;
       if (!p.aim) { x = h.x; y = h.y; } else if (Math.abs(x - h.x) > 0.05) h.face = x < h.x ? -1 : 1;
       h.ready[i] = Hero.cooldown(sim.run, i); h.blow = null; h.beat = 0.5;
-      Hero.act(h, 'cast');
-      sim.fx('hero', { x, y, art: p.art, r: Math.min(3, p.r), c: sim.commander.color, name: p.name, x0: h.x, y0: h.y, aim: !!p.aim, id: h.id, i, fly: FLY });
-      h.casts.push({ t: FLY, i, x, y });
+      Hero.act(h, 'cast'); const fly = p.fly || FLY;
+      sim.fx('hero', { x, y, art: p.art, r: Math.min(3, p.r), c: sim.commander.color, name: p.name, x0: h.x, y0: h.y, aim: !!p.aim, id: h.id, i, fly, own: true });
+      h.casts.push({ t: fly, i, x, y });
       return true;
     },
     walk: (sim, h, goal, dt, haste) => MAP.stride(h, goal, SPEED * (haste || 1) * dt, sim.run.towers),
@@ -110,10 +113,12 @@
       const h = sim.hero, def = OMW.HEROES[h.id];
       for (let i = 0; i < 2; i++) if (h.ready[i] > 0) h.ready[i] = Math.max(0, h.ready[i] - dt);
       for (let i = h.casts.length - 1; i >= 0; i--) { const q = h.casts[i]; if ((q.t -= dt) > 0) continue; h.casts.splice(i, 1); const k = rank(sim, q.i); def.powers[q.i].cast(sim, h, q.x, q.y, Hero.unit(sim) * (1 + 0.3 * k) * (1 + sim.pk.valor), k); }
+      /* ground she has set on fire keeps burning, whether she stands or not */
+      for (let i = h.pools.length - 1; i >= 0; i--) { const q = h.pools[i]; if ((q.next -= dt) <= 0) { q.next += 0.5; for (const e of sim.enemiesNear(q.x, q.y, q.r)) sim.damage(e, q.u, { type: 'fire', hero: true }); } if ((q.t -= dt) <= 0) h.pools.splice(i, 1); }
       if (h.swing > 0) h.swing -= dt;
       h.engaged = h.moving = false;
       const home = sim.run.hero;
-      if (h.dead) { if ((h.respawn -= dt) > 0) return; Object.assign(h, { dead: false, hp: 1, x: home.x, y: home.y, _way: null, beat: 0.4 }); Hero.act(h, 'rise'); sim.fx('herorise', { x: h.x, y: h.y, c: sim.commander.color }); }
+      if (h.dead) { if ((h.respawn -= dt) > 0) return; Object.assign(h, { dead: false, hp: 1, x: home.x, y: home.y, _way: null, beat: 0.4 }); Hero.act(h, 'rise'); sim.fx('herorise', { x: h.x, y: h.y, c: sim.commander.color, id: h.id }); if (def.rise) def.rise(sim, h, Hero.unit(sim) * (1 + sim.pk.valor)); }
       /* an order to move is carried out before anything else */
       if (h.march) { if (!Hero.walk(sim, h, home, dt, 1.35)) return; h.march = false; }
       const close = e => !e.dead && !e.def.fly && !e.def.free && e.out >= 0.8 && (e.x - home.x) ** 2 + (e.y - home.y) ** 2 <= REACH * REACH;
@@ -142,6 +147,7 @@
           const u = Hero.unit(sim) * (def.range ? 0.8 : 1) * (def.might || 1) * (1 + 0.3 * rank(sim, 2)) * (1 + sim.pk.valor), big = ++h.blows % 4 === 0;
           sim.fx('herohit', { x: o.x, y: o.y, face: h.face, id: h.id, c: sim.commander.color, big, far: b.far });
           if (big) def.special.hit(sim, h, o, u);
+          if (def.touch) def.touch(sim, h, o, u, h.blows);
           sim.damage(o, u * (big ? 1.5 : 1), { type: 'physical', hero: true, pierce: 5 + sim.wave });
         }
       }
@@ -152,7 +158,7 @@
       h.beat = BEAT; h.swing = 0.22; h.shot = far; h.blow = { t: far ? WIND + 0.12 : WIND, e, far };
       Hero.act(h, 'strike');
       if (Math.abs(e.x - h.x) > 0.02) h.face = e.x < h.x ? -1 : 1;
-      if (far) sim.fx('heroshot', { x: h.x, y: h.y, x2: e.x, y2: e.y, id: h.id, c: sim.commander.color, wind: WIND - 0.04, fly: 0.16 });
+      if (far || def.touch || def.rise) sim.fx('heroshot', { x: h.x, y: h.y, x2: e.x, y2: e.y, id: h.id, n: h.blows + 1, face: h.face, c: sim.commander.color, wind: WIND - 0.04, fly: 0.16 });
     },
     /* the bots spread their points: weapon, first power, second power, vigour */
     autoTrain(run) { for (let n = 0; Hero.points(run) && n < 20; n++) Hero.train(run, [2, 0, 1, 3].reduce((a, b) => (run.heroSk[b] < run.heroSk[a] ? b : a))); },

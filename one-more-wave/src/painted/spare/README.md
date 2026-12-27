@@ -13,3 +13,5 @@ To bring one back in place of an enemy `<type>`: copy the four files to `src/pai
 | thorn_star | not used yet | n 12, x 15, xb 220, db 220 | 24 | 1 | .9, 7, bite |
 
 `lantern_jelly` and `watcher` are in the game now; only the jelly's blow (`x.webp`) stays here, as nobody can fight it.
+
+The human heroes `h_*`, `p_*` (alchemist, marshal, sunpriest) with their powers `e_*`, `i_*`: replaced by the Dragon, the Titan and the Phoenix. To bring one back: copy the files up, remove the id from `MYTH` (src/art-hero.js), set `SMOOTH` to 12 (sunpriest 6) and restore its lines in src/hero.js and src/art-powers.js from the git history before version 3.2.

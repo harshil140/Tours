@@ -7,17 +7,21 @@
 
   /* one frame of an action at u = 0..1, drawn with the feet at 0, 0 (k = pixels per art unit) */
   const MELEE = new Set(['marshal', 'merchant', 'engineer']);
-  const SMOOTH = { marshal: 12, alchemist: 12, merchant: 6, necromancer: 12, sunpriest: 6, engineer: 6, tempest: 6 };
+  const SMOOTH = { marshal: 10, alchemist: 10, merchant: 6, necromancer: 12, sunpriest: 10, engineer: 6, tempest: 6 };
+  /* the mystical heroes (pictures: tools/slice_myth.py, magic: art-myth.js). tall: height of the walking picture; last: seconds for each act; hit: when the eighth picture of a blow falls; hover: never touches the ground */
+  const MYTH = Art.MYTH = { alchemist: { tall: 57, last: { shoot: .78, cast: 1.15, fall: 1.1, rise: 1 }, hit: .28, hold: 2.4 }, marshal: { tall: 55, last: { strike: .66, cast: 1.2, fall: 1.1, rise: 1 }, hit: .32, steam: true }, sunpriest: { tall: 66, last: { shoot: .72, cast: 1.2, fall: 1.35, rise: 1.25 }, hit: .3, hover: true } };
+  const lasts = (id, a) => MYTH[id] && MYTH[id].last[a] || LAST[a], tall = id => MYTH[id] ? MYTH[id].tall : TALL;
   Art.heroFrame = function (c, id, act, u, k) {
     const walk = img('h_' + id); u = Math.max(0, Math.min(.9999, u));
     if (walk) {
-      const atk = img('h_' + id + '_atk'), hit = act === 'cast' ? .5 : .4, other = act === 'fall' ? img('h_' + id + '_fall') : act === 'walk' ? null : atk, im = other || walk;
+      const my = MYTH[id], atk = act === 'cast' && img('h_' + id + '_pow') || img('h_' + id + '_atk'), hit = act === 'cast' ? .5 : my ? my.hit : .4, TALL = tall(id), other = act === 'fall' ? img('h_' + id + '_fall') : act === 'walk' ? null : atk, im = other || walk;
       /* the sheets with sixteen cells: twelve pictures of the walk (or six of one step), three of standing; fifteen of a blow that lands on the eighth; fifteen of the fall */
       const n = SMOOTH[id] || 12;
-      const sit = act === 'walk' || act === 'idle', from = sit ? walk : im, cells = sit ? n + 3 : 15, i = act === 'idle' ? n + [0, 1, 2, 1][Math.floor(u * 4)] : act === 'walk' ? Math.floor(u * (n === 6 ? 12 : n)) % n : act === 'fall' ? Math.floor(u * 15) : u < hit ? Math.floor(u / hit * 7) : Math.min(14, 7 + Math.floor((u - hit) / (1 - hit) * 8));
+      const sit = act === 'walk' || act === 'idle', from = sit ? walk : im, cells = sit ? n + 3 : 15, i = act === 'idle' ? (my && my.hover ? Math.floor(u * n) : n + [0, 1, 2, 1][Math.floor(u * 4)]) : act === 'walk' ? Math.floor(u * (n === 6 ? 12 : n)) % n : act === 'fall' ? Math.floor(u * 15) : u < hit ? Math.floor(u / hit * 7) : Math.min(14, 7 + Math.floor((u - hit) / (1 - hit) * 8));
       const w0 = from.naturalWidth / cells, h1 = TALL * k * from.naturalHeight / walk.naturalHeight, w1 = h1 * w0 / from.naturalHeight; c.drawImage(Art.finished(from), w0 * i, 0, w0, from.naturalHeight, -w1 / 2, -h1, w1, h1);
       /* breathing melts from one picture into the next */
-      if (act === 'idle') { const z = u * 4 % 1, a = c.globalAlpha; c.globalAlpha = a * z * z * (3 - 2 * z); c.drawImage(Art.finished(from), w0 * (n + [1, 2, 1, 0][Math.floor(u * 4)]), 0, w0, from.naturalHeight, -w1 / 2, -h1, w1, h1); c.globalAlpha = a; }
+      if (act === 'idle' && my && my.hover || act === 'walk' && my) { const z = u * n % 1, a = c.globalAlpha; if (z > .5) { c.globalAlpha = a * (z - .5) * 2; c.drawImage(Art.finished(from), w0 * ((i + 1) % n), 0, w0, from.naturalHeight, -w1 / 2, -h1, w1, h1); c.globalAlpha = a; } }
+      else if (act === 'idle') { const z = u * 4 % 1, a = c.globalAlpha; c.globalAlpha = a * z * z * (3 - 2 * z); c.drawImage(Art.finished(from), w0 * (n + [1, 2, 1, 0][Math.floor(u * 4)]), 0, w0, from.naturalHeight, -w1 / 2, -h1, w1, h1); c.globalAlpha = a; }
       return;
     }
     const s = Art.heroSheet(id), q = TALL * k / (112 * s.k);
@@ -36,29 +40,30 @@
   const soldier = R.drawSoldier;
   R.drawSoldier = function (m, X, Y, time) {
     if (!m.hero) return soldier.call(this, m, X, Y, time);
-    const face = Art.facing ? Art.facing(m, m.face, time) : m.face, c = this.c, k = this.scale / Art.TILE, col = OMW.COMMANDERS[m.id].color, dt = m._at === undefined ? 0 : Math.max(0, Math.min(.05, time - m._at)); m._at = time;
+    const face = Art.facing ? Art.facing(m, m.face, time) : m.face, c = this.c, k = this.scale / Art.TILE, col = OMW.COMMANDERS[m.id].color, dt = m._at === undefined ? 0 : Math.max(0, Math.min(.05, time - m._at)); m._at = time; const my = MYTH[m.id], at = my ? my.hit : .4, TALL = tall(m.id);
     if (m.poseN !== m._n) { if (m._n !== undefined && m.poseN) m._act = { a: m.pose === 'strike' && m.shot ? 'shoot' : m.pose, t: 0 }; m._n = m.poseN; }
     if (m.dead) { m._act = null; m._down = (m._down || 0) + dt; } else m._down = 0;
     if (m._act) { /* the blow hangs for a breath as it lands */
-      const q0 = m._act.t / LAST[m._act.a], big = m._act.a === 'strike' || m._act.a === 'shoot'; m._act.t += dt * (big && q0 > .4 && q0 < .5 ? .5 : 1); if (m._act.a === 'strike' && q0 < .4 && m._act.t / LAST.strike >= .4 && m.target && this.clash) this.clash(m.target, m.target.type, m.x, m.y, 1.6); if (m._act.t > LAST[m._act.a]) m._act = null; }
+      const q0 = m._act.t / lasts(m.id, m._act.a), big = m._act.a === 'strike' || m._act.a === 'shoot'; m._act.t += dt * (big && q0 > at && q0 < at + .1 ? .5 : 1); if (m._act.a === 'strike' && q0 < at && m._act.t / lasts(m.id, 'strike') >= at && m.target && this.clash) this.clash(m.target, m.target.type, m.x, m.y, 1.6); if (m._act.t > lasts(m.id, m._act.a)) m._act = null; }
     /* a short memory of walking hides single still frames; the stride follows the distance covered */
     const went = m._x === undefined ? 0 : Math.hypot(m.x - m._x, m.y - m._y); m._x = m.x; m._y = m.y; m._stride = (m._stride || 0) + Math.min(.4, went) * 1.15; m._go = m.moving && went > 0 ? .1 : Math.max(0, (m._go || 0) - dt);
     const vx = went > .0004 ? (m.x - (m._px0 === undefined ? m.x : m._px0)) / Math.max(dt, .008) : 0; m._px0 = m.x; const body = Art.body(m, time, face, m._go > 0 ? Math.max(-1, Math.min(1, vx * .8)) : 0);
-    if (m._go > 0 && !m.dead) this.tread(m, m._stride * 2, m.x, m.y + .02, 1);
-    let act = 'idle', u = time * .55 % 1;
-    if (m.dead) { act = 'fall'; u = m._down / LAST.fall; }
-    else if (m._act) { const q = m._act.t / LAST[m._act.a]; act = m._act.a === 'shoot' ? 'strike' : m._act.a === 'rise' ? 'fall' : m._act.a; u = m._act.a === 'rise' ? 1 - q : q; }
-    else if (m._go > 0) { act = 'walk'; u = m._stride % 1; }
+    if (m._go > 0 && !m.dead && !(my && my.hover)) this.tread(m, m._stride * 2, m.x, m.y + .02, 1);
+    let act = 'idle', u = time * (my && my.hover ? .8 : .55) % 1;
+    if (m.dead) { act = 'fall'; u = m._down / lasts(m.id, 'fall'); }
+    else if (m._act) { const q = m._act.t / lasts(m.id, m._act.a); act = m._act.a === 'shoot' ? 'strike' : m._act.a === 'rise' ? 'fall' : m._act.a; u = m._act.a === 'rise' ? 1 - q : q; }
+    else if (m._go > 0) { act = 'walk'; u = my && my.hover ? time * 1.05 % 1 : m._stride * (my ? .8 : 1) % 1; }
     const px = X(m.x, m.y), py = Y(m.x, m.y) + 9 * k, lit = this.heroLit, pulse = .5 + .5 * Math.sin(time * (lit ? 8 : 2.4)), side = Art.side(body);
     /* fighters step into the blow, casters are pushed back by their own spell; between blows the weight shifts from foot to foot */
-    const hits = act === 'strike' && !m.dead, near = MELEE.has(m.id), go = !hits ? 0 : u < .36 ? -2.6 * Math.sin(u / .36 * Math.PI / 2) : u < .42 ? -2.6 + (near ? 9.6 : 4.4) * (u - .36) / .06 : (near ? 7 : 1.8) * Math.max(0, 1 - (u - .42) / .42), sway = act === 'idle' ? Math.sin(time * 1.3) : 0, ox = (face * go + body.x + sway * .5) * k, lean = face * go * .012 + body.a + sway * .008;
-    c.save(); if (m.dead) c.globalAlpha = Math.max(.45, 1 - Math.max(0, m._down - 1) * .4);
-    Art.contact(c, px, py, 16 * k, 5.6 * k);
+    const hits = act === 'strike' && !m.dead, near = MELEE.has(m.id), v = u < at ? u / at * .4 : .4 + (u - at) / (1 - at) * .6, go = !hits ? 0 : v < .36 ? -2.6 * Math.sin(v / .36 * Math.PI / 2) : v < .42 ? -2.6 + (near ? 9.6 : 4.4) * (v - .36) / .06 : (near ? 7 : 1.8) * Math.max(0, 1 - (v - .42) / .42), sway = act === 'idle' ? Math.sin(time * 1.3) : 0, ox = (face * go + body.x + sway * .5) * k, lean = face * go * .012 + body.a + sway * .008;
+    const here = my && !m.dead ? Art.mythHere(this) : 1; if (here <= .02) return; /* she is in the air, see art-myth.js */
+    c.save(); if (here < 1) c.globalAlpha = here; if (m.dead && !(my && my.hover)) c.globalAlpha = Math.max(.45, 1 - Math.max(0, m._down - 1) * .4);
+    const lift = my && my.hover && !m.dead && act !== 'fall' ? (5 + Math.sin(time * 5.03) * 1.6) * k : 0; Art.contact(c, px, py, (my ? 21 : 16) * k, (my ? 7 : 5.6) * k);
     if (!m.dead) {
       c.globalCompositeOperation = 'lighter'; this.blob(col, px, py, (18.5 + pulse * 2.5) * k, lit ? .7 : .3); c.globalCompositeOperation = 'source-over';
       c.strokeStyle = lit ? '#fff' : 'rgba(255,216,107,.75)'; c.lineWidth = 1.2 * k; c.beginPath(); c.ellipse(px, py, 13.4 * k, 4.9 * k, 0, 0, TAU); c.stroke();
     }
-    c.save(); c.translate(px + ox, py + k + body.y * k); c.rotate(lean); c.scale(side * (1 + body.s), 1 - body.s); c.imageSmoothingQuality = 'high'; Art.heroFrame(c, m.id, act, u, k); c.restore(); c.restore();
+    c.save(); c.translate(px + ox, py + k + body.y * k - lift); c.rotate(lean); c.scale(side * (1 + body.s), 1 - body.s); c.imageSmoothingQuality = 'high'; Art.heroFrame(c, m.id, act, hits && my && my.hold && u > at ? at + (1 - at) * Math.pow((u - at) / (1 - at), my.hold) : u, k); c.restore(); c.restore(); if (my && here === 1) Art.mythAir(this, c, m, px + ox, py - lift, k, side, act, u, time);
     const bw = 24 * k, y = py - (TALL + 9) * k, bh = 3.4 * k;
     if (m.dead) { /* how long until the return */
       const q = Math.max(0, m.respawn); c.font = `900 ${Math.max(11, 11 * k)}px ${this.headFont || 'Cinzel, serif'}`; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = '#120a06'; c.fillStyle = '#ffd86b'; const t = Math.ceil(q) + 's'; c.strokeText(t, px, py - 18 * k); c.fillText(t, px, py - 18 * k); return;
@@ -72,15 +77,16 @@
   R.worldAt = function (px, py) { const u = (px - this.pan.x - this.ox) / this.scale - .5, v = (py - this.pan.y - this.oy) / this.scale - .5; return this.portrait ? { x: v, y: u } : { x: u, y: v }; };
 
   /* ---------- blows and powers ---------- */
+  const VOICE = { alchemist: 'breath', sunpriest: 'feather', alchemist0: 'roar', alchemist1: 'roar', marshal0: 'rockets', marshal1: 'dome', sunpriest0: 'dive', sunpriest1: 'rebirth' };
   const consume = R.consume;
   R.consume = function (sim) {
     const add = (f, life) => (this.feats || (this.feats = [])).push({ f, t: 0, life }), shout = (f, word, up) => { this._shoutAt = this.time; this._shout = { x: f.x, y: f.y - up, col: f.c, word, tilt: 0 }; };
     for (const f of sim.fxq) {
-      if (f.k === 'hero') { add(f, Art.power(f) ? Art.powerLife(f) : f.aim ? 1.15 : 1); if (f.aim) shout({ x: f.x, y: f.y, c: f.c }, f.name.toUpperCase(), 1.9); else shout(f, f.name.toUpperCase(), 2); OMW.Audio.play(f.aim ? 'smite' : 'chain'); }
-      else if (f.k === 'heroshot') add(f, f.wind + f.fly);
-      else if (f.k === 'herohit') { add(f, .3); this.burst(f.x, f.y - .2, f.big ? '#fff2c0' : f.c, f.big ? 9 : 4, f.big ? 2.6 : 1.8, .045); if (f.big && this.opts.shake) this.shake = Math.max(this.shake, 2.5); }
+      if (f.k === 'hero') { add(f, Art.power(f) || f.own && Art.mythLife[f.id + f.i] ? Art.powerLife(f) : f.aim ? 1.15 : 1); if (f.aim) shout({ x: f.x, y: f.y, c: f.c }, f.name.toUpperCase(), 1.9); else shout(f, f.name.toUpperCase(), 2); OMW.Audio.play(f.own && VOICE[f.id + f.i] || (f.aim ? 'smite' : 'chain')); }
+      else if (f.k === 'heroshot') { if (VOICE[f.id]) OMW.Audio.play(VOICE[f.id]); add(f, Art.mythShot && Art.mythShot.life[f.id] || f.wind + f.fly); }
+      else if (f.k === 'herohit') { add(f, .3); if (f.id === 'marshal') OMW.Audio.play('fist'); this.burst(f.x, f.y - .2, f.big ? '#fff2c0' : f.c, f.big ? 9 : 4, f.big ? 2.6 : 1.8, .045); if (f.big && this.opts.shake) this.shake = Math.max(this.shake, 2.5); }
       else if (f.k === 'heroflag') { this.feats = (this.feats || []).filter(o => o.f.k !== 'heroflag'); add(f, 1.1); }
-      else if (f.k === 'herorise') { add(f, .9); this.burst(f.x, f.y, f.c, 22, 2.6, .08); }
+      else if (f.k === 'herorise') { add(f, .9); if (f.id === 'sunpriest') { this.playSheet('explosion', f.x, f.y, 3.2, .8, { dy: .2 }); OMW.Audio.play('rebirth'); } this.burst(f.x, f.y, f.c, 22, 2.6, .08); }
       else if (f.k === 'herolevel') { add(f, 1.2); this.burst(f.x, f.y, '#ffd86b', 34, 3.2, .09); shout({ ...f, c: '#ffd86b' }, 'LEVEL ' + f.level, 1.6); OMW.Audio.play('chain'); }
       else if (f.k === 'herofall') { this.burst(f.x, f.y, f.c, 14, 2, .07); if (this.opts.shake) this.shake = Math.max(this.shake, 5); OMW.Audio.play('fell'); }
     }
@@ -110,6 +116,7 @@
     for (const o of this.feats || []) {
       const f = o.f, was = o.t, t = (o.t += dt), q = t / o.life; if (q >= 1) continue;
       const x = X(f.x, f.y), y = Y(f.x, f.y); c.save();
+      if (f.k === 'hero' && f.own && Art.mythPower && Art.mythPower(this, c, s, f, t, x, y, X, Y, was)) { c.restore(); continue; }
       if (f.k === 'hero' && f.aim) {
         const own = Art.power(f), throwIt = () => ARRIVE[f.id](this, c, s, f, t, x, y, X(f.x0, f.y0), Y(f.x0, f.y0)); if (own) Art.powerOver(this, c, s, f, t, x, y, pic, throwIt); else throwIt(); c.globalCompositeOperation = 'lighter';
         if (was < f.fly && t >= f.fly) { this.burst(f.x, f.y, f.c, 30, 3.6, .1); if (this.opts.shake) this.shake = Math.max(this.shake, 7); }
@@ -119,12 +126,13 @@
         const wide = f.r >= 3 ? 9 : f.r; c.globalCompositeOperation = 'lighter'; column(c, x, y, s * .5 * (1 - q), s * 2.6, f.c, (1 - q) * .7);
         for (const d of [0, .14]) { const p = (t - d) / .65; if (p > 0 && p < 1) ring(c, x, y, wide * s * Math.sqrt(p), f.c, s * .14 * (1 - p) + 1.5, 1 - p); }
         c.globalAlpha = 1; this.blob(f.c, x, y, f.r * s, (1 - q) * .45); c.globalCompositeOperation = 'source-over'; pic(c, f.art, x, y - s * (1.35 + q * .5), s * .75 * Math.min(1, t / .12), 0, (1 - q) * 2.5);
-      } else if (f.k === 'heroshot') {
+      } else if (f.k === 'heroshot' && MYTH[f.id]) Art.mythShot(this, c, s, f, t, x, y, X, Y);
+      else if (f.k === 'heroshot') {
         const p = (t - f.wind) / f.fly; if (p > 0) { const x1 = x, y1 = y - s * .55, x2 = X(f.x2, f.y2), y2 = Y(f.x2, f.y2) - s * .15, lob = f.id === 'alchemist' ? Math.sin(p * Math.PI) * s * .6 : 0, im = img(DART[f.id]), w = s * .7; if (im) { const h = w * im.naturalHeight / im.naturalWidth; c.translate(x1 + (x2 - x1) * p, y1 + (y2 - y1) * p - lob); c.globalCompositeOperation = 'lighter'; this.blob(f.c, 0, 0, s * .35, .6); c.globalCompositeOperation = 'source-over'; c.rotate(Math.atan2(y2 - y1, x2 - x1)); c.drawImage(im, -w * .7, -h / 2, w, h); } }
       } else if (f.k === 'herohit') {
-        c.globalCompositeOperation = 'lighter'; const r = s * (f.big ? .8 : .42) * (.5 + q * .7), yy = y - s * .25; this.blob(f.big ? '#fff2c0' : f.c, x, yy, r, (1 - q) * .32); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; if (!f.far && MELEE.has(f.id)) Art.swing(c, x - f.face * s * .22, yy, s * (f.big ? .62 : .46), f.face < 0 ? Math.PI : 0, q, f.big ? '#ffe2a6' : '#d4e0f0', f.big ? -1 : 1, .8); else { c.globalCompositeOperation = 'lighter'; Art.glint(c, x, yy, s * (f.big ? .5 : .3) * (.6 + q * .6), f.c, (1 - q) * .8, q * .6); }
+        c.globalCompositeOperation = 'lighter'; const r = s * (f.big ? .8 : .42) * (.5 + q * .7), yy = y - s * .25; this.blob(f.big ? '#fff2c0' : f.c, x, yy, r, (1 - q) * .32); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; if (f.id === 'marshal' && Art.mythPunch) Art.mythPunch(this, c, s, f, q, x, yy); else if (!f.far && MELEE.has(f.id)) Art.swing(c, x - f.face * s * .22, yy, s * (f.big ? .62 : .46), f.face < 0 ? Math.PI : 0, q, f.big ? '#ffe2a6' : '#d4e0f0', f.big ? -1 : 1, .8); else { c.globalCompositeOperation = 'lighter'; Art.glint(c, x, yy, s * (f.big ? .5 : .3) * (.6 + q * .6), f.c, (1 - q) * .8, q * .6); }
       } else if (f.k === 'heroflag') { ring(c, x, y, s * (.55 - .3 * Math.min(1, t * 3)), '#fff4c8', 2, 1 - q); pic(c, 'o_flag', x + s * .1, y - s * .45 - Math.max(0, .15 - t) * s * 4, s * .8, 0, (1 - q) * 3); }
-      else { const col = f.k === 'herolevel' ? '#ffd86b' : f.c; c.globalCompositeOperation = 'lighter'; column(c, x, y, s * .6 * (1 - q * .7), s * 4.5, col, (1 - q) * .9); for (const d of [0, .2]) { const p = (t - d) / .7; if (p > 0 && p < 1) ring(c, x, y, s * 1.5 * Math.sqrt(p), col, s * .1 * (1 - p) + 1, 1 - p); } }
+      else { const col = f.k === 'herolevel' ? '#ffd86b' : f.c; c.globalCompositeOperation = 'lighter'; if (!(MYTH[f.id] && f.k === 'herorise')) column(c, x, y, s * .6 * (1 - q * .7), s * 4.5, col, (1 - q) * .9); for (const d of [0, .2]) { const p = (t - d) / .7; if (p > 0 && p < 1) ring(c, x, y, s * 1.5 * Math.sqrt(p), col, s * .1 * (1 - p) + 1, 1 - p); } }
       c.restore();
     }
     this.feats = (this.feats || []).filter(o => o.t < o.life);

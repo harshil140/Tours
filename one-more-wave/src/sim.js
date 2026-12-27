@@ -456,7 +456,7 @@
       this.counters.explosions++;
       const dmg = safe(o.dmg * doom), radius = Math.min(3.5, o.radius);
       const hit = this.enemiesNear(o.x, o.y, radius + 0.15);
-      this.fx('boom', { x: o.x, y: o.y, r: radius, c: o.color || '#ff9a3a' });
+      this.fx('boom', { x: o.x, y: o.y, r: radius, c: o.color || '#ff9a3a', soft: o.soft });
       if (radius > 1.8) this.fx('shake', { a: 5 });
       for (const e of hit) {
         if (o.poison) this.applyPoison(e, o.poison, o.poisonDps, o.tower, 5, true);

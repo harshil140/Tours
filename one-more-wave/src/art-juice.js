@@ -55,7 +55,7 @@
         if (f.kind === 'frost') spray(this, 4, f.x, f.y, .25, 'shard', c, 1.8, 2.4, .09, .55, 9);
         else if (f.kind === 'venom') { spray(this, 5, f.x, f.y, .25, 'shard', ['#2f8a34', '#7fcf4a', '#c9f58a'], 2, 2.2, .085, .5, 9); spray(this, 2, f.x, f.y, .25, 'drop', ['#4f9a2a', '#a8e85a'], 1.4, 2, .04, .5, 10); }
         else if (f.kind === 'flame' || f.kind === 'plaguefire') spray(this, 3, f.x, f.y, .2, 'glow', c, .5, 1.6, .12, .5, -1);
-      } else if (f.k === 'boom') explode(this, f.x, f.y, Math.min(2, Math.max(.6, f.r)), f.c);
+      } else if (f.k === 'boom' && !f.soft) explode(this, f.x, f.y, Math.min(2, Math.max(.6, f.r)), f.c);
       else if (f.k === 'die') {
         const big = f.boss ? 3 : 1;
         spray(this, 9 * big, f.x, f.y, .25, 'chunk', [f.c, OMW.shade(f.c, -.35), OMW.shade(f.c, .35)], 2.2 * Math.sqrt(big), 3.4, .085, .8, 11);

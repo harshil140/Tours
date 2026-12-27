@@ -238,6 +238,15 @@
     leak: (t, o) => { bell(note('D3'), t, 0.13, 2.6, o); bell(note('A3'), t + 0.02, 0.05, 2, o); drum(t, 0.22, 55, o); },
     horn: (t, o) => { for (const [n, d, v] of [['D3', 0, 0.12], ['A3', 0.02, 0.08], ['D4', 0.5, 0.05]]) bow(note(n), t + d, 1.9, v, o); },
     smite: (t, o) => { drum(t, 0.3, 48, o); bell(note('D4'), t, 0.05, 1.6, o); puff(t, 0.06, 0.5, 'lowpass', 1200, 200, o); },
+    /* the mystical heroes: warm and round, never a shriek */
+    breath: (t, o) => { puff(t, 0.11, 0.45, 'bandpass', 520, 260, o, 0.07, 0.8); puff(t, 0.03, 0.35, 'lowpass', 1500, 500, o, 0.05); },
+    feather: (t, o) => { puff(t, 0.05, 0.2, 'bandpass', 1500, 700, o, 0.03, 1.1); bell(SCALE[3 + (rung++ % 4)] + 12, t + 0.05, 0.012, 0.5, o); },
+    fist: (t, o) => { drum(t, 0.13, 70, o); bell(note('D3'), t, 0.022, 0.5, o); puff(t, 0.03, 0.16, 'bandpass', 900, 400, o, 0.02); },
+    roar: (t, o) => { for (const [m, v, d] of [['D3', 0.085, 0], ['A3', 0.04, 0.05]]) bow(note(m) - 12, t + d, 1.1, v, o); puff(t + 0.05, 0.13, 0.9, 'bandpass', 240, 420, o, 0.18, 1.2); puff(t + 0.35, 0.1, 1.2, 'lowpass', 1400, 260, o, 0.2); },
+    rockets: (t, o) => { for (let i = 0; i < 6; i++) puff(t + i * 0.06, 0.045, 0.55, 'bandpass', 420, 1500, o, 0.05, 1); drum(t, 0.12, 80, o); },
+    dome: (t, o) => { drum(t, 0.22, 55, o); ['D4', 'A4', 'D5', 'F5'].forEach((n, i) => bell(note(n), t + 0.08 + i * 0.09, 0.035, 1.6, o, -0.3 + i * 0.2)); puff(t, 0.05, 0.9, 'bandpass', 300, 900, o, 0.3); },
+    dive: (t, o) => { puff(t + 0.15, 0.07, 0.4, 'bandpass', 500, 1300, o, 0.15); puff(t + 0.45, 0.13, 0.4, 'bandpass', 1500, 380, o, 0.2, 0.9); drum(t + 0.8, 0.2, 48, o); puff(t + 0.8, 0.07, 0.8, 'lowpass', 1000, 140, o); },
+    rebirth: (t, o) => { puff(t, 0.09, 1, 'bandpass', 320, 1000, o, 0.3); ['D4', 'F4', 'A4', 'D5', 'A5'].forEach((n, i) => bell(note(n), t + i * 0.1, 0.035, 1.9, o, -0.3 + i * 0.15)); },
     fell: (t, o) => { drum(t, 0.34, 44, o); drum(t + 0.3, 0.2, 48, o); for (const [n, d] of [['D3', 0], ['A3', 0.12], ['D4', 0.24], ['F4', 0.36], ['A4', 0.48]]) bell(note(n), t + d, 0.05, 3.2, o); }
   };
   const GAP = { boom: 0.17, bolt: 0.14, coin: 0.16, die: 0.17, freeze: 0.35, gust: 0.5, leak: 0.3, tap: 0.04 };

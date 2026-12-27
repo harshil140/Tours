@@ -1,9 +1,10 @@
 'use strict';
 /* Commanders, enemies, bosses, difficulties and wave composition. */
 (function () {
+  /* ids are those of the first, human commanders, so that saved games go on: alchemist = the Dragon, marshal = the Titan, sunpriest = the Phoenix */
   OMW.COMMANDERS = {
     alchemist: {
-      name: 'The Alchemist', title: 'Catalyst of Rot and Rime', color: '#8ee04a', starter: 'venom',
+      name: 'The Dragon', title: 'Last of the Emerald Flight', color: '#6fd98a', starter: 'venom',
       passive: 'Catalyst: burn and poison deal +20% damage. Enemies under two or more ailments take +20% damage.',
       style: 'Spread ailments and let them multiply.', tags: ['poison', 'fire', 'frost', 'status'],
       mod(s) { if (s.ex.burnDps) s.ex.burnDps *= 1.2; if (s.ex.poisonDps) s.ex.poisonDps *= 1.2; },
@@ -24,13 +25,13 @@
       mod(s, c) { s.add += Math.min(0.6, c.sim.run.gold / 2500); }
     },
     marshal: {
-      name: 'The Marshal', title: 'Captain of the Last Watch', color: '#c9ced8', starter: 'barracks',
+      name: 'The Titan', title: 'Engine of the Last Watch', color: '#7fd6e6', starter: 'barracks',
       passive: 'Discipline: physical hits deal +20% damage. Held enemies take +25% damage from everything, and bosses +25%.',
       style: 'Stop them on the road and finish them there.', tags: ['physical', 'control'],
       taken(sim, e, info) { return (info.type === 'physical' ? 1.2 : 1) * (e.holdT > 0 ? 1.25 : 1) * (e.boss ? 1.25 : 1); }
     },
     sunpriest: {
-      name: 'The Sunpriest', title: 'Keeper of the Noon Flame', color: '#ffe27a', starter: 'mirror',
+      name: 'The Phoenix', title: 'Ember of the First Dawn', color: '#ffb256', starter: 'mirror',
       passive: 'Radiance: all towers gain +0.4 range. Sun Mirrors and Prisms cast one extra beam that heats up 20% faster.',
       style: 'Reach far and burn one thing at a time.', tags: ['light', 'fire'],
       far: 0.4,

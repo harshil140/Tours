@@ -190,9 +190,9 @@
   /* ---------- the weather ---------- made from the player's own recording (tools/make_storm.py): an even, quiet loop of rain and two short booms of
      thunder that die away from loud to quiet. Nothing is shaped here; the two levels are the ones the player approved by ear. Both follow the sound slider */
   let bed = null, clips = null, loading = null, boom = null;
-  const RAIN = 0.13, THUNDER = 0.85;
+  const RAIN = 0.13, THUNDER = 0.85, POP = 0.32;
   const decode = url => { const bytes = atob(url.split(',')[1]), a = new Uint8Array(bytes.length); for (let i = 0; i < a.length; i++) a[i] = bytes.charCodeAt(i); return ctx.decodeAudioData(a.buffer); };
-  const load = () => loading || (loading = Promise.resolve().then(() => Promise.all(['rain', 'thunder1', 'thunder2'].map(n => decode(globalThis.OMW_SOUND[n])))).then(([rain, a, b]) => (clips = { rain, booms: [a, b] })).catch(() => {}));
+  const load = () => loading || (loading = Promise.resolve().then(() => Promise.all(['rain', 'thunder1', 'thunder2', 'pop'].map(n => decode(globalThis.OMW_SOUND[n])))).then(([rain, a, b, pop]) => (clips = { rain, booms: [a, b], pop })).catch(() => {}));
   function shower(to, at) {
     const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = clips.rain; s.loop = true; g.gain.setValueAtTime(0.0001, at); g.gain.linearRampToValueAtTime(RAIN, at + 2); s.connect(g); g.connect(to); s.start(at); return { s, g };
   }
@@ -208,21 +208,16 @@
   }
 
   /* ---------- effects ---------- every pitch is a step of the same scale */
-  const SCALE = ['D4', 'F4', 'G4', 'A4', 'C5', 'D5', 'F5', 'G5', 'A5'].map(note); let rung = 0, sigh = 0, crowd = 0, fellAt = -9;
+  const SCALE = ['D4', 'F4', 'G4', 'A4', 'C5', 'D5', 'F5', 'G5', 'A5'].map(note); let rung = 0, heap = 0, fellAt = -9;
   const FX = {
     tap: (t, o) => { bell(note('A4'), t, 0.05, 0.28, o); puff(t, 0.05, 0.04, 'bandpass', 900, 500, o); },
     buy: (t, o) => { bell(note('D5'), t, 0.05, 0.8, o); bell(note('A5'), t + 0.09, 0.04, 0.9, o); drum(t, 0.12, 95, o); },
     reward: (t, o) => ['D4', 'A4', 'D5', 'F5', 'A5'].forEach((n, i) => flute(note(n), t + i * 0.12, i === 4 ? 0.7 : 0.16, 0.06, o, false, -0.3 + i * 0.15)),
     chain: (t, o) => ['A4', 'C5', 'D5'].forEach((n, i) => bell(note(n) + 12, t + i * 0.06, 0.03, 0.5, o)),
     coin: (t, o) => bell(SCALE[5 + (rung++ % 4)] + 12, t, 0.04, 0.6, o, rand(-0.4, 0.4)),
-    /* a foe falls: its last breath, one note of the chord the hall is holding, sinking away. Small ones sigh high, big ones low with a soft thud; a crowd falls quietly */
-    die: (t, o, size) => {
-      const { ch } = place(Math.max(0, step - 1)), big = (size || 0.26) >= 0.3, small = size && size < 0.24;
-      crowd = t - fellAt < 0.6 ? Math.min(4, crowd + 1) : 0; fellAt = t;
-      const m = ch[1 + (sigh++ * 2) % 3] + (small ? 12 : 0) - (big ? 12 : 0) + (ch[1] < 52 && !big ? 12 : 0), f = hz(m), dur = big ? 0.85 : small ? 0.4 : 0.6, vol = (big ? 0.2 : 0.16) * (1 - crowd * 0.14), pan = rand(-0.35, 0.35), g = gain(t, vol, 0.045, dur, o, pan);
-      for (const [k, w] of [[1, 1], [2, 0.3], [3, 0.1]]) { const h = ctx.createGain(); h.gain.value = w; h.connect(g); const s = osc('sine', f * k, t, dur * 1.2, h); s.frequency.setValueAtTime(f * k, t + dur * 0.22); s.frequency.exponentialRampToValueAtTime(f * k * 0.84, t + dur * 1.1); }
-      puff(t, vol * 0.5, dur * 0.7, 'bandpass', f * 2.4, f * 1.3, o, 0.05, 1.4); if (big) drum(t + 0.03, 0.09, 62, o);
-    },
+    /* a foe falls: one small pop, the one the player chose (tools/make_pop.py), one for every death. When they come thick and fast each is softer, so that
+       a whole crowd going down is a light patter and not a clatter: `heap` counts the deaths of the last second or two */
+    die: (t, o) => { if (!clips) return; heap = heap * Math.exp(-Math.max(0, t - fellAt) / 1.2) + 1; fellAt = t; const q = ctx.createBufferSource(), g = ctx.createGain(); q.buffer = clips.pop; g.gain.value = POP * Math.max(0.3, 1 / (1 + 0.45 * (heap - 1))); q.connect(g); g.connect(o); q.start(t); },
     boom: (t, o) => { drum(t, 0.26, 52, o); puff(t, 0.09, 0.45, 'lowpass', 700, 120, o); },
     bolt: (t, o) => { puff(t, 0.05, 0.14, 'bandpass', 3200, 1300, o, 0.004, 1.2); puff(t, 0.05, 0.07, 'lowpass', 500, 200, o); },
     gust: (t, o) => puff(t, 0.26, 0.9, 'bandpass', 380, 900, o, 0.22, 0.9),
@@ -251,7 +246,7 @@
     swarm: (t, o) => { ['A4', 'D5', 'E5', 'A5', 'D6'].forEach((n, i) => bell(note(n), t + i * 0.09, 0.024, 1.6, o, -0.4 + i * 0.2)); puff(t, 0.045, 0.9, 'bandpass', 1100, 2000, o, 0.3, 1.1); },
     fell: (t, o) => { drum(t, 0.34, 44, o); drum(t + 0.3, 0.2, 48, o); for (const [n, d] of [['D3', 0], ['A3', 0.12], ['D4', 0.24], ['F4', 0.36], ['A4', 0.48]]) bell(note(n), t + d, 0.05, 3.2, o); }
   };
-  const GAP = { boom: 0.17, bolt: 0.14, coin: 0.16, die: 0.17, freeze: 0.35, gust: 0.5, leak: 0.3, tap: 0.04 };
+  const GAP = { boom: 0.17, bolt: 0.14, coin: 0.16, die: 0.05 /* two in the very same instant are one */, freeze: 0.35, gust: 0.5, leak: 0.3, tap: 0.04 };
 
   const Audio = {
     level: 0, names: Object.keys(FX), vol,
@@ -259,7 +254,7 @@
       if (out && which === 'music') { out.level.gain.setTargetAtTime(TOP * bend(vol.music), ctx.currentTime, 0.05); } },
     /* map: the land being played; one with a song of its own gets it, all else has the hall's */
     music(level, hour, map) {
-      this.level = vol.music ? level : 0; if (!ctx || ctx.state !== 'running') return; if (!out) build();
+      this.level = vol.music ? level : 0; if (!ctx || ctx.state !== 'running') return; if (!out) build(); if (!clips) load();
       const now = ctx.currentTime, next = songOf(map);
       /* one song fades away before the other begins */
       if (next !== song && !turnAt) { turnAt = now + (nextAt ? 1.6 : 0); if (nextAt) out.music.gain.setTargetAtTime(0, now, 0.4); this._want = -1; }
@@ -287,7 +282,7 @@
       const now = ctx.currentTime; if (now - (last[name] === undefined ? -9 : last[name]) < (GAP[name] || 0.06)) return; last[name] = now; FX[name](now + 0.005, out.fx, size);
     },
     /* for checking by ear or by numbers: write some seconds of music, or one effect, into an offline context */
-    async sketch(c, secs, level, hour, name, map) { if (name === 'rain' || name === 'thunder') { const keep0 = ctx; ctx = c; loading = null; await load(); ctx = keep0; } const keep = [ctx, out, step, noise, song]; song = songOf(map); ctx = c; build(); if (name === 'rain') shower(out.fx, 0); else if (name === 'thunder') rumble(0.05, 0, out.fx); else if (name) FX[name](0.05, out.fx); else { out.music.gain.value = loud(level); step = level > 1 ? (song.n || 6) * 8 : 0; for (let t = 0.1; t < secs; t += song.q) quaver(t, level, song.hour[hour] || song.hour.evening); } [ctx, out, step, noise, song] = keep; return c.startRendering(); }
+    async sketch(c, secs, level, hour, name, map) { if (name === 'rain' || name === 'thunder' || name === 'die') { const keep0 = ctx; ctx = c; loading = null; await load(); ctx = keep0; } const keep = [ctx, out, step, noise, song]; song = songOf(map); ctx = c; build(); if (name === 'rain') shower(out.fx, 0); else if (name === 'thunder') rumble(0.05, 0, out.fx); else if (name) FX[name](0.05, out.fx); else { out.music.gain.value = loud(level); step = level > 1 ? (song.n || 6) * 8 : 0; for (let t = 0.1; t < secs; t += song.q) quaver(t, level, song.hour[hour] || song.hour.evening); } [ctx, out, step, noise, song] = keep; return c.startRendering(); }
   };
   OMW.Audio = Audio;
 })();

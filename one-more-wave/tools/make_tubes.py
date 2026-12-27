@@ -1,5 +1,5 @@
 """Mortar tubes, seen from the same height as the painted towers. usage: python tools/make_tubes.py <out folder>
-   three pots that stand upright: plain iron, banded iron, dark steel with brass; tools/make_tubes.py writes PNGs, the last lines pack them as src/painted/tube_1..3.webp"""
+   three short pots: plain iron, banded iron, dark steel with brass; tools/make_tubes.py writes PNGs, the last lines pack them as src/painted/tube_1..3.webp"""
 import bpy, sys, math, os
 from mathutils import Vector
 out = sys.argv[-1]; os.makedirs(out, exist_ok=True)
@@ -14,7 +14,8 @@ def metal(name, col, rough, met=1, bump=.25):
     q = t.nodes.new('ShaderNodeMapRange'); q.inputs['To Min'].default_value = rough - .1; q.inputs['To Max'].default_value = rough + .2
     u = t.nodes.new('ShaderNodeBump'); u.inputs['Strength'].default_value = bump; u.inputs['Distance'].default_value = .04
     t.links.new(n.outputs['Fac'], r.inputs[0]); t.links.new(r.outputs[0], b.inputs['Base Color']); t.links.new(n.outputs['Fac'], q.inputs[0]); t.links.new(q.outputs[0], b.inputs['Roughness']); t.links.new(n.outputs['Fac'], u.inputs['Height']); t.links.new(u.outputs[0], b.inputs['Normal']); return m
-IRON = metal('iron', (.105, .105, .112), .5); STEEL = metal('steel', (.075, .074, .080), .42); BRASS = metal('brass', (.50, .28, .09), .34); BAND = metal('band', (.20, .185, .17), .5); BORE = metal('bore', (.008, .007, .007), .9, 0)
+IRON = metal('iron', (.105, .105, .112), .5); STEEL = metal('steel', (.075, .074, .080), .42); BRASS = metal('brass', (.50, .28, .09), .34); BAND = metal('band', (.20, .185, .17), .5); BORE = metal('bore', (.002, .0016, .0016), .9, 0)
+BORE.node_tree.nodes['Principled BSDF'].inputs['Specular IOR Level'].default_value = .1
 def turn(profile, mat, n=96):
     """a turned piece: profile is (radius, height) from the foot up"""
     v = [(r * math.cos(a), r * math.sin(a), z) for r, z in profile for a in (i * 2 * math.pi / n for i in range(n))]
@@ -26,15 +27,14 @@ def rivets(r, z, n, mat, s=.035):
     for i in range(n):
         a = i * 2 * math.pi / n + .2; bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=8, radius=s, location=(r * math.cos(a), r * math.sin(a), z)); bpy.context.object.data.materials.append(mat); bpy.ops.object.shade_smooth()
 def tube(k):
-    body = STEEL if k == 3 else IRON; trim = [None, BAND, BAND, BRASS][k]; H = [0, 1.25, 1.4, 1.5][k]
-    turn([(0, 0), (.62, 0), (.66, .06), (.66, .2), (.56, .28)], BAND if k == 2 else body)                 # foot plate
-    turn([(.5, .2), (.57, .34), (.585, .5), (.54, .72), (.5, H - .3), (.5, H - .22)], body)                # a pot that swells below, straight above
-    turn([(.5, H - .24), (.6, H - .19), (.635, H - .1), (.625, H - .02), (.58, H), (.44, H), (.41, H - .03)], body)   # thick lip
-    if k == 3: ring(.625, H - .13, .07, trim, .03)
-    turn([(.41, H - .02), (.40, H - .5), (.0, H - .52)], BORE)
-    if k > 1: ring(.545, .72, .1, trim); rivets(.6, .77, 14, trim)
-    if k > 2: ring(.585, .4, .09, trim); ring(.505, H - .36, .06, trim);
-    if k == 1: ring(.525, .74, .07, trim, .035)
+    """mostly a hole: the pot is sunk into the roof, an iron collar round it and only a short length above"""
+    body = STEEL if k == 3 else IRON; trim = [None, BAND, BAND, BRASS][k]; H = .4
+    turn([(.5, 0), (.72, 0), (.74, .02), (.74, .05), (.70, .085), (.52, .085)], BAND if k == 2 else body)          # collar, bolted to the stones
+    rivets(.655, .09, 10, trim, .034)
+    turn([(.53, .06), (.53, H - .16)], body)
+    turn([(.52, H - .18), (.6, H - .15), (.635, H - .08), (.62, H - .015), (.585, H), (.51, H), (.48, H - .03), (.475, H - .12)], body)   # thick lip
+    if k > 1: ring(.625, H - .125, .06, trim, .028)
+    turn([(.476, H - .11), (.47, -.15), (0, -.15)], BORE)   # no deeper, or it would show below the collar
 # the light of the painted towers: warm from the upper left, cool sky all round
 def lamp(x, y, z, e, s, c):
     l = bpy.data.lights.new('l', 'AREA'); l.energy = e; l.size = s; l.color = c; o = bpy.data.objects.new('l', l); o.location = (x, y, z); o.rotation_euler = (-Vector((x, y, z - .7))).to_track_quat('-Z', 'Y').to_euler(); sc.collection.objects.link(o)
@@ -47,5 +47,5 @@ for k in (1, 2, 3):
 # one size and one foot for all three, so that the game can swap them
 from PIL import Image
 for k in (1, 2, 3):   # the second and third stand on dark towers and must not melt into them
-    im = Image.open(os.path.join(out, f't{k}.png')).crop((16, 8, 272, 360)).resize((128, 176), Image.LANCZOS); a = im.getchannel('A'); g = [1, 1.45, 1.3][k - 1]
+    im = Image.open(os.path.join(out, f't{k}.png')).crop((12, 164, 276, 372)).resize((132, 104), Image.LANCZOS); a = im.getchannel('A'); g = [1, 1.45, 1.3][k - 1]
     im = im.convert('RGB').point(lambda v: round(255 * (v / 255) ** (1 / g))); im.putalpha(a); im.save(os.path.join(out, f'tube_{k}.webp'), quality=92, method=6)

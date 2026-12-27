@@ -41,22 +41,22 @@
   const height = type => T[type].w * IMG[type].naturalHeight / IMG[type].naturalWidth;
   const painted = type => T[type] && has(type) && (!T[type].gun || has('w_' + type));
   Art.hasGun = type => !!(T[type] && (T[type].gun || T[type].tubes) && painted(type));
-  /* the mortar's tubes stand upright on its roof, one, then two, at most three (the player's wish), the second and third with the second and third step of a path: where each foot rests (from the middle of the roof), the farthest first, and how wide they are.
+  /* the mortar's tubes are sunk into its roof, mostly round holes with a short rim (the player's wish), one, then two, at most three (the player's wish), the second and third with the second and third step of a path: where each foot rests (from the middle of the roof), the farthest first, and how wide they are.
      tube_1..3.webp come from tools/make_tubes.py; `mouth` is where the shell leaves */
-  const POTS = [null, [12.6, 0, [[0, 0]]], [10.4, 5.4, [[-1, 0], [1, 0]]], [9.4, 5.4, [[0, -1], [-1, .5], [1, .5]]]];
+  const POTS = [null, [15.5, 0, [[0, 0]]], [11.7, 5.9, [[-1, 0], [1, 0]]], [10.8, 5.9, [[0, -1], [-1, .56], [1, .56]]]];
   Art.tubes = function (type, st) {
     if (!T[type] || !T[type].tubes || !has('tube_1')) return null; if (!st) return true;
     const n = Math.max(1, Math.min(3, Math.max(st.a || 0, st.b || 0))), [w, r, spots] = POTS[n], look = ['tube_1', 'tube_2', 'tube_2', 'tube_3'][st.stage], im = IMG[look], h = w * im.naturalHeight / im.naturalWidth, up = lip(type, st) - 1;
-    return { im, w, h, at: spots.map(([x, y]) => ({ x: x * r, y: y * r * .52 - up, mouth: y * r * .52 - up - h * .66 })) };
+    return { im, w, h, at: spots.map(([x, y]) => ({ x: x * r, y: y * r * .52 - up, mouth: y * r * .52 - up - h * .295 })) };
   };
   /* `fired`: seconds since each tube last fired; it jolts down into its bed and comes back slowly */
   function tubes(g, type, st, fired) {
     const p = Art.tubes(type, st); if (!p) return; smooth(g);
     p.at.forEach((o, i) => {
       const q = fired && fired[i] !== undefined ? fired[i] : 9, k = q < 0 || q > .5 ? 0 : q < .05 ? q / .05 : (1 - (q - .05) / .45) ** 2;
-      g.fillStyle = 'rgba(8,7,10,.4)'; g.beginPath(); g.ellipse(o.x + p.w * .1, o.y + p.w * .02, p.w * .56, p.w * .27, 0, 0, TAU); g.fill();
-      const h = p.h * (1 - k * .13), w = p.w * (1 + k * .07); g.drawImage(p.im, o.x - w / 2, o.y - h * .83, w, h);
-      if (q >= 0 && q < .3) { g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = `rgba(255,130,50,${.55 * (1 - q / .3)})`; g.beginPath(); g.ellipse(o.x, o.mouth + k, p.w * .29, p.w * .16, 0, 0, TAU); g.fill(); g.restore(); } /* the bore still glows */
+      g.fillStyle = 'rgba(8,7,10,.4)'; g.beginPath(); g.ellipse(o.x + p.w * .05, o.y + p.w * .03, p.w * .52, p.w * .29, 0, 0, TAU); g.fill();
+      const h = p.h * (1 - k * .1), w = p.w * (1 + k * .05); g.drawImage(p.im, o.x - w / 2, o.y - h * .625, w, h);
+      if (q >= 0 && q < .3) { g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = `rgba(255,130,50,${.55 * (1 - q / .3)})`; g.beginPath(); g.ellipse(o.x, o.mouth + k, p.w * .3, p.w * .16, 0, 0, TAU); g.fill(); g.restore(); } /* the bore still glows */
     });
   }
   const lip = (type, st) => { if (!REAL[type]) return Art.muzzleOf(type) * grown(st); const b = house(type, st); return b.h * (1 - b.m) - FOOT; };
@@ -117,7 +117,7 @@
   const vectorIcon = Art.towerIcon;
   Art.towerIcon = function (g, type, size, t) {
     if (!painted(type)) return vectorIcon(g, type, size);
-    const st = t ? S.of(type, t.a, t.b, t.emp) : S.of(type, 0, 0, 0), h = (REAL[type] ? house(type, st).h : height(type) * grown(st)) + (T[type].gun ? 9 : T[type].tubes ? 7 : 0) + st.stage * 2, k = size * .97 / Math.max(h, T[type].w + st.stage * 3);
+    const st = t ? S.of(type, t.a, t.b, t.emp) : S.of(type, 0, 0, 0), h = (REAL[type] ? house(type, st).h : height(type) * grown(st)) + (T[type].gun ? 9 : T[type].tubes ? 2 : 0) + st.stage * 2, k = size * .97 / Math.max(h, T[type].w + st.stage * 3);
     g.scale(k, k); g.translate(0, h / 2 - FOOT - (st.stage ? 2 : 0)); Art.drawTower(g, type, -.35, .1, 0, false, st);
   };
 

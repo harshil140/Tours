@@ -288,10 +288,16 @@ async function run(browser, name, viewport, touch) {
     A.sim.fxq.push({ k: 'storm', x: 5, y: 5 }, { k: 'bolt', x: 5, y: 5, x2: 6, y2: 5, c: '#b58cff' });
     for (let i = 0; i < 4; i++) A.tick(.0167); delete c.fillRect; return big === 0;
   }), 'lightning does not flash the screen');
+  /* fire towers pour one unbroken stream: once lit it stays lit while there is something to burn */
+  check(await page.evaluate(async () => {
+    const A = OMW.App, R = A.r; await new Promise(r => setTimeout(r, 300)); const t = { id: 991, type: 'inferno', x: 5, y: 5, a: 0, b: 0 }, foe = { x: 6, y: 5.5, def: {} }, rt = {}, sim = { active: true, time: 1, rt: () => rt }, was = R._jets, X = (x, y) => R.sx(x, y), Y = (x, y) => R.sy(x, y), time = R.time; R._jets = null; let ok = 0;
+    for (let i = 0; i < 90; i++) { if (i % 18 === 0) { rt._aim = foe; rt._shot = sim.time; rt._pause = .6; } sim.time += 1 / 30; R.time += 1 / 30; R.drawJets(sim, { towers: [t] }, X, Y); const j = R._jets.get(991); if (j && !j.gone) ok++; }
+    for (let i = 0; i < 60; i++) { sim.time += 1 / 30; R.time += 1 / 30; R.drawJets(sim, { towers: [t] }, X, Y); } const out = !R._jets.size; R._jets = was; R.time = time; return ok === 90 && out;
+  }), 'the flame tower burns without a break and goes out when all is quiet');
   /* music and every effect, at every hour, really make a sound */
   check(await page.evaluate(async () => {
     const A = OMW.Audio, loud = async (level, hour, name, map) => { const c = new OfflineAudioContext(2, 8000 * (name ? 2 : 8), 8000), b = await A.sketch(c, 8, level, hour, name, map); let p = 0; for (const v of b.getChannelData(0)) { if (!(v === v)) return 9; p = Math.max(p, Math.abs(v)); } return p; }, out = [];
-    for (const h of ['morning', 'noon', 'evening', 'night']) out.push(await loud(1, h), await loud(1, h, null, 'temple')); out.push(await loud(4, 'evening'), await loud(4, 'evening', null, 'temple')); for (const n of A.names) out.push(await loud(1, 'noon', n));
+    for (const h of ['morning', 'noon', 'evening', 'night']) out.push(await loud(1, h), await loud(1, h, null, 'temple'), await loud(1, h, null, 'lagoon')); out.push(await loud(4, 'evening'), await loud(4, 'evening', null, 'temple'), await loud(4, 'evening', null, 'lagoon')); for (const n of A.names) out.push(await loud(1, 'noon', n));
     return out.every(v => v > .01 && v <= 1.05);
   }), 'music and effects sound at every hour');
   /* fusing in the middle of a wave, from the panel */

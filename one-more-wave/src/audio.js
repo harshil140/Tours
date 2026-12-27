@@ -1,7 +1,7 @@
 'use strict';
 /* === sound === medieval and meditative, played by wind and breath, all built here: a wooden flute,
    a low flute that answers it, soft held chords, a few bells, a frame drum. Nothing plucked: no harp, lute or guitar.
-   Everything, effects included, keeps to the white notes (D dorian in the old hall, C major in the rainforest) and rings in the same stone hall, so nothing clashes. No sound files.
+   Everything, effects included, keeps to the white notes (D dorian in the old hall, C major in the rainforest and on the beach) and rings in the same stone hall, so nothing clashes. No sound files.
    Audio.music(level, hour, map) is called every frame. level: 0 silent, 1 calm, 2 battle, 3 late waves, 4 boss; hour: 'morning' | 'noon' | 'evening' | 'night'. */
 (function () {
   let ctx = null, out = null, last = {}, noise = null;
@@ -66,14 +66,14 @@
     const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = gain(at, vol, attack || 0.004, dur, to); s.buffer = noise; s.loop = true; f.type = type; f.Q.value = q || 0.7; f.frequency.setValueAtTime(f0, at); f.frequency.exponentialRampToValueAtTime(f1, at + dur); s.connect(f); f.connect(g); s.start(at, rand(0, 1)); s.stop(at + dur * 1.5);
   }
 
-  /* ---------- the scores ---------- six quavers to the bar, eight bars to a verse. Every song keeps to the white notes, so all effects fit all of them */
+  /* ---------- the scores ---------- six quavers to the bar (`n` for another count), eight bars to a verse. Every song keeps to the white notes, so all effects fit all of them */
   const verse = s => s.split('|').map(b => b.trim().split(' ').map(t => { const [p, l] = t.split(':'); return [p === '-' ? 0 : note(p), +l]; }));
   /* the chords under each tune: low string, then the notes above it */
-  const CH = { Dm: 'D3 A3 D4 F4', C: 'C3 G3 C4 E4', Am: 'A2 E3 A3 C4', F: 'F3 C4 F4 A4', G: 'G2 D3 G3 B3', D: 'D3 A3 D4 A4', Em: 'E3 B3 E4 G4', Fl: 'F2 C3 F3 A3' }; for (const k in CH) CH[k] = CH[k].split(' ').map(note);
+  const CH = { Dm: 'D3 A3 D4 F4', C: 'C3 G3 C4 E4', Am: 'A2 E3 A3 C4', F: 'F3 C4 F4 A4', G: 'G2 D3 G3 B3', D: 'D3 A3 D4 A4', Em: 'E3 B3 E4 G4', Fl: 'F2 C3 F3 A3', /* the beach: every chord with a lazy note on top */ Cj: 'C3 G3 B3 E4', Fj: 'F2 C3 A3 E4', Dj: 'D3 A3 C4 F4', Ej: 'E3 B3 D4 G4', Aj: 'A2 E3 C4 G4', Gj: 'G2 D3 B3 E4' }; for (const k in CH) CH[k] = CH[k].split(' ').map(note);
   const harm = (...a) => a.map(s => s.split(' '));
   /* q: seconds to a quaver. plan: verse by verse, which tune, and whether it is sung; a verse without a tune lets the hall breathe.
      hour: lead is who sings (low pipe or not) and how far from the written octave, other is who answers; pad: how full the chords are */
-  const GARDEN = new Set(['temple', 'blossom', 'lagoon']); /* lands that share the warm song */
+  const OWN = { temple: 'jungle', blossom: 'jungle', lagoon: 'beach' }, songOf = map => SONGS[OWN[map] || 'hall']; /* lands with a song of their own */
   const SONGS = {
     /* D dorian, 3/4: the old hall, calm and a little wistful */
     hall: {
@@ -92,12 +92,21 @@
         verse('E5:4 D5:2 | D5:3 B4:3 | C5:4 A4:2 | G4:5 -:1 | A4:3 C5:3 | E5:3 D5:1 C5:2 | F5:3 D5:3 | D5:5 -:1')],
       harm: harm('C Fl C G Am Fl G C', 'Fl C Fl C Am Fl G C', 'Am Em Fl C Fl C Dm G'), plan: [[0, 0], [0, 1], [1, 1], [2, 0], [2, 1], [0, 1], [1, 0], [1, 1]],
       hour: { morning: { lead: [false, 0], other: [true, 0], pad: 0.9, bell: 1 }, noon: { lead: [false, 0], other: [true, 0], pad: 1, bell: 0 }, evening: { lead: [true, 0], other: [false, 0], pad: 1.25, bell: 0 }, night: { lead: [true, -12], other: [true, 0], pad: 1.2, bell: 1, hush: 1 } }
+    },
+    /* C major, a lazy four: on holiday, feet in the sand. Steel drums sing (steel: 1), an organ answers off the beat, a shaker, and the sea breathing in and out */
+    beach: {
+      n: 8, q: 0.37, play: beachBar, tune: [
+        verse('A4:1 C5:2 E5:1 D5:1 C5:3 | B4:3 G4:3 -:2 | A4:1 C5:2 D5:1 C5:1 A4:3 | G4:5 -:3 | A4:1 C5:2 E5:1 G5:1 E5:3 | D5:3 B4:3 G4:2 | F5:1 E5:2 D5:1 A4:1 D5:3 | C5:5 -:3'),
+        verse('E5:3 D5:1 C5:4 | G4:1 A4:2 C5:5 | A4:3 C5:1 E5:2 D5:2 | D5:6 -:2 | E5:3 G5:1 E5:4 | D5:1 C5:2 A4:1 C5:4 | A4:2 C5:2 F5:2 E5:2 | D5:2 C5:4 -:2'),
+        verse('C5:6 B4:2 | G4:6 -:2 | A4:4 C5:4 | E5:6 -:2 | C5:4 E5:4 | D5:4 B4:4 | A4:3 C5:1 F5:4 | D5:6 -:2')],
+      harm: harm('Fj Ej Dj Cj Fj Ej Dj Cj', 'Cj Aj Fj Gj Cj Aj Fj Cj', 'Aj Ej Fj Cj Aj Ej Dj Gj'), plan: [[0, 1], [1, 1], [0, 0], [2, 1], [0, 1], [1, 0], [1, 1], [2, 0]],
+      hour: { morning: { lead: [false, 0], other: [true, 0], pad: 0.9, steel: 1 }, noon: { lead: [false, 0], other: [false, 0], pad: 1, steel: 1 }, evening: { lead: [true, 0], other: [false, 0], pad: 1.2, steel: 0.45 }, night: { lead: [true, -12], other: [true, 0], pad: 1.2, steel: 0.3, hush: 1 } }
     }
   };
   let song = SONGS.hall, step = 0, nextAt = 0, wildAt = 0, turnAt = 0;
   const hum = () => rand(-0.008, 0.012);
   /* where the song stands now: verse, bar, chord */
-  function place(at) { const bar = Math.floor(at / 6) % 8, v = Math.floor(at / 48) % song.plan.length, [tune, sings] = song.plan[v]; return { i: at % 6, bar, v, tune, sings, ch: CH[song.harm[tune][bar]] }; }
+  function place(at) { const n = song.n || 6, bar = Math.floor(at / n) % 8, v = Math.floor(at / (n * 8)) % song.plan.length, [tune, sings] = song.plan[v]; return { i: at % n, bar, v, tune, sings, ch: CH[song.harm[tune][bar]] }; }
   function quaver(at, L, H) { song.play(at, L, H, place(step), song.q, out.music); step++; }
   function sing(at, p, H, m, then) { if (p.sings) { let q = 0; for (const [n, l] of song.tune[p.tune][p.bar]) { if (q === p.i && n) then(n, l, p.v % 4 === 3 ? H.other : H.lead); q += l; } } }
   function hallBar(at, L, H, p, Q, m) {
@@ -130,6 +139,34 @@
     /* a hand drum and a seed rattle keep the sway, softer at night; battle only leans on them */
     const k = L >= 4 ? 1.6 : L >= 2 ? 1.05 : H.hush ? 0.45 : 0.75; if (i === 0) drum(at, 0.1 * k, L >= 4 ? 60 : 72, m); else if (i === 3) drum(at, 0.055 * k, 92, m); else if (i === 5 && bar % 2) drum(at, 0.035 * k, 104, m);
     if (!H.hush || L >= 2) { if (i % 3 === 2) puff(at, 0.014, 0.1, 'bandpass', 4200, 3400, m, 0.02, 1); }
+  }
+  /* a steel drum under a soft mallet: the note blooms rather than snaps, its octave rings along and wavers a little */
+  function steel(m, at, vol, dur, to, pan) {
+    const f = hz(m), g = gain(at, vol, 0.014, dur, to, pan); osc('sine', f, at, dur * 1.1, g);
+    for (const [k, v, a, l] of [[2.002, 0.5, 0.035, 0.8], [2.996, 0.14, 0.02, 0.4]]) { const h = ctx.createGain(); h.gain.setValueAtTime(0.0001, at); h.gain.linearRampToValueAtTime(v, at + a); h.gain.setTargetAtTime(0.0001, at + a, dur * l / 3); h.connect(g); osc('sine', f * k, at, dur * l * 1.2, h); }
+  }
+  /* one wave: rolls up the sand, sighs back */
+  function surf(at, vol, dur, to, pan) {
+    const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = noise; s.loop = true; f.type = 'lowpass'; f.Q.value = 0.3; f.frequency.setValueAtTime(260, at); f.frequency.linearRampToValueAtTime(1500, at + dur * 0.42); f.frequency.linearRampToValueAtTime(320, at + dur);
+    g.gain.setValueAtTime(0.0001, at); g.gain.linearRampToValueAtTime(vol, at + dur * 0.42); g.gain.linearRampToValueAtTime(vol * 0.35, at + dur * 0.68); g.gain.linearRampToValueAtTime(0.0001, at + dur); s.connect(f); f.connect(g);
+    if (ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = pan; g.connect(p); p.connect(to); } else g.connect(to); s.start(at, rand(0, 1)); s.stop(at + dur + 0.05);
+  }
+  function beachBar(at, L, H, p, Q, m) {
+    const { i, bar, v, sings, ch } = p, b = 0.017 * H.pad, up = k => ch[k] < 52 ? ch[k] + 12 : ch[k], late = i % 2 ? Q * 0.12 : 0, t = at + late; /* the off-beats come a touch late: nobody hurries here */
+    if (i === 0) { hold(ch[1], at, Q * 7, b * 1.15, m, -0.25, true); hold(ch[3], at, Q * 7, b, m, 0.25, true); if (bar % 2 === 0) surf(at + rand(0, 0.6), 0.034, Q * rand(13, 16), m, bar % 4 ? 0.35 : -0.35); }
+    /* a round bass: home, a small step, the fifth */
+    if (i === 0 || i === 3 || i === 5) { const n = i === 5 ? ch[1] - (ch[1] > 52 ? 12 : 0) : ch[0], g = gain(t, i === 3 ? 0.055 : 0.1, 0.03, Q * (i === 0 ? 2.8 : 1.9), m); osc('sine', hz(n), t, Q * 3, g); const h = ctx.createGain(); h.gain.value = 0.3; h.connect(g); osc('sine', hz(n) * 2, t, Q * 3, h); }
+    /* the organ, off the beat */
+    if (i === 2 || i === 6) { hold(up(2), t, Q * 1.1, b * 1.5, m, -0.2, true); hold(ch[3], t, Q * 1.1, b * 1.4, m, 0.2, true); }
+    sing(at, p, H, m, (n, l, [low, oct]) => {
+      const w = t + hum() + 0.01; if (H.steel < 1) flute(n + oct, w, l * Q, low ? 0.07 : 0.062, m, low, 0.1);
+      steel(n, w, 0.085 * H.steel, Math.min(2, l * Q + 0.8), m, 0.12); if (H.steel === 1 && l > 3 && v % 2) steel(n, w + Q * 1.5, 0.026, 1.4, m, -0.45); /* an echo from across the bay */
+    });
+    /* between verses the drums dream along the chord, high and far, and a flute hums beneath */
+    if (!sings) { const k = [0, 2, 0, 3, 0, 1, 3, 0][i]; if (k && !(H.hush && i % 2)) steel(up(k) + 12, t + hum() + 0.01, H.hush ? 0.026 : 0.042, 1.3, m, (i - 3.5) * 0.1); if (i === 0) flute(up(bar % 2 ? 2 : 3), at + 0.05, Q * 6, 0.036, m, true, -0.3); }
+    /* shaker and two hand drums; a battle only leans on them */
+    const k = L >= 4 ? 1.7 : L >= 2 ? 1.15 : H.hush ? 0.4 : 0.75; if ((!H.hush || L >= 2) && (i % 2 === 0 || i === 7)) puff(t, i % 4 === 2 ? 0.018 : 0.01, 0.08, 'bandpass', 5200, 4300, m, 0.025, 0.9);
+    if (i === 3) drum(t, 0.045 * k, 128, m); else if (i === 6) drum(at, 0.055 * k, 100, m); else if (i === 7 && bar % 2) drum(t, 0.035 * k, 128, m); else if (i === 0 && L >= 2) drum(at, 0.075 * k, 62, m);
   }
   /* birds in the morning, crickets at night, now and then */
   function wild(at, hour) {
@@ -172,14 +209,14 @@
     /* map: the land being played; one with a song of its own gets it, all else has the hall's */
     music(level, hour, map) {
       this.level = vol.music ? level : 0; if (!ctx || ctx.state !== 'running') return; if (!out) build();
-      const now = ctx.currentTime, next = GARDEN.has(map) ? SONGS.jungle : SONGS.hall;
+      const now = ctx.currentTime, next = songOf(map);
       /* one song fades away before the other begins */
       if (next !== song && !turnAt) { turnAt = now + (nextAt ? 1.6 : 0); if (nextAt) out.music.gain.setTargetAtTime(0, now, 0.4); this._want = -1; }
       if (turnAt) { if (now < turnAt) return; turnAt = 0; song = next; step = 0; nextAt = 0; }
       const want = this.level ? loud(this.level) : 0; if (this._want !== want) { this._want = want; out.music.gain.setTargetAtTime(want, now, 0.9); }
       if (vol.sound && level && now > wildAt) { if (wildAt) wild(now + 0.05, hour); wildAt = now + rand(5, 13) * (hour === 'night' ? 0.6 : 1); }
       if (!this.level) { nextAt = 0; return; }
-      if (nextAt < now) { nextAt = now + 0.08; step = Math.floor(step / 6) * 6; } /* after a pause, from the start of the bar */
+      if (nextAt < now) { nextAt = now + 0.08; const n = song.n || 6; step = Math.floor(step / n) * n; } /* after a pause, from the start of the bar */
       while (nextAt < now + 1.1) { /* written well ahead: a hiccup of the picture must never be heard */ quaver(nextAt, this.level, song.hour[hour] || song.hour.evening); nextAt += song.q; }
     },
     unlock() {
@@ -193,7 +230,7 @@
       const now = ctx.currentTime; if (now - (last[name] === undefined ? -9 : last[name]) < (GAP[name] || 0.06)) return; last[name] = now; FX[name](now + 0.005, out.fx, size);
     },
     /* for checking by ear or by numbers: write some seconds of music, or one effect, into an offline context */
-    sketch(c, secs, level, hour, name, map) { const keep = [ctx, out, step, noise, song]; song = GARDEN.has(map) ? SONGS.jungle : SONGS.hall; ctx = c; build(); if (name) FX[name](0.05, out.fx); else { out.music.gain.value = loud(level); step = level > 1 ? 48 : 0; for (let t = 0.1; t < secs; t += song.q) quaver(t, level, song.hour[hour]); } [ctx, out, step, noise, song] = keep; return c.startRendering(); }
+    sketch(c, secs, level, hour, name, map) { const keep = [ctx, out, step, noise, song]; song = songOf(map); ctx = c; build(); if (name) FX[name](0.05, out.fx); else { out.music.gain.value = loud(level); step = level > 1 ? (song.n || 6) * 8 : 0; for (let t = 0.1; t < secs; t += song.q) quaver(t, level, song.hour[hour]); } [ctx, out, step, noise, song] = keep; return c.startRendering(); }
   };
   OMW.Audio = Audio;
 })();

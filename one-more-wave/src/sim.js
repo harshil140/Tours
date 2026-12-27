@@ -599,11 +599,13 @@
     }
     pickTarget(t, list) {
       const mode = t.target || OMW.TOWERS[t.type].target;
+      /* a jet does not flit about: Plaguefire stays with its victim until the poison has taken */
+      const held = OMW.TOWERS[t.type].kind === 'plaguefire' ? this.rt(t)._aim : null;
       let best = null, score = -Infinity;
       for (const e of list) {
         let v;
         if (mode === 'strong') v = e.hp + e.shield + e.d * 0.001;
-        else if (mode === 'healthy') v = (e.poisonN < 8 ? 1000 - e.poisonN * 50 : 0) + e.d;
+        else if (mode === 'healthy') v = (e.poisonN < 8 ? 1000 - e.poisonN * 50 + (e === held ? 1000 : 0) : 0) + e.d;
         else if (mode === 'unmarked') v = (e.mark > 0 ? 0 : 1000) + e.d;
         else if (mode === 'uninfected') v = (e.infectT > 0 ? 0 : 1000) + e.d;
         else if (mode === 'last') v = -e.d;
@@ -630,6 +632,7 @@
       if (target) r.angle = Math.atan2(target.y - t.y, target.x - t.x);
       this.bus.emit('onAttack', this, { tower: t, target, shot, echo });
       const color = def.color;
+      if (target && (kind === 'flame' || kind === 'plaguefire' || t.type === 'cyclone')) { r._aim = target; r._shot = this.time; r._pause = s.cooldown; } /* for the picture only: the jet stays lit between two hits */
       const fire = (e, speed, extra) => this.shots.push(Object.assign({ x: t.x, y: t.y, tx: e.x, ty: e.y, target: e, speed, tower: t, s, dmg: shot.dmg, kind, c: shot.golden ? '#ffd24a' : color }, extra));
 
       if (kind === 'bolt') {

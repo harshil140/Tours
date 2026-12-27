@@ -390,6 +390,7 @@
       this.drawBeams(sim, run, X, Y, T);
 
       this.drawImpacts(X, Y);
+      if (this.drawJets) this.drawJets(sim, run, X, Y);
       this.drawShots(sim, X, Y, T);
       /* arcs */
       for (const a of this.arcs) {

@@ -88,7 +88,7 @@
     midas: ['gold', 34, 4, '#ffd24a'], mirror: ['sun', 26, 3, '#ffe27a'], prism: ['zap', 30, 0, '#bff4ff'], bone: ['magic', 26, 5, '#8a70d8'], parasite: ['magic', 28, 4, '#c0407c'], frozeninfection: ['magic', 28, 4, '#6a90e0'], plaguecrypt: ['poison', 40, 8, '#8ad040'] };
   /* casters swell, gunners kick back against their aim */
   const RECOIL = { ballista: 3.2, dragonbow: 3.2, winterbow: 3.2, stormlance: 3.2, serpentbow: 3.2, mortar: 2, goldcannon: 2.4 };
-  const SPIN = { gale: 1, cyclone: 1 };
+  const SPIN = { gale: 1, cyclone: 1 }, JET = { inferno: 1, plaguefire: 1, cyclone: 1 };
 
   const drawTowerAt = R.drawTowerAt;
   R.drawTowerAt = function (t, type, angle, anim, time, tier) {
@@ -107,13 +107,14 @@
     this._kick = kick;
     if (Art.hasGun && Art.hasGun(type)) { /* still */ }
     else if (live && RECOIL[type]) { dx = -Math.cos(s.angle) * RECOIL[type] * kick; dy = -Math.sin(s.angle) * RECOIL[type] * kick * .5; sy = 1 - kick * .08; sx = 1 + kick * .06; }
+    else if (R.jets && JET[type]) { /* a steady jet: the brazier does not jump with every hit */ }
     else if (live && !SPIN[type]) { sy = 1 + kick * .06; sx = 1 - kick * .025; }
     else if (live && type !== 'gale') sx = 1 + Math.sin(p * 18) * .05 * (1 - p);
     c.save(); c.translate(px + dx * k, py + dy * k + 16 * k); c.scale(sx, sy); c.translate(-px, -py - 16 * k);
     drawTowerAt.call(this, t, type, angle, 0, time, tier);
     this._kick = 0;
     c.restore();
-    const fx = live && type !== 'chronos' && !(type === 'ballista' && Art.hasGun && Art.hasGun(type)) && !(type === 'gale' && Art.img && Art.img('k1_gale')) && FX[type];
+    const fx = live && !(R.jets && JET[type]) && type !== 'chronos' && !(type === 'ballista' && Art.hasGun && Art.hasGun(type)) && !(type === 'gale' && Art.img && Art.img('k1_gale')) && FX[type];
     if (!fx) return;
     c.save(); c.translate(px + dx * k, py + (Art.muzzle(type) + dy) * k); c.scale(k, k);
     c.globalAlpha = Math.min(1, (1 - p) * 2.5);

@@ -63,7 +63,8 @@
   /* ---------- in flight ---------- how each tower strikes decides what is drawn:
        lobbed    Mortar, Golden Cannon             a round shot on a high curve, its shadow below, smoke behind
        straight  Ballista, Venom, Bone, Crypt      an arrow of its own kind (R.arrow) or a shard (CUT) on a flat line from the muzzle
-       breath    Frost, Inferno, Plaguefire        a jet that pours out along the line
+       breath    Frost                             a burst of cold that pours out along the line
+       jet       Inferno, Plaguefire, Cyclone         one unbroken stream of fire from the first foe to the last (R.drawJets)
        coin      Midas                             a coin turning over in the air
        beam      Tesla, Overload (drawBeams), Sun Mirror, Prism (rays), Parasite (tendril)
        around    Gale, Chronos, Thunderstorm       gusts, rings and bolts from above, drawn elsewhere
@@ -148,7 +149,7 @@
     const im = img('q_' + name), m = SHOT[name]; if (!im || !m) return; const c = this.c, iw = im.naturalWidth / m[2], h = wide * m[1] / m[0];
     c.save(); c.translate(x, y); c.rotate(a); c.scale(stretch || 1, Math.cos(a) < 0 ? -1 : 1); c.globalAlpha *= alpha; c.drawImage(im, iw * (Math.floor(f) % m[2]), 0, iw, im.naturalHeight, -wide * head, -h / 2, wide, h); c.restore();
   };
-  const THROWN = { mortar: 1, midas: 1, frost: 1, flame: 1, plaguefire: 1 }, BREATH = { flame: ['fire', '#ff7a2a'], plaguefire: ['gas', '#7ac030'] };
+  const THROWN = { mortar: 1, midas: 1, frost: 1, flame: 1, plaguefire: 1 }, BREATH = { flame: ['fire', '#ff7a2a'], plaguefire: ['gas', '#3f9a34'], cyclone: ['fire', '#ff9a4a'] };
   /* a cannonball: up, over and down, growing a little as it nears the eye at the top; the shadow keeps to the ground and tightens where it will land */
   R.lob = function (x0, y0, tx, ty, q, whole, gold, gx, gy, T, seed) {
     const c = this.c, s = this.scale, high = s * (.85 + whole * .26), at = u => [x0 + (tx - x0) * u, y0 + (ty - y0) * u - 4 * u * (1 - u) * high], up = 4 * q * (1 - q), [x, y] = at(q), r = s * (gold ? .17 : .145) * (1 + up * .28), base = c.globalAlpha;
@@ -160,6 +161,30 @@
   R.breath = function (kind, x0, y0, tx, ty, a, q, whole, T, seed) {
     const c = this.c, s = this.scale, [sheet, glow] = BREATH[kind], far = Math.hypot(tx - x0, ty - y0) / s;
     for (let i = 4; i >= 0; i--) { const u = q - i * .17; if (u <= 0) continue; const x = x0 + (tx - x0) * u, y = y0 + (ty - y0) * u, wide = s * Math.min(.8 + u * .95, .5 + far * u); c.save(); c.globalCompositeOperation = 'lighter'; this.blob(glow, x, y, s * (.14 + u * .2), .3); c.restore(); this.dart(sheet, x, y, a + Math.sin(T * 13 + i * 2 + seed) * .05, wide, T * 18 + i * 2 + seed, .9, 1 - i * .1, 1.05); }
+  };
+  /* the jet of fire: lit as long as the tower finds something to burn. It leaps out, follows its foe, swings over to the next one, and when all is done lets go of the brazier and burns out.
+     Sheets: tools/make_jets.py, 16 pictures that loop. The rules know nothing of it: they deal their hits as before and only note whom the tower is after (`_aim`, `_shot`, `_pause` in sim.rt) */
+  R.jets = true; const JW = 512, JH = 192;
+  R.drawJets = function (sim, run, X, Y) {
+    const c = this.c, s = this.scale, k = s / Art.TILE, now = this.time, jets = this._jets || (this._jets = new Map()), dt = Math.max(0, Math.min(.05, now - (this._jetAt === undefined ? now : this._jetAt))); this._jetAt = now;
+    for (const t of run.towers) {
+      const kind = t.type === 'cyclone' ? 'cyclone' : (OMW.TOWERS[t.type] || {}).kind, im = BREATH[kind] && img('j_' + kind); if (!im) continue;
+      const r = sim.rt(t), e = r._aim, since = sim.time - r._shot; let j = jets.get(t.id);
+      const lit = sim.active && e && since >= 0 && since < r._pause * 1.25 + .12 && !(e.dead && since > r._pause + .05);
+      if (!j) { if (!lit) continue; jets.set(t.id, j = { grow: 0, gone: 0, a: null, d: 1, n: (t.id * 5) % 16 }); }
+      if (e && !(e.dead && j.a !== null)) { const dx = e.x - t.x, dy = e.y - t.y, a = Math.atan2(dy, dx), d = Math.hypot(dx, dy); if (j.a === null) { j.a = a; j.d = d; } const turn = ((a - j.a) % (Math.PI * 2) + Math.PI * 3) % (Math.PI * 2) - Math.PI, q = 1 - Math.exp(-dt * 10); j.a += turn * q; j.d += (d - j.d) * q; }
+      if (lit) { if (j.gone > 0) { j.gone = 0; j.grow = .35; } j.grow = Math.min(1, j.grow + dt / .24); } else { j.gone += dt / .3; if (j.gone >= 1) { jets.delete(t.id); continue; } }
+      if (kind === 'cyclone') { /* no aim: three tongues of burning wind wheel slowly round the tower */
+        const x0 = X(t.x, t.y), y0 = Y(t.x, t.y) - 4 * k; if (!this.seen(x0, y0, s * 3)) continue; const keep = (1 - j.gone) * j.grow, len = s * 1.95 * (.4 + .6 * keep), wide = s * 1.4;
+        c.save(); c.translate(x0, y0); c.scale(1, .68); c.globalAlpha = .72 * keep; for (let i = 0; i < 3; i++) { const f = (Math.floor(now * 22) + i * 5 + j.n) % 16; c.save(); c.rotate(now * 1.5 + i * Math.PI * 2 / 3); c.translate(s * .3, 0); c.rotate(.55); c.drawImage(im, (f % 4) * JW, (f >> 2) * JH, JW, JH, 0, -wide / 2, len, wide); c.restore(); } c.restore(); continue;
+      }
+      const ex = t.x + Math.cos(j.a) * j.d, ey = t.y + Math.sin(j.a) * j.d, x0 = X(t.x, t.y), y0 = Y(t.x, t.y) + Art.muzzle(t.type) * k, x1 = X(ex, ey), y1 = Y(ex, ey) - 3 * k; if (Math.max(x0, x1) < -s || Math.min(x0, x1) > this.W + s || Math.max(y0, y1) < -s || Math.min(y0, y1) > this.H + s) continue;
+      const a = Math.atan2(y1 - y0, x1 - x0), whole = Math.hypot(x1 - x0, y1 - y0) + s * .42, len = whole * (.25 + .75 * j.grow), wide = Math.min(s * 1.5, s * .62 + len * .3) * (kind === 'plaguefire' ? 1.1 : 1), f = (Math.floor(now * 26) + j.n) % 16, out = j.gone, keep = 1 - out * out, glow = BREATH[kind][1];
+      c.save(); c.globalCompositeOperation = 'lighter'; this.blob(glow, x1, y1 + s * .1, s * .6, .16 * keep * j.grow); this.blob(glow, x0, y0, s * .24, .3 * keep); c.globalCompositeOperation = 'source-over';
+      c.translate(x0, y0); c.rotate(a); c.globalAlpha = keep * .95; /* dying: the near end lets go first */ const cut = out * .7;
+      c.drawImage(im, (f % 4) * JW + cut * JW, (f >> 2) * JH, JW * (1 - cut), JH, len * cut, -wide / 2, len * (1 - cut), wide); c.restore();
+    }
+    if (jets.size) for (const id of jets.keys()) if (!run.towers.some(t => t.id === id)) jets.delete(id);
   };
   R.coin = function (x, y, a, T, seed) {
     const c = this.c, s = this.scale, r = s * .135, turn = Math.cos(T * 15 + seed), w = Math.max(.16, Math.abs(turn)), dx = Math.cos(a), dy = Math.sin(a), g = c.createLinearGradient(x - dx * s * .9, y - dy * s * .9, x, y);
@@ -187,7 +212,7 @@
       const type = p.tower.type, x0 = X(p.tower.x, p.tower.y), y0 = Y(p.tower.x, p.tower.y) + Art.muzzle(type) * s / Art.TILE, tx = X(p.tx, p.ty), ty = Y(p.tx, p.ty);
       const whole = Math.hypot(p.tx - p.tower.x, p.ty - p.tower.y) || 1, q = 1 - Math.min(1, Math.hypot(p.tx - p.x, p.ty - p.y) / whole), x = x0 + (tx - x0) * q, y = y0 + (ty - y0) * q, a = Math.atan2(ty - y0, tx - x0), seed = p.tower.id * 3;
       if (p.kind === 'mortar') this.lob(x0, y0, tx, ty, q, whole, type === 'goldcannon', X(p.x, p.y), Y(p.x, p.y), T, seed);
-      else if (BREATH[p.kind]) this.breath(p.kind, x0, y0, tx, ty, a, q, whole, T, seed);
+      else if (BREATH[p.kind]) { if (!img('j_' + p.kind)) this.breath(p.kind, x0, y0, tx, ty, a, q, whole, T, seed); }
       else if (p.kind === 'midas') this.coin(x, y, a, T, seed);
       else if (p.kind === 'frost') this.dart('frost', x, y, a, 1.35 * s, T * 12 + seed, .92, 1, Math.min(1, .35 + q * whole * 1.3)); /* the user prefers the painted ice and breath as it is */
       else if (p.kind === 'bolt') this.arrow(LONG[type] ? type : 'ballista', x, y, a, T, seed, Math.min(1, .3 + q * whole * 1.3), p.side);
@@ -195,5 +220,5 @@
     }
     return shots.call(this, rest, X, Y, T);
   };
-  const clear = R.clearFx; R.clearFx = function () { this.rays = []; this.forks = []; this._lit = null; return clear.apply(this, arguments); };
+  const clear = R.clearFx; R.clearFx = function () { this._jets = null; this.rays = []; this.forks = []; this._lit = null; return clear.apply(this, arguments); };
 })();

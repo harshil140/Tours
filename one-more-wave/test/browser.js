@@ -288,6 +288,11 @@ async function run(browser, name, viewport, touch) {
     A.sim.fxq.push({ k: 'storm', x: 5, y: 5 }, { k: 'bolt', x: 5, y: 5, x2: 6, y2: 5, c: '#b58cff' });
     for (let i = 0; i < 4; i++) A.tick(.0167); delete c.fillRect; return big === 0;
   }), 'lightning does not flash the screen');
+  /* the plants at a tower's foot lie under the links, never over them */
+  check(await page.evaluate(async () => {
+    const A = OMW.App, R = A.r, seen = [], foot = R.footing, at = R.drawTowerAt, was = A.run.towers.slice(), t = OMW.Run.newTower(A.run, 'venom', 5, 5, 0); A.run.towers.push(t); R.footing = function (...a) { seen.push('foot'); return foot.apply(this, a); }; R.drawTowerAt = function (...a) { if (a[0].id !== undefined) seen.push('tower'); return at.apply(this, a); };
+    R.drawFeet(A.run, {}, (x, y) => R.sx(x, y), (x, y) => R.sy(x, y)); const alone = seen.length && !seen.includes('tower'); seen.length = 0; R.drawTowerAt(t, 'venom', 0, 0, 0, 0); const clean = !seen.includes('foot'); delete R.footing; R.footing = foot; R.drawTowerAt = at; A.run.towers = was; return !!alone && clean;
+  }), 'no bush at a tower covers a link');
   /* fire towers pour one unbroken stream: once lit it stays lit while there is something to burn */
   check(await page.evaluate(async () => {
     const A = OMW.App, R = A.r; await new Promise(r => setTimeout(r, 300)); const t = { id: 991, type: 'inferno', x: 5, y: 5, a: 0, b: 0 }, foe = { x: 6, y: 5.5, def: {} }, rt = {}, sim = { active: true, time: 1, rt: () => rt }, was = R._jets, X = (x, y) => R.sx(x, y), Y = (x, y) => R.sy(x, y), time = R.time; R._jets = null; let ok = 0;

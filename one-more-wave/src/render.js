@@ -295,6 +295,7 @@
       if (this.drawFallen) this.drawFallen(X, Y, Math.max(simDt, dt));
       const k = s / Art.TILE;
 
+      if (this.drawFeet) this.drawFeet(run, view, X, Y); /* under the links, so that no bush cuts one */
       /* energy links: glowing bridges between neighbouring towers, with a travelling pulse */
       const lines = new Map(), pulses = [];
       for (const { a: A, b: B, fusion, support, close, near } of sim.pairs()) {

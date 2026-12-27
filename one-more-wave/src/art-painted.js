@@ -111,7 +111,7 @@
     const st = S.of(type, t.a, t.b, t.emp), look = type + st.a + st.b + ':' + lv, top = st.stage > 2;
     if (top && type !== 'frost') this.aura(px, py + 11 * k, d.w * .62 * k, TOWERS[type].color, time);
     const img = this.budget('pt:' + look, 'pt:' + look + ':' + frame + (Art.snowed(type) ? 's' : ''), 84, 100, 42, 75, g => { towerBody(g, type, frame / 10, st, true, true); if (Art.snowed(type)) Art.snowcap(g); if (REAL[type] && !TOWERS[type].fused) Art.jewels(g, st.a, st.b); pips(g, type, lv); });
-    c.drawImage(img, px - 42 * k, py - 75 * k, 84 * k, 100 * k); if (this.footing && !(this._ghost && t === this._ghost)) this.footing(t, px, py, k);
+    c.drawImage(img, px - 42 * k, py - 75 * k, 84 * k, 100 * k);
     if (type === 'venom' && st.b > 1 && has('a_slime')) { const im = IMG.a_slime, w = im.naturalWidth / 8, h = 11 * k; c.drawImage(im, w * (Math.floor(time * 7) % 8), 0, w, im.naturalHeight, px + 15 * k - h * w / im.naturalHeight / 2, py + 10 * k, h * w / im.naturalHeight, h); }
     if (type === 'ballista' && st.b > 0 && has('a_archer')) this.bowmen(t, angle, time, st.b, px, py, k);
     if (type === 'gale') { const { w, h } = house(type, st), s = t.id === undefined || t === this._ghost ? { a: time * 1.1, v: 1 } : this.sailTurn(t); Art.sails(c, [1, 2, 2, 3][st.stage], px - w * k / 2, py + (FOOT - h) * k, w * k, h * k, s.a, Math.min(1, Math.max(0, s.v - 2) / 9)); }

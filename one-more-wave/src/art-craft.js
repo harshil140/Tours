@@ -35,6 +35,10 @@
     const im = Art.img('foot_' + OMW.MAP.id); if (!im) return; const w = im.naturalWidth / 3, i = Math.abs(Math.round(t.x * 7 + t.y * 13)) % 3;
     this.c.drawImage(im, w * i, 0, w, im.naturalHeight, px - 32 * k, py + (FOOT - 20) * k, 64 * k, 26 * k);
   };
+  /* all plants lie down before the links are drawn: a bush over a link would look like a broken line */
+  R.drawFeet = function (run, view, X, Y) {
+    const c = this.c, s = this.scale, k = s / Art.TILE; for (const t of run.towers) { const x = X(t.x, t.y), y = Y(t.x, t.y); if (!this.seen(x, y, s * 2)) continue; if (view.moving === t) c.globalAlpha = .35; this.footing(t, x, y, k); c.globalAlpha = 1; }
+  };
   /* a finished tower breathes its own light: no rings, a glow on the ground and a few slow motes */
   R.aura = function (x, y, r, col, time) {
     const c = this.c; c.save(); c.globalCompositeOperation = 'lighter'; c.save(); c.translate(x, y); c.scale(1, .5); this.blob(col, 0, 0, r * 1.75, .3 + Math.sin(time * 1.3) * .06); c.restore();

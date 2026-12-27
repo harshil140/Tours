@@ -488,14 +488,14 @@ test('each land has its own twenty waves, and seeds vary them', () => {
   for (const m of ['blossom', 'lagoon', 'monsoon']) { assert.equal(OMW.WAVES[m].length, 20); for (const w of OMW.WAVES[m]) for (const p of w) for (const [type, n] of p) assert.ok(ENEMIES[type] && n > 0, type); for (const w of [5, 10, 15, 20]) assert.ok(OMW.WAVES[m][w - 1].every(p => p.some(g => ENEMIES[g[0]].boss))); }
   const a = plans('citadel', 1), b = plans('gorge', 1); assert.ok(a.filter((p, i) => p === b[i]).length <= 2); assert.deepEqual(plans('citadel', 1), a); assert.ok([2, 3, 4, 5].some(s => plans('citadel', s).join('|') !== a.join('|')));
 });
-test('the royal purse and the frost bombs: fewer in every harder mode, and no purse is filled again', () => {
+test('fifteen royal purses in every mode, never filled again; fewer frost bombs in every harder one', () => {
   const { Run, Sim, Items, Perks } = OMW;
-  for (const [mode, coins, frost] of [['normal', 3, 5], ['reinforced', 2, 4], ['elite', 1, 3], ['nightmare', 0, 2]]) {
+  for (const [mode, coins, frost] of [['normal', 15, 5], ['reinforced', 15, 4], ['elite', 15, 3], ['nightmare', 15, 2]]) {
     const run = Perks.equip(Run.create('engineer', 5, 'lagoon'), mode, {}), sim = new Sim(run); Items.stock(run); assert.deepEqual([run.items.coins, run.items.freeze], [coins, frost]);
     const g = run.gold; assert.equal(Items.use(sim, 'coins'), coins > 0, 'between waves too'); assert.equal(Items.use(sim, 'freeze'), false);
     sim.startWave('normal'); while (Items.use(sim, 'coins')); assert.equal(run.gold, g + coins * 500); Items.refill(run); assert.equal(run.items.coins, 0);
   }
-  const old = { items: { freeze: 14, coins: 9, mine: 1 } }; Items.stock(old); assert.deepEqual([old.items.freeze, old.items.coins], [5, 3], 'an older battle keeps no more than the mode grants');
+  const old = { items: { freeze: 14, coins: 9, mine: 1 } }; Items.stock(old); assert.deepEqual([old.items.freeze, old.items.coins], [5, 9], 'an older battle keeps no more than the mode grants');
 });
 test('battle items: used once, refilled by a boss, and each does its job', () => {
   const { Run, Sim, Items, MAP } = OMW;
@@ -607,7 +607,7 @@ test('soldiers and commander take one enemy each, extras pass, and a boss is fou
 test('a harder mode toughens every wave, and its waves can still be called at a risk', () => {
   const { Run, Sim, Perks } = OMW, hp = (mode, risk, wave) => { const r = Perks.equip(Run.create('marshal', 5, 'citadel'), mode, {}); r.wave = wave; r.phase = 'combat'; const s = new Sim(r); s.startWave(risk); return s.spawn('grunt', 1).maxHp; };
   for (const w of [1, 10, 20]) { const l = Object.keys(OMW.MODES).map(m => hp(m, 'normal', w)); for (let i = 1; i < l.length; i++) assert.ok(l[i] > l[i - 1], 'wave ' + w); assert.ok(hp('nightmare', 'nightmare', w) > hp('nightmare', 'normal', w) && hp('nightmare', 'nightmare', w) > hp('normal', 'nightmare', w)); }
-  const k = Object.values(OMW.MODES); for (let i = 1; i < k.length; i++) assert.ok(k[i].hp > k[i - 1].hp && k[i].learnt > k[i - 1].learnt && k[i].share < k[i - 1].share && k[i].coins < k[i - 1].coins && k[i].frost < k[i - 1].frost, 'every step is harder');
+  const k = Object.values(OMW.MODES); for (let i = 1; i < k.length; i++) assert.ok(k[i].hp > k[i - 1].hp && k[i].learnt > k[i - 1].learnt && k[i].share < k[i - 1].share && k[i].frost < k[i - 1].frost, 'every step is harder');
 });
 test('perks open level by level, cost gems and can all be taken back', () => {
   const { Perks, PERKS } = OMW, a = Perks.sound(null, 3); assert.strictEqual(a.gems, 15);

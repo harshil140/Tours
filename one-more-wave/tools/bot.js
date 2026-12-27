@@ -82,17 +82,19 @@ function shop(run, strat) {
 /* cards: one that suits the plan is bought whenever the purse allows, others only when they are cheap for it */
 function choose(run, strat) {
   if (strat.skip || !run.shop) return;
+  const value = id => { const m = MUT[id]; return 2 + ['common', 'rare', 'epic', 'legendary'].indexOf(m.rarity) + (strat.likes.includes(id) ? 10 : 0) + (m.tower && !run.towers.some(t => t.type === m.tower) ? -3 : 0); }, worst = () => Run.hand(run).reduce((a, b) => (value(b) < value(a) ? b : a));
   for (let n = 0; n < 6; n++) {
     let best = -1, bv = 0;
     run.shop.forEach((r, i) => {
-      if (!Run.canBuy(run, i)) return;
+      if (r.sold || (!Run.canBuy(run, i) && !(r.kind === 'mut' && Run.full(run) && run.gold + Run.cardWorth(run, worst()) >= r.price))) return;
       let v = 1;
-      if (r.kind === 'mut') { const m = MUT[r.id]; v = 2 + ['common', 'rare', 'epic', 'legendary'].indexOf(m.rarity) + (strat.likes.includes(r.id) ? 10 : 0) + (m.tower && !run.towers.some(t => t.type === m.tower) ? -3 : 0); }
+      if (r.kind === 'mut') { v = value(r.id); if (Run.full(run)) v = v > value(worst()) + 1 ? v : 0; }
       else if (r.kind === 'temper') v = 3; else if (r.kind === 'heal') v = run.hp < 10 ? 9 : 0; else v = 2;
       if (v < 9 && r.price > run.gold * (n ? 0.2 : 0.45)) return;
       if (v > bv) { bv = v; best = i; }
     });
     if (best < 0) return;
+    if (run.shop[best].kind === 'mut' && Run.full(run)) Run.sellCard(run, worst());
     Run.buyCard(run, best);
   }
 }

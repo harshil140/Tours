@@ -167,6 +167,14 @@ async function run(browser, name, viewport, touch) {
   check(await page.evaluate(() => !!OMW.App.cmd && OMW.App.cmd.kind === 'rally'), 'tapping a soldier picks up the troops');
   const go2 = await roadAt(camp.d - 1.2), was = await post(); await tapTile(page, go2.x, go2.y, touch); check(await post() < was - 1, 'and sends them back');
 
+  /* a tap beside the road plants nothing and ends the order */
+  const held = await post();
+  const lawn = await page.evaluate(id => { const A = OMW.App, M = OMW.MAP, t = A.run.towers.find(t => t.id === id), far = A.sim.reach(t); for (const r of [.55, .4, .7, .85]) for (let a = 0; a < 6.28; a += .25) { const x = t.x + Math.cos(a) * far * r, y = t.y + Math.sin(a) * far * r; if (x > 1 && y > .5 && x < M.cols - 2 && y < M.rows - 1.5 && M.away(x, y) > 1.1 && !M.wade(x, y) && A.run.towers.every(o => Math.hypot(o.x - x, o.y - y) > .9)) return { x, y }; } }, camp.id);
+  await page.evaluate(id => OMW.App.troopOrder(OMW.App.run.towers.find(t => t.id === id)), camp.id); await page.waitForTimeout(200); await shot(page, name + '-4flag'); await tapTile(page, lawn.x, lawn.y, touch);
+  check(await page.evaluate(([id, was]) => { const A = OMW.App; return !A.cmd && A.sim.rally(A.run.towers.find(t => t.id === id)) === was; }, [camp.id, held]), 'a tap beside the road plants no flag and ends the order');
+
+  await page.evaluate(([id, d]) => { const A = OMW.App, p = OMW.MAP.pos(d, {}); A.sim.postSquad(A.run.towers.find(t => t.id === id), p.x, p.y); }, [camp.id, camp.d]);
+
   /* a soldier standing at his post breathes as calmly in a wave as before it: his size once jumped with every step of the fight */
   check(await page.evaluate(() => {
     const A = OMW.App, R = A.r, keep = [A.run, A.sim], od = R.drawSoldier, run = OMW.Run.deserialize(OMW.Run.serialize(A.run)), sim = new OMW.Sim(run), seen = new Map(), t = run.towers.find(t => t.type === 'barracks'), at = OMW.MAP.pos(sim.rally(t), {}), cam = { ...R.cam }; let worst = 0, n = 0;
@@ -208,6 +216,12 @@ async function run(browser, name, viewport, touch) {
   check(before === await page.evaluate(() => JSON.stringify([OMW.App.run.gold, OMW.App.run.shop, OMW.App.run.towers.length])), 'reload brings back the same cards');
   await page.evaluate(() => { OMW.App.run.gold += 500; OMW.App.openShop(true); }); await tap('[data-a=buycard][data-v="0"]'); await page.waitForTimeout(400); await shot(page, name + '-8bought');
   check(await page.evaluate(() => { const r = OMW.App.run; return r.shop[0].sold && r.wave === 2 && r.phase === 'build' && !!document.querySelector('.ware.sold strong'); }), 'a card is bought and stamped');
+  /* a hand of seven: sell for the price paid, swap when it is full */
+  await page.evaluate(() => { const A = OMW.App, r = A.run; r.gold = 3000; for (const m of OMW.MUTATIONS) if (OMW.Run.hand(r).length < 7 && !r.muts[m.id] && m.id !== 'rampart' && m.id !== 'blood_contract' && !r.shop.some(c => c.id === m.id)) { r.muts[m.id] = 1; r.paid[m.id] = 55; } A.openShop(true); });
+  { const n = await page.evaluate(() => OMW.App.run.shop.findIndex(c => c.kind === 'mut' && !c.sold)); await page.waitForTimeout(200); await layout(page, 'full hand'); await shot(page, name + '-8hand'); await tap(`[data-a=buycard][data-v="${n}"]`); await page.waitForTimeout(200);
+    check(await page.evaluate(n => { const r = OMW.App.run; return r.gold === 3000 && !r.shop[n].sold && OMW.Run.hand(r).length === 7 && OMW.App.modalName === 'shop'; }, n), 'a full hand buys no card');
+    await tap('#overlay .mine'); await page.waitForTimeout(250); await layout(page, 'your cards'); await shot(page, name + '-8cards'); const id = await page.evaluate(() => document.querySelector('[data-a=sellcard]').dataset.v), g = await page.evaluate(id => OMW.App.run.gold + OMW.Run.cardWorth(OMW.App.run, id), id); await tap(`[data-a=sellcard][data-v="${id}"]`);
+    check(await page.evaluate(([id, g]) => { const r = OMW.App.run; return !r.muts[id] && r.gold === g && OMW.Run.hand(r).length === 6 && document.querySelectorAll('.held').length === 6; }, [id, g]), 'a card sells for what it cost'); await tap('#overlay .x'); check(await page.evaluate(() => OMW.App.modalName === 'shop'), 'and back to the shop'); await tap(`[data-a=buycard][data-v="${n}"]`); check(await page.evaluate(n => OMW.App.run.shop[n].sold && OMW.Run.hand(OMW.App.run).length === 7, n), 'with a free place a card can be bought again'); }
   await tap('[data-a=reroll]'); check(await page.evaluate(() => OMW.App.run.shop.every(c => !c.sold) && OMW.App.run.rerolls === 1), 'new cards for gold'); await page.waitForTimeout(900); await tap('#overlay [data-a=close]');
 
   /* quit mid-wave, resume at the start of the wave */

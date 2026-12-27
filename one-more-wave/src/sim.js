@@ -173,16 +173,19 @@
     line(from) {
       const queue = [], plan = OMW.lanes(OMW.wavePlan(this.run.seed, this.wave, this.diffId, this.run.mode), this.wave);
       let at = 0.6, at2 = 1.6;
+      const lords = plan.filter(g => g.boss);
       for (const g of plan) {
-        const beat = { swarm: 0.17, runner: 0.38, hound: 0.6, tank: 1.0, raven: 0.7, jelly: 0.8 }[g.type] || 0.65, gap = beat * OMW.BREATH; /* a slower march must not press them closer together */
+        if (g.boss) continue;
+        const beat = { swarm: 0.17, runner: 0.38, hound: 0.6, tank: 1.0, raven: 0.7, jelly: 0.8 }[g.type] || 0.65, gap = beat * OMW.BREATH * OMW.HORDE.gap; /* a slower march must not press them closer together */
         /* shield bearers walk among the others, ravens overtake them */
         if ((g.type === 'pavise' || g.type === 'watcher' || g.type === 'raven') && plan.length > 1) { for (let i = 0; i < g.count; i++) queue.push({ at: g.type === 'raven' ? 3 + i * gap : at + 0.8 + i * 2.6 * OMW.BREATH, type: g.type, lane: g.lane ? 1 : 0 }); continue; }
-        if (g.boss) at += 1.5;
         /* both rifts pour out at the same time */
         if (g.lane) { for (let i = 0; i < g.count; i++) { queue.push({ at: at2, type: g.type, lane: 1 }); at2 += gap; } at2 += 0.9; continue; }
         for (let i = 0; i < g.count; i++) { queue.push({ at, type: g.type, lane: 0 }); at += gap; }
         at += 0.9;
       }
+      /* one boss walks last; of several the first comes in the middle (or after a third), the last at the end */
+      const end = Math.max(0, ...queue.map(q => q.at)); lords.forEach((g, i) => queue.push({ at: (end + 1.5) * (i + 1) / lords.length, type: g.type, lane: 0 }));
       for (const q of queue) q.at += from;
       return queue.sort((a, b) => a.at - b.at);
     }
@@ -211,7 +214,7 @@
     spawn(type, dist, lane) {
       if (this.enemies.length >= LIMIT.enemies) return null;
       const d = OMW.ENEMIES[type], diff = this.diff;
-      const hp = safe(d.hp * (d.boss ? 1 + OMW.BOSS_HP * Math.max(0, this.wave - 5) : 1) * OMW.hpScale(this.wave) * diff.hp * MAP.tough(this.wave, d.boss));
+      const hp = safe(d.hp * (d.boss ? 1 + OMW.BOSS_HP * Math.max(0, this.wave - 5) : 1) * OMW.hpScale(this.wave) * diff.hp * MAP.tough(this.wave, d.boss) * (!d.boss ? OMW.HORDE.hp : OMW.bossShare(this.wave, this.diffId)));
       const e = {
         id: this.nextEnemy++, type, def: d, boss: d.boss || null, lane: lane ? 1 : 0, d: Math.max(dist || 0, MAP.start(lane)), out: 0, rush: 1, rushT: 0, x: 0, y: 0,
         hp, maxHp: hp, baseHp: hp / diff.hp, shield: hp * ((d.shield || 0) + diff.shield), armor: d.armor * (1 + 0.14 * (this.wave - 1)),
@@ -303,12 +306,12 @@
     }
     /* how far from the barracks its soldiers may be posted */
     reach(t) { return this.stats4(t).range + 1.6; }
-    /* the player posts a squad: the spot on the road nearest the tap that the barracks can reach */
+    /* the player plants a squad's flag: on the road and inside the barracks' circle, nowhere else */
     postSquad(t, x, y) {
       const far = this.reach(t);
       let best = 0, bd = 1e9;
       for (const [d, a, b] of MAP.spots) { if (Math.hypot(a - t.x, b - t.y) > far) continue; const q = (a - x) ** 2 + (b - y) ** 2; if (q < bd - 1e-9) { bd = q; best = d; } }
-      if (!best) return false;
+      if (!best || bd > 0.8 * 0.8) return false; /* only the road inside the circle takes a flag; .8 of a tile is a finger's breadth */
       t.post = best;
       if (this.active) { const r = this.rt(t); r.rally = best; for (const m of r.squad) m.target = null; }
       this.fx('heroflag', { ...MAP.pos(best, {}), c: OMW.TOWERS[t.type].color });
@@ -372,7 +375,7 @@
       for (const t of squads) for (const m of this.rt(t).squad) {
         const e = m.target;
         if (m.dead || !m.engaged || e.frozen > 0) continue;
-        m.hp -= (e.boss ? OMW.BOSS_HIT : (0.11 + 0.08 * e.def.leak) / e.engaged) * this.diff.bite * dt / OMW.BREATH / m.tough; /* a boss sweeps them all at once */
+        m.hp -= (e.boss ? OMW.BOSS_HIT : OMW.HORDE.blow * (0.11 + 0.08 * e.def.leak) / e.engaged) * this.diff.bite * dt / OMW.BREATH / m.tough; /* a boss sweeps them all at once */
         if (m.hp <= 0) { m.dead = true; m.respawn = 6; m.target = null; m.engaged = false; this.fx('clash', { x: m.x, y: m.y, x2: t.x, y2: t.y, c: '#ff5a5a' }); }
       }
     }
@@ -527,6 +530,7 @@
       if (t) t.kills = (t.kills || 0) + 1;
       let g = (1 + this.pk.bounty) * e.def.bounty * OMW.BOUNTY * this.diff.gold * (1 + 0.025 * (this.wave - 1)) + (e.mark > 0 ? e.markGold : 0);
       if (info.loot) g += 2;
+      g *= !e.boss ? OMW.HORDE.pay : OMW.twins(this.wave) || this.diffId === 'nightmare' ? 0.5 : 1; /* three times the enemies, the same gold for the wave */
       this.goldFrac += g;
       const whole = Math.floor(this.goldFrac);
       if (whole) { this.goldFrac -= whole; this.gold(whole, t); }

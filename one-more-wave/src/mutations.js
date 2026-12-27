@@ -4,6 +4,7 @@
    on: {event(sim, ev, n)}  subscribe to engine events (see sim.js for payloads)
    taken(sim, enemy, info, n) -> damage multiplier applied to a hit
    take(run, n)        one-off effect when chosen
+   drop(run)           takes that back when the card is sold
    n is the number of stacks owned. */
 (function () {
   const M = [];
@@ -23,10 +24,10 @@
   add('static_harvest', 'common', 'Static Harvest', ['energy', 'crit'], 'Critical hits send 1 energy to the nearest Reactor or Overload Engine.', { on: { onCriticalHit(sim, ev, n) { sim.feedNearest(ev.tower, n); } } });
   add('kinship', 'common', 'Elemental Kinship', ['adjacency'], '+5% damage for each different tower type in range.', { max: 2, mod(s, c) { const k = new Set(c.sim.neighbors(c.tower).map(t => t.type)); k.delete(c.tower.type); s.add += 0.05 * c.n * k.size; } });
   add('ambush', 'common', 'Opening Salvo', ['tempo'], 'For the first 10s of each wave, towers attack 50% faster.', { max: 2, mod(s, c) { if (c.sim.active && c.sim.time < 10) s.rate += 0.5 * c.n; } });
-  add('salvage', 'common', 'Salvage Crews', ['economy'], 'Every 8th kill pays 6 gold.', { max: 3, on: { onKill(sim, ev, n) { if (sim.stats.kills % 8 === 0) sim.gold(6 * n, ev.tower); } } });
+  add('salvage', 'common', 'Salvage Crews', ['economy'], 'Every 8th kill pays 2 gold.', { max: 3, on: { onKill(sim, ev, n) { if (sim.stats.kills % 8 === 0) sim.gold(2 * n, ev.tower); } } });
   add('recycling', 'common', 'Recycling', ['economy'], 'Selling refunds 90%. A strong tower nearby inherits its grown power and 25% of its upgrades.', {});
   add('frostbite', 'common', 'Frostbite', ['frost'], 'Chilled or frozen enemies take +20% damage from non-frost sources.', { max: 2, taken(sim, e, info, n) { return slowed(e) && info.type !== 'frost' ? 1 + 0.2 * n : 1; } });
-  add('rampart', 'common', 'Old Ramparts', ['health'], '+6 maximum health and heal 6.', { max: 3, take(run) { run.maxHp += 6; run.hp = Math.min(run.maxHp, run.hp + 6); } });
+  add('rampart', 'common', 'Old Ramparts', ['health'], '+6 maximum health and heal 6.', { max: 3, take(run) { run.maxHp += 6; run.hp = Math.min(run.maxHp, run.hp + 6); }, drop(run) { run.maxHp = Math.max(1, run.maxHp - 6); run.hp = Math.max(1, Math.min(run.maxHp, run.hp - 6)); } });
   add('lens', 'common', 'Seer\'s Lens', ['crit'], 'All towers gain +8% critical chance.', { max: 3, mod(s, c) { s.crit += 0.08 * c.n; } });
 
   add('drill', 'common', 'Drill Sergeant', ['physical', 'control'], 'Barracks field one more soldier and deal +20% damage.', { tower: 'barracks', max: 2, mod(s, c) { if (s.ex.guards) { s.ex.guards += c.n; s.add += 0.2 * c.n; } } });
@@ -67,8 +68,8 @@
     for (const t of sim.run.towers) if ((t.type === 'mortar' || t.type === 'goldcannon') && t !== ev.tower && sim.isAdjacent(t, ev.tower)) { const rt = sim.rt(t); rt.charge = Math.min(60, rt.charge + n); }
   } } });
   add('war_chest', 'rare', 'War Chest', ['gold', 'economy'], '+1% damage (multiplicative) per 10 unspent gold, up to 2.5x.', { max: 2, mod(s, c) { s.mul *= 1 + Math.min(1.5 * c.n, c.sim.run.gold / 1000 * c.n); } });
-  add('pathogen', 'rare', 'Pathogen Clock', ['poison', 'infect', 'time'], 'Poisoned or infected kills reduce every tower\'s cooldown by 0.15s.', { max: 3, on: { onKill(sim, ev, n) { if (ev.enemy.poisonN <= 0 && ev.enemy.infectT <= 0) return; let any = 0; for (const t of sim.run.towers) any += sim.reduceCooldown(t, 0.15 * n); if (any) sim.synergy('Pathogen Clock', ev.enemy.x, ev.enemy.y); } } });
-  add('blood_contract', 'rare', 'Blood Contract', ['blood'], 'Lose 5 maximum health. All towers deal 1.35x damage.', { max: 3, take(run) { run.maxHp = Math.max(1, run.maxHp - 5); run.hp = Math.min(run.hp, run.maxHp); }, mod(s, c) { s.mul *= Math.pow(1.35, c.n); } });
+  add('pathogen', 'rare', 'Pathogen Clock', ['poison', 'infect', 'time'], 'Poisoned or infected kills reduce every tower\'s cooldown by 0.05s.', { max: 3, on: { onKill(sim, ev, n) { if (ev.enemy.poisonN <= 0 && ev.enemy.infectT <= 0) return; let any = 0; for (const t of sim.run.towers) any += sim.reduceCooldown(t, 0.05 * n); if (any) sim.synergy('Pathogen Clock', ev.enemy.x, ev.enemy.y); } } });
+  add('blood_contract', 'rare', 'Blood Contract', ['blood'], 'Lose 5 maximum health. All towers deal 1.35x damage.', { max: 3, take(run) { run.maxHp = Math.max(1, run.maxHp - 5); run.hp = Math.min(run.hp, run.maxHp); }, drop(run) { run.maxHp += 5; }, mod(s, c) { s.mul *= Math.pow(1.35, c.n); } });
 
   /* ----- epic ----- */
   add('necrotic_bloom', 'epic', 'Necrotic Bloom', ['poison', 'explosive'], 'Poisoned enemies explode on death, harming and poisoning those nearby.', { max: 2, on: { onKill(sim, ev, n) {
@@ -101,7 +102,7 @@
   add('doomsday', 'legendary', 'Doomsday Clock', ['explosive'], 'Every explosion in a wave makes later ones 5% stronger (up to 2.5x).', {});
   add('hydra', 'legendary', 'Hydra Protocol', ['duplicate'], 'Every 3rd attack of each tower happens twice.', {});
   add('apex', 'legendary', 'Crown of the Apex', ['single'], 'Your most expensive tower deals 3x damage and attacks 30% faster.', { mod(s, c) { if (c.sim.apex() === c.tower) { s.mul *= 3; s.rate += 0.3; } } });
-  add('midas_touch', 'legendary', 'Touch of Midas', ['gold', 'explosive'], '6% of kills turn into a gold bomb: an explosion and 8 gold.', { on: { onKill(sim, ev) { if (!sim.rng.chance(0.06)) return; const e = ev.enemy; sim.synergy('Touch of Midas', e.x, e.y); sim.gold(8, ev.tower); sim.explode({ x: e.x, y: e.y, radius: 1.3, dmg: e.baseHp * 0.6, tower: ev.tower, chain: ev.chain, color: '#ffd24a' }); } } });
+  add('midas_touch', 'legendary', 'Touch of Midas', ['gold', 'explosive'], '2% of kills turn into a gold bomb: an explosion and 8 gold.', { on: { onKill(sim, ev) { if (!sim.rng.chance(0.02)) return; const e = ev.enemy; sim.synergy('Touch of Midas', e.x, e.y); sim.gold(8, ev.tower); sim.explode({ x: e.x, y: e.y, radius: 1.3, dmg: e.baseHp * 0.6, tower: ev.tower, chain: ev.chain, color: '#ffd24a' }); } } });
 
   OMW.MUTATIONS = M;
   OMW.MUT = Object.fromEntries(M.map(m => [m.id, m]));

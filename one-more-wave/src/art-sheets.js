@@ -8,6 +8,13 @@
   const N = 7, img = n => Art.img('z_' + n), rand = (a, b) => a + Math.random() * (b - a);
   Art.sheet = (c, name, f, x, y, z, a) => { const im = img(name), m = META[name]; if (!im) return false; const iw = im.naturalWidth / N, old = c.globalAlpha; if (a !== undefined) c.globalAlpha = old * a; c.drawImage(im, iw * f, 0, iw, im.naturalHeight, x - m[2] * z, y - m[3] * z, m[0] * z, m[1] * z); c.globalAlpha = old; return true; };
 
+  /* between two pictures the next one melts in over the one before, so that seven of them flow instead of ticking. at: 0..7, wraps when `loop` */
+  Art.sheetAt = (c, name, at, x, y, z, a, loop) => {
+    const f = Math.min(N - 1, Math.floor(at)), m = Math.max(0, (at - f - .35) / .65), n = f + 1 < N ? f + 1 : loop ? 0 : -1; a = a === undefined ? 1 : a;
+    if (m <= .02) { Art.sheet(c, name, f, x, y, z, a); return; }
+    Art.sheet(c, name, f, x, y, z, a * (1 - m * m)); if (n >= 0) Art.sheet(c, name, n, x, y, z, a * m * (2 - m));
+  };
+
   /* ---------- bursts ---------- size is the width of the full painting in tiles; a wait lets a body lie before it goes */
   R.playSheet = function (name, x, y, size, life, o) { const l = this.plays || (this.plays = []); if (img(name) && l.length < 34) l.push(Object.assign({ name, x, y, size, life, t: name === 'explosion' ? life / N : 0, dy: 0, flip: Math.random() < .5 }, o)); };
   const consume = R.consume;
@@ -39,8 +46,8 @@
     this.plays.sort((a, b) => a.y - b.y);
     for (const b of this.plays) {
       b.t += dt; if (b.t < 0 || b.t >= b.life) continue;
-      const f = Math.min(N - 1, Math.floor(b.t / b.life * N)), z = b.size * s / 512, x = X(b.x, b.y), y = Y(b.x, b.y) + b.dy * s;
-      if (b.flip) { c.save(); c.translate(x, y); c.scale(-1, 1); Art.sheet(c, b.name, f, 0, 0, z); c.restore(); } else Art.sheet(c, b.name, f, x, y, z);
+      const f = b.t / b.life * N, z = b.size * s / 512, x = X(b.x, b.y), y = Y(b.x, b.y) + b.dy * s;
+      if (b.flip) { c.save(); c.translate(x, y); c.scale(-1, 1); Art.sheetAt(c, b.name, f, 0, 0, z); c.restore(); } else Art.sheetAt(c, b.name, f, x, y, z);
     }
     this.plays = this.plays.filter(b => b.t < b.life);
   };
@@ -49,14 +56,14 @@
   /* ---------- loops ---------- what a monster is suffering, fitted to its height */
   const unit = R.drawUnit;
   R.drawUnit = function (e, px, py, T) {
-    const c = this.c, k = this.scale / Art.TILE, h = Art.unitHeight(e.type), foot = py + 11 * k, f = r => Math.floor((T * r + e.id * 2.3) % N), wrap = (h * 1.16 + 8) * k / 400;
+    const c = this.c, k = this.scale / Art.TILE, h = Art.unitHeight(e.type), foot = py + 11 * k, f = r => (T * r + e.id * 2.3) % N, wrap = (h * 1.16 + 8) * k / 400;
     const cold = e.chillT > 0 && !(e.frozen > 0); if (cold && this.chillLow) this.chillLow(e, px, foot, h, k, T);
     unit.call(this, e, px, py, T); if (cold && this.chillHigh) this.chillHigh(e, px, foot, h, k, T);
-    if (e.poisonN > 0) Art.sheet(c, 'poison', f(8), px, foot + 3 * k, wrap, .85);
-    if (e.burnN > 0) Art.sheet(c, 'burn', f(12), px, foot + 3 * k, wrap, .8);
-    /* .1 is only the grip of the fighter in front of it */ if (e.holdT > .11 && !(e.frozen > 0)) Art.sheet(c, 'stun', f(10), px, foot - h * k * .98, (h * .3 + 20) * k / 440);
+    if (e.poisonN > 0) Art.sheetAt(c, 'poison', f(8), px, foot + 3 * k, wrap, .85, true);
+    if (e.burnN > 0) Art.sheetAt(c, 'burn', f(12), px, foot + 3 * k, wrap, .8, true);
+    /* .1 is only the grip of the fighter in front of it */ if (e.holdT > .11 && !(e.frozen > 0)) Art.sheet(c, 'stun', Math.floor(f(10)), px, foot - h * k * .98, (h * .3 + 20) * k / 440);
   };
   const ward = Art.ward;
   /* a thin film of light that lets the fighter show through; it flares for a moment when it takes a blow (hit 1..0) */
-  Art.ward = function (c, x, y, r, frac, t, hit) { hit = hit || 0; const a = c.globalAlpha; c.globalAlpha = a * (.07 + .45 * hit); ward.call(Art, c, x, y, r * (1 + hit * .04), frac, t); c.globalAlpha = a; Art.sheet(c, 'shield', Math.floor(t * 7 % N), x, y, r * 2.05 / 330, .1 + frac * .14 + hit * .55); };
+  Art.ward = function (c, x, y, r, frac, t, hit) { hit = hit || 0; const a = c.globalAlpha; c.globalAlpha = a * (.07 + .45 * hit); ward.call(Art, c, x, y, r * (1 + hit * .04), frac, t); c.globalAlpha = a; Art.sheetAt(c, 'shield', t * 7 % N, x, y, r * 2.05 / 330, .1 + frac * .14 + hit * .55, true); };
 })();

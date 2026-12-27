@@ -220,7 +220,7 @@
       run.diff = sim.diffId;
       Run.nextWave(run);
     },
-    /* ---------- the shop ---------- cards for gold, a fresh random choice after every wave; a card once bought never returns */
+    /* ---------- the shop ---------- cards for gold, a fresh random choice after every wave, never one that is in the hand. A hand holds OMW.HAND cards; each can be sold for what it cost */
     nextWave(run) { run.wave++; run.phase = 'build'; run.rerolls = 0; run.taken = {}; Run.stock(run); },
     stock(run) {
       const boss = (run.wave - 1) % 5 === 0;
@@ -232,11 +232,20 @@
       const base = c.kind === 'mut' ? OMW.CARD_PRICE[MUT[c.id].rarity] : c.kind === 'token' ? TOWERS[c.type].cost * 0.65 : c.kind === 'heal' ? 45 : 95;
       return Run.haggle(run, base * (c.kind === 'token' ? 1 : 1 + 0.045 * (run.wave - 2)));
     },
-    canBuy(run, i) { const c = run.shop && run.shop[i]; return !!c && !c.sold && run.phase === 'build' && run.gold >= c.price && !(c.kind === 'temper' && !run.towers.length); },
+    canBuy(run, i) { const c = run.shop && run.shop[i]; return !!c && !c.sold && run.phase === 'build' && run.gold >= c.price && !(c.kind === 'temper' && !run.towers.length) && !(c.kind === 'mut' && Run.full(run)); }, /* a full hand buys no card until one is sold */
+    hand(run) { return Object.keys(run.muts).filter(id => MUT[id]); },
+    full(run) { return Run.hand(run).length >= OMW.HAND; },
+    /* what a card gives back: exactly what was paid for it (a free one gives nothing; saves from before the hand was limited did not note it) */
+    cardWorth(run, id) { const p = run.paid && run.paid[id]; return p >= 0 ? p : OMW.CARD_PRICE[MUT[id].rarity]; },
+    sellCard(run, id) {
+      if (run.phase !== 'build' || !run.muts[id] || !MUT[id]) return false;
+      run.gold += Run.cardWorth(run, id); for (let n = run.muts[id]; n > 0; n--) if (MUT[id].drop) MUT[id].drop(run);
+      delete run.muts[id]; if (run.paid) delete run.paid[id]; return true;
+    },
     buyCard(run, i) {
       if (!Run.canBuy(run, i)) return false;
       const r = run.shop[i]; run.gold -= r.price; r.sold = true;
-      if (r.kind === 'mut') { run.muts[r.id] = (run.muts[r.id] || 0) + 1; if (MUT[r.id].take) MUT[r.id].take(run); }
+      if (r.kind === 'mut') { (run.paid = run.paid || {})[r.id] = r.price; run.muts[r.id] = (run.muts[r.id] || 0) + 1; if (MUT[r.id].take) MUT[r.id].take(run); }
       else if (r.kind === 'heal') run.hp = Math.min(run.maxHp, run.hp + r.amount);
       else if (r.kind === 'token') run.tokens.push(r.type);
       else { const t = run.towers.reduce((a, b) => (b.spent > a.spent ? b : a)); t.perm = Math.min(6, t.perm + 0.35); }
@@ -251,25 +260,25 @@
       if (!Run.canBuyItem(run, id)) return false;
       run.gold -= Run.itemPrice(run, id); OMW.Items.stock(run)[id]++; run.taken = Object.assign({}, run.taken, { [id]: ((run.taken || {})[id] || 0) + 1 }); return true;
     },
+    /* how often each rarity lies on the counter: epics and legendaries are a treat. They grow with the waves, with the risk taken and with Good Fortune */
+    odds(run, diffId) {
+      const d = DIFFICULTIES[diffId].rarity, w = Math.min(run.wave, 30), luck = 1 + OMW.Perks.of(run, 'fortune');
+      return { common: Math.max(20, 64 - 1.3 * w) * Math.max(0.2, 1 - 0.22 * d), rare: 29 + 0.6 * w, epic: (2.5 + 0.4 * w) * (1 + 0.5 * d) * luck, legendary: (0.1 + 0.09 * w) * (1 + 0.5 * d) * luck };
+    },
     rollCards(run, diffId, count) {
-      const d = DIFFICULTIES[diffId].rarity, w = run.wave, luck = 1 + OMW.Perks.of(run, 'fortune');
-      const weights = {
-        common: Math.max(8, 68 - 2.2 * w) * Math.max(0.2, 1 - 0.22 * d),
-        rare: 27 + w,
-        epic: (5 + 0.9 * w) * (1 + 0.6 * d) * luck,
-        legendary: (0.3 + 0.28 * w) * (1 + 0.7 * d) * luck
-      };
+      const weights = Run.odds(run, diffId);
       const commander = COMMANDERS[run.commander];
       const owned = new Set(run.towers.map(t => t.type));
       const taken = new Set();
       const out = [];
       const pickMut = minRank => {
-        const pool = MUTATIONS.filter(m => !run.muts[m.id] && !taken.has(m.id) && RANK[m.rarity] >= minRank);
-        if (!pool.length) return null;
-        const per = {};
-        for (const m of pool) per[m.rarity] = (per[m.rarity] || 0) + 1;
+        /* the rarity is drawn first, then a card of that rarity that suits the towers and the commander */
+        const left = MUTATIONS.filter(m => !run.muts[m.id] && !taken.has(m.id) && RANK[m.rarity] >= minRank), kinds = Object.keys(RANK).filter(k => left.some(m => m.rarity === k));
+        if (!left.length) return null;
+        let q = Run.rnd(run) * kinds.reduce((a, k) => a + weights[k], 0), kind = kinds[0]; for (const k of kinds) { kind = k; if ((q -= weights[k]) <= 0) break; }
+        const pool = left.filter(m => m.rarity === kind);
         const ws = pool.map(m => {
-          let v = weights[m.rarity] / per[m.rarity];
+          let v = 1;
           if (m.tower) v *= owned.has(m.tower) ? 2.2 : 0.08;
           if (m.tags.some(g => commander.tags.includes(g))) v *= 1.5;
           if (m.tags.some(g => run.towers.some(t => TOWERS[t.type].tags.includes(g)))) v *= 1.4;

@@ -137,7 +137,7 @@
         if ((e.x - h.x) ** 2 + (e.y - h.y) ** 2 <= 0.36) {
           h.engaged = true; if (Math.abs(e.x - h.x) > 0.02) h.face = e.x < h.x ? -1 : 1;
           e.holdT = Math.max(e.holdT, 0.1); /* a boss stops too, and only goes on over a beaten commander */
-          if (!(e.frozen > 0)) h.hp -= (e.boss ? OMW.BOSS_SMITE : 0.3 + 0.15 * e.def.leak) * sim.diff.bite * dt / OMW.BREATH / (TOUGH * (1 + 0.35 * rank(sim, 3)) * (1 + sim.pk.vigour));
+          if (!(e.frozen > 0)) h.hp -= (e.boss ? OMW.BOSS_SMITE : OMW.HORDE.blow * (0.3 + 0.15 * e.def.leak)) * sim.diff.bite * dt / OMW.BREATH / (TOUGH * (1 + 0.35 * rank(sim, 3)) * (1 + sim.pk.vigour));
           if (h.hp <= 0 && sim.pk.legend && !h.saved) { h.saved = true; h.hp = 1; Hero.act(h, 'rise'); sim.fx('herorise', { x: h.x, y: h.y, c: sim.commander.color }); }
           if (h.hp <= 0) { Object.assign(h, { dead: true, respawn: RESPAWN - 2 * rank(sim, 3) - sim.pk.return, target: null, engaged: false, blow: null, casts: [] }); sim.fx('herofall', { x: h.x, y: h.y, id: h.id, face: h.face, c: sim.commander.color }); sim.fx('label', { x: h.x, y: h.y, text: 'Commander down' }); return; }
         }

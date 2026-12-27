@@ -101,6 +101,7 @@
   };
   /* is a tap on the hero? (css pixels on the board) */
   R.onHero = function (px, py) { const h = this.hero; if (!h || h.dead) return false; const x = this.sx(h.x, h.y) + this.pan.x, y = this.sy(h.x, h.y) + this.pan.y - 8 * this.scale / Art.TILE; return Math.abs(px - x) < Math.max(20, this.scale * .45) && Math.abs(py - y) < Math.max(24, this.scale * .6); };
+  R.heroNear = function (px, py) { const h = this.hero; return h ? Math.hypot(px - this.sx(h.x, h.y) - this.pan.x, py - this.sy(h.x, h.y) - this.pan.y + 8 * this.scale / Art.TILE) : 1e9; };
   /* the exact spot on the board under a css pixel */
   R.worldAt = function (px, py) { const u = (px - this.pan.x - this.ox) / this.scale - .5, v = (py - this.pan.y - this.oy) / this.scale - .5; return this.portrait ? { x: v, y: u } : { x: u, y: v }; };
 
@@ -165,13 +166,16 @@
   const decals = R.drawDecals;
   R.drawDecals = function (X, Y) {
     decals.apply(this, arguments);
-    const q = this.squadLit; /* the stretch of road a barracks can reach */
+    const q = this.squadLit; /* the circle inside which a barracks may plant its flag, and the road in it */
     if (q) {
       const c = this.c, p = {}, X = this.sx(q.t.x, q.t.y), Y = this.sy(q.t.x, q.t.y); let on = false;
       c.save(); c.lineCap = 'round'; c.lineJoin = 'round'; c.beginPath();
       let last = 0; for (const [d, x, y] of OMW.MAP.spots) { if (Math.hypot(x - q.t.x, y - q.t.y) > q.r) { on = false; continue; } if (Math.abs(d - last) > .15) on = false; last = d; c[on ? 'lineTo' : 'moveTo'](this.sx(x, y), this.sy(x, y)); on = true; }
       c.strokeStyle = '#ffd86b'; c.globalAlpha = .26 + .12 * Math.sin(this.time * 6); c.lineWidth = this.scale * .95; c.stroke(); c.globalAlpha = .9; c.strokeStyle = '#fff4c8'; c.lineWidth = 2; c.setLineDash([9, 8]); c.lineDashOffset = -this.time * 22; c.stroke();
-      c.globalAlpha = .5; c.setLineDash([]); c.beginPath(); c.arc(X, Y, q.r * this.scale, 0, Math.PI * 2); c.stroke(); c.restore();
+      c.setLineDash([]); c.globalAlpha = .6; c.beginPath(); c.arc(X, Y, q.r * this.scale, 0, Math.PI * 2); c.stroke();
+      /* the flag as it stands now */
+      const f = img('o_flag'); if (f && q.at) { const h = this.scale * .62, w = h * f.naturalWidth / f.naturalHeight; c.globalAlpha = 1; c.drawImage(f, this.sx(q.at.x, q.at.y) - w * .12, this.sy(q.at.x, q.at.y) - h * .92, w, h); }
+      c.restore();
     }
     /* the way the commander is taking, and a turning ring while waiting for an order */
     const c = this.c, h = this.hero, s = this.scale; if (!h || h.dead) return;

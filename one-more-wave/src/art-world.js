@@ -151,8 +151,8 @@ const baseDraw = R.draw;
 /* the barracks whose soldier stands under a css pixel */
 R.troopAt = function (px, py) {
   const k = this.scale / Art.TILE; let hit = null, bd = Math.max(20, this.scale * .45);
-  for (const m of this.troops || []) { const d = Math.hypot(px - this.sx(m.x, m.y) - this.pan.x, py - this.sy(m.x, m.y) - this.pan.y + 8 * k); if (d < bd && !m.t.camp) { bd = d; hit = m.t; } }
-  return hit;
+  for (const m of this.troops || []) { const d = Math.hypot(px - this.sx(m.x, m.y) - this.pan.x, py - this.sy(m.x, m.y) - this.pan.y + 8 * k); if (d < bd && m.t && !m.t.camp) { bd = d; hit = m.t; } }
+  this.troopNear = bd; return hit;
 };
 R.draw = function (view, dt) { this._made = 0; this.squadDt = dt; if (this._scaleSeen !== this.scale) { this._scaleSeen = this.scale; this._last = new Map(); } return baseDraw.apply(this, arguments); };
 /* framed sprite cache: more frames now, so allow more entries */

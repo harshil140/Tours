@@ -80,7 +80,7 @@
     normal: { name: 'Normal', color: '#b9c2d0', hp: 1, speed: 1, count: 1, gold: 1, shield: 0, rarity: 0, text: 'Standard enemies. Standard gold.' },
     reinforced: { name: 'Reinforced', color: '#4aa8ff', late: 1.0, hp: 1.35, speed: 1.05, count: 1, gold: 1.35, shield: 0, rarity: 1, text: '+35% gold, better cards in the shop. Toughens every wave.' },
     elite: { name: 'Elite', color: '#c46bff', late: 1.13, hp: 2.2, speed: 1.1, count: 1.2, gold: 1.45, shield: 0, rarity: 2, text: '+45% gold, one shop card Epic or better. Toughens every wave.' },
-    nightmare: { name: 'Nightmare', color: '#ff4a5a', late: 1.22, hp: 2.6, speed: 1.18, count: 1.3, gold: 1.8, shield: 0.25, rarity: 3, text: '+80% gold, all shop cards Epic or better, one free after a boss. Toughens every wave.' }
+    nightmare: { name: 'Nightmare', color: '#ff4a5a', late: 1.22, hp: 2.6, speed: 1.18, count: 1.3, gold: 1.8, shield: 0.25, rarity: 3, text: '+80% gold, all shop cards Epic or better, one free after a boss. But one more boss comes, always.' }
   };
 
   /* Risk levels climb with the run: gentle while the first towers go up, savage once engines are running. */
@@ -154,6 +154,15 @@
   const BOSSES = ['colossus', 'brood', 'shade', 'devourer'];
   const POOL = ['grunt', 'runner', 'tank', 'swarm', 'regen', 'shield', 'splitter', 'support', 'raven', 'hound', 'pavise', 'jelly', 'watcher'];
 
+  /* great waves, the player's wish: `n` times the enemies written above, `gap` of the old distance between them, so a wave lasts longer and is fuller.
+     `hp`: their health, `pay`: the share of its old gold one kill is worth, `blow`: how hard it hits soldiers and the commander. Boss waves from `two` on bring a second, different boss; `pair`: the health of each */
+  OMW.HORDE = { n: 3, gap: 0.6, hp: 0.35, pay: 1 / 3, two: 8, pair: 0.46, blow: 0.6 };
+  /* no pain, no gain: a wave called on Nightmare always brings one more boss. The more bosses, the more evenly they are spread: one comes last, two in the middle and at the end.
+     A boss that is not alone, or comes extra, has `pair` of its health; before wave 5 an extra one is still growing */
+  OMW.bossShare = (wave, diffId) => (OMW.twins(wave) || diffId === 'nightmare' ? OMW.HORDE.pair : 1) * (wave < 5 ? 0.35 + 0.13 * wave : 1);
+  OMW.HAND = 7; /* cards a player may hold at once */
+  const SECOND = { colossus: 'brood', brood: 'colossus', shade: 'brood', devourer: 'shade' };
+  OMW.twins = wave => wave >= OMW.HORDE.two;
   OMW.WIN_WAVE = 20;
   OMW.CARD_PRICE = { common: 45, rare: 75, epic: 120, legendary: 190 };
   OMW.clearBonus = (wave, d, commander) => Math.round((46 + 9 * wave) * d.gold * (OMW.COMMANDERS[commander].bonus || 1));
@@ -197,9 +206,11 @@
       }
       if (wave % 5 === 0) base.push([BOSSES[(wave / 5 - 1) % 4], 1]);
     }
+    if (OMW.twins(wave)) { const i = base.findIndex(g => OMW.ENEMIES[g[0]].boss); if (i >= 0) base.splice(i, 0, [SECOND[base[i][0]], 1]); }
+    if (diffId === 'nightmare') { const here = base.map(g => g[0]), free = ['colossus', 'brood', 'shade'].filter(b => !here.includes(b) && (b !== 'shade' || wave > 7)), i = base.findIndex(g => OMW.ENEMIES[g[0]].boss); base.splice(i < 0 ? base.length : i, 0, [free[new OMW.Rng(OMW.hash(seed + ':n' + wave)).int(free.length)], 1]); }
     return base.map(([type, count]) => {
       const boss = !!OMW.ENEMIES[type].boss;
-      if (!boss) count = Math.max(1, Math.round(count * d.count * (wave > 2 ? 0.9 + rng.next() * 0.2 : 1)));
+      if (!boss) count = Math.max(1, Math.round(count * OMW.HORDE.n * d.count * (wave > 2 ? 0.9 + rng.next() * 0.2 : 1)));
       return { type, count, boss };
     });
   };

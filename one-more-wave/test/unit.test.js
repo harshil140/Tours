@@ -295,7 +295,7 @@ test('the four new towers hold, burn, push and raise', () => {
   const squad = sim.rt(sim.run.towers[0]).squad;
   assert.strictEqual(squad.length, 2, 'two soldiers come out');
   assert.ok(squad.some(m => m.engaged), 'and fight');
-  run(sim, 3); assert.ok(e.d < d0 + 0.6, 'and keep holding'); run(sim, 9 * OMW.BREATH);
+  run(sim, 3); assert.ok(e.d < d0 + 0.6, 'and keep holding'); run(sim, 16 * OMW.BREATH);
   assert.ok(e.d > d0 + 0.6, 'fallen soldiers let the enemy through');
   e.dead = true; run(sim, 8);
   assert.ok(squad.every(m => !m.dead && m.hp === 1), 'soldiers return and recover');
@@ -400,12 +400,22 @@ test('a barracks squad can be posted along the road and holds there', () => {
   const run = setup([['barracks', 4, 2]]), sim = new Sim(run), t = run.towers[0];
   const home = sim.rally(t), p = OMW.MAP.pos(home + 2, {});
   assert.ok(sim.postSquad(t, p.x, p.y)); assert.ok(sim.rally(t) > home + 1, 'moved down the road');
-  assert.ok(sim.postSquad(t, 99, 99)); const q = OMW.MAP.pos(sim.rally(t), {});
+  assert.ok(!sim.postSquad(t, 99, 99), 'nothing far away'); const q = OMW.MAP.pos(sim.rally(t), {});
   assert.ok(Math.hypot(q.x - t.x, q.y - t.y) <= sim.reach(t) + 0.05, 'never beyond reach');
   sim.startWave('normal'); sim.step(OMW.DT); sim.postSquad(t, p.x, p.y);
   const m = sim.rt(t).squad[0], goal = sim.post(sim.rally(t), 0, {}); for (let i = 0; i < 3 / OMW.DT && !m.target; i++) sim.step(OMW.DT);
   assert.ok(m.target || Math.hypot(m.x - goal.x, m.y - goal.y) < 0.3, 'the soldiers march there mid-wave');
   assert.strictEqual(JSON.parse(JSON.stringify(run)).towers.find(o => o.id === t.id).post, t.post, 'the post is saved');
+});
+test('a barracks flag goes down on the road inside the circle and nowhere else', () => {
+  for (const map of ['blossom', 'lagoon', 'monsoon']) {
+    const run = Run.create('engineer', 5, map), M = OMW.MAP; let n = 0, hit = 0, miss = 0;
+    for (const [x, y] of M.sites) {
+      run.towers = []; if (n > 5 || M.away(x, y) > 1.4 || !Run.canPlace(run, x, y)) continue; n++; const t = Run.newTower(run, 'barracks', x, y); run.towers = [t]; const sim = new Sim(run), far = sim.reach(t);
+      for (let a = 0; a < 6.28; a += .5) for (const r of [.4, .9, 3]) { const u = x + Math.cos(a) * far * r, v = y + Math.sin(a) * far * r, was = sim.rally(t), ok = sim.postSquad(t, u, v), p = M.pos(sim.rally(t), {}); if (!ok) { assert.equal(sim.rally(t), was); miss++; } else { hit++; assert.ok(M.away(u, v) <= .85 && r < 3); } assert.ok(M.away(p.x, p.y) < .3 && Math.hypot(p.x - x, p.y - y) <= far + .05, map); }
+    }
+    assert.ok(n > 2 && hit > 5 && miss > 20, map + hit + ' ' + miss);
+  }
 });
 
 test('rendered map: level plots, an even road, and walkers keep off the cliffs', () => {
@@ -655,4 +665,29 @@ test('the second four mystical heroes: crystals hold, the griffin marks, the her
     OMW.Items.camp(s, g.at.x, g.at.y, 1, 20); assert.equal(s.camps.length, 2); s.camps[0].left = 0; s.step(OMW.DT); OMW.Items.camp(s, g.at.x, g.at.y, 1, 20); assert.deepEqual(s.camps.map(t => s.rt(t).squad.length), [3, 3]); }
   assert.ok(cast('tempest', 1).foes.every(e => e.chillT > 0));
   const m = cast('necromancer', 1); assert.ok(m.seen.includes('moonburst') || m.sim.minions.some(x => x.moth)); assert.ok(!m.seen.includes('boom'));
+});
+
+test('a hand holds seven cards; any of them sells for what it cost and undoes what it did', () => {
+  const run = Run.create('engineer', 5, 'blossom'); run.wave = 5; run.gold = 1e4; const ids = MUTATIONS.filter(m => m.id !== 'rampart' && m.id !== 'blood_contract').slice(0, 9).map(m => m.id);
+  run.shop = ids.map((id, i) => ({ kind: 'mut', id, price: 50 + 5 * i })).concat({ kind: 'heal', amount: 6, price: 40 });
+  for (let i = 0; i < 7; i++) assert.ok(Run.buyCard(run, i)); const g = run.gold;
+  assert.ok(Run.full(run) && !Run.buyCard(run, 7) && run.gold === g && !run.shop[7].sold, 'no eighth'); assert.ok(Run.buyCard(run, 9), 'supplies are no cards');
+  run.gold = 40; assert.ok(Run.sellCard(run, ids[0]) && run.gold === 90 && !Run.full(run)); assert.ok(Run.buyCard(run, 8) && run.gold === 0 && Run.hand(run).length === 7 && !run.muts[ids[0]], 'a sold card makes room');
+  const back = Run.deserialize(Run.serialize(run)); assert.ok(Run.sellCard(back, ids[3]) && back.gold === 65 && !Run.sellCard(back, ids[3]));
+  run.phase = 'combat'; assert.ok(!Run.sellCard(run, ids[8]), 'not in a fight');
+  const two = Run.create('engineer', 5, 'blossom'); two.gold = 500; two.hp = 12; two.shop = ['rampart', 'blood_contract'].map(id => ({ kind: 'mut', id, price: 60 }));
+  Run.buyCard(two, 0); Run.buyCard(two, 1); assert.deepEqual([two.hp, two.maxHp], [18, 21]); Run.sellCard(two, 'rampart'); Run.sellCard(two, 'blood_contract'); assert.deepEqual([two.hp, two.maxHp, two.gold], [12, 20, 500]);
+});
+test('the rarer a card, the seldomer it lies on the counter', () => {
+  const n = { common: 0, rare: 0, epic: 0, legendary: 0 }; let all = 0;
+  for (let s = 0; s < 150; s++) { const run = Run.create('engineer', s, 'blossom'); for (const w of [3, 8, 13, 18]) { run.wave = w; run.diff = 'normal'; Run.stock(run); for (const c of run.shop) if (c.kind === 'mut') { n[OMW.MUT[c.id].rarity]++; all++; } } }
+  assert.ok(n.common > n.rare && n.rare > n.epic * 3 && n.epic > n.legendary * 3 && n.legendary > 0, JSON.stringify(n)); assert.ok(n.epic / all < 0.1 && n.legendary / all < 0.02, JSON.stringify(n));
+});
+test('great waves: three times the enemies, two bosses after wave seven, one more on nightmare, spread over the wave', () => {
+  for (const map of ['blossom', 'lagoon', 'monsoon']) { OMW.useMap(map); for (let w = 1; w <= 25; w++) for (const diff of ['normal', 'nightmare']) {
+    const plan = OMW.wavePlan(5, w, diff), lords = plan.filter(g => g.boss), want = (w % 5 ? 0 : w > 7 ? 2 : 1) + (diff === 'nightmare' ? 1 : 0); assert.equal(lords.length, want, map + w + diff); assert.equal(new Set(lords.map(g => g.type)).size, want, 'all different');
+    assert.ok(plan.reduce((a, g) => a + g.count, 0) >= 15);
+    const run = Run.create('engineer', 5, map); run.wave = w; const sim = new Sim(run); sim.wave = w; sim.diffId = diff; const line = sim.line(0), end = line[line.length - 1].at, at = line.filter(q => ENEMIES[q.type].boss).map(q => q.at / end);
+    if (want) assert.ok(at[want - 1] === 1); if (want === 2) assert.ok(Math.abs(at[0] - .5) < .08, map + w + ' ' + at);
+  } }
 });

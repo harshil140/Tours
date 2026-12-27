@@ -12,7 +12,7 @@
 
   /* ---------- camera ---------- cam: the tile in the middle of the screen */
   R.zoomRange = function () {
-    const min = Math.max(this.W / V.w, this.H / V.h), mid = MAP.def.fit && this.H > this.W ? min : /* upright, all of this land is in sight */ Math.max(min, clamp(Math.sqrt(this.W * this.H) / 14.5, 38, 58));
+    const full = Math.max(this.W / V.w, this.H / V.h), min = Math.min(this.W / V.w, this.H / V.h) * .97, /* the whole land and a little of what lies beyond, see art-beyond.js */ mid = MAP.def.fit && this.H > this.W ? full : /* upright, this land fills the screen */ Math.max(full, clamp(Math.sqrt(this.W * this.H) / 14.5, 38, 58));
     return { min, mid, max: Math.max(min, mid * 1.7) };
   };
   R.placeCam = function () {
@@ -36,6 +36,7 @@
     const to = { x, y: y - MAP.lift(x, y), scale: scale || this.scale };
     if (now) { this.glide = null; this.scale = to.scale; this.cam = { x: to.x, y: to.y }; this.placeCam(); this.settle(); } else { const s = to.scale, w = this.W / s / 2, h = this.H / s / 2; to.x = clamp(to.x, V.x0 + w, V.x1 - w); to.y = clamp(to.y, V.y0 + h, V.y1 - h); this.glide = to; }
   };
+  R.afar = function () { return !!MAP.big && this.scale < 15; }; /* too small to build by finger */
   R.wholeMap = function () { const z = this.zoomRange(), far = this.scale > z.min * 1.12, h = this.hero || { x: MAP.cols / 2, y: 7 }; this.look(far ? (V.x0 + V.x1) / 2 : h.x, far ? 6.9 : h.y, far ? z.min : z.mid); return far; };
 
   const resize = R.resize;

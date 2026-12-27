@@ -555,6 +555,7 @@
       if (this.placing) {
         this.aimGhost(px, py); Audio.play('tap'); return;
       }
+      if (!this.sel && this.r.afar && this.r.afar()) { const w = this.r.worldAt(px, py); this.r.look(w.x, w.y, this.r.zoomRange().mid); } /* from far away a tap flies down to that spot */
       this.select(null);
     },
     /* ---------- the tower in hand ---------- */
@@ -846,7 +847,7 @@
         case 'buyitem': if (Run.buyItem(this.run, v)) { Audio.play('reward'); this.changed(); this.openShop(true, true); const w = $(`#overlay .ware[data-id="${v}"]`); if (w) w.classList.add('bought'); } else { b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); } break;
         case 'buycard': this.buyWare(+v, b); break;
         case 'more': this.more = !this.more; this.dockHtml = null; this.renderDock(); break;
-        case 'pick': this.cmd = null; this.heroPanel = this.dockOpen = false; this.placing = v; this.ghost = this.sel = this.moving = null; { const mid = this.r.worldAt(this.r.W / 2, this.r.H * .5), free = Run.nearest(run, mid.x, mid.y); if (free) { this.setGhost(free.x, free.y); if (OMW.MAP.big && OMW.apart(free, mid) > (this.r.H / this.r.scale) * .3) this.r.look(free.x, free.y); } } this.dockHtml = null; this.renderDock(); break;
+        case 'pick': this.cmd = null; this.heroPanel = this.dockOpen = false; this.placing = v; this.ghost = this.sel = this.moving = null; { const mid = this.r.worldAt(this.r.W / 2, this.r.H * .5), free = Run.nearest(run, mid.x, mid.y); if (free) { this.setGhost(free.x, free.y); if (this.r.afar && this.r.afar()) this.r.look(free.x, free.y, this.r.zoomRange().mid); else if (OMW.MAP.big && OMW.apart(free, mid) > (this.r.H / this.r.scale) * .3) this.r.look(free.x, free.y); } } this.dockHtml = null; this.renderDock(); break;
         case 'cancel': this.select(null); break;
         case 'place': this.place(); break;
         case 'up': if (Run.upgrade(run, this.sel, v === 'emp' ? 'emp' : +v)) { Audio.play('buy'); this.r.burst(this.sel.x, this.sel.y, '#ffd86b', 16, 2, 0.07); this.changed(); } else this.banner('Not enough gold'); break;

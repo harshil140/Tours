@@ -157,6 +157,20 @@
     for (let i = 7; i > 0; i--) { const u = q - i * .042; if (u <= .01) continue; const [px, py] = at(u); if (gold) { c.save(); c.globalCompositeOperation = 'lighter'; this.blob('#ffc040', px, py, s * (.17 - i * .015), .42 - i * .05); c.restore(); } else Art.smoke(c, px, py - i * s * .012, s * (.09 + i * .017), i < 3 ? '#8a6a58' : '#6e6864', .66 - i * .075, i * 1.7 + seed); }
     c.save(); c.globalCompositeOperation = 'lighter'; this.blob(gold ? '#ffd970' : '#ff7a2a', x, y, r * 1.9, .4); c.restore(); c.globalAlpha = base; Art.shot(c, x, y, r, gold);
   };
+  /* a mortar shell: straight up out of its own tube, high over the land on a true parabola, and steeply down. A tongue of flame and slow smoke stay behind at the mouth */
+  R.mortar = function (p, X, Y, T, seed) {
+    const c = this.c, s = this.scale, k = s / Art.TILE, t = p.tower, tubes = Art.tubes(t.type, Art.stage.of(t.type, t.a, t.b, t.emp)), n = p.tube % tubes.at.length, o = tubes.at[tubes.at.length - 1 - n], cx = X(t.x, t.y), cy = Y(t.x, t.y);
+    if (p._at === undefined) { p._at = T; const m = this._tubes || (this._tubes = new Map()); let l = m.get(t.id); if (!l) m.set(t.id, l = []); l[tubes.at.length - 1 - n] = T; }
+    const x0 = cx + o.x * k, y0 = cy + o.mouth * k, tx = X(p.tx, p.ty), ty = Y(p.tx, p.ty), q = Math.min(1, p.t / p.flight), far = Math.hypot(p.tx - t.x, p.ty - t.y), high = s * (1.35 + far * .3), up = 4 * q * (1 - q), at = u => [x0 + (tx - x0) * u, y0 + (ty - y0) * u - 4 * u * (1 - u) * high], base = c.globalAlpha, age = p.t;
+    if (this.seen(x0, y0, s * 2)) {
+      if (age < .13) { const f = 1 - age / .13; c.save(); c.globalCompositeOperation = 'lighter'; this.blob('#ff9a3a', x0, y0 - s * .1, s * .3 * (.6 + f * .4), .55 * f); this.blob('#fff0c8', x0, y0 - s * .05, s * .13, .8 * f); c.restore(); }
+      for (let i = 0, few = this.crowd > .5 ? 2 : 4; i < few; i++) { const g = age - i * .05; if (g <= 0) continue; const f = g / (.95 - i * .05); if (f >= 1) continue; Art.smoke(c, x0 + Math.sin(i * 2.4 + seed + n) * s * (.03 + f * .15), y0 - s * (.06 + .5 * Math.sqrt(f) * (1 - i * .13)), s * (.07 + f * .13), i % 2 ? '#d8d2c8' : '#c0b8ac', .5 * (1 - f) * (1 - f), i * 1.7 + seed + f * .6); }
+    }
+    const [x, y] = at(q), r = Math.min(s * (p.side ? .08 : .096), k * tubes.w * .3 + s * q * .4) * (1 + up * .22), gx = X(t.x + (p.tx - t.x) * q, t.y + (p.ty - t.y) * q), gy = Y(t.x + (p.tx - t.x) * q, t.y + (p.ty - t.y) * q);
+    if (q > .12) { c.fillStyle = `rgba(10,8,14,${(.4 - up * .22) * Math.min(1, (q - .12) * 6)})`; c.beginPath(); c.ellipse(gx, gy, s * (.1 + up * .06), s * (.05 + up * .03), 0, 0, Math.PI * 2); c.fill(); }
+    for (let i = this.crowd > .5 ? 4 : 7; i > 0; i--) { const u = q - i * .026; if (u <= .02) continue; const [px, py] = at(u); Art.smoke(c, px, py, s * (.05 + i * .011), i < 3 ? '#8a7a6c' : '#8c8680', .5 - i * .06, i * 1.7 + seed); }
+    c.save(); c.globalCompositeOperation = 'lighter'; this.blob('#ff7a2a', x, y, r * 1.7, .3); c.restore(); c.globalAlpha = base; Art.shot(c, x, y, r, false);
+  };
   /* fire poured along the line: small and tight at the muzzle, broad at the end */
   R.breath = function (kind, x0, y0, tx, ty, a, q, whole, T, seed) {
     const c = this.c, s = this.scale, [sheet, glow] = BREATH[kind], far = Math.hypot(tx - x0, ty - y0) / s;
@@ -211,7 +225,8 @@
     for (const p of mine) {
       const type = p.tower.type, x0 = X(p.tower.x, p.tower.y), y0 = Y(p.tower.x, p.tower.y) + Art.muzzle(type) * s / Art.TILE, tx = X(p.tx, p.ty), ty = Y(p.tx, p.ty);
       const whole = Math.hypot(p.tx - p.tower.x, p.ty - p.tower.y) || 1, q = 1 - Math.min(1, Math.hypot(p.tx - p.x, p.ty - p.y) / whole), x = x0 + (tx - x0) * q, y = y0 + (ty - y0) * q, a = Math.atan2(ty - y0, tx - x0), seed = p.tower.id * 3;
-      if (p.kind === 'mortar') this.lob(x0, y0, tx, ty, q, whole, type === 'goldcannon', X(p.x, p.y), Y(p.x, p.y), T, seed);
+      if (p.kind === 'mortar' && Art.tubes(type)) { if (p.t >= 0) this.mortar(p, X, Y, T, seed); }
+      else if (p.kind === 'mortar') this.lob(x0, y0, tx, ty, q, whole, type === 'goldcannon', X(p.x, p.y), Y(p.x, p.y), T, seed);
       else if (BREATH[p.kind]) { if (!img('j_' + p.kind)) this.breath(p.kind, x0, y0, tx, ty, a, q, whole, T, seed); }
       else if (p.kind === 'midas') this.coin(x, y, a, T, seed);
       else if (p.kind === 'frost') this.dart('frost', x, y, a, 1.35 * s, T * 12 + seed, .92, 1, Math.min(1, .35 + q * whole * 1.3)); /* the user prefers the painted ice and breath as it is */
@@ -220,5 +235,5 @@
     }
     return shots.call(this, rest, X, Y, T);
   };
-  const clear = R.clearFx; R.clearFx = function () { this._jets = null; this.rays = []; this.forks = []; this._lit = null; return clear.apply(this, arguments); };
+  const clear = R.clearFx; R.clearFx = function () { this._jets = this._tubes = null; this.rays = []; this.forks = []; this._lit = null; return clear.apply(this, arguments); };
 })();

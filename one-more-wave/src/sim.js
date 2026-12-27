@@ -644,9 +644,16 @@
       } else if (kind === 'flame' || kind === 'plaguefire' || kind === 'frost' || kind === 'venom' || kind === 'midas') {
         fire(target, kind === 'midas' ? 11 : kind === 'venom' ? 10 : 9);
       } else if (kind === 'mortar') {
-        const flight = 0.7, v = target.frozen > 0 ? 0 : target.speed * (1 - (target.chillT > 0 ? target.slow : 0));
-        const p = MAP.pos(Math.min(MAP.length, target.d + v * flight), {}, target.lane);
-        this.shots.push({ x: t.x, y: t.y, sx: t.x, sy: t.y, tx: p.x, ty: p.y, t: 0, flight, tower: t, s, dmg: shot.dmg, kind, c: shot.golden ? '#ffd24a' : '#ff8a5a' });
+        /* one shell from every tube, one tube after the other, each at a foe of its own: first those the blasts so far do not reach, then the rest */
+        const aims = [target], tubes = ex.tubes || 1, flight = ex.tubes ? 1 : 0.7;
+        if (tubes > 1) {
+          const rest = list.filter(e => e !== target).sort((a, b) => b.d - a.d);
+          for (const apart of [ex.radius, 0]) for (const e of rest) if (aims.length < tubes && !aims.includes(e) && aims.every(o => (o.x - e.x) ** 2 + (o.y - e.y) ** 2 >= apart * apart)) aims.push(e);
+        }
+        aims.forEach((e, i) => {
+          const wait = i * 0.13, v = e.frozen > 0 ? 0 : e.speed * (1 - (e.chillT > 0 ? e.slow : 0)), p = MAP.pos(Math.min(MAP.length, e.d + v * (flight + wait)), {}, e.lane);
+          this.shots.push({ x: t.x, y: t.y, sx: t.x, sy: t.y, tx: p.x, ty: p.y, t: -wait, flight, tower: t, s, dmg: shot.dmg * (i ? OMW.SHELL : 1), kind, tube: i, side: i > 0, c: shot.golden ? '#ffd24a' : '#ff8a5a' });
+        });
       } else if (kind === 'chain' || kind === 'overload') {
         const seen = new Set(); let cur = target, px = t.x, py = t.y, dmg = shot.dmg, left = ex.chains, hits = 0, crits = 0;
         const links = [];
@@ -732,7 +739,7 @@
       const t = p.tower, s = p.s, ex = s.ex;
       let e = p.target;
       if (p.kind === 'mortar') {
-        const radius = ex.radius;
+        const radius = ex.radius * (p.side ? OMW.SHELL_SIZE : 1);
         this.fx('impact', { x: p.tx, y: p.ty, kind: 'mortar', r: radius, gold: t.type === 'goldcannon' });
         this.explode({ x: p.tx, y: p.ty, radius, dmg: p.dmg * (this.rng.next() < s.crit ? s.critMul : 1), tower: t, delay: 0, fromTower: true, color: p.c, loot: ex.loot });
         return;
@@ -829,7 +836,7 @@
         const p = this.shots[i];
         if (p.kind === 'mortar') {
           p.t += dt;
-          const k = Math.min(1, p.t / p.flight);
+          const k = Math.max(0, Math.min(1, p.t / p.flight));
           p.x = p.sx + (p.tx - p.sx) * k; p.y = p.sy + (p.ty - p.sy) * k;
           if (k >= 1) p.done = true;
         } else {

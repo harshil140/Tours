@@ -114,7 +114,7 @@
     drawTowerAt.call(this, t, type, angle, 0, time, tier);
     this._kick = 0;
     c.restore();
-    const fx = live && !(R.jets && JET[type]) && type !== 'chronos' && !(type === 'ballista' && Art.hasGun && Art.hasGun(type)) && !(type === 'gale' && Art.img && Art.img('k1_gale')) && FX[type];
+    const fx = live && !(R.jets && JET[type]) && type !== 'chronos' && !(type === 'ballista' && Art.hasGun && Art.hasGun(type)) && !(type === 'mortar' && Art.tubes(type)) && !(type === 'gale' && Art.img && Art.img('k1_gale')) && FX[type];
     if (!fx) return;
     c.save(); c.translate(px + dx * k, py + (Art.muzzle(type) + dy) * k); c.scale(k, k);
     c.globalAlpha = Math.min(1, (1 - p) * 2.5);

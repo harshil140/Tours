@@ -28,7 +28,7 @@
      gun: [width, how it turns] for towers whose weapon is a separate painting */
   const T = {
     ballista: { w: 39, m: .2, gun: [31, 'turn'] }, inferno: { w: 37, m: .14, sway: .27, glow: '#ff7a1f' }, frost: { w: 37, m: .15, glow: '#7fd8ff' },
-    venom: { w: 38, m: .16, sway: .15, glow: '#8ee04a' }, tesla: { w: 37, m: .12, glow: '#a86aff' }, mortar: { w: 44, m: .22, gun: [27, 'flip'] },
+    venom: { w: 38, m: .16, sway: .15, glow: '#8ee04a' }, tesla: { w: 37, m: .12, glow: '#a86aff' }, mortar: { w: 44, m: .22, tubes: true },
     chronos: { w: 36, m: .36, glow: '#6ef2d0' }, midas: { w: 41, m: .22, sway: .13, glow: '#ffd24a' }, parasite: { w: 41, m: .17, gun: [30, 'flip'] },
     reactor: { w: 41, m: .28, glow: '#4ac8ff' }, barracks: { w: 43, m: .3 }, mirror: { w: 40, m: .27, gun: [23, 'flip'] },
     gale: { w: 39, m: .2, sway: .36 }, bone: { w: 37, m: .24, glow: '#b8a8ff' },
@@ -40,7 +40,25 @@
   const FOOT = 18; /* the front stone rests this far below the middle of the tile */
   const height = type => T[type].w * IMG[type].naturalHeight / IMG[type].naturalWidth;
   const painted = type => T[type] && has(type) && (!T[type].gun || has('w_' + type));
-  Art.hasGun = type => !!(T[type] && T[type].gun && painted(type));
+  Art.hasGun = type => !!(T[type] && (T[type].gun || T[type].tubes) && painted(type));
+  /* the mortar's tubes stand upright on its roof, one more with every upgrade: where each foot rests (from the middle of the roof), the farthest first, and how wide they are.
+     tube_1..3.webp come from tools/make_tubes.py; `mouth` is where the shell leaves */
+  const POTS = [null, [12.6, 0, [[0, 0]]], [10.4, 5.4, [[-1, 0], [1, 0]]], [9, 5.2, [[0, -1], [-1, .5], [1, .5]]], [8.2, 5.2, [[0, -1], [-1.05, 0], [1.05, 0], [0, 1]]], [7.6, 5, [[-.62, -.95], [.62, -.95], [-1.15, .25], [1.15, .25], [0, .95]]]];
+  Art.tubes = function (type, st) {
+    if (!T[type] || !T[type].tubes || !has('tube_1')) return null; if (!st) return true;
+    const n = Math.min(5, 1 + (st.a || 0) + (st.b || 0)), [w, r, spots] = POTS[n], look = ['tube_1', 'tube_2', 'tube_2', 'tube_3'][st.stage], im = IMG[look], h = w * im.naturalHeight / im.naturalWidth, up = lip(type, st) - 1;
+    return { im, w, h, at: spots.map(([x, y]) => ({ x: x * r, y: y * r * .52 - up, mouth: y * r * .52 - up - h * .66 })) };
+  };
+  /* `fired`: seconds since each tube last fired; it jolts down into its bed and comes back slowly */
+  function tubes(g, type, st, fired) {
+    const p = Art.tubes(type, st); if (!p) return; smooth(g);
+    p.at.forEach((o, i) => {
+      const q = fired && fired[i] !== undefined ? fired[i] : 9, k = q < 0 || q > .5 ? 0 : q < .05 ? q / .05 : (1 - (q - .05) / .45) ** 2;
+      g.fillStyle = 'rgba(8,7,10,.4)'; g.beginPath(); g.ellipse(o.x + p.w * .1, o.y + p.w * .02, p.w * .56, p.w * .27, 0, 0, TAU); g.fill();
+      const h = p.h * (1 - k * .13), w = p.w * (1 + k * .07); g.drawImage(p.im, o.x - w / 2, o.y - h * .83, w, h);
+      if (q >= 0 && q < .3) { g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = `rgba(255,130,50,${.55 * (1 - q / .3)})`; g.beginPath(); g.ellipse(o.x, o.mouth + k, p.w * .29, p.w * .16, 0, 0, TAU); g.fill(); g.restore(); } /* the bore still glows */
+    });
+  }
   const lip = (type, st) => { if (!REAL[type]) return Art.muzzleOf(type) * grown(st); const b = house(type, st); return b.h * (1 - b.m) - FOOT; };
   Art.muzzleOf = type => (REAL[type] ? lip(type, { stage: 1 }) : painted(type) ? height(type) * (1 - T[type].m) - FOOT : 0);
 
@@ -93,13 +111,13 @@
     if (!painted(type)) return vector(c, type, a, t, tier, noBase);
     const st = stage || S.of(type, tier, 0, 0);
     c.save(); towerBody(c, type, t, st);
-    if (T[type].gun) { c.save(); c.translate(0, -lip(type, st)); gun(c, type, a, 0, st); c.restore(); }
+    if (T[type].gun) { c.save(); c.translate(0, -lip(type, st)); gun(c, type, a, 0, st); c.restore(); } else if (T[type].tubes) tubes(c, type, st);
     pips(c, type, tier || 0); c.restore();
   };
   const vectorIcon = Art.towerIcon;
   Art.towerIcon = function (g, type, size, t) {
     if (!painted(type)) return vectorIcon(g, type, size);
-    const st = t ? S.of(type, t.a, t.b, t.emp) : S.of(type, 0, 0, 0), h = (REAL[type] ? house(type, st).h : height(type) * grown(st)) + (T[type].gun ? 9 : 0) + st.stage * 2, k = size * .97 / Math.max(h, T[type].w + st.stage * 3);
+    const st = t ? S.of(type, t.a, t.b, t.emp) : S.of(type, 0, 0, 0), h = (REAL[type] ? house(type, st).h : height(type) * grown(st)) + (T[type].gun ? 9 : T[type].tubes ? 7 : 0) + st.stage * 2, k = size * .97 / Math.max(h, T[type].w + st.stage * 3);
     g.scale(k, k); g.translate(0, h / 2 - FOOT - (st.stage ? 2 : 0)); Art.drawTower(g, type, -.35, .1, 0, false, st);
   };
 
@@ -116,7 +134,8 @@
     if (type === 'ballista' && st.b > 0 && has('a_archer')) this.bowmen(t, angle, time, st.b, px, py, k);
     if (type === 'gale') { const { w, h } = house(type, st), s = t.id === undefined || t === this._ghost ? { a: time * 1.1, v: 1 } : this.sailTurn(t); Art.sails(c, [1, 2, 2, 3][st.stage], px - w * k / 2, py + (FOOT - h) * k, w * k, h * k, s.a, Math.min(1, Math.max(0, s.v - 2) / 9)); }
     const up = lip(type, st);
-    if (d.gun) {
+    if (d.tubes) { const shot = this._tubes && this._tubes.get(t.id); c.save(); c.translate(px, py); c.scale(k, k); tubes(c, type, st, shot && shot.map(at => this.time - at)); c.restore(); }
+    else if (d.gun) {
       /* the barrel swings round instead of snapping */
       let a = angle;
       if (t.id !== undefined) {

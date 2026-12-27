@@ -69,6 +69,17 @@ test('Economic Empire: marks pay, interest accrues, wealth adds damage', () => {
   assert.ok(s.stats.syn['Compound Interest'] === 1 && run.gold > 560);
 });
 
+test('every upgrade gives the mortar a tube, and every tube a foe of its own', () => {
+  for (const [a, b, n] of [[0, 0, 1], [1, 0, 2], [1, 1, 3], [3, 1, 5], [1, 3, 5]]) {
+    const run = setup([['mortar', 3, 2]], [], { wave: 6 }), t = run.towers[0]; t.a = a; t.b = b; const sim = new Sim(run); sim.startWave('normal'); sim.queue = []; sim.enemies.length = 0;
+    const s = sim.stats4(t), foes = []; let d0 = 0, best = 99; for (let d = 1; d < OMW.MAP.length; d += .5) { const p = OMW.MAP.pos(d, {}, 0), q = Math.abs(Math.hypot(p.x - t.x, p.y - t.y) - 2.2); if (q < best) { best = q; d0 = d; } }
+    for (let i = 0; i < 6; i++) { const e = sim.spawn('grunt', d0 + (i - 3) * .3); foes.push(e); }
+    sim.attack(t, sim.rt(t), s, foes[5], foes, false); const shells = sim.shots.filter(p => p.kind === 'mortar');
+    assert.equal(shells.length, n, a + '/' + b); assert.equal(new Set(shells.map(p => p.tx + ' ' + p.ty)).size, n, 'each its own mark'); assert.ok(shells.every((p, i) => p.t <= 0 && (!i || p.t < shells[i - 1].t)), 'one tube after the other');
+    sim.shots.length = 0; sim.attack(t, sim.rt(t), s, foes[0], [foes[0]], false); assert.equal(sim.shots.length, 1, 'a lone foe gets one shell');
+  }
+});
+
 test('One Punch: adjacent activations charge the mortar', () => {
   const s = fight(setup([['mortar', 3, 2], ['ballista', 2, 2], ['chronos', 4, 2], ['inferno', 3, 0]], ['resonance'], {}));
   assert.ok(s.stats.syn['Siege Choir Volley'] > 0);

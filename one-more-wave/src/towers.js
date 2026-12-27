@@ -56,12 +56,12 @@
     },
     mortar: {
       name: 'Mortar', cost: 100, color: '#e8605a', kind: 'mortar', tags: ['explosive', 'physical'],
-      dmg: 50, cd: 2.8, range: 4.6, minRange: 1.0, crit: 0.05, ex: { radius: 1.1 },
-      desc: 'Slow shells that blast an area. Cannot hit point-blank.',
+      dmg: 50, cd: 2.8, range: 4.6, minRange: 1.0, crit: 0.05, ex: { radius: 1.1, tubes: 1 },
+      desc: 'Upright tubes lob shells in a high arc that blast an area. Every upgrade adds a tube, and each tube finds a target of its own. Cannot hit point-blank.',
       good: 'Clumps of enemies, long range', bad: 'Runners, adjacent path', target: 'first',
       paths: [
-        { name: 'Payload', tiers: [T('Black Powder', '+45% damage', 80, { dmg: 0.45 }), T('High Explosive', '+60% damage', 140, { dmg: 0.6 }), T('Doom Shell', 'Damage x1.8, bigger blast', 260, { mul: 1.8, ex: { radius: 0.35 } })] },
-        { name: 'Barrage', tiers: [T('Quick Loader', '+25% attack speed', 70, { rate: 0.25 }), T('Wide Charge', 'Bigger blast', 110, { ex: { radius: 0.4 } }), T('Artillery Line', '+55% attack speed', 220, { rate: 0.55 })] }
+        { name: 'Payload', tiers: [T('Black Powder', '+1 tube, +45% damage', 80, { dmg: 0.45, ex: { tubes: 1 } }), T('High Explosive', '+1 tube, +60% damage', 140, { dmg: 0.6, ex: { tubes: 1 } }), T('Doom Shell', '+1 tube, damage x1.8, bigger blast', 260, { mul: 1.8, ex: { radius: 0.35, tubes: 1 } })] },
+        { name: 'Barrage', tiers: [T('Quick Loader', '+1 tube, +25% attack speed', 70, { rate: 0.25, ex: { tubes: 1 } }), T('Wide Charge', '+1 tube, bigger blast', 110, { ex: { radius: 0.4, tubes: 1 } }), T('Artillery Line', '+1 tube, +55% attack speed', 220, { rate: 0.55, ex: { tubes: 1 } })] }
       ]
     },
     chronos: {
@@ -232,6 +232,8 @@
     { result: 'serpentbow', a: 'ballista', b: 'venom' }
   ];
   OMW.SPLIT = 0.45;          /* what each further arrow of a split shot deals */
+  OMW.SHELL = 0.27;          /* what each further shell of a mortar's volley deals, and */
+  OMW.SHELL_SIZE = 0.8;      /* how wide it blasts, next to the first */
   OMW.FUSION_COST = 120;
   OMW.FUSION_TIERS = 2;      /* upgrade tiers each ingredient needs */
 })();

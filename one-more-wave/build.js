@@ -21,6 +21,9 @@ sets.forEach((names, i) => {
   const body = '{' + names.map(n => `${JSON.stringify(n)}:"data:image/webp;base64,${fs.readFileSync(path.join(PAINT, n + '.webp')).toString('base64')}"`).join(',\n') + '}';
   fs.writeFileSync(at('art', `pack-${i}.json`), body); packs.push([`art/pack-${i}.json`, body.length]);
 });
+/* the recorded sounds travel as one more pack; the loader keeps them apart from the pictures */
+const SOUND = at('src', 'sound'), sounds = '{' + fs.readdirSync(SOUND).filter(f => f.endsWith('.mp3')).sort().map(f => `${JSON.stringify(f.slice(0, -4))}:"data:audio/mpeg;base64,${fs.readFileSync(path.join(SOUND, f)).toString('base64')}"`).join(',\n') + '}';
+fs.writeFileSync(at('art', 'sound.json'), sounds); packs.push(['art/sound.json', sounds.length]);
 /* the sharpest map pieces are fetched during play, only where the player looks (src/art-hd.js) */
 const HD = path.join(PAINT, 'hd'), hd = fs.existsSync(HD) ? fs.readdirSync(HD).filter(f => f.endsWith('.webp')).sort() : [];
 const list = 'globalThis.OMW_FILES = ' + JSON.stringify({ base: '', packs, files, hd: hd.map(f => f.slice(0, -5)) }) + ';\n';

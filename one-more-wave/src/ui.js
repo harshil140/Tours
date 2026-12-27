@@ -136,8 +136,8 @@
       if (!this.paused && this.modalName !== 'pause') { const was = Math.floor((this.run.clock || 0) * 2); this.run.clock = (this.run.clock || 0) + Math.min(.1, dt); if (Math.floor(this.run.clock * 2) !== was || !this._dial) { this._dial = true; const k = $('#clock'); OMW.Sky.dial(k.firstChild, this.run.clock); const n = OMW.Sky.label(this.run.clock); if (k.lastChild.textContent !== n) k.lastChild.textContent = n; } }
       const fighting = sim.active && !this.paused && !this.modalName;
       Audio.music(!fighting ? 1 : sim.enemies.some(e => e.boss) ? 4 : sim.wave >= 8 ? 3 : 2, { Night: 'night', Dusk: 'evening', Evening: 'evening', Noon: 'noon', Storm: 'storm' }[OMW.Sky.label(this.run.clock)] || 'morning', this.run.map);
-      /* rain, and thunder some seconds after the light in the clouds */
-      const storm = !!OMW.MAP.def.storm; Audio.rain(storm); if (storm) { const k = Art.strike(this.r.time); if (k.n !== this._thunder && k.age > k.wait) { if (k.age < k.wait + 1) Audio.thunder(k.far); /* the first storm of a visit is heard too */ this._thunder = k.n; } }
+      /* rain, and on it thunder three times in every half minute */
+      const storm = !!OMW.MAP.def.storm; Audio.rain(storm); if (storm) { const n = Math.floor((this.r.time - 2) / 10); if (n >= 0 && n !== this._thunder && Audio.thunder(n)) this._thunder = n; } else this._thunder = undefined;
       let simDt = 0;
       if (sim.active && !this.paused && !this.modalName) {
         if (this.slow > 0) this.slow -= dt;

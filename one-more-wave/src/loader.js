@@ -13,7 +13,7 @@
       catch (e) { got -= had; if (n >= 4) throw e; await new Promise(q => setTimeout(q, 400 * (n + 1) * (n + 1))); }
     }
   }
-  const jobs = [...packs.map(([url]) => async () => Object.assign(art, await get(url, 'application/json'))), ...files.map(([name]) => async () => { art[name] = URL.createObjectURL(await get('src/painted/' + name + '.webp', 'image/webp')); })];
+  const jobs = [...packs.map(([url]) => async () => { const got = await get(url, 'application/json'); if (url === 'art/sound.json') globalThis.OMW_SOUND = got; else Object.assign(art, got); }), ...files.map(([name]) => async () => { art[name] = URL.createObjectURL(await get('src/painted/' + name + '.webp', 'image/webp')); })];
   async function run() {
     let i = 0; const lane = async () => { while (i < jobs.length) { const n = i++; await jobs[n](); jobs[n] = async () => {}; } };
     try { show(); await Promise.all(Array.from({ length: 5 }, lane)); } catch (e) {

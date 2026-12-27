@@ -187,36 +187,29 @@
     if ((i * 5 + bar * 3 + v) % (sings ? 11 : 6) === 0) bell(up(1 + (i + bar) % 3) + 12, at + rand(0, 0.12), rand(0.008, 0.014), 2.6, m, rand(-0.6, 0.6));
     if (L >= 2) { if (i === 0) drum(at, L >= 4 ? 0.15 : 0.08, 58, m); else if (i === 5) drum(at, L >= 4 ? 0.08 : 0.04, 70, m); }
   }
-  /* ---------- the weather ---------- a soft bed of rain that runs as long as the land is up, and thunder far away. Both follow the sound slider */
-  let bed = null, drops = null;
-  const rainfall = () => { /* eight seconds, joined without a seam: a low wash, a little hiss, and single drops on leaves */
-    if (drops) return drops; const rate = ctx.sampleRate, n = rate * 8, fade = rate, b = ctx.createBuffer(2, n, rate);
-    for (let c = 0; c < 2; c++) { const d = b.getChannelData(c), t = new Float32Array(n + fade); let lp = 0, hp = 0, w = 0; for (let i = 0; i < t.length; i++) { w = Math.random() * 2 - 1; lp += (w - lp) * 0.12; hp += (w - hp) * 0.45; t[i] = lp * 0.9 + (hp - lp) * 0.3; }
-      for (let k = 0; k < 230; k++) { const at = Math.floor(Math.random() * (t.length - 900)), f = 0.12 + Math.random() * 0.3, a = 0.05 + Math.random() * 0.14; for (let i = 0; i < 700; i++) t[at + i] += Math.sin(i * f) * a * Math.exp(-i / 110) * Math.min(1, i / 12); }
-      for (let i = 0; i < n; i++) d[i] = i < fade ? t[i] * Math.sqrt(i / fade) + t[n + i] * Math.sqrt(1 - i / fade) : t[i]; }
-    return (drops = b);
+  /* ---------- the weather ---------- the player's own recording of a storm (src/sound/storm.mp3, 35 s): rain all through, a long booming thunder at
+     3 s and another at 18 s. The bed of rain is its quiet stretches joined without a seam; each thunder is one of its two booms. Both follow the sound slider */
+  let bed = null, clip = null, loading = null, wet = null, boom = null;
+  const RAIN = 0.32, THUNDER = 0.85, QUIET = [[13.6, 17.6], [28.8, 32.8], [0.8, 3.2]] /* rain only */, BOOMS = [[3.1, 9.6], [18.1, 9.9]] /* from, long */;
+  const load = () => loading || (loading = Promise.resolve().then(() => { const bytes = atob(globalThis.OMW_SOUND.storm.split(',')[1]), a = new Uint8Array(bytes.length); for (let i = 0; i < a.length; i++) a[i] = bytes.charCodeAt(i); return ctx.decodeAudioData(a.buffer); }).then(b => (clip = b)).catch(() => {}));
+  const rainfall = () => {
+    if (wet) return wet; const rate = clip.sampleRate, over = Math.round(rate * 0.8), parts = QUIET.map(([a, b]) => [Math.round(a * rate), Math.round((b - a) * rate)]), n = parts.reduce((s, p) => s + p[1] - over, 0), out_ = ctx.createBuffer(2, n, rate);
+    for (let c = 0; c < 2; c++) { const from = clip.getChannelData(Math.min(c, clip.numberOfChannels - 1)), to = out_.getChannelData(c); let at = 0; /* every join, the last into the first too, is a cross-fade */
+      for (const [a, len] of parts) { for (let i = 0; i < len; i++) { const k = i < over ? Math.sin(i / over * Math.PI / 2) : i > len - over ? Math.sin((len - i) / over * Math.PI / 2) : 1; to[(at + i) % n] += from[a + i] * k; } at += len - over; } }
+    return (wet = out_);
   };
   function shower(to, at) {
-    const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), slow = ctx.createOscillator(), k = ctx.createGain(); s.buffer = rainfall(); s.loop = true; f.type = 'lowpass'; f.frequency.value = 2600; f.Q.value = 0.2; g.gain.setValueAtTime(0.0001, at); g.gain.linearRampToValueAtTime(RAIN, at + 3);
-    slow.frequency.value = 0.07; k.gain.value = 500; slow.connect(k); k.connect(f.frequency); slow.start(at); s.connect(f); f.connect(g); g.connect(to); s.start(at); return { s, g, slow };
+    const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = rainfall(); s.loop = true; g.gain.setValueAtTime(0.0001, at); g.gain.linearRampToValueAtTime(RAIN, at + 2); s.connect(g); g.connect(to); s.start(at); return { s, g };
   }
-  const RAIN = 0.12;
-  /* lightning first: a soft, far tearing of the air (many small grains, never one bang). Then it rolls: a low swell and slower ones behind it, each with a
-     body in the middle pitches so that earphones carry it over the rain. far: 0 near .. 1 only a murmur */
-  function rumble(at, far, to) {
-    const loud = 0.95 - 0.35 * far, long = 5 + far * 2.5;
-    const voice = (t, dur, type, f0, f1, v, attack, rate, pan) => { const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = noise; s.loop = true; s.playbackRate.value = rate; f.type = type; f.Q.value = 0.7; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur);
-      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + attack); g.gain.linearRampToValueAtTime(v * 0.5, t + Math.max(attack, dur * 0.55)); g.gain.linearRampToValueAtTime(0.0001, t + dur); s.connect(f); f.connect(g); if (ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = pan; g.connect(p); p.connect(to); } else g.connect(to); s.start(t, rand(0, 1)); s.stop(t + dur + 0.05); };
-    for (let i = 0, t = at; i < 14; i++, t += rand(0.025, 0.075)) voice(t, rand(0.12, 0.24), 'bandpass', rand(1500, 3200) * (1 - 0.35 * far), rand(600, 1100), (0.34 - 0.18 * far) * (0.45 + 0.55 * Math.sin((i + 1) / 15 * Math.PI)) * rand(0.6, 1), 0.02, 1, rand(-0.5, 0.2));
-    for (let i = 0; i < 5; i++) {
-      const t = at + 0.35 + i * long * rand(0.1, 0.17), dur = long * rand(0.4, 0.6), v = loud * [0.75, 1, 0.75, 0.5, 0.32][i], pan = rand(-0.6, 0.3);
-      voice(t, dur, 'lowpass', rand(170, 260) - 60 * far, 75, v, dur * 0.25, 0.5, pan); voice(t, dur * 0.7, 'bandpass', rand(380, 620) - 140 * far, 170, v * (0.75 - 0.3 * far), dur * 0.12, 0.7, pan);
-    }
+  /* n: which one; every third is the first again, a little deeper and slower, so that three in a row never sound the same */
+  function rumble(at, n, to) {
+    const [from, long] = BOOMS[n % 3 === 1 ? 1 : 0], rate = n % 3 === 2 ? 0.9 : 1, end = at + long / rate, s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = clip; s.playbackRate.value = rate;
+    g.gain.setValueAtTime(0.0001, at); g.gain.linearRampToValueAtTime(THUNDER, at + 0.35); g.gain.setValueAtTime(THUNDER, end - 2); g.gain.linearRampToValueAtTime(0.0001, end); s.connect(g); g.connect(to); s.start(at, from, long); return { s, g };
   }
   /* birds in the morning, crickets at night, now and then */
   function wild(at, hour) {
     const to = out.fx, pan = rand(-0.8, 0.8);
-    if (hour === 'storm') surf(at, 0.03, rand(5, 8), to, pan); /* a wave on the sand */ else if (hour === 'night') for (let k = 0; k < 3; k++) for (let i = 0; i < 4; i++) { const g = gain(at + k * 0.42 + i * 0.055, 0.006, 0.008, 0.035, to, pan); osc('sine', 4150, at + k * 0.42 + i * 0.055, 0.06, g); }
+    if (hour === 'storm') return; /* the recorded rain and thunder are all the weather there is */ else if (hour === 'night') for (let k = 0; k < 3; k++) for (let i = 0; i < 4; i++) { const g = gain(at + k * 0.42 + i * 0.055, 0.006, 0.008, 0.035, to, pan); osc('sine', 4150, at + k * 0.42 + i * 0.055, 0.06, g); }
     else if (hour !== 'evening' || Math.random() < 0.4) { const f = rand(2300, 3300), n = 2 + Math.floor(rand(0, 4)); for (let i = 0; i < n; i++) { const t = at + i * rand(0.13, 0.19), g = gain(t, 0.007, 0.02, 0.1, to, pan), o = osc('sine', f, t, 0.12, g); o.frequency.exponentialRampToValueAtTime(f * rand(0.8, 1.35), t + 0.09); } }
   }
 
@@ -285,9 +278,10 @@
     },
     rain(want) {
       if (!ctx || ctx.state !== 'running') return; want = !!want && vol.sound > 0; if (want === !!bed) return; if (!out) build();
-      if (want) bed = shower(out.fx, ctx.currentTime + 0.05); else { const { s, g, slow } = bed, t = ctx.currentTime; bed = null; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, 0.5); s.stop(t + 3); slow.stop(t + 3); }
+      if (want) { if (!clip) { load(); return; } bed = shower(out.fx, ctx.currentTime + 0.05); } else { const t = ctx.currentTime; for (const q of [bed, boom]) if (q) { q.g.gain.cancelScheduledValues(t); q.g.gain.setTargetAtTime(0, t, 0.5); q.s.stop(t + 3); } bed = boom = null; }
     },
-    thunder(far) { if (vol.sound && ctx && ctx.state === 'running') { if (!out) build(); rumble(ctx.currentTime + 0.05, far || 0, out.fx); } },
+    /* true once it sounds: until the recording is ready the caller asks again */
+    thunder(n) { if (!vol.sound || !ctx || ctx.state !== 'running') return false; if (!clip) { load(); return false; } if (!out) build(); boom = rumble(ctx.currentTime + 0.05, n || 0, out.fx); return true; },
     unlock() {
       if (!ctx) { const A = window.AudioContext || window.webkitAudioContext; if (A) ctx = new A({ latencyHint: 0.1, sampleRate: 32000 }); }
       if (ctx && ctx.state === 'suspended' && !document.hidden) ctx.resume();
@@ -299,7 +293,7 @@
       const now = ctx.currentTime; if (now - (last[name] === undefined ? -9 : last[name]) < (GAP[name] || 0.06)) return; last[name] = now; FX[name](now + 0.005, out.fx, size);
     },
     /* for checking by ear or by numbers: write some seconds of music, or one effect, into an offline context */
-    sketch(c, secs, level, hour, name, map) { const keep = [ctx, out, step, noise, song]; song = songOf(map); ctx = c; build(); if (name === 'rain') { drops = null; shower(out.fx, 0); drops = null; } else if (name === 'thunder') rumble(0.05, 0, out.fx); else if (name) FX[name](0.05, out.fx); else { out.music.gain.value = loud(level); step = level > 1 ? (song.n || 6) * 8 : 0; for (let t = 0.1; t < secs; t += song.q) quaver(t, level, song.hour[hour] || song.hour.evening); } [ctx, out, step, noise, song] = keep; return c.startRendering(); }
+    async sketch(c, secs, level, hour, name, map) { if (name === 'rain' || name === 'thunder') { const keep0 = ctx; ctx = c; loading = null; await load(); ctx = keep0; } const keep = [ctx, out, step, noise, song]; song = songOf(map); ctx = c; build(); if (name === 'rain') { wet = null; shower(out.fx, 0); wet = null; } else if (name === 'thunder') rumble(0.05, 0, out.fx); else if (name) FX[name](0.05, out.fx); else { out.music.gain.value = loud(level); step = level > 1 ? (song.n || 6) * 8 : 0; for (let t = 0.1; t < secs; t += song.q) quaver(t, level, song.hour[hour] || song.hour.evening); } [ctx, out, step, noise, song] = keep; return c.startRendering(); }
   };
   OMW.Audio = Audio;
 })();

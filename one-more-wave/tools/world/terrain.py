@@ -8,8 +8,15 @@ from scipy.spatial import cKDTree
 
 WORK = sys.argv[1]; HERE = os.path.dirname(os.path.abspath(__file__)); SRC = os.path.join(HERE, '..', '..', 'src')
 MAP = os.environ.get('OMW_MAP', 'citadel'); D = json.load(open(os.path.join(HERE, MAP + '.json')))
+WIDE = os.environ.get('OMW_WIDE')           # the same land with much more round it, for the zoomed-out view (wide.json, src/art-beyond.js). Changes nothing the game walks on
+if WIDE:
+    E = json.load(open(os.path.join(HERE, 'wide.json')))[MAP]; D['view'] = E['view']
+    if E.get('river'): D['river'] = E['river'][0] + D['river'] + E['river'][1]
+    if E.get('coast'): a = D['islands'][0]; i = a.index([2.3, -1.1]); j = a.index([11, 16.9]); D['islands'][0] = E['coast'] + a[i - 1:j + 1] + E['back']
+    D['islands'] = D['islands'] + E['islands'] if E.get('islands') else D.get('islands')
 RES = 16                                   # samples per tile
-X0, Y0, X1, Y1 = (-5.0, -6.0, 36.0, 21.0) if not D.get('islands') else (float(np.floor(D['view'][0] - 1.5)), -6.0, float(np.ceil(D['view'][2] + 1.5)), 21.0)    # a little more than the picture shows
+X0, Y0, X1, Y1 = (-5.0, -6.0, 36.0, 21.0) if not D.get('islands') else (float(np.floor(D['view'][0] - 1.5)), -6.0, float(np.ceil(D['view'][2] + 1.5)), 21.0)
+if WIDE: X0, Y0, X1, Y1 = [float(v) for v in (np.floor(D['view'][0] - 1.5), np.floor(D['view'][1] - 2), np.ceil(D['view'][2] + 1.5), np.ceil(D['view'][3] + 4))]    # a little more than the picture shows
 nx, ny = int((X1 - X0) * RES) + 1, int((Y1 - Y0) * RES) + 1
 xs, ys = np.linspace(X0, X1, nx), np.linspace(Y0, Y1, ny); XX, YY = np.meshgrid(xs, ys)
 rng = np.random.default_rng(7)
@@ -71,6 +78,9 @@ H = H * (1 - cut) + rh[iRoad] * cut
 H = H - .05 * smooth(1 - dRoad / .5)                                                   # worn into the ground
 bed = smooth(1 - (dRiver - .42) / .42) * keep if not SEA else smooth((1.0 - dRiver) / 1.05); H = H * (1 - bed) + (-.62) * bed
 if SEA: H = H - 1.1 * smooth((-.1 - dRiver) / 2.4) + noise(1.3, 9) * .07 * smooth((.4 - dRiver) / .6)
+if WIDE and not SEA and not D.get('nofall') and D.get('theme') != 'snow':      # above the fall the river comes from far away, through the high forest
+    up = smooth((mount['y'] - .35 - YY) / .3); top = mount['h']; H = H * (1 - up * smooth(1 - (dRiver - .9) / 1.2)) + (top - .05) * up * smooth(1 - (dRiver - .9) / 1.2)
+    b_ = up * smooth(1 - (dRiver - .42) / .42); H = H * (1 - b_) + (top - .85) * b_
 steep = np.hypot(*np.gradient(H)) * RES
 
 # what the game needs: heights every quarter tile, over the tiles and one more each side
@@ -92,7 +102,7 @@ sea = ''
 if SEA: wet = ''.join('1' if v else '0' for v in (S(dRiver) < .55).ravel()); sea = ", sea: '%s'" % ''.join('%x' % int(wet[i:i + 4].ljust(4, '0'), 2) for i in range(0, len(wet), 4))      # open water, every quarter tile
 RELIEF = os.path.join(SRC, 'relief.js'); lines = [l for l in open(RELIEF) if l.startswith('OMW_RELIEF.') and not l.startswith('OMW_RELIEF.%s ' % MAP)]
 lines.append("OMW_RELIEF.%s = { x: %d, y: %d, w: %d, h: %d, g: %d, lift: %s, crag: '%s', trees: %s%s };\n" % (MAP, gx0, gy0, gw, gh, G, json.dumps(text), bits, json.dumps(crowns(), separators=(',', ':')), sea))
-open(RELIEF, 'w').write("'use strict';\n/* Written by tools/world/terrain.py, one line per rendered map: heights and cliffs, every quarter tile. Do not edit. */\nglobalThis.OMW_RELIEF = {};\n" + ''.join(sorted(lines)))
+if not WIDE: open(RELIEF, 'w').write("'use strict';\n/* Written by tools/world/terrain.py, one line per rendered map: heights and cliffs, every quarter tile. Do not edit. */\nglobalThis.OMW_RELIEF = {};\n" + ''.join(sorted(lines)))
 np.savez(os.path.join(WORK, MAP + '.npz'), H=H, steep=steep, dRoad=dRoad, iRoad=iRoad, dRiver=dRiver, road=road, river=river, rh=rh, main=main, x0=X0, y0=Y0, res=RES, keep=keep)
 from PIL import Image
 light = np.clip(.62 + (-np.gradient(H)[1] * .7 - np.gradient(H)[0] * .7) * 5, 0, 1); im = np.dstack([light * 130, light * 170, light * 80]); im[dRoad < .33] = [215, 180, 120]; im[(dRiver < (.55 if SEA else .75))] = [60, 140, 190]; im[steep > 1.15] = im[steep > 1.15] * .5 + 50

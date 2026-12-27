@@ -10,14 +10,23 @@
   const pic = () => MAP.big && Art.img('world_' + MAP.id);
   const clamp = (v, a, b) => (a > b ? (a + b) / 2 : Math.max(a, Math.min(b, v)));
 
+  /* the box round the road as the screen shows it, with the portal and the castle: [x0, y0, x1, y1] */
+  let box = null, boxOf = '';
+  const course = () => { if (boxOf !== MAP.id) { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (let i = 0; i <= 160; i++) { const p = MAP.pos(MAP.length * i / 160, {}), y = p.y - MAP.lift(p.x, p.y); a = Math.min(a, p.x); b = Math.min(b, y); c = Math.max(c, p.x); d = Math.max(d, y); if (i === 160) { b = Math.min(b, y - 2.6); c = Math.max(c, p.x + 1.6); } } box = [a - 1, b - 1.1, c + .5, d + 1.1]; boxOf = MAP.id; } return box; };
+  const bars = r => (r.H > r.W ? [58, 66] : [40, 46]);
+  /* where the middle of the screen may be at this scale. Close by it keeps inside the picture; the farther out, the more it keeps the whole road in sight, wherever it was before */
+  const steer = (r, s, q) => { const full = Math.max(r.W / V.w, r.H / V.h), k = full - r.zoomRange().min, u = k > .01 ? clamp((full - s) / k, 0, 1) : 0, w = r.W / s / 2, h = r.H / s / 2, b = course(), [top, low] = bars(r);
+    const l = (a, b) => a + (b - a) * u; q.x = clamp(q.x, l(V.x0 + w, b[2] - w), l(V.x1 - w, b[0] + w)); q.y = clamp(q.y, l(V.y0 + h, b[3] + low / s - h), l(V.y1 - h, b[1] - top / s + h));
+    const a = r.outland && r.outland(); if (a) { q.x = clamp(q.x, a[0] + w, a[2] - w); q.y = clamp(q.y, a[1] + h, a[3] - h); } };
   /* ---------- camera ---------- cam: the tile in the middle of the screen */
   R.zoomRange = function () {
-    const full = Math.max(this.W / V.w, this.H / V.h), min = Math.min(this.W / V.w, this.H / V.h) * .97, /* the whole land and a little of what lies beyond, see art-beyond.js */ mid = MAP.def.fit && this.H > this.W ? full : /* upright, this land fills the screen */ Math.max(full, clamp(Math.sqrt(this.W * this.H) / 14.5, 38, 58));
+    const full = Math.max(this.W / V.w, this.H / V.h), mid = MAP.def.fit && this.H > this.W ? full : /* upright, this land fills the screen */ Math.max(full, clamp(Math.sqrt(this.W * this.H) / 14.5, 38, 58)), a = this.outland && this.outland();
+    /* as far as the whole road, its portal and its castle are in sight, between the bars; the land beyond the picture comes from art-beyond.js */
+    const q = course(), [top, low] = bars(this), min = a ? Math.max(this.W / (a[2] - a[0]), this.H / (a[3] - a[1]), Math.min(this.W / (q[2] - q[0]), (this.H - top - low) / (q[3] - q[1]), full * .8)) : full;
     return { min, mid, max: Math.max(min, mid * 1.7) };
   };
   R.placeCam = function () {
-    const s = this.scale, w = this.W / s / 2, h = this.H / s / 2, q = this.cam;
-    q.x = clamp(q.x, V.x0 + w, V.x1 - w); q.y = clamp(q.y, V.y0 + h, V.y1 - h);
+    const s = this.scale, q = this.cam; steer(this, s, q);
     this.ox = this.W / 2 - (q.x + .5) * s; this.oy = this.H / 2 - (q.y + .5) * s;
     this.fires = LIVE[MAP.id].fires.map(([x, y]) => [this.sx(x, y), this.sy(x, y), 1]);
   };
@@ -34,10 +43,10 @@
   R.settle = function () { if (this._sharp !== this.scale) { this._sharp = this.scale; this.sprites.clear(); } };
   R.look = function (x, y, scale, now) {
     const to = { x, y: y - MAP.lift(x, y), scale: scale || this.scale };
-    if (now) { this.glide = null; this.scale = to.scale; this.cam = { x: to.x, y: to.y }; this.placeCam(); this.settle(); } else { const s = to.scale, w = this.W / s / 2, h = this.H / s / 2; to.x = clamp(to.x, V.x0 + w, V.x1 - w); to.y = clamp(to.y, V.y0 + h, V.y1 - h); this.glide = to; }
+    if (now) { this.glide = null; this.scale = to.scale; this.cam = { x: to.x, y: to.y }; this.placeCam(); this.settle(); } else { steer(this, to.scale, to); this.glide = to; }
   };
   R.afar = function () { return !!MAP.big && this.scale < 15; }; /* too small to build by finger */
-  R.wholeMap = function () { const z = this.zoomRange(), far = this.scale > z.min * 1.12, h = this.hero || { x: MAP.cols / 2, y: 7 }; this.look(far ? (V.x0 + V.x1) / 2 : h.x, far ? 6.9 : h.y, far ? z.min : z.mid); return far; };
+  R.wholeMap = function () { const z = this.zoomRange(), far = this.scale > z.min * 1.12, h = this.hero || { x: MAP.cols / 2, y: 7 }; this.look(far ? (course()[0] + course()[2]) / 2 : h.x, far ? 6.9 : h.y, far ? z.min : z.mid); return far; };
 
   const resize = R.resize;
   R.resize = function () {

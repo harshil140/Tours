@@ -9,7 +9,10 @@ WORK, PPT, SPP = sys.argv[1], float(sys.argv[2]), int(sys.argv[3]); CROP = [floa
 HERE = os.path.dirname(os.path.abspath(__file__)); ART = os.path.join(HERE, '..', '..', 'src', 'painted')
 MAPID = os.environ.get('OMW_MAP', 'citadel'); D = json.load(open(os.path.join(HERE, MAPID + '.json'))); K = json.load(open(os.path.join(WORK, 'kinds.json')))
 Z = np.load(os.path.join(WORK, MAPID + '.npz')); H, steep, dRoad, dRiver, road, river, rh = [Z[k] for k in ('H', 'steep', 'dRoad', 'dRiver', 'road', 'river', 'rh')]; X0, Y0, RES = float(Z['x0']), float(Z['y0']), int(Z['res'])
-VIEW = tuple(D.get('view', (-3.7, -3.1, 34.7, 17.9))); EASTEND = D['cols']                       # the picture, in tile-centre coordinates (also in src/art-world3d.js)
+VIEW = tuple(D.get('view', (-3.7, -3.1, 34.7, 17.9))); WIDE = os.environ.get('OMW_WIDE'); INNER = VIEW      # more land all round, for the zoomed-out view: what the picture already shows keeps its trees (OMW_WIDE=<its woods.json>), new ones grow outside
+if WIDE: E_ = json.load(open(os.path.join(HERE, 'wide.json')))[MAPID]; VIEW = tuple(E_['view'])
+SIZE = (VIEW[2] - VIEW[0]) * (VIEW[3] - VIEW[1]) / ((INNER[2] - INNER[0]) * (INNER[3] - INNER[1])); within = lambda x, y, q=0.: (x > INNER[0] + q) & (x < INNER[2] - q) & (y > INNER[1] + q) & (y < INNER[3] - q)
+EASTEND = D['cols']                       # the picture, in tile-centre coordinates (also in src/art-world3d.js)
 EL = math.radians(52); SE, CE = math.sin(EL), math.cos(EL)
 rng = np.random.default_rng(11)
 W3 = lambda x, y, l: (x, -y / SE, l / CE)              # game tile + lift -> Blender
@@ -69,6 +72,7 @@ GREEN = np.clip((PAD - .4 - .07 * field(.09, 41) - .06 * field(.3, 42)) / .2, 0,
 GREEN = GREEN * (1 - .55 * np.clip((1.1 - CLEARING - .1 * field(.35, 43)) / .35, 0, 1) * np.clip(.5 + .5 * field(.4, 44), 0, 1))
 if SNOW:                                                # bare earth shows only in ragged patches
     GREEN = np.clip((.62 * field(.5, 3) + .5 * field(.13, 4) - 1.0) / .3, 0, 1) * np.clip((PAD - .6) / .2, 0, 1) * np.clip((dRoad - .6) / .3, 0, 1) * np.clip((dRiver - 1.05) / .3, 0, 1)
+if WIDE and SNOW: GREEN = GREEN * 0
 if WILD:                                                # moss and grass nearly everywhere, bare earth in patches and beside the road
     GREEN = np.clip(1.02 + .3 * field(.8, 3) + .16 * field(.25, 4), 0, 1) * np.clip((dRoad - .36 - .12 * field(.35, 6)) / .3, 0, 1) * np.clip((dRiver - .85) / .3, 0, 1) * (1 - .3 * np.clip((1.05 - CLEARING - .1 * field(.35, 43)) / .3, 0, 1))
 if BLOOM:                                               # a kept lawn, a little earth only along the road
@@ -187,11 +191,13 @@ for q in range(0, len(road), 1):                       # kerb stones and pebbles
         block(x, y, at(H, x, y)[0], s * 1.3, s, s * .8, rng.uniform(0, 6), STONES)
 
 # ---------- grass: long dry blades in clumps, each throwing its shadow ----------
-N = 330000; x = rng.uniform(VIEW[0] - .5, VIEW[2] + .5, N); y = rng.uniform(VIEW[1], VIEW[3] + 1, N); clump = at(field(.14, 21), x, y); gr = at(GREEN, x, y)
-ok = (gr + clump * .2 > .42 + rng.uniform(-.12, .3, N)) & (at(steep, x, y) < (1.3 if not BLOOM else np.where(at(dRiver, x, y) < 1.1, 9, 1.3))) & (at(dRoad, x, y) > .4); x, y = x[ok], y[ok]; l = at(H, x, y); clump = clump[ok]; N = len(x); tuft = np.clip(.8 + clump * .35, .4, 1.7); VV, FF, CC = [], [], []
+N = 330000 if not WIDE else int(330000 * SIZE * .5); x = rng.uniform(VIEW[0] - .5, VIEW[2] + .5, N); y = rng.uniform(VIEW[1], VIEW[3] + (1 if not WIDE else 4), N); clump = at(field(.14, 21), x, y); gr = at(GREEN, x, y)
+ok = (gr + clump * .2 > .42 + rng.uniform(-.12, .3, N)) & (at(steep, x, y) < (1.3 if not BLOOM else np.where(at(dRiver, x, y) < 1.1, 9, 1.3))) & (at(dRoad, x, y) > .4)
+if WIDE: ok &= ~within(x, y - at(H, x, y), 2.5)
+x, y = x[ok], y[ok]; l = at(H, x, y); clump = clump[ok]; N = len(x); tuft = np.clip(.8 + clump * .35, .4, 1.7); VV, FF, CC = [], [], []
 hue = np.clip(.5 + .3 * at(field(.7, 22), x, y) + rng.normal(0, .18, N), 0, 1)[:, None]; dry, lush = np.array(C('#93ae58' if STORM else '#a9bf5a' if BLOOM else '#b5cf62' if SEA else '#b89a44' if not WILD else '#9aa24a')[:3]), np.array(C('#8a7440' if SNOW else '#4a7a2a' if WILD else '#5c9a34' if BLOOM else '#4c8e3f' if STORM else '#66a63a' if SEA else '#6f9a2c')[:3])
 for b in range(5):
-    a = rng.uniform(0, 6.28, N); lean = rng.uniform(.03, .13, N) * tuft; h = .15 * tuft * rng.uniform(.5, 1.25, N); wd = .009 + .006 * rng.random(N); px, py = x + rng.normal(0, .035, N), y + rng.normal(0, .035, N); sx_, sy_ = -np.sin(a) * wd, np.cos(a) * wd
+    a = rng.uniform(0, 6.28, N); lean = rng.uniform(.03, .13, N) * tuft; h = .15 * tuft * rng.uniform(.5, 1.25, N); wd = (.009 + .006 * rng.random(N)) * (1.7 if WIDE else 1); px, py = x + rng.normal(0, .035, N), y + rng.normal(0, .035, N); sx_, sy_ = -np.sin(a) * wd, np.cos(a) * wd
     p0 = np.c_[px - sx_, -py / SE - sy_, l / CE - .01]; p1 = np.c_[px + sx_, -py / SE + sy_, l / CE - .01]; p2 = np.c_[px + np.cos(a) * lean, -py / SE + np.sin(a) * lean, l / CE + h]
     o = len(VV) * 3 * N; VV.append(np.stack([p0, p1, p2], 1).reshape(-1, 3)); FF.append(np.arange(3 * N).reshape(-1, 3) + o)
     k_ = rng.uniform(.65, 1.35, N)[:, None]; tip = (lush * hue + dry * (1 - hue)) * k_ * 1.25; root = tip * .5; CC.append(np.stack([root, root, tip], 1).reshape(-1, 3))
@@ -223,6 +229,9 @@ q = (dRiver < 1.5); cells = q[:-1, :-1] & q[1:, 1:] & (gy[:-1, :-1] > -.62); ii 
 if SEA: q = dRiver < 1.0; cells = q[:-1, :-1] & q[1:, 1:]; ii = (yy[:-1, :-1] * n + xx[:-1, :-1])[cells]; used = np.unique(np.r_[ii, ii + 1, ii + n, ii + n + 1]); re = np.full(H.size, -1); re[used] = np.arange(len(used)); fx, fy = gx.ravel()[used], gy.ravel()[used]
 top = river[np.argmin(abs(river[:, 1] + .55))]; splash = np.clip(1 - np.hypot((fx - top[0]) / 1.0, (fy - top[1]) / 1.15), 0, 1) ** .7 * (0 if D.get('nofall') else 1)
 put(mesh('water', np.c_[fx, -fy / SE, np.full(len(fx), WATER / CE)], re[np.c_[ii, ii + n, ii + n + 1, ii + 1]], water, True, {'deep': np.clip(WATER - H.ravel()[used], 0, 1), 'foam': splash if not SNOW else splash * 0, 'ice': ICE.ravel()[used]}))
+if WIDE and not SEA and not SNOW and not D.get('nofall'):      # the same water, high above the fall
+    lv = D['mountains']['h'] - .2; q = (dRiver < 1.2) & (gy < D['mountains']['y'] - .3); cells = q[:-1, :-1] & q[1:, 1:]; ii = (yy[:-1, :-1] * n + xx[:-1, :-1])[cells]; us = np.unique(np.r_[ii, ii + 1, ii + n, ii + n + 1]); re = np.full(H.size, -1); re[us] = np.arange(len(us)); ux, uy = gx.ravel()[us], gy.ravel()[us]
+    put(mesh('upper', np.c_[ux, -uy / SE, np.full(len(ux), lv / CE)], re[np.c_[ii, ii + n, ii + n + 1, ii + 1]], water, True, {'deep': np.clip(lv - H.ravel()[us], 0, 1), 'foam': ux * 0, 'ice': ux * 0}))
 # the fall: a broad curtain over the lip of the mountain
 F = Sh('fall'); fv = F.n('VectorMath', {0: F.pos(), 1: (3.4, .3, .32)}, operation='MULTIPLY'); st = F.noise(2.2, 5., fv, .6); fc = F.mix(F.ramp(st, .36, .62), C('#3aa3c4'), C('#ffffff')); fall_m = F.end(F.n('MixShader', {0: .35, 1: F.n('BsdfDiffuse', {'Color': fc}), 2: F.n('Emission', {'Color': fc, 'Strength': .55})}))
 if not SNOW and not D.get('nofall'):
@@ -681,10 +690,20 @@ def tree(kind_, x, y, s_):                              # what would stand in or
     global nt; n_ = len(COL.objects); plant(kind_, x, y, s_); u, v = x - CX, y - at(H, x, y)[0] - CY + at(H, CX, CY)[0]
     if abs(u) < 1.75 and -.75 < v < (.95 if kind_.startswith(('bush', 'fern', 'banana', 'bloom')) else 2.6) and (v > 0 or abs(u) < 1.6): [bpy.data.objects.remove(o) for o in list(COL.objects)[n_:]]; print('no', kind_, round(x, 2), round(y - at(H, x, y)[0], 2)); return
     woods.append((x, y, s_, kind_)); nt += 1
+if WIDE:
+    D['trees'] = []
+    for x, yl, s_, nm in json.load(open(WIDE)):          # back from the picture to the ground
+        y = yl
+        for _ in range(12): y = yl + at(H, x, y)[0]
+        D['trees'].append((nm, x, y, s_))
 for nm, x, y, s_ in D['trees']: tree(nm, x, y, s_); spots.append((x, y, s_ * .7))
 TREES = ['palm', 'canopy', 'canopy2', 'palm', 'canopy3', 'palm'] if STORM else ['palm'] * 7 if SEA else ['sakura', 'sakura2', 'maple', 'sakura3', 'sakura', 'maple', 'sakura2'] if BLOOM else ['bare', 'bare', 'pine', 'bare', 'bare', 'bare', 'pine'] if SNOW else ['canopy', 'canopy2', 'palm', 'canopy3', 'canopy', 'canopy2', 'palm'] if WILD else ['amber', 'gold', 'amber', 'gold', 'scarlet', 'green', 'pine']; BUSH = ['banana', 'fern', 'bushgreen', 'treefern', 'fern', 'bushhib'] if STORM else ['bushhib', 'fern', 'bushgreen', 'bushvio', 'fern', 'bushsun'] if SEA else ['bushazalea', 'bushgreen', 'bushpink', 'bushgreen', 'bushazalea', 'bushgreen'] if BLOOM else ['bush', 'bushfrost', 'bushfrost', 'bush', 'bushfrost', 'bushfrost'] if SNOW else ['banana', 'fern', 'fern', 'bushjungle', 'fern', 'bloom'] if WILD else ['bush', 'bush', 'bushwine', 'bushred', 'bush', 'bushgold']
-for _ in range(9000):
-    x, y = rng.uniform(VIEW[0] - .8, VIEW[2] + .8), rng.uniform(-1.2, VIEW[3] + 2.2); out = x < -.6 or x > EASTEND or y > 14.6 or y < .2; pines = at(forest, x, y)[0] > .35
+glade = field(2.6, 32) if WIDE else None
+for _ in range(9000 if not WIDE else int(9000 * SIZE)):
+    x, y = rng.uniform(VIEW[0] - .8, VIEW[2] + .8), rng.uniform(-1.2 if not WIDE else VIEW[1] - 1, VIEW[3] + (2.2 if not WIDE else 4)); out = x < -.6 or x > EASTEND or y > 14.6 or y < .2; pines = at(forest, x, y)[0] > .35
+    if WIDE:
+        if within(x, y - at(H, x, y)[0], .3) or (at(glade, x, y)[0] > (.75 if SNOW else 1.15) and rng.random() < .93): continue
+        out = True
     kind_ = ('palm' if WILD or SEA else 'pine') if (pines and rng.random() < (.45 if WILD else .3 if BLOOM else .75)) else TREES[rng.integers(6)]; s_ = rng.uniform(.8, 1.12) if kind_ != 'pine' else rng.uniform(.75, 1.15); R_ = (1.0 if kind_ not in ('pine', 'palm') else .55 if kind_ == 'pine' else .75) * s_; s_ *= 1 if out else .82; R_ *= 1 if out else .82; tall = (2.3 if not (WILD or SEA) else 2.95) * s_ * CE + R_ * SE * .6
     r = R_ * (.62 if out else .8); near = any((a - x) ** 2 + ((b - y) * 1.25) ** 2 < (r + c * .85) ** 2 for a, b, c in spots)
     if not near and (out or (DRAFT and rng.random() < .07)) and free(x, y, r * .45) and not hides(x, y, tall, R_ * 2): tree(kind_, x, y, s_); spots.append((x, y, r)); continue
@@ -696,7 +715,7 @@ if DRAFT: json.dump([[k_, round(float(x), 2), round(float(y), 2), round(float(s_
 P, V_ = [], []; tone = {'amber': ('#d9701a', '#e89a2c'), 'gold': ('#e8a81c', '#c98a1c'), 'scarlet': ('#c23a18', '#e0602a'), 'bushwine': ('#98183c', '#c03050'), 'bushred': ('#c23a18', '#e0602a'), 'sakura': ('#f7b9cd', '#ffe0ea'), 'sakura2': ('#ec86a8', '#f7b0c8'), 'sakura3': ('#fff2f6', '#f8d4e0')}
 for x, y, s_, k_ in woods if not SNOW else []:
     if k_ not in tone: continue
-    m = int((420 if k_[0] != 'b' or k_ not in ('bushwine', 'bushred') else 40) * s_); a = rng.uniform(0, 6.28, m); q = rng.exponential(.8, m) * s_ + .25; px, py = x + np.cos(a) * q + .35 * s_, y + np.sin(a) * q * .8 + .1; P.append(np.c_[px, py]); V_.append(np.array([C(tone[k_][i])[:3] for i in rng.integers(0, 2, m)]))
+    m = int((420 if k_[0] != 'b' or k_ not in ('bushwine', 'bushred') else 40) * s_ * (.4 if WIDE else 1)); a = rng.uniform(0, 6.28, m); q = rng.exponential(.8, m) * s_ + .25; px, py = x + np.cos(a) * q + .35 * s_, y + np.sin(a) * q * .8 + .1; P.append(np.c_[px, py]); V_.append(np.array([C(tone[k_][i])[:3] for i in rng.integers(0, 2, m)]))
 if P:
     P, V_ = np.concatenate(P), np.concatenate(V_); ok = (at(dRiver, P[:, 0], P[:, 1]) > .8) & (at(steep, P[:, 0], P[:, 1]) < 1.2); P, V_ = P[ok], V_[ok]; m = len(P); N_ = rng.standard_normal((m, 3)) * .3 + [0, 0, 1]; N_ /= np.linalg.norm(N_, axis=1)[:, None]
     v, f = leaves(np.c_[P[:, 0], -P[:, 1] / SE, at(H, P[:, 0], P[:, 1]) / CE + .035 + .03 * rng.random(m)], N_, .05, rng); q = Sh('litter'); put(mesh('litter', v, f, q.surf(q.attr('tint', 'Color'), .8), False, {'tint': np.repeat(V_ * rng.uniform(.7, 1.2, (m, 1)), 4, 0)}))

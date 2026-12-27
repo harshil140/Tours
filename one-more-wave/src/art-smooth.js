@@ -30,7 +30,7 @@
   /* the foes of this wave and the next, those they break into, the hero and the soldiers */
   Art.ready = (run, diff) => {
     const kinds = new Set(['swarm']); for (const n of [0, 1]) for (const g of OMW.wavePlan(run.seed, run.wave + n, diff, run.mode)) kinds.add(g.type);
-    const gone = [], h = 'h_' + run.commander, list = [...['a_', 'x_', 'd_'].flatMap(p => [...kinds, 'guard', ...Art.ranks(run).map(r => 'guard' + r)].map(k => p + k)), h, h + '_atk', h + '_pow', h + '_fall']; want = new Set(list);
+    const gone = [], h = 'h_' + run.commander, list = [...['a_', 'x_', 'd_'].flatMap(p => [...kinds, 'guard', ...Art.ranks(run).map(r => 'guard' + r)].map(k => p + k)), h, h + '_atk', h + '_pow', h + '_fall', ...(/sunpriest|necromancer/.test(h) ? [h + '_wings'] : [])]; want = new Set(list);
     for (const [name, im] of held) if (im && !want.has(name)) { const b = Art.store[name]; Art.store[name] = im; if (b !== im && b.close) gone.push(b); if (name.endsWith('_splitter')) Art.store[name.replace('splitter', 'shard')] = im; held.delete(name); } /* the browser frees what nobody holds */
     if (gone.length) setTimeout(() => { for (const b of gone) b.close(); }, 1000); /* at once, not whenever the browser gets round to it */
     for (const n of list) hold(n, n.startsWith('h_') ? b => Art.finished(b) : n.startsWith('a_') ? b => Art.measured(b, n.slice(2)) : null);

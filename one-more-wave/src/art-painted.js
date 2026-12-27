@@ -16,8 +16,15 @@
   const WALK = ['grunt', 'tank', 'regen', 'shield', 'splitter', 'support', 'runner', 'swarm', 'shard', 'colossus', 'brood', 'shade', 'devourer', 'raven', 'hound', 'pavise', 'jelly', 'watcher'];
   for (const t in REAL) { IMG[t] = IMG['r1_' + t]; if (!IMG['r2_' + t]) IMG['r2_' + t] = IMG[t]; /* the bows look the same when mastered */ if (IMG['rw_' + t]) IMG['w_' + t] = IMG['rw_' + t]; }
   IMG.shard = IMG.splitter; IMG.a_shard = IMG.a_splitter; IMG.d_shard = IMG.d_splitter; Art.real = t => !!REAL[t] || WALK.includes(t);
+  /* an upgrade never makes a tower smaller: each step stands a little higher than the one before, the last one broad and tall */
+  const FEET = 380; /* the stone foot of every building picture, in pixels (tools/slice_real.py) */
+  const sizes = {}, grows = type => {
+    if (sizes[type]) return sizes[type]; const [a, b, c] = [1, 2, 3].map(n => IMG['r' + n + '_' + type]), fit = (im, n) => Math.min(35 / FEET, (52 + n * 4) / im.naturalHeight); let k2 = Math.max(fit(b, 2), Math.min(41 / b.naturalWidth, 62 / b.naturalHeight, fit(a, 1) * a.naturalHeight * 1.04 / b.naturalHeight)), h2 = k2 * b.naturalHeight;
+    const k3 = Math.max(fit(c, 3), Math.min(45 / c.naturalWidth, 67 / c.naturalHeight, h2 * 1.05 / c.naturalHeight)), h3 = k3 * c.naturalHeight; if (h2 > h3 * .98) { h2 = h3 * .98; k2 = h2 / b.naturalHeight; }
+    const out = [Math.min(fit(a, 1), h2 * .95 / a.naturalHeight), k2 * .965, k2, k3]; if (a.naturalWidth && b.naturalWidth && c.naturalWidth) sizes[type] = out; return out;
+  };
   /* which building stands at an upgrade stage, and its size: feet of equal width, higher with every stage */
-  const house = (type, st) => { const fused = TOWERS[type].fused, n = (fused ? [1, 1, 2, 2] : [1, 2, 2, 3])[st.stage], im = IMG['r' + n + '_' + type], k = fused ? Math.min(40 / 190, (68 + st.stage * 1.5) / im.naturalHeight) : Math.min(35 / 190, (52 + n * 4) / im.naturalHeight) * (st.stage === 1 && !fused ? .94 : 1); return { im, w: im.naturalWidth * k, h: im.naturalHeight * k, m: REAL[type][n - 1] }; };
+  const house = (type, st) => { const fused = TOWERS[type].fused, n = (fused ? [1, 1, 2, 2] : [1, 2, 2, 3])[st.stage], im = IMG['r' + n + '_' + type], k = fused ? Math.min(40 / FEET, (68 + st.stage * 1.5) / im.naturalHeight) : grows(type)[st.stage]; return { im, w: im.naturalWidth * k, h: im.naturalHeight * k, m: REAL[type][n - 1] }; };
   const has = n => IMG[n] && IMG[n].naturalWidth > 0;
   Art.img = n => (has(n) ? IMG[n] : null); Art.store = IMG;
   const smooth = g => { g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; };
@@ -121,6 +128,11 @@
     g.scale(k, k); g.translate(0, h / 2 - FOOT - (st.stage ? 2 : 0)); Art.drawTower(g, type, -.35, .1, 0, false, st);
   };
 
+  /* a picture painted at the screen's own size, laid down pixel on pixel: half a pixel beside it every edge would be smeared over two. While the map slides it glides along freely */
+  R.exact = function (img, x, y, w, h) {
+    const c = this.c, d = this.dpr; if (!(this.roams && this.roams())) { const m = c.getTransform(); if (!m.b && !m.c && Math.abs(m.a - d) < .002 && Math.abs(m.d - d) < .002) { c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(img, Math.round(m.e + x * d), Math.round(m.f + y * d)); c.setTransform(m); return; } }
+    c.drawImage(img, x, y, w, h);
+  };
   const oldTowerAt = R.drawTowerAt;
   R.drawTowerAt = function (t, type, angle, anim, time, tier) {
     if (!painted(type)) return oldTowerAt.call(this, t, type, angle, anim, time, tier);
@@ -129,7 +141,7 @@
     const st = S.of(type, t.a, t.b, t.emp), look = type + st.a + st.b + ':' + lv, top = st.stage > 2;
     if (top && type !== 'frost') this.aura(px, py + 11 * k, d.w * .62 * k, TOWERS[type].color, time);
     const img = this.budget('pt:' + look, 'pt:' + look + ':' + frame + (Art.snowed(type) ? 's' : ''), 84, 100, 42, 75, g => { towerBody(g, type, frame / 10, st, true, true); if (Art.snowed(type)) Art.snowcap(g); if (REAL[type] && !TOWERS[type].fused) Art.jewels(g, st.a, st.b); pips(g, type, lv); });
-    c.drawImage(img, px - 42 * k, py - 75 * k, 84 * k, 100 * k);
+    this.exact(img, px - 42 * k, py - 75 * k, 84 * k, 100 * k);
     if (type === 'venom' && st.b > 1 && has('a_slime')) { const im = IMG.a_slime, w = im.naturalWidth / 8, h = 11 * k; c.drawImage(im, w * (Math.floor(time * 7) % 8), 0, w, im.naturalHeight, px + 15 * k - h * w / im.naturalHeight / 2, py + 10 * k, h * w / im.naturalHeight, h); }
     if (type === 'ballista' && st.b > 0 && has('a_archer')) this.bowmen(t, angle, time, st.b, px, py, k);
     if (type === 'gale') { const { w, h } = house(type, st), s = t.id === undefined || t === this._ghost ? { a: time * 1.1, v: 1 } : this.sailTurn(t); Art.sails(c, [1, 2, 2, 3][st.stage], px - w * k / 2, py + (FOOT - h) * k, w * k, h * k, s.a, Math.min(1, Math.max(0, s.v - 2) / 9)); }
@@ -221,7 +233,7 @@
     }
     return out;
   }
-  Art.measured = (im, type) => { if (!gaits.has(im)) gaits.set(im, measure(im, type === 'guard' ? 9 : steps(type))); };
+  Art.measured = (im, type) => { if (!gaits.has(im)) gaits.set(im, measure(im, type.startsWith('guard') ? 9 : steps(type))); };
   Art.gait = function (c, im, beat, cells = 8, loop = cells) {
     let m = gaits.get(im); if (!m) gaits.set(im, m = measure(im, cells));
     const i = Math.floor(beat) % loop, q = beat - Math.floor(beat), o = m[i], n = m[(i + (q < .5 ? loop - 1 : 1)) % loop], z = Math.abs(q - .5), up = o[0] + (n[0] - o[0]) * z, x = o[1] + (n[1] - o[1]) * z, sy = Math.max(.92, Math.min(1.09, up / o[0]));

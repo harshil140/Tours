@@ -42,12 +42,12 @@
   /* a finished tower breathes its own light: no rings, a glow on the ground and a few slow motes */
   R.aura = function (x, y, r, col, time) {
     const c = this.c; c.save(); c.globalCompositeOperation = 'lighter'; c.save(); c.translate(x, y); c.scale(1, .5); this.blob(col, 0, 0, r * 1.75, .3 + Math.sin(time * 1.3) * .06); c.restore();
-    for (let i = 0, few = this.crowd > .4; i < 4; i += few ? 2 : 1) { const q = (time * .21 + i / 4) % 1, a = i * 2.51 + time * .45, z = Math.sin(q * Math.PI), X = x + Math.cos(a) * r * 1.05, Y = y + Math.sin(a) * r * .42 - q * r * 2.6; this.blob(col, X, Y, r * .17, z * .8); if (!few) this.blob('#fff6e0', X, Y, r * .06, z * .9); }
+    for (let i = 0, few = this.crowd > .4; i < 4; i += few ? 2 : 1) { const q = (time * .21 + i / 4) % 1, a = i * 2.51 + time * .45, z = Math.sin(q * Math.PI), X = x + Math.cos(a) * r * 1.05, Y = y + Math.sin(a) * r * .42 - q * r * 2.6; this.blob(col, X, Y, r * .11, z * .7); if (!few) this.blob('#fff6e0', X, Y, r * .035, z * .8); }
     c.restore();
   };
 
   /* ---------- the moment a tower is built or grows ---------- m.up counts the seconds since */
-  let sheet = null; const LAST = .85;
+  let sheet = null; const LAST = Art.GROW_TIME || .85;
   R.sheen = function (t, m, col, paint) {
     const q = m.up / LAST; if (q >= 1) return; const k = this.scale / Art.TILE, d = this.dpr || 1, w = Math.ceil(84 * k * d), h = Math.ceil(100 * k * d); if (!sheet) sheet = document.createElement('canvas'); if (sheet.width !== w || sheet.height !== h) { sheet.width = w; sheet.height = h; }
     const g = sheet.getContext('2d'), c = this.c, X = this.sx(t.x, t.y) - 42 * k, Y = this.sy(t.x, t.y) - 75 * k; g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.clearRect(0, 0, w, h); g.setTransform(d, 0, 0, d, -X * d, -Y * d);

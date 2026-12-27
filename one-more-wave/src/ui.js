@@ -44,7 +44,7 @@
   const emblem = (id, face) => { const P = globalThis.OMW_PAINT || {}, own = face && P['s_' + id] && P['p_' + id]; return `<div class="emblem${own ? ' face' : ''}" style="--c:${COMMANDERS[id].color}"><img alt="" src="${own || P[EMBLEM[id]] || ''}"></div>`; }; /* face: the mystical heroes show themselves */
   const towerImg = type => `<img class="ticon" alt="" style="--c:${TOWERS[type].color}" src="${sprite('t' + type, 160, (g, n) => Art.towerIcon(g, type, n))}">`;
   /* the tower as it stands, or as it would look one upgrade from now */
-  const stageImg = (t, p) => { const n = { a: t.a + (p === 0), b: t.b + (p === 1), emp: t.emp + (p === 'emp') }; return sprite(['t', t.type, n.a, n.b, n.emp], 160, (g, z) => Art.towerIcon(g, t.type, z, n)); };
+  const stageImg = (t, p) => { const n = { a: t.a + (p === 0), b: t.b + (p === 1), emp: t.emp + (p === 'emp') }; return sprite(['t', t.type, n.a, n.b, n.emp, p === undefined ? '' : 'up'], 160, (g, z) => { if (!(t.type === 'barracks' && p !== undefined && p !== 'emp' && Art.soldier(g, Object.assign({ type: t.type }, n), z))) Art.towerIcon(g, t.type, z, n); }); };
   const enemyImg = type => `<img class="eicon" alt="" src="${sprite('e' + type, 128, (g, n) => Art.enemyIcon(g, type, n))}">`;
   const dmgName = { physical: 'Physical', fire: 'Fire hits', burn: 'Burn', frost: 'Frost', poison: 'Poison', lightning: 'Lightning', explosion: 'Explosions', blood: 'Drain', gold: 'Coin' };
   const dmgColor = { physical: '#d9b27c', fire: '#ff9a4a', burn: '#ff6a1f', frost: '#7fd8ff', poison: '#8ee04a', lightning: '#b58cff', explosion: '#ffcf4a', blood: '#e0489c', gold: '#ffe08a' };
@@ -523,7 +523,7 @@
       t.innerHTML = this.inspectHtml(this.sel);
       for (const q of ['.phead small', '.stats']) { const a = $('#dock ' + q), b = t.querySelector(q); if (a && b && a.innerHTML !== b.innerHTML) a.innerHTML = b.innerHTML; }
     },
-    select(t) { this.sel = t; this.cmd = null; this.heroPanel = this.dockOpen = false; this.placing = this.ghost = this.moving = null; this.confirmSell = false; this.dockHtml = null; this.renderDock(); },
+    select(t) { this.sel = t; this.cmd = null; this.heroPanel = this.dockOpen = false; this.placing = this.ghost = this.moving = null; this.confirmSell = false; this.dockHtml = null; this.renderDock(); if (Art.dressing) Art.dressing(t); },
     changed() { this.sim.refresh(); this.dockHtml = null; this.renderDock(); this.save(); },
 
     /* ---------- board input ---------- */

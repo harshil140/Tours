@@ -340,7 +340,7 @@
         if (view.selected === t) { c.strokeStyle = '#ffd86b'; c.lineWidth = 2.5; c.beginPath(); c.ellipse(px, py + s * 0.2, s * 0.52, s * 0.32, 0, 0, TAU); c.stroke(); }
         if (view.moving === t) c.globalAlpha = 0.35;
         this.drawTowerAt(t, t.type, this.ang(r.angle), r.anim, T + t.id * 0.7, t.a + t.b); c.globalAlpha = 1;
-        if (t.emp) this.text('+' + t.emp, px + s * 0.34, py - s * 0.34, s * 0.22, '#ffd86b');
+        if (t.emp) this.text('+' + t.emp, px + s * 0.43, py + s * 0.33, s * 0.15, '#ffd86b');
         if (t.type === 'reactor' || t.type === 'overload') this.crystal(t, px, py, Math.min(1, r.energy / sim.baseStats(t).ex.capacity), dt, T);
         if (r.charge > 0) this.text('x' + Math.round(r.charge), px - s * 0.34, py - s * 0.34, s * 0.22, '#ff9a8a');
         if (r.stun > 0) { this.blob('#ff4a5a', px, py, s * 0.6, 0.7); this.text('STUN', px, py - s * 0.4, s * 0.2, '#fff'); }

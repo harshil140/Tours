@@ -87,21 +87,22 @@
   /* muzzle flashes, and a pillar of light when a tower is built or upgraded */
   const drawTowerAt = R.drawTowerAt;
   R.drawTowerAt = function (t, type, ang, anim, T, lv) {
-    const j = state(this), grown = t.id !== undefined && j.towers.get(t.id), fresh = grown && grown.up < .85;
-    if (fresh) { /* it settles onto its stones: a little squat, then up */
+    const j = state(this), grown = t.id !== undefined && j.towers.get(t.id), fresh = grown && grown.up < Art.GROW_TIME;
+    if (grown && grown.lv >= 0 && (grown.lv !== lv || grown.type !== type || grown.emp !== t.emp)) drawTowerAt.call(this, Object.assign({}, t, { a: grown.a, b: grown.b, emp: grown.emp }), grown.type, ang, anim, T, grown.lv); /* the old one, once more: the new one grows from the next picture on */
+    else if (fresh) { /* it settles onto its stones: a little squat, then up */
       grown.up += j.jdt; const c = this.c, x = this.sx(t.x, t.y), y = this.sy(t.x, t.y) + 14 * this.scale / Art.TILE, q = Math.min(1, grown.up / .42), z = Math.sin(q * Math.PI * 2) * (1 - q) * .07;
-      c.save(); c.translate(x, y); c.scale(1 + z, 1 - z); c.translate(-x, -y); drawTowerAt.call(this, t, type, ang, anim, T, lv); if (on(this)) this.sheen(t, grown, OMW.TOWERS[type].color, () => drawTowerAt.call(this, t, type, ang, 0, T, lv)); c.restore();
+      c.save(); c.translate(x, y); c.scale(1 + z, 1 - z); c.translate(-x, -y); this.risen(t, type, grown, () => drawTowerAt.call(this, t, type, ang, anim, T, lv), o => drawTowerAt.call(this, Object.assign({}, t, o), o.type, ang, anim, T, o.lv)); if (on(this)) this.sheen(t, grown, OMW.TOWERS[type].color, () => drawTowerAt.call(this, t, type, ang, 0, T, lv)); c.restore();
     } else drawTowerAt.call(this, t, type, ang, anim, T, lv);
     if (!on(this) || t.id === undefined) return;
     const col = OMW.TOWERS[type].color, z = -Art.muzzle(type) / Art.TILE;
     let m = j.towers.get(t.id);
-    if (!m) { m = { anim: 0, lv: -1, type, x: t.x, y: t.y }; j.towers.set(t.id, m); if (j.primed) m.lv = -2; else m.lv = lv; }
-    if (m.lv !== lv || m.type !== type) {
-      const snow = OMW.MAP.id === 'gorge'; m.up = 0; light(this, t.x, t.y + .1, 1.5, col, snow ? .25 : .45, .8);
+    if (!m) { m = { anim: 0, lv: -1, type, x: t.x, y: t.y, a: t.a, b: t.b, emp: t.emp }; j.towers.set(t.id, m); if (j.primed) m.lv = -2; else m.lv = lv; }
+    if (m.lv !== lv || m.type !== type || m.emp !== t.emp) {
+      const snow = OMW.MAP.id === 'gorge'; m.up = 0; m.old = m.lv < 0 ? null : { type: m.type, a: m.a, b: m.b, emp: m.emp, lv: m.lv }; if (type === 'barracks' || type === 'royalguard') for (const o of this.troops || []) if (o.t === t) for (let i = 0; i < 6; i++) emit(this, { x: o.x + rand(-.2, .2), y: o.y + .05, z: rand(0, .5), kind: 'glow', c: i % 2 ? '#ffd890' : '#fff4d8', vz: rand(.3, .8), s: rand(.016, .03), life: rand(.7, 1.3) }); light(this, t.x, t.y + .1, 1.5, col, snow ? .25 : .45, .8);
       /* dust, or snow, is pushed out along the ground; motes of its own colour drift up after it */
       for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + rand(-.2, .2), v = rand(.7, 1.3); emit(this, { x: t.x + Math.cos(a) * .42, y: t.y + .27 + Math.sin(a) * .15, z: 0, kind: 'smoke', c: snow ? '#f2f6ff' : ['#d9c6a2', '#c8b48e'][i % 2], vx: Math.cos(a) * v, vy: Math.abs(Math.sin(a)) * v * .3, s: rand(.06, .1), life: rand(.45, .8), drag: 3.6 }); }
       for (let i = 0; i < 8; i++) { const a = rand(0, TAU); emit(this, { x: t.x + Math.cos(a) * rand(.3, .5), y: t.y + .1 + Math.sin(a) * .2, z: rand(0, .4), kind: 'glow', c: i % 3 ? col : '#ffd890', vz: rand(.4, 1), s: rand(.018, .034), life: rand(.8, 1.4) }); }
-      m.lv = lv; m.type = type;
+      m.lv = lv; m.type = type; m.a = t.a; m.b = t.b; m.emp = t.emp;
     } else if (anim > m.anim + 1e-4 && type !== 'barracks' && type !== 'royalguard') {
       if (type === 'venom') spray(this, 5, t.x, t.y, z, 'drop', ['#6cc22a', '#a8e85a'], .9, 2, .035, .4, 9);
       else if ((type === 'mortar' || type === 'goldcannon') && Art.tubes(type)) light(this, t.x, t.y, 1, '#ff9a4a', .3, .16); /* flame and smoke come from each tube in turn: R.lob */

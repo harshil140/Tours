@@ -76,7 +76,7 @@
   const HIP = .46;
   function guard(m, X, Y, time) {
     { const o = m.src || m; const look = Art.facing ? Art.facing(o, m.face, time) : m.face; if (look !== m.face) m = Object.assign({}, m, { src: o, face: look }); }
-    const c = this.c, k = this.scale / Art.TILE, who = m.gold && img('a_knight') ? 'knight' : 'guard', H = m.gold ? 42 : 39, base = img('a_' + who), hit = img('x_' + who), a = m.src || m, px = X(m.x, m.y), py = Y(m.x, m.y) + 9 * k;
+    const c = this.c, k = this.scale / Art.TILE, who = m.gold && img('a_knight') ? 'knight' : 'guard', H = m.gold ? 42 : 39, rank = m.gold ? '' : Art.rank(m.t), base = Art.uniform('a_', who, rank), hit = Art.uniform('x_', who, rank), a = m.src || m, px = X(m.x, m.y), py = Y(m.x, m.y) + 9 * k;
     /* the list holds copies, so the clock of the blow lives on the soldier itself */
     const dt = a._at === undefined ? 0 : Math.max(0, Math.min(.05, time - a._at)); a._at = time;
     if (m.swing > 0 && !(a._was > 0)) a._blow = 0; a._was = m.swing;
@@ -86,7 +86,7 @@
     /* the stride follows the ground covered, and a short memory of walking hides single still frames */
     const went = a._gx === undefined ? 0 : Math.hypot(m.x - a._gx, m.y - a._gy); a._gx = m.x; a._gy = m.y; a._stride = ((a._stride || 0) + Math.min(.4, went) * 1.25) % 1; const gx = went > .0004 ? (m.x - a._ox0) / Math.max(dt, .008) : 0; a._ox0 = m.x; a._go = m.moving && went > 0 ? .12 : Math.max(0, (a._go || 0) - dt);
     const b = a._blow, on = b !== undefined && hit, walks = !m.engaged && a._go > 0, im = on || m.engaged && hit ? hit : base, f = on ? blow(b) : im === hit ? 0 : walks ? Math.floor(a._stride * 12) % 6 : 6, cells = im === hit ? 15 : 9;
-    const s = H / base.naturalHeight, iw = im.naturalWidth / cells, W = iw * s, h0 = im.naturalHeight * s, w = W + 6, h = h0 + 6, foot = H * base.naturalWidth / 9 / base.naturalHeight, tag = 'gd' + !!m.gold + (im === hit);
+    const s = H / base.naturalHeight, iw = im.naturalWidth / cells, W = iw * s, h0 = im.naturalHeight * s, w = W + 6, h = h0 + 6, foot = H * base.naturalWidth / 9 / base.naturalHeight, tag = 'gd' + !!m.gold + rank + (im === hit);
     const paintAt = f => this.ownPose(a, tag, tag, tag + f, w, h, w / 2, h0 + 3, g => {
       const draw = () => g.drawImage(im, iw * f, 0, iw, im.naturalHeight, -W / 2, -h0, W, h0); g.imageSmoothingQuality = 'high'; draw(); Art.finish(g, draw, w, H);
       if (m.gold && who === 'guard') { g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(255,190,50,.34)'; g.fillRect(-w, -h, w * 2, h * 2); }
@@ -104,7 +104,7 @@
     };
     if (this.shadowOf) this.shadowOf(pic, px + ox * k, py, side * size, -w / 2 * k, -(h0 + 3) * k, w * k, h * k);
     Art.contact(c, px, py, foot * .46 * k, foot * .15 * k);
-    c.strokeStyle = m.gold ? 'rgba(255,205,80,.5)' : 'rgba(140,205,255,.42)'; c.lineWidth = .8 * k; c.beginPath(); c.ellipse(px, py, foot * .38 * k, foot * .14 * k, 0, 0, TAU); c.stroke();
+    c.strokeStyle = m.gold || rank.endsWith('3') ? 'rgba(255,205,80,.34)' : 'rgba(170,215,255,.24)'; c.lineWidth = .7 * k; c.beginPath(); c.ellipse(px, py, foot * .38 * k, foot * .14 * k, 0, 0, TAU); c.stroke();
     c.save(); c.translate(px + ox * k, py + (1.5 + body.y) * k); c.rotate(m.face * lean + body.a); c.scale(side * size * (1 + body.s), breathe * size); if (im === base && walks) Art.gait(c, base, a._stride * 12, 9, 6); draw(pic); c.restore();
     if (m.hp < .999) { const bw = 16 * k, y = py - (H + 5) * k; this.bar(px, y, bw, 2.6 * k, m.hp, m.hp < .4 ? 'hurt' : 'ally'); }
   }
@@ -117,7 +117,7 @@
   /* bosses go down slowly and stay longer */
   const spell = o => o.gone ? [9, -9, GONE] : o.boss ? [1.7, 1.8, .9] : [DOWN, LIE, FADE];
   R.squads = function (sim, run) {
-    if (sim.active) for (const t of run.towers) if (OMW.TOWERS[t.type].kind === 'guard') for (const m of sim.rt(t).squad) { if (m.dead && !m._fell && img('d_guard')) fall(this, { type: 'guard', x: m.x, y: m.y, face: m.face, gold: t.type === 'royalguard' }); m._fell = m.dead; }
+    if (sim.active) for (const t of run.towers) if (OMW.TOWERS[t.type].kind === 'guard') for (const m of sim.rt(t).squad) { if (m.dead && !m._fell && img('d_guard')) fall(this, { type: 'guard', x: m.x, y: m.y, face: m.face, gold: t.type === 'royalguard', rank: Art.rank(t) }); m._fell = m.dead; }
     return squads.call(this, sim, run);
   };
   R.consume = function (sim) {
@@ -136,7 +136,7 @@
         c.translate(px, foot); c.scale(o.face * k, k); if (low) { c.scale(1, 1 - z * .55); c.rotate(-z * .18); } else { c.translate(-z * H * .18, -Math.sin(q * Math.PI) * 4); c.rotate(-z * 1.42); c.scale(1 - z * .12, 1); }
         c.drawImage(im, iw * 2, 0, iw, im.naturalHeight, -W / 2, -H + (low ? 0 : z * W * .22), W, H); if (o.ice) this.blob('#9fe6ff', 0, -H * .3, H * .5, .5 * a); c.restore(); continue;
       }
-      if (o.type === 'guard') { const im = img('d_' + who), s = guardH / im.naturalHeight, iw = im.naturalWidth / 8; w = iw * s; h = im.naturalHeight * s; paint = g => g.drawImage(im, iw * f, 0, iw, im.naturalHeight, -w / 2, -h, w, h); }
+      if (o.type === 'guard') { const im = Art.uniform('d_', who, o.rank), s = guardH / im.naturalHeight, iw = im.naturalWidth / 8; w = iw * s; h = im.naturalHeight * s; paint = g => g.drawImage(im, iw * f, 0, iw, im.naturalHeight, -w / 2, -h, w, h); }
       else { const H = Art.unitHeight(o.type); [w, h] = Art.actCell('d_', o.type, H); paint = g => Art.drawAct(g, 'd_', o.type, f, H); }
       const key = 'dead:' + o.type + !!o.gold + !!o.ice, pic = this.budget(key, key + f, w + 6, h + 6, w / 2 + 3, h + 3, g => { g.imageSmoothingQuality = 'high'; paint(g); if (o.ice || tinted) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = o.ice ? 'rgba(150,220,255,.5)' : 'rgba(255,190,50,.34)'; g.fillRect(-w, -h - 6, w * 2, h * 2); } });
       c.save(); c.globalAlpha = a; c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(px, foot - k, w * (o.boss ? .28 : .34) * k, w * (o.boss ? .06 : .09) * k, 0, 0, TAU); c.fill();

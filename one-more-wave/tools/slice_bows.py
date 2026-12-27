@@ -1,5 +1,5 @@
 """The four elemental bows: python3 -I tools/slice_bows.py <dir>   (tower_ and bow_ fire|frost|storm|venom .png on white)
-   become r1_<type>.webp, the stone foot 190 px wide and centred like every other tower, and rw_<type>.webp, 240 px wide."""
+   become r1_<type>.webp, the stone foot 380 px wide and centred like every other tower, and rw_<type>.webp, 480 px wide."""
 import sys, os, numpy as np
 from PIL import Image
 from scipy import ndimage as nd
@@ -13,7 +13,10 @@ def cut(im, holes, glow=None):
     return np.dstack([np.clip(out, 0, 255), al * keep * 255])
 def shrink(a, w, h):
     f = a.copy(); f[..., :3] *= f[..., 3:] / 255; f = np.stack([np.asarray(Image.fromarray(f[..., i].astype('float32')).resize((w, h), Image.LANCZOS)) for i in range(4)], -1); al = np.clip(f[..., 3:], 0, 255); return Image.fromarray(np.dstack([np.clip(np.where(al > 1, f[..., :3] / np.maximum(al, 1) * 255, 0), 0, 255), al]).astype('uint8'), 'RGBA')
+def crisp(im):                                          # as in slice_real.py: the grain lost in shrinking is drawn again
+    f = np.asarray(im).astype(float).copy(); al = f[..., 3] / 255; lum = f[..., :3] @ [.35, .5, .15]; soft = lambda r: nd.gaussian_filter(lum * al, r) / np.maximum(nd.gaussian_filter(al, r), .05); inside = np.clip(nd.gaussian_filter(nd.grey_erosion(al, size=(5, 5)), 1.2), 0, 1)
+    f[..., :3] += ((np.clip((lum - soft(1.1)) * .75, -26, 26) + np.clip((lum - soft(9)) * .2, -16, 16)) * inside)[..., None]; return Image.fromarray(np.clip(f, 0, 255).astype('uint8'))
 for k, t in NAME.items():
-    a = cut(Image.open(f'{D}/tower_{k}.png'), 1e9); ys, xs = np.nonzero(a[..., 3] > 60); y0, y1 = ys.min(), ys.max() + 1; f = np.flatnonzero((a[int(y1 - (y1 - y0) * .12):y1, :, 3] > 90).any(0)); f0, f1 = f[0], f[-1] + 1; mid = (f0 + f1) // 2; half = int(max(mid - xs.min(), xs.max() + 1 - mid)) + 4; z = 190 / (f1 - f0)
-    b = np.pad(a, ((0, 0), (400, 400), (0, 0)))[y0:y1, 400 + mid - half:400 + mid + half]; im = shrink(b, round(b.shape[1] * z), round(b.shape[0] * z)); im.save(f'{OUT}/r1_{t}.webp', quality=90, method=6)
-    a = cut(Image.open(f'{D}/bow_{k}.png'), 1500, (1690, 880, 1170) if k == 'fire' else None); ys, xs = np.nonzero(a[..., 3] > 60); b = a[ys.min():ys.max() + 1, xs.min():xs.max() + 1]; w = shrink(b, 240, round(b.shape[0] * 240 / b.shape[1])); w.save(f'{OUT}/rw_{t}.webp', quality=90, method=6); print(t, im.size, w.size, 'top row', y0)
+    a = cut(Image.open(f'{D}/tower_{k}.png'), 1e9); ys, xs = np.nonzero(a[..., 3] > 60); y0, y1 = ys.min(), ys.max() + 1; f = np.flatnonzero((a[int(y1 - (y1 - y0) * .12):y1, :, 3] > 90).any(0)); f0, f1 = f[0], f[-1] + 1; mid = (f0 + f1) // 2; half = int(max(mid - xs.min(), xs.max() + 1 - mid)) + 4; z = 380 / (f1 - f0)
+    b = np.pad(a, ((0, 0), (400, 400), (0, 0)))[y0:y1, 400 + mid - half:400 + mid + half]; im = crisp(shrink(b, round(b.shape[1] * z), round(b.shape[0] * z))); im.save(f'{OUT}/r1_{t}.webp', quality=90, method=6)
+    a = cut(Image.open(f'{D}/bow_{k}.png'), 1500, (1690, 880, 1170) if k == 'fire' else None); ys, xs = np.nonzero(a[..., 3] > 60); b = a[ys.min():ys.max() + 1, xs.min():xs.max() + 1]; w = crisp(shrink(b, 480, round(b.shape[0] * 480 / b.shape[1]))); w.save(f'{OUT}/rw_{t}.webp', quality=90, method=6); print(t, im.size, w.size, 'top row', y0)

@@ -1,11 +1,11 @@
 """Cut the realistic tower and enemy pictures: python -I tools/slice_real.py <towers 1 dir> <towers 2 dir> <enemies dir> <second enemies dir> [bosses dir|-] [heroes dir|-] [soldiers dir|-] [fused towers dir|-] [hound and pavise dir]     (- skips one)
        attack_<name>.png and fall_<name>.png beside a walk become x_ and d_<name>.webp at the same scale and ground line
-Towers: <name>_1..3.png become r1_..r3_<name>.webp with the stone foot 190 px wide and centred; weapons become rw_<name>.webp.
+Towers: <name>_1..3.png become r1_..r3_<name>.webp with the stone foot 380 px wide and centred; weapons become rw_<name>.webp.
 Enemies: walk_<name>.png (4 x 2 cells) become a_<name>.webp, eight frames in a row on one ground line, and <name>.webp, the portrait."""
 import sys, os, numpy as np
 from PIL import Image
 from scipy import ndimage as nd
-A1, A2, E1, E2 = sys.argv[1:5]; OUT = os.environ.get('OMW_OUT') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'painted')
+FOOT = 380; A1, A2, E1, E2 = sys.argv[1:5]; OUT = os.environ.get('OMW_OUT') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'painted')
 def clean(im, loose=False):                                          # keep the figure and whatever large belongs to it; stray marks and dust go
     a = np.array(im.convert('RGBA')); lab, n = nd.label(a[..., 3] > 70); size = nd.sum(np.ones_like(lab), lab, range(1, n + 1)); keep = np.isin(lab, 1 + np.flatnonzero(size > max(size) * (.002 if loose else .012)))
     # a mark at the lower right corner is never part of the figure
@@ -16,6 +16,10 @@ def clean(im, loose=False):                                          # keep the 
 def save(a, name, q=88): Image.fromarray(a).save(os.path.join(OUT, name + '.webp'), quality=q, method=6)
 def shrink(a, w, h):                                    # premultiplied, so no dark or light fringe creeps in
     f = a.astype(float); f[..., :3] *= f[..., 3:] / 255; f = np.stack([np.array(Image.fromarray(f[..., i].astype('float32')).resize((w, h), Image.LANCZOS)) for i in range(4)], -1); al = np.clip(f[..., 3:], 0, 255); f[..., :3] = np.where(al > 1, f[..., :3] / np.maximum(al, 1) * 255, 0); f[..., 3:] = al; return np.clip(f, 0, 255).astype('uint8')
+def crisp(a, z=1.):                                     # shrinking softens stone and wood: the joints and grain are drawn again, the light a little deeper; edges and see-through glow stay as they are
+    f = a.astype(float); al = f[..., 3:] / 255; lum = f[..., :3] @ [.35, .5, .15]; soft = lambda r: nd.gaussian_filter(lum * al[..., 0], r) / np.maximum(nd.gaussian_filter(al[..., 0], r), .05)
+    inside = np.clip(nd.gaussian_filter(nd.grey_erosion(al[..., 0], size=(5, 5)), 1.2), 0, 1); add = np.clip((lum - soft(1.1 * z)) * .75, -26, 26) + np.clip((lum - soft(9 * z)) * .2, -16, 16); f[..., :3] += (add * inside)[..., None]
+    return np.clip(f, 0, 255).astype('uint8')
 def unpaper(im):                                        # white paper left between the legs and as a rim: gone, and the edge beside it softened
     a = np.array(im.convert('RGBA')); c = a[..., :3].astype(int); lo, hi = c.min(-1), c.max(-1); white = (lo > 214) & (hi - lo < 16) & (a[..., 3] > 0)
     lab, n = nd.label((lo > 243) & (hi - lo < 8) & (a[..., 3] > 200)); size = nd.sum(lab > 0, lab, range(1, n + 1)); seed = np.isin(lab, 1 + np.flatnonzero(size > 90)) | (a[..., 3] < 20)
@@ -49,12 +53,12 @@ for A, t in SETS:
     for i in (1, 2, 3):
         if not os.path.exists(f'{A}/{t}_{i}.png'): continue
         a = clean(Image.open(f'{A}/{t}_{i}.png')); ys, xs = np.nonzero(a[..., 3] > 60); y0, y1 = ys.min(), ys.max() + 1; low = a[int(y1 - (y1 - y0) * .12):y1, :, 3] > 90; c = np.flatnonzero(low.any(0)); f0, f1 = c[0], c[-1] + 1; mid = (f0 + f1) / 2; half = max(mid - xs.min(), xs.max() + 1 - mid) + 2
-        k = 190 / (f1 - f0); p = np.pad(a, ((0, 0), (400, 400), (0, 0))); b = p[y0:y1, int(400 + mid - half):int(400 + mid + half)]; b = shrink(b, round(b.shape[1] * k), round(b.shape[0] * k)); save(b, f'r{i}_{t}'); print(t, i, b.shape[1], b.shape[0])
+        k = FOOT / (f1 - f0); p = np.pad(a, ((0, 0), (400, 400), (0, 0))); b = p[y0:y1, int(400 + mid - half):int(400 + mid + half)]; b = shrink(b, round(b.shape[1] * k), round(b.shape[0] * k)); save(crisp(b), f'r{i}_{t}'); print(t, i, b.shape[1], b.shape[0])
 if len(sys.argv) > 8 and sys.argv[8] != '-':                                   # the castle gate at the end of the road is the mastered keep, cut larger
     a = clean(Image.open(sys.argv[8] + '/royalguard_2.png')); ys, xs = np.nonzero(a[..., 3] > 60); b = a[ys.min():ys.max() + 1, xs.min():xs.max() + 1]; save(shrink(b, 360, round(b.shape[0] * 360 / b.shape[1])), 'gate')
 for A, t in SETS:
     if not os.path.exists(f'{A}/{t}_weapon.png'): continue
-    a = clean(Image.open(f'{A}/{t}_weapon.png')); ys, xs = np.nonzero(a[..., 3] > 60); b = a[ys.min():ys.max() + 1, xs.min():xs.max() + 1]; k = 190 / b.shape[1]; b = shrink(b, 190, round(b.shape[0] * k)); save(b, 'rw_' + t); print('weapon', t, b.shape[:2])
+    a = clean(Image.open(f'{A}/{t}_weapon.png')); ys, xs = np.nonzero(a[..., 3] > 60); b = a[ys.min():ys.max() + 1, xs.min():xs.max() + 1]; k = FOOT / b.shape[1]; b = shrink(b, FOOT, round(b.shape[0] * k)); save(crisp(b), 'rw_' + t); print('weapon', t, b.shape[:2])
 NEW = ('hound', 'pavise') if len(sys.argv) > 9 else ()
 im_path = lambda t: f'{sys.argv[9] if t in NEW else sys.argv[5] if t in BOSS else E2 if t in ("runner", "swarm") else E1}/walk_{t}.png'
 BOSS = ('colossus', 'brood', 'shade', 'devourer') if len(sys.argv) > 5 and sys.argv[5] != '-' else ()

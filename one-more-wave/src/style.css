@@ -834,3 +834,5 @@ footer.pair{flex-wrap:nowrap!important;gap:8px}@media (orientation:portrait){foo
 .stall .hand{padding-top:10px}
 @media (orientation:landscape){.heldlist{display:grid;grid-template-columns:1fr 1fr;gap:6px}.held{margin:0}}
 .nudge{animation:nope .3s 2;box-shadow:0 0 0 2px #ffd86b,0 0 14px #ffd86b90}
+
+#nature{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:30;display:none}

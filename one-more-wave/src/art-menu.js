@@ -59,7 +59,7 @@
     c.globalCompositeOperation = 'lighter';
     set.fire.forEach(([fx, fy], i) => { const f = .5 + .3 * Math.sin(t * 7.3 + i * 2.1) + .2 * Math.sin(t * 12.7 + i * 5.3), r = w * (.011 + .003 * f); c.globalAlpha = .12 + .3 * f; c.drawImage(set.glow, x + fx * w - r, y + fy * h - r, r * 2, r * 2); });
     c.globalCompositeOperation = 'source-over';
-    const k = Math.max(.8, Math.min(1.6, Math.min(W, H) / 390));
+    const k = Math.max(.8, Math.min(1.6, Math.min(W, H) / 390)); if (Art.campfires) Art.campfires(c, t, W, H, set.fire, ([fx, fy]) => [x + fx * w, y + fy * h], k);
     for (const f of flakes) { const v = [.045, .075, .13][f.d], q = (f.y + t * v) % 1.08 - .04, px = (((f.x + t * v * .35 + Math.sin(t * .5 + f.p) * .012) % 1) + 1) % 1, r = [1.5, 2.6, 6][f.d] * k; c.globalAlpha = [.55, .7, .26][f.d]; c.drawImage(set.snow, px * W - r, q * H - r, r * 2, r * 2); }
     c.globalAlpha = 1;
   };

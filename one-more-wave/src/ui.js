@@ -195,7 +195,7 @@
       const perfect = !rep.leaks;
       this.card('cleared', `Wave ${rep.wave} cleared`, `${rep.kills} defeated · +${fmt(rep.gold)} gold${perfect ? ' · none got through' : ` · ${rep.leaks} got through`}`);
       Audio.play('fell');
-      const M = OMW.MAP; if (this.settings.fx) for (let i = 0; i < 9; i++) { const at = M.big ? this.r.worldAt(this.r.W * (i + 0.5) / 9, this.r.H * (0.3 + 0.35 * (i % 2))) : { x: M.cols * (i + 0.5) / 9, y: M.rows * (0.35 + 0.3 * (i % 2)) }; this.r.burst(at.x, at.y, ['#ffd86b', '#ff8a7a', '#8fe08a', '#8fd0ff'][i % 4], 12, 3, 0.09); }
+      if (this.settings.fx) { Art.Nature.shower(Art.Nature.GLAD[OMW.MAP.id] || ['leaf'], (OMW.MAP.id === 'monsoon' ? 90 : 46) * (perfect ? 1.4 : 1), 2.2); }
     },
     /* how much of the battlefield the floating tower panel hides */
     cover() {
@@ -835,6 +835,7 @@
         ${!win && run.report ? '<h4>Final wave</h4>' + this.reportHtml() : ''}</div>
         <footer>${win ? '<button class="btn primary" data-a="endless">Continue · Endless</button>' : `<button class="btn primary" data-a="retry">Retry Wave ${run.wave}</button><button class="btn" data-a="restart">Restart</button>`}<button class="btn" data-a="new">New Run</button><button class="btn" data-a="quit-end">Menu</button></footer>`, win ? 'end won' : 'end lost');
       $('#overlay').style.setProperty('--end', `url(${Art.endScene(win)})`);
+      if (this.settings.fx) Art.Nature.shower(win ? (Art.Nature.GLAD[OMW.MAP.id] || ['leaf']).concat('petal', 'leaf', 'seed') : ['ember'], win ? 90 : 26, win ? 4.5 : 4);
     },
 
     /* ---------- actions ---------- */
@@ -843,6 +844,7 @@
       if (!b || b.disabled) return;
       const a = b.dataset.a, v = b.dataset.v, run = this.run;
       if (a !== 'go') Audio.play('tap');
+      if (this.settings.fx) { const q = b.getBoundingClientRect(), hit = ev.clientX || ev.clientY; Art.Nature.touch(Art.Nature.of(a), q, hit ? ev.clientX : q.left + q.width / 2, hit ? ev.clientY : q.top + q.height / 2, !!(this.sim && this.sim.active && !this.modalName)); }
       switch (a) {
         case 'continue': this.run = this.savedRun(); if (this.run) { this.findDay(); this.enterGame(); } else this.showMenu(); break;
         case 'new': if (this.savedRun() && !this.armed && !(run && (run.phase === 'won' || run.phase === 'over'))) { this.armed = true; b.innerHTML = 'Abandon saved run?<small>Tap again to confirm</small>'; setTimeout(() => (this.armed = false), 3000); return; } this.armed = false; this.showCommanders(); break;

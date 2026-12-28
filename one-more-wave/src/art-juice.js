@@ -31,7 +31,7 @@
   const stain = (r, x, y, rad, c, life) => { const j = state(r); if (j.stains.length >= 40) j.stains.shift(); j.stains.push({ x, y, r: rad, c, life, t: 0, seed: rand(0, 99) }); };
   function flash(r, c, a) { const j = state(r); if (j.since < .35) return; j.since = 0; j.flash = a; j.flashC = c; }
 
-  function explode(r, x, y, rad, col) {
+  function explode(r, x, y, rad, col, clean) {
     const snow = OMW.snowy() ? .45 : 1; /* white ground needs far less light */
     light(r, x, y, rad * 2.1, col, .62 * snow, .45);
     light(r, x, y, rad, '#ffe2b0', .4 * snow, .12);
@@ -40,13 +40,14 @@
     spray(r, 20, x, y, .1, 'spark', ['#ffffff', '#ffd27a', col], rad * 4.5, 3.4, .06, .55, 9, 1.5);
     spray(r, 9, x, y, .1, 'chunk', ['#4a3628', '#6e5640', '#2c221c'], rad * 2.4, 4, .075, .9, 12);
     spray(r, 7, x, y, .2, 'smoke', ['#8a7f76', '#a89c90', '#6e655e'], rad * .7, .9, .26, 1.2, -.3, 2);
-    stain(r, x, y, rad * .4, snow < 1 ? '#4c5468' : '#3a281a', 4);
+    if (!clean) stain(r, x, y, rad * .4, snow < 1 ? '#4c5468' : '#3a281a', 4);
     if (r.opts.shake) r.shake = Math.max(r.shake, Math.min(7, 2 + rad * 2.5));
   }
 
   const consume = R.consume;
   R.consume = function (sim) {
     if (on(this)) for (const f of sim.fxq) {
+      if (f.k === 'impact' && f.kind === 'flaskbreak') { light(this, f.x, f.y, f.r * 1.4, '#a8f050', .35, .3); continue; }
       if (f.k === 'impact' && f.kind === 'icebomb') { light(this, f.x, f.y, f.r * 1.5, '#9fe6ff', .45, .3); spray(this, 9, f.x, f.y, .4, 'shard', ['#e8fbff', '#9fe0fa', '#5fb8e8'], 3, 3.2, .1, .7, 9); continue; }
       if (f.k === 'impact') {
         const c = HIT[f.kind] || HIT.bolt;
@@ -63,9 +64,9 @@
         spray(this, 8 * big, f.x, f.y, .25, 'spark', ['#ffffff', f.c], 3.6, 2.6, .05, .35, 6, 2);
         emit(this, { x: f.x, y: f.y, z: .3, kind: 'glow', c: '#dcd0ff', vz: 1.1, s: .17 * big, life: .8 });
         light(this, f.x, f.y, .9 * big, f.c, .6, .25);
-        stain(this, f.x, f.y, .22 * big, OMW.shade(f.c, -.55), 5);
+        if (!f.boss) stain(this, f.x, f.y, .22 * big, OMW.shade(f.c, -.55), 5);
         if (f.boss) {
-          for (let i = 0; i < 5; i++) explode(this, f.x + rand(-.6, .6), f.y + rand(-.4, .4), rand(.7, 1.4), i % 2 ? f.c : '#ffd27a');
+          for (let i = 0; i < 5; i++) explode(this, f.x + rand(-.6, .6), f.y + rand(-.4, .4), rand(.7, 1.4), i % 2 ? f.c : '#ffd27a', true);
           ring(this, f.x, f.y, 4, '#ffe9a0', .8, .035); flash(this, '#fff4d0', .4);
           spray(this, 40, f.x, f.y, .4, 'coin', ['#ffd24a'], 3.5, 6, .11, 1.3, 13);
         }
@@ -106,11 +107,11 @@
       m.lv = lv; m.type = type; m.a = t.a; m.b = t.b; m.emp = t.emp;
     } else if (anim > m.anim + 1e-4 && type !== 'barracks' && type !== 'royalguard') {
       if (type === 'venom') spray(this, 5, t.x, t.y, z, 'drop', ['#6cc22a', '#a8e85a'], .9, 2, .035, .4, 9);
-      else if (OMW.TOWERS[type].kind === 'mortar' && Art.tubes(type)) light(this, t.x, t.y, 1, type === 'frostmortar' ? '#8fdcff' : '#ff9a4a', .3, .16); /* flame and smoke come from each tube in turn: R.lob */
+      else if (OMW.TOWERS[type].kind === 'mortar' && Art.tubes(type)) light(this, t.x, t.y, 1, { frostmortar: '#8fdcff', plaguemortar: '#a8f050' }[type] || '#ff9a4a', .3, .16); /* flame and smoke come from each tube in turn: R.lob */
       else if (type === 'mortar' || type === 'goldcannon') { light(this, t.x, t.y, 1, '#ff9a4a', .5, .16); emit(this, { x: t.x, y: t.y, z, kind: 'puff', c: '#ff9a4a', s: .15, life: .13 }); /* pale powder smoke that climbs and thins out */ const ux = Math.cos(ang), uy = Math.sin(ang), mx = t.x + ux * .3, my = t.y + uy * .12, mz = z + .16 - uy * .2;
         for (let i = 0; i < 7; i++) emit(this, { x: mx, y: my, z: mz, kind: 'smoke', c: ['#e4ded4', '#c4bdb2', '#d8d2c8'][i % 3], vx: ux * rand(.2, 2.2) + rand(-.25, .25), vy: uy * rand(.1, 1) , vz: rand(.35, 1) - uy * rand(0, 1), s: rand(.1, .19), life: rand(.7, 1.4), g: -.35, drag: 2.6 });
         spray(this, 5, mx, my, mz, 'spark', ['#ffb45a', '#fff0c0'], 1.8, 1.4, .03, .3, 4, 2); }
-      else if (type !== 'frost' && type !== 'gale' && OMW.TOWERS[type].kind !== 'bolt' && type !== 'chronos') { light(this, t.x, t.y, 1, col, .45, .16);
+      else if (type !== 'frost' && type !== 'gale' && OMW.TOWERS[type].kind !== 'bolt' && OMW.TOWERS[type].kind !== 'pulse') { light(this, t.x, t.y, 1, col, .45, .16);
       emit(this, { x: t.x, y: t.y, z, kind: 'puff', c: col, s: type === 'bone' || type === 'plaguecrypt' ? .13 : .19, life: .15 });
       spray(this, 3, t.x, t.y, z, 'spark', [col, '#ffffff'], 1.6, 1.2, .035, .25, 3, 2); }
     }

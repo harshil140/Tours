@@ -277,7 +277,7 @@ test('higher risk rewards ailments; Normal is untouched', () => {
   assert.ok(dealt('nightmare', true) > dealt('nightmare', false));
 });
 
-test('the four new towers hold, burn, push and raise', () => {
+test('the four new towers hold, burn, slow and raise', () => {
   const one = (type) => {
     const sim = new Sim(setup([[type, 3, 2]]));
     sim.startWave('normal');
@@ -304,10 +304,10 @@ test('the four new towers hold, burn, push and raise', () => {
   run(sim, 0.4); const first = 1e6 - e.hp; run(sim, 3); const before = e.hp; run(sim, 0.5);
   assert.ok(before - e.hp > first * 1.5, 'beam heats up');
 
-  sim = one('gale'); e = put(sim, near(sim)); d0 = e.d; e.speed = 0;
-  run(sim, 0.4);
-  assert.ok(e.d < d0 - 0.3, 'pushed back');
-  { const d = e.d; sim.shove(e, 0.6); sim.step(OMW.DT); assert.ok(e.d > d - 0.2 && e.d < d, 'it slides, it does not jump'); for (let i = 0; i < 1 / OMW.DT; i++) sim.step(OMW.DT); assert.ok(e.d <= d - 0.55 && !(e.shove > 0), 'the whole way'); sim.shove(e, 99, 0.6); for (let i = 0; i < 3 / OMW.DT; i++) sim.step(OMW.DT); assert.ok(e.d >= OMW.MAP.start(e.lane) + 0.55, 'never back into the rift'); e.shove = 0; }
+  sim = one('gale'); const calm = one('bone'), free = put(calm, near(sim)); calm.run.towers = []; e = put(sim, near(sim)); e.speed = free.speed; d0 = e.d;
+  let back = 0, d1 = e.d; for (let i = 0; i < 2 / OMW.DT; i++) { sim.step(OMW.DT); calm.step(OMW.DT); if (e.d < d1) back++; d1 = e.d; } assert.equal(back, 0, 'nobody is thrown back any more');
+  assert.ok(e.gustT > 0 && Math.abs(e.gust - .4) < 1e-9 && e.d > d0 && e.d - d0 < (free.d - d0) * .75, 'the wind holds it up'); const lord = sim.spawn('colossus', near(sim)); sim.hinder(lord, .6, 1); assert.ok(Math.abs(lord.gust - .2) < 1e-9, 'a boss feels a third');
+  for (const t of Object.values(TOWERS)) assert.ok(!('push' in t.ex)); assert.equal(sim.shove, undefined);
 
   sim = one('bone');
   for (let i = 0; i < 12; i++) { const g = sim.spawn('grunt', near(sim)); g.hp = g.maxHp = 1; g.speed = 0; }
@@ -676,12 +676,12 @@ test('the second four mystical heroes: crystals hold, the griffin marks, the her
   const m = cast('necromancer', 1); assert.ok(m.seen.includes('moonburst') || m.sim.minions.some(x => x.moth)); assert.ok(!m.seen.includes('boom'));
 });
 
-test('a hand holds seven cards; any of them sells for what it cost and undoes what it did', () => {
+test('a hand holds five cards; any of them sells for what it cost and undoes what it did', () => {
   const run = Run.create('engineer', 5, 'blossom'); run.wave = 5; run.gold = 1e4; const ids = MUTATIONS.filter(m => m.id !== 'rampart' && m.id !== 'blood_contract').slice(0, 9).map(m => m.id);
   run.shop = ids.map((id, i) => ({ kind: 'mut', id, price: 50 + 5 * i })).concat({ kind: 'heal', amount: 6, price: 40 });
-  for (let i = 0; i < 7; i++) assert.ok(Run.buyCard(run, i)); const g = run.gold;
-  assert.ok(Run.full(run) && !Run.buyCard(run, 7) && run.gold === g && !run.shop[7].sold, 'no eighth'); assert.ok(Run.buyCard(run, 9), 'supplies are no cards');
-  run.gold = 40; assert.ok(Run.sellCard(run, ids[0]) && run.gold === 90 && !Run.full(run)); assert.ok(Run.buyCard(run, 8) && run.gold === 0 && Run.hand(run).length === 7 && !run.muts[ids[0]], 'a sold card makes room');
+  assert.equal(OMW.HAND, 5); for (let i = 0; i < 5; i++) assert.ok(Run.buyCard(run, i)); const g = run.gold;
+  assert.ok(Run.full(run) && !Run.buyCard(run, 7) && run.gold === g && !run.shop[7].sold, 'no sixth'); assert.ok(Run.buyCard(run, 9), 'supplies are no cards');
+  run.gold = 40; assert.ok(Run.sellCard(run, ids[0]) && run.gold === 90 && !Run.full(run)); assert.ok(Run.buyCard(run, 8) && run.gold === 0 && Run.hand(run).length === 5 && !run.muts[ids[0]], 'a sold card makes room');
   const back = Run.deserialize(Run.serialize(run)); assert.ok(Run.sellCard(back, ids[3]) && back.gold === 65 && !Run.sellCard(back, ids[3]));
   run.phase = 'combat'; assert.ok(!Run.sellCard(run, ids[8]), 'not in a fight');
   const two = Run.create('engineer', 5, 'blossom'); two.gold = 500; two.hp = 12; two.shop = ['rampart', 'blood_contract'].map(id => ({ kind: 'mut', id, price: 60 }));
@@ -751,3 +751,14 @@ test('Frost Mortar: ice bombs wound and chill an area and leave frozen ground th
   const at = [a.x, a.y]; let struck = 0, last = a.hp; for (let i = 0; i < 100; i++) { Object.assign(a, { x: at[0], y: at[1] }); sim.stepFields(1 / 30); if (a.hp + a.shield < last) { struck++; } last = a.hp + a.shield; } assert.ok(struck >= 4, 'the frozen ground bites: ' + struck); assert.ok(a.hp < hp[0] && far.hp === hp[1]); assert.equal(sim.fields.length, 0, 'and thaws');
   for (let i = 0; i < 2; i++) sim.land({ kind: 'mortar', tower: t, s, tx: a.x, ty: a.y, dmg: 1, c: '#fff' }); assert.ok(a.frozen > 0, 'the third blast freezes');
 });
+
+test('the later fusions: lava burns, flasks poison, the blizzard freezes, the lens sets alight, the clock stops time', () => {
+  const field = (type, foe = 'tank') => { const run = Run.create('marshal', 7, 'lagoon'); run.hp = run.maxHp = 1e6; const at = MAP.sites.find(s => MAP.away(s[0], s[1]) < 1.6); run.towers = [Run.newTower(run, type, at[0], at[1], 0)]; const sim = new Sim(run); sim.startWave('normal'); sim.queue.length = sim.qi = 0; const t = run.towers[0]; let d = 3, best = 9; for (let q = 2; q < MAP.length; q += .25) { const p = MAP.pos(q, {}), w = Math.hypot(p.x - t.x, p.y - t.y); if (w > .95 && w < best) { best = w; d = q; } } const e = sim.spawn(foe, d, 0); e.hp = e.maxHp = 1e7; return { run, sim, t, e, d }; };
+  const go = (f, s) => { for (let i = 0; i < s * 30; i++) f.sim.step(1 / 30); return f; };
+  const v = go(field('volcano'), 4); assert.ok(v.e.burnN > 3 && v.sim.fields.concat({ ground: 'fire' }).every(f => f.ground === 'fire')); const p = go(field('plaguemortar'), 4); assert.ok(p.e.poisonN > 4);
+  const b = field('blizzard'); let ice = 0; for (let i = 0; i < 240; i++) { b.sim.step(1 / 30); if (b.e.frozen > 0) ice++; } assert.ok(ice > 10, 'frozen in the storm'); assert.ok(b.e.d < b.d + b.e.speed * 8 * .7);
+  assert.ok(go(field('sunlens'), 2).e.burnN > 1);
+  const c = field('eternity'), run = c.run; let still = 0, was = c.e.d; for (let i = 0; i < 180; i++) { c.sim.step(1 / 30); if (c.e.d === was) still++; was = c.e.d; } assert.ok(still >= 20, 'it stood still ' + still); const n = Run.nearest(run, c.t.x + 1.1, c.t.y), o = Run.newTower(run, 'ballista', n.x, n.y, 0), slow = c.sim.stats4(o).cooldown; run.towers.push(o); c.sim.refresh(); assert.ok(c.sim.stats4(o).cooldown < slow * .85, 'hastened');
+  assert.equal(new Set(OMW.FUSIONS.map(f => [f.a, f.b].sort().join())).size, OMW.FUSIONS.length, 'no pair twice'); for (const t of OMW.BASE_TOWERS) assert.ok(OMW.FUSIONS.some(f => f.a === t || f.b === t), t + ' has a fusion');
+});
+

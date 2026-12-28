@@ -125,17 +125,18 @@
   R.drawFallen = function (X, Y, dt) {
     const c = this.c, k = this.scale / Art.TILE; if (!this.fallen || !this.fallen.length) return;
     for (const o of this.fallen) {
-      o.t += dt || 0; const [down, lie, fade] = spell(o), N = o.type === 'guard' ? 8 : Art.fallN(o.type), f = Math.min(N - 1, Math.floor(o.t / down * N)), who = o.gold && img('d_knight') ? 'knight' : 'guard', guardH = o.gold ? 42 : 39, tinted = o.gold && who === 'guard', a = Math.min(1, (down + lie + fade - o.t) / fade); if (a <= 0) continue;
+      o.t += dt || 0; const [down, lie, fade] = spell(o), kneel = o.type === 'shade', N = o.type === 'guard' ? 8 : kneel ? 11 : /* its last pictures lie flat: it stays on its knees (the player's wish) */ Art.fallN(o.type), f = Math.min(N - 1, Math.floor(o.t / down * N)), who = o.gold && img('d_knight') ? 'knight' : 'guard', guardH = o.gold ? 42 : 39, tinted = o.gold && who === 'guard', a = Math.min(1, (down + lie + fade - o.t) / fade); if (a <= 0) continue;
       const px = X(o.x, o.y), foot = Y(o.x, o.y) + (o.type === 'guard' ? 10.5 : 11 + o.off) * k, high = o.lift ? o.lift * (1 - Math.min(1, o.t / down * 1.5) ** 2) * k : 0; let w, h, paint;
       /* no painted death: the figure buckles, topples backwards and sinks into the ground */
       if (Art.real(o.type) && !Art.actCell('d_', o.type, 1)) {
         const im = img('a_' + o.type), H = Art.unitHeight(o.type) * 1.06, iw = im.naturalWidth / Art.stepN(o.type), W = H * iw / im.naturalHeight, q = Math.min(1, o.t / down), z = q * q * (3 - 2 * q), low = ['swarm', 'runner', 'hound', 'raven', 'shard', 'brood', 'devourer', 'shade'].includes(o.type); c.save(); c.globalAlpha = a; c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(px, foot - k, W * .45 * k, W * .13 * k, 0, 0, TAU); c.fill();
-        c.translate(px, foot); c.scale(o.face * k, k); if (low) { c.scale(1, 1 - z * .55); c.rotate(-z * .18); } else { c.translate(-z * H * .18, -Math.sin(q * Math.PI) * 4); c.rotate(-z * 1.42); c.scale(1 - z * .12, 1); }
+        c.translate(px, foot); c.scale(o.face * k, k); if (low) c.rotate(-z * .18); /* it tips and lies there, never squashed */ else { c.translate(-z * H * .18, -Math.sin(q * Math.PI) * 4); c.rotate(-z * 1.42); c.scale(1 - z * .12, 1); }
         c.drawImage(im, iw * 2, 0, iw, im.naturalHeight, -W / 2, -H + (low ? 0 : z * W * .22), W, H); if (o.ice) this.blob('#9fe6ff', 0, -H * .3, H * .5, .5 * a); c.restore(); continue;
       }
       if (o.type === 'guard') { const im = Art.uniform('d_', who, o.rank), s = guardH / im.naturalHeight, iw = im.naturalWidth / 8; w = iw * s; h = im.naturalHeight * s; paint = g => g.drawImage(im, iw * f, 0, iw, im.naturalHeight, -w / 2, -h, w, h); }
       else { const H = Art.unitHeight(o.type); [w, h] = Art.actCell('d_', o.type, H); paint = g => Art.drawAct(g, 'd_', o.type, f, H); }
       const key = 'dead:' + o.type + !!o.gold + !!o.ice, pic = this.budget(key, key + f, w + 6, h + 6, w / 2 + 3, h + 3, g => { g.imageSmoothingQuality = 'high'; paint(g); if (o.ice || tinted) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = o.ice ? 'rgba(150,220,255,.5)' : 'rgba(255,190,50,.34)'; g.fillRect(-w, -h - 6, w * 2, h * 2); } });
+      if (kneel && o.t > down * .8 && dt && Math.random() < .5) this.addSpark({ x: o.x + (Math.random() - .5) * .7, y: o.y - .1 - Math.random() * .55, vx: (Math.random() - .5) * .25, vy: -.35 - Math.random() * .6, life: .8 + Math.random() * .7, c: Math.random() < .6 ? '#7fd8ff' : '#6b5bd6', s: .035 + Math.random() * .05 }); /* it comes apart in blue wisps, from the crown down */
       c.save(); c.globalAlpha = a; c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(px, foot - k, w * (o.boss ? .28 : .34) * k, w * (o.boss ? .06 : .09) * k, 0, 0, TAU); c.fill();
       c.translate(px, foot - high); c.scale(o.face, 1); c.drawImage(pic, -(w / 2 + 3) * k, -(h + 3) * k, (w + 6) * k, (h + 6) * k); c.restore();
     }

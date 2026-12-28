@@ -5,7 +5,6 @@
    Damage is measured in `u`, which grows with the health of the wave, so the hero never falls behind. */
 (function () {
   const { safe } = OMW, MAP = OMW.MAP;
-  const push = (sim, e, n) => { if (e.boss) n *= 0.25; sim.shove(e, n, 0.6); e.reelT = 2; };
   const towers = (sim, h, r) => sim.run.towers.filter(t => (t.x - h.x) ** 2 + (t.y - h.y) ** 2 <= r * r);
   const boost = (sim, h, r, dur, rate, dmg) => { for (const t of towers(sim, h, r)) { const q = sim.rt(t); q.boost = Math.max(q.boost, dur); q.boostRate = Math.max(q.boostRate, rate); q.boostDmg = Math.max(q.boostDmg, dmg); sim.fx('arc', { x: h.x, y: h.y, x2: t.x, y2: t.y, c: sim.commander.color }); } };
   const raise = (sim, d, dmg) => { if (sim.minions.length >= 40) return; const at = MAP.progress(d), m = { d: Math.max(MAP.start(at.lane) + 0.5, at.d), lane: at.lane, x: 0, y: 0, hero: true, tower: { type: 'bone' }, dmg, ex: { radius: 0.8 }, moth: true }; MAP.pos(m.d, m, m.lane); sim.minions.push(m); };
@@ -32,7 +31,7 @@
       { name: 'Rebirth', art: 'i_rebirth', cd: 34, r: 2.6, desc: 'Heals her. Towers near you gain 30% speed and damage for 6 seconds. If she falls, she returns in a burst of fire.', cast(sim, h, x, y, u, k) { h.hp = 1; boost(sim, h, this.r, 6 + k, 0.3 + 0.08 * k, 0.3 + 0.08 * k); } }] },
     /* shot: the painter shows what flies from them even when the foe stands close */
     tempest: { might: 1.3, range: 2.4, shot: true, powers: [
-      { name: 'Whirlwind', art: 'i_whirlwind', cd: 20, aim: true, r: 1.5, desc: 'A whirlwind that throws a group back down the road.', cast(sim, h, x, y, u) { for (const e of sim.enemiesNear(x, y, this.r)) { push(sim, e, 2); sim.damage(e, u * 2.4, { type: 'wind', hero: true }); } } },
+      { name: 'Whirlwind', art: 'i_whirlwind', cd: 20, aim: true, r: 1.5, desc: 'A whirlwind that holds a group fast: it slows them by 75% for 4 seconds.', cast(sim, h, x, y, u) { for (const e of sim.enemiesNear(x, y, this.r)) { sim.hinder(e, 0.75, 4); sim.damage(e, u * 2.4, { type: 'wind', hero: true }); } } },
       { name: 'The Wind Herd', art: 'i_windherd', cd: 34, r: 99, desc: 'A herd made of wind gallops over the land. Every enemy is chilled and slowed.', cast(sim, h, x, y, u, k) { for (const e of sim.enemies.slice()) if (!e.dead) sim.applyChill(e, 0.5, null, 3 + k, 1); } }] },
     necromancer: { might: 1.2, range: 2.4, shot: true, powers: [
       { name: 'Moonfall', art: 'i_moonfall', cd: 20, aim: true, r: 1.4, fly: 0.8, desc: 'A small moon grows full above them and bursts into silver.', cast(sim, h, x, y, u) { sim.explode({ x, y, radius: this.r, dmg: u * 3, delay: 0, hero: true, bare: true }); } },
@@ -46,7 +45,7 @@
     merchant: { name: 'Royal Claim', desc: 'Every 4th strike marks the target: it takes more damage and pays extra gold.', hit(sim, h, e) { e.mark = Math.max(e.mark, 5); e.markGold = Math.max(e.markGold, 2); } },
     marshal: { name: 'Shockwave', desc: 'Every 4th punch sends a shockwave through everyone around the target.', hit(sim, h, e, u) { for (const o of near(sim, e, 1.1)) sim.damage(o, u * 1.1, { type: 'physical', hero: true, pierce: 5 + sim.wave }); } },
     sunpriest: { name: 'Ember Feathers', desc: 'Every 4th throw sets the target and its neighbours alight.', hit(sim, h, e, u) { for (const o of [e, ...near(sim, e, 0.9)]) sim.applyBurn(o, 3, u * 0.08, null, true); } },
-    tempest: { name: 'Antler Gust', desc: 'Every 4th strike throws the target back.', hit(sim, h, e) { push(sim, e, 0.7); } },
+    tempest: { name: 'Antler Gust', desc: 'Every 4th strike slows the target by half for 2 seconds.', hit(sim, h, e) { sim.hinder(e, 0.5, 2); } },
     necromancer: { name: 'Moonling', desc: 'Every 4th strike calls up a moth of moonlight.', hit(sim, h, e, u) { raise(sim, OMW.Hero.nearest(h.x, h.y).d, u * 0.8); } }
   };
   for (const id in SPECIAL) OMW.HEROES[id].special = SPECIAL[id];

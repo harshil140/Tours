@@ -96,7 +96,7 @@ function building(p, col, style, tier, grand) {
 }
 /* head scale and the height its own base stood at in the source drawing */
 const SEAT = { ballista: [.62, 6], inferno: [.54, 7], frost: [.52, 9], venom: [.55, 9], tesla: [.52, 9], mortar: [.56, 9], chronos: [.5, 8], midas: [.52, 10],
-  parasite: [.5, 8], reactor: [.52, 8], mirror: [.54, 10], gale: [.52, 2], bone: [.52, 9], thunderstorm: [.52, 8], goldcannon: [.55, 9], frostmortar: [.55, 9], overload: [.5, 8],
+  parasite: [.5, 8], reactor: [.52, 8], mirror: [.54, 10], gale: [.52, 2], bone: [.52, 9], thunderstorm: [.52, 8], goldcannon: [.55, 9], frostmortar: [.55, 9], volcano: [.55, 9], plaguemortar: [.55, 9], blizzard: [.52, 2], sunlens: [.52, 10], eternity: [.5, 8], overload: [.5, 8],
   frozeninfection: [.48, 8], prism: [.52, 10], cyclone: [.52, 2], plaguefire: [.52, 8], plaguecrypt: [.54, 9], dragonbow: [.62, 6], winterbow: [.62, 6], stormlance: [.62, 6], serpentbow: [.62, 6] };
 
 /* ---------- heads ---------- */
@@ -272,7 +272,7 @@ const HEADS = {
     orb(p, 0, -5, 6.4, '#d8e0a8', '#ff7a2f'); horns(p, 1.1, 20, -12, '#e8dfc0');
   }
 };
-const ALIAS = { dragonbow: 'ballista', winterbow: 'ballista', stormlance: 'ballista', serpentbow: 'ballista', goldcannon: 'mortar', frostmortar: 'mortar', overload: 'reactor', frozeninfection: 'parasite', royalguard: 'barracks', prism: 'mirror', cyclone: 'gale', plaguecrypt: 'bone' };
+const ALIAS = { dragonbow: 'ballista', winterbow: 'ballista', stormlance: 'ballista', serpentbow: 'ballista', goldcannon: 'mortar', frostmortar: 'mortar', volcano: 'mortar', plaguemortar: 'mortar', blizzard: 'gale', sunlens: 'mirror', eternity: 'chronos', overload: 'reactor', frozeninfection: 'parasite', royalguard: 'barracks', prism: 'mirror', cyclone: 'gale', plaguecrypt: 'bone' };
 
 /* a = screen aim angle, t = 0..1 loop, tier = upgrades bought */
 function drawTower(c, type, a, t, tier, noBase) {

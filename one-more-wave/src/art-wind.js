@@ -1,5 +1,5 @@
 'use strict';
-/* === wind === the turning sails of the Gale Spire (cut out by tools/slice_sails.py), the gust that leaves it, and enemies being shoved back */
+/* === wind === the turning sails of the Gale Spire (cut out by tools/slice_sails.py), the gust that leaves it, and enemies walking against it */
 (function () {
   const OMW = globalThis.OMW, Art = OMW.Art, R = OMW.Renderer.prototype, TAU = Math.PI * 2, img = Art.img, rand = (a, b) => a + Math.random() * (b - a);
   /* for each building: the axle, as a fraction of the picture, and the width of the rotor against the width of the building */
@@ -62,21 +62,16 @@
     return shots.apply(this, arguments);
   };
 
-  /* ---------- being blown back ---------- thrown off its feet, leaning away from the wind, heels dragging dust, then it catches itself */
+  /* ---------- walking against the wind ---------- nobody is thrown back: they keep their feet, bend into it a little, and the air tears past them */
   const unit = R.drawUnit;
   R.drawUnit = function (e, px, py, T) {
-    const c = this.c, k = this.scale / Art.TILE, go = e.shove > .02 ? 1 : 0, dt = Math.max(0, Math.min(.05, T - (e._blAt === undefined ? T : e._blAt))); e._blAt = T;
+    const c = this.c, k = this.scale / Art.TILE, go = e.gustT > 0 ? 1 : 0, dt = Math.max(0, Math.min(.05, T - (e._blAt === undefined ? T : e._blAt))); e._blAt = T;
     if (!go && !(e._bl > .01)) return unit.call(this, e, px, py, T);
-    const was = e._bl || 0; e._bl = was + ((go ? 1 : 0) - was) * Math.min(1, dt * (go ? 22 : 6)); e._blT = go ? (was < .05 ? 0 : (e._blT || 0) + dt) : (e._blT || 0) + dt;
-    const b = e._bl, heavy = e.boss ? .3 : e.def.size > .5 ? .7 : 1, face = e._face || 1, feet = py + 13 * Art.unitScale(e.type) * k, fly = !!e.def.fly;
-    if (go && !fly) for (let i = 0; i < 4; i++) { const q = (T * 3.4 + i * .25 + e.id * .17) % 1; this.blob('#cfc3a4', px + face * (4 + q * 17) * k, feet - q * 5 * k, (3 + q * 5) * k, .5 * (1 - q) * b); }
-    c.save(); c.translate(px, feet - Math.abs(Math.sin(Math.min(1, e._blT / .3) * Math.PI)) * 11 * k * heavy * go); c.rotate(-face * (.85 * b + (go ? 0 : Math.sin(e._blT * 16) * .1 * b)) * heavy); c.scale(1 + .05 * b, 1 - .06 * b); c.translate(-px, -feet);
-    unit.call(this, e, px, py, T); c.restore();
-    if (go) { /* streaks of air tearing past it */
-      const h = 38 * Math.max(.8, Art.unitScale(e.type)) * k; c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round'; c.strokeStyle = LIT;
-      for (let i = 0; i < 4; i++) { const q = (T * 4 + i * .29 + e.id * .31) % 1, x = px + face * (15 - q * 34) * k, y = feet - h * (.15 + i * .26), len = (7 + 6 * Math.sin(Math.PI * q)) * k; c.globalAlpha = .42 * Math.sin(Math.PI * q) * b; c.lineWidth = (i % 2 ? .6 : 1) * k; c.beginPath(); c.moveTo(x + face * len, y); c.quadraticCurveTo(x, y - 3 * k, x - face * len, y + 1.5 * k); c.stroke(); }
-      c.restore();
-    }
+    const b = e._bl = (e._bl || 0) + (go - (e._bl || 0)) * Math.min(1, dt * 5), face = e._face || 1, feet = py + 13 * Art.unitScale(e.type) * k;
+    c.save(); c.translate(px, feet); c.rotate(face * (.13 + .02 * Math.sin(T * 5 + e.id)) * b * (e.boss ? .4 : 1)); c.translate(-px, -feet); unit.call(this, e, px, py, T); c.restore();
+    const h = 38 * Math.max(.8, Art.unitScale(e.type)) * k; c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round'; c.strokeStyle = LIT;
+    for (let i = 0, n = this.crowd > .5 ? 2 : 4; i < n; i++) { const q = (T * 2.6 + i * .29 + e.id * .31) % 1, x = px + face * (15 - q * 34) * k, y = feet - h * (.15 + i * .26), len = (7 + 6 * Math.sin(Math.PI * q)) * k; c.globalAlpha = .34 * Math.sin(Math.PI * q) * b; c.lineWidth = (i % 2 ? .6 : 1) * k; c.beginPath(); c.moveTo(x + face * len, y); c.quadraticCurveTo(x, y - 3 * k, x - face * len, y + 1.5 * k); c.stroke(); }
+    c.restore();
   };
   const clear = R.clearFx; R.clearFx = function () { this.winds = []; this.sailing = new Map(); return clear.apply(this, arguments); };
 })();

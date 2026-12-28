@@ -32,7 +32,7 @@
 
   add('drill', 'common', 'Drill Sergeant', ['physical', 'control'], 'Barracks field one more soldier and deal +20% damage.', { tower: 'barracks', max: 2, mod(s, c) { if (s.ex.guards) { s.ex.guards += c.n; s.add += 0.2 * c.n; } } });
   add('polished', 'common', 'Polished Bronze', ['light'], 'Sunbeams can heat 8 steps higher.', { tower: 'mirror', max: 2, mod(s, c) { if (s.ex.focusMax) s.ex.focusMax += 8 * c.n; } });
-  add('jetstream', 'common', 'Jet Stream', ['wind'], 'Gusts push farther and deal +40% damage.', { tower: 'gale', max: 2, mod(s, c) { if (s.ex.push) { s.ex.push += 0.15 * c.n; s.add += 0.4 * c.n; } } });
+  add('jetstream', 'common', 'Jet Stream', ['wind'], 'Gusts slow by 8% more and deal +40% damage.', { tower: 'gale', max: 2, mod(s, c) { if (s.ex.gust) { s.ex.gust += 0.08 * c.n; s.add += 0.4 * c.n; } } });
   add('ossuary', 'common', 'Deep Ossuary', ['death'], 'Shrines need 1 fewer soul.', { tower: 'bone', max: 2, mod(s, c) { if (s.ex.souls) s.ex.souls -= c.n; } });
 
   /* ----- rare ----- */

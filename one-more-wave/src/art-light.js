@@ -48,7 +48,7 @@
   const strike = R.strikeFx;
   R.strikeFx = function (f) {
     if (f.k === 'ray' && img('b_sun')) {
-      const l = this.rays || (this.rays = []); if (l.length < 60) l.push({ x: f.x, y: f.y, x2: f.x2, y2: f.y2, w: f.w, cold: f.c === '#bff4ff', mz: f.mz === undefined ? -19 : f.mz, life: f.life + .05, t: 0 });
+      const l = this.rays || (this.rays = []); if (l.length < 60) l.push({ x: f.x, y: f.y, x2: f.x2, y2: f.y2, w: f.w, cold: f.c === '#bff4ff', hot: f.c === '#ffa632', mz: f.mz === undefined ? -19 : f.mz, life: f.life + .05, t: 0 });
       if (Math.random() < .3) this.playSheet('sun', f.x2, f.y2, .8 + f.w * .7, .6, { dy: .2 }); return;
     }
     if (f.k === 'storm' && img('b_tesla')) { const l = this.forks || (this.forks = []); if (l.length < 16) l.push({ x: f.x, y: f.y, t: 0, life: .42, a: Math.random() * 9 }); return; }
@@ -149,7 +149,7 @@
     const im = img('q_' + name), m = SHOT[name]; if (!im || !m) return; const c = this.c, iw = im.naturalWidth / m[2], h = wide * m[1] / m[0];
     c.save(); c.translate(x, y); c.rotate(a); c.scale(stretch || 1, Math.cos(a) < 0 ? -1 : 1); c.globalAlpha *= alpha; c.drawImage(im, iw * (Math.floor(f) % m[2]), 0, iw, im.naturalHeight, -wide * head, -h / 2, wide, h); c.restore();
   };
-  const THROWN = { mortar: 1, midas: 1, frost: 1, flame: 1, plaguefire: 1 }, BREATH = { flame: ['fire', '#ff7a2a'], plaguefire: ['gas', '#3f9a34'], cyclone: ['fire', '#ff9a4a'] };
+  const THROWN = { mortar: 1, midas: 1, frost: 1, flame: 1, plaguefire: 1 }, BREATH = { flame: ['fire', '#ff7a2a'], plaguefire: ['gas', '#3f9a34'], cyclone: ['fire', '#ff9a4a'], blizzard: ['cold', '#9fe0ff'] }, SHEET = { blizzard: 'frost' };
   /* a cannonball: up, over and down, growing a little as it nears the eye at the top; the shadow keeps to the ground and tightens where it will land */
   R.lob = function (x0, y0, tx, ty, q, whole, gold, gx, gy, T, seed) {
     const c = this.c, s = this.scale, high = s * (.85 + whole * .26), at = u => [x0 + (tx - x0) * u, y0 + (ty - y0) * u - 4 * u * (1 - u) * high], up = 4 * q * (1 - q), [x, y] = at(q), r = s * (gold ? .17 : .145) * (1 + up * .28), base = c.globalAlpha;
@@ -161,15 +161,15 @@
   R.mortar = function (p, X, Y, T, seed) {
     const c = this.c, s = this.scale, k = s / Art.TILE, t = p.tower, tubes = Art.tubes(t.type, Art.stage.of(t.type, t.a, t.b, t.emp)), n = p.tube % tubes.at.length, o = tubes.at[tubes.at.length - 1 - n], cx = X(t.x, t.y), cy = Y(t.x, t.y);
     if (p._at === undefined) { p._at = T; const m = this._tubes || (this._tubes = new Map()); let l = m.get(t.id); if (!l) m.set(t.id, l = []); l[tubes.at.length - 1 - n] = T; }
-    const x0 = cx + o.x * k, y0 = cy + o.mouth * k, tx = X(p.tx, p.ty), ty = Y(p.tx, p.ty), q = Math.min(1, p.t / p.flight), far = Math.hypot(p.tx - t.x, p.ty - t.y), high = s * (1.35 + far * .3), up = 4 * q * (1 - q), at = u => [x0 + (tx - x0) * u, y0 + (ty - y0) * u - 4 * u * (1 - u) * high], base = c.globalAlpha, age = p.t, gold = t.type === 'goldcannon', cold = t.type === 'frostmortar';
+    const x0 = cx + o.x * k, y0 = cy + o.mouth * k, tx = X(p.tx, p.ty), ty = Y(p.tx, p.ty), q = Math.min(1, p.t / p.flight), far = Math.hypot(p.tx - t.x, p.ty - t.y), high = s * (1.35 + far * .3), up = 4 * q * (1 - q), at = u => [x0 + (tx - x0) * u, y0 + (ty - y0) * u - 4 * u * (1 - u) * high], base = c.globalAlpha, age = p.t, gold = t.type === 'goldcannon', ammo = Art.AMMO[(OMW.TOWERS[t.type].ex || {}).ground], cold = ammo === Art.AMMO.frost;
     if (this.seen(x0, y0, s * 2)) {
-      if (age < .13) { const f = 1 - age / .13; c.save(); c.globalCompositeOperation = 'lighter'; this.blob(cold ? '#6fd0ff' : '#ff9a3a', x0, y0 - s * .1, s * .3 * (.6 + f * .4), .55 * f); this.blob(cold ? '#f0fcff' : '#fff0c8', x0, y0 - s * .05, s * .13, .8 * f); c.restore(); }
-      for (let i = 0, few = this.crowd > .5 ? 2 : 4; i < few; i++) { const g = age - i * .05; if (g <= 0) continue; const f = g / (.95 - i * .05); if (f >= 1) continue; Art.smoke(c, x0 + Math.sin(i * 2.4 + seed + n) * s * (.03 + f * .15), y0 - s * (.06 + .5 * Math.sqrt(f) * (1 - i * .13)), s * (.07 + f * .13), cold ? (i % 2 ? '#f4fbff' : '#cfe8f6') : i % 2 ? '#d8d2c8' : '#c0b8ac', .5 * (1 - f) * (1 - f), i * 1.7 + seed + f * .6); }
+      if (age < .13) { const f = 1 - age / .13; c.save(); c.globalCompositeOperation = 'lighter'; this.blob(ammo ? ammo.flash[0] : '#ff9a3a', x0, y0 - s * .1, s * .3 * (.6 + f * .4), .55 * f); this.blob(ammo ? ammo.flash[1] : '#fff0c8', x0, y0 - s * .05, s * .13, .8 * f); c.restore(); }
+      for (let i = 0, few = this.crowd > .5 ? 2 : 4; i < few; i++) { const g = age - i * .05; if (g <= 0) continue; const f = g / (.95 - i * .05); if (f >= 1) continue; Art.smoke(c, x0 + Math.sin(i * 2.4 + seed + n) * s * (.03 + f * .15), y0 - s * (.06 + .5 * Math.sqrt(f) * (1 - i * .13)), s * (.07 + f * .13), ammo ? ammo.smoke[i % 2] : i % 2 ? '#d8d2c8' : '#c0b8ac', .5 * (1 - f) * (1 - f), i * 1.7 + seed + f * .6); }
     }
     const [x, y] = at(q), r = Math.min(s * (p.side ? .08 : .096) * (gold ? 1.15 : 1), k * tubes.w * .3 + s * q * .4) * (1 + up * .22), gx = X(t.x + (p.tx - t.x) * q, t.y + (p.ty - t.y) * q), gy = Y(t.x + (p.tx - t.x) * q, t.y + (p.ty - t.y) * q);
     if (q > .12) { c.fillStyle = `rgba(10,8,14,${(.4 - up * .22) * Math.min(1, (q - .12) * 6)})`; c.beginPath(); c.ellipse(gx, gy, s * (.1 + up * .06), s * (.05 + up * .03), 0, 0, Math.PI * 2); c.fill(); }
-    for (let i = this.crowd > .5 ? 4 : 7; i > 0; i--) { const u = q - i * .026; if (u <= .02) continue; const [px, py] = at(u); if (gold) { c.save(); c.globalCompositeOperation = 'lighter'; this.blob('#ffc040', px, py, s * (.13 - i * .012), .4 - i * .045); c.restore(); } else Art.smoke(c, px, py, s * (.05 + i * .011), cold ? '#dff2fc' : i < 3 ? '#8a7a6c' : '#8c8680', .5 - i * .06, i * 1.7 + seed); }
-    c.save(); c.globalCompositeOperation = 'lighter'; this.blob(cold ? '#7fd8ff' : gold ? '#ffd970' : '#ff7a2a', x, y, r * (cold ? 2.4 : 1.7), cold ? .5 : .3); c.restore(); c.globalAlpha = base; if (cold) Art.iceBall(c, x, y, r * 1.3, T * 5 + seed); else Art.shot(c, x, y, r, gold);
+    for (let i = this.crowd > .5 ? 4 : 7; i > 0; i--) { const u = q - i * .026; if (u <= .02) continue; const [px, py] = at(u); if (gold) { c.save(); c.globalCompositeOperation = 'lighter'; this.blob('#ffc040', px, py, s * (.13 - i * .012), .4 - i * .045); c.restore(); } else Art.smoke(c, px, py, s * (.05 + i * .011), ammo ? ammo.trail[i < 3 ? 0 : 1] : i < 3 ? '#8a7a6c' : '#8c8680', .5 - i * .06, i * 1.7 + seed); }
+    c.save(); c.globalCompositeOperation = 'lighter'; if (ammo && ammo.glow) for (let i = 4; i > 0; i--) { const u = q - i * .02; if (u > .02) { const [px, py] = at(u); this.blob(ammo.glow, px, py, r * (1.8 - i * .25), .4 - i * .07); } } this.blob(ammo ? ammo.halo : gold ? '#ffd970' : '#ff7a2a', x, y, r * (ammo ? ammo.wide : 1.7), ammo ? ammo.a : .3); c.restore(); c.globalAlpha = base; if (ammo) ammo.draw(c, x, y, r, T * 5 + seed); else Art.shot(c, x, y, r, gold);
     if (cold && !this.calm && Math.random() < .35) this.snow('flake', t.x + (p.tx - t.x) * q, t.y + (p.ty - t.y) * q, { z: Math.max(0, (gy - y) / s), vz: -.2, g: .8, s: .09, life: .7, a: .9 });
   };
   /* fire poured along the line: small and tight at the muzzle, broad at the end */
@@ -183,13 +183,14 @@
   R.drawJets = function (sim, run, X, Y) {
     const c = this.c, s = this.scale, k = s / Art.TILE, now = this.time, jets = this._jets || (this._jets = new Map()), dt = Math.max(0, Math.min(.05, now - (this._jetAt === undefined ? now : this._jetAt))); this._jetAt = now;
     for (const t of run.towers) {
-      const kind = t.type === 'cyclone' ? 'cyclone' : (OMW.TOWERS[t.type] || {}).kind, im = BREATH[kind] && img('j_' + kind); if (!im) continue;
+      const kind = t.type === 'cyclone' || t.type === 'blizzard' ? t.type : (OMW.TOWERS[t.type] || {}).kind, im = BREATH[kind] && img('j_' + (SHEET[kind] || kind)); if (!im) continue;
       const r = sim.rt(t), e = r._aim, since = sim.time - r._shot; let j = jets.get(t.id);
       const lit = sim.active && e && since >= 0 && since < r._pause * 1.25 + .12 && !(e.dead && since > r._pause + .05);
       if (!j) { if (!lit) continue; jets.set(t.id, j = { grow: 0, gone: 0, a: null, d: 1, n: (t.id * 5) % 16 }); }
       if (e && !(e.dead && j.a !== null)) { const dx = e.x - t.x, dy = e.y - t.y, a = Math.atan2(dy, dx), d = Math.hypot(dx, dy); if (j.a === null) { j.a = a; j.d = d; } const turn = ((a - j.a) % (Math.PI * 2) + Math.PI * 3) % (Math.PI * 2) - Math.PI, q = 1 - Math.exp(-dt * 10); j.a += turn * q; j.d += (d - j.d) * q; }
       if (lit) { if (j.gone > 0) { j.gone = 0; j.grow = .35; } j.grow = Math.min(1, j.grow + dt / .24); } else { j.gone += dt / .3; if (j.gone >= 1) { jets.delete(t.id); continue; } }
-      if (kind === 'cyclone') { /* no aim: three tongues of burning wind wheel slowly round the tower */
+      if (kind === 'blizzard' && !this.calm && Math.random() < .5) { const a = Math.random() * 6.28, d = .4 + Math.random() * 1.8; this.snow(Math.random() < .3 ? 'puff' : 'flake', t.x + Math.cos(a) * d, t.y + Math.sin(a) * d * .8, { vx: -Math.sin(a) * 1.9, vy: Math.cos(a) * 1.3, z: .15 + Math.random() * .7, vz: .1, s: .1 + Math.random() * .12, life: .9, a: .85 }); }
+      if (kind === 'cyclone' || kind === 'blizzard') { /* no aim: three tongues of burning wind wheel slowly round the tower */
         const x0 = X(t.x, t.y), y0 = Y(t.x, t.y) - 4 * k; if (!this.seen(x0, y0, s * 3)) continue; const keep = (1 - j.gone) * j.grow, len = s * 1.95 * (.4 + .6 * keep), wide = s * 1.4;
         c.save(); c.translate(x0, y0); c.scale(1, .68); c.globalAlpha = .72 * keep; for (let i = 0; i < 3; i++) { const f = (Math.floor(now * 22) + i * 5 + j.n) % 16; c.save(); c.rotate(now * 1.5 + i * Math.PI * 2 / 3); c.translate(s * .3, 0); c.rotate(.55); c.drawImage(im, (f % 4) * JW, (f >> 2) * JH, JW, JH, 0, -wide / 2, len, wide); c.restore(); } c.restore(); continue;
       }
@@ -214,7 +215,7 @@
     const c = this.c, s = this.scale, dt = Math.max(0, Math.min(.05, T - (this._attAt === undefined ? T : this._attAt))); this._attAt = T;
     for (const p of this.rays || []) {
       p.t += dt; const q = p.t / p.life; if (q >= 1) continue; const x = X(p.x, p.y), y = Y(p.x, p.y) + p.mz * s / Art.TILE, tx = X(p.x2, p.y2), ty = Y(p.x2, p.y2), a = Math.min(1, (1 - q) * 3) * (.5 + .4 * p.w), n = p.cold ? 'prism' : 'sun';
-      c.save(); this.strip(n, x, y, tx, ty, s * (.42 + .5 * p.w), T, { rate: 9, flow: 1.4, seed: p.x + p.x2, a: a * .8 }); c.globalCompositeOperation = 'lighter'; this.strip(n, x, y, tx, ty, s * (.24 + .3 * p.w), T, { rate: 9, flow: 2.2, a: a * .6 }); this.blob(p.cold ? '#bff4ff' : '#ffdf8a', tx, ty, s * (.2 + .2 * p.w), .35 * a); this.blob('#fff3cc', x, y, s * .16, .5 * a); c.restore();
+      c.save(); this.strip(n, x, y, tx, ty, s * (.42 + .5 * p.w), T, { rate: 9, flow: 1.4, seed: p.x + p.x2, a: a * .8 }); c.globalCompositeOperation = 'lighter'; this.strip(n, x, y, tx, ty, s * (.24 + .3 * p.w), T, { rate: 9, flow: 2.2, a: a * .6 }); this.blob(p.cold ? '#bff4ff' : p.hot ? '#ff7a1f' : '#ffdf8a', tx, ty, s * (.2 + .2 * p.w) * (p.hot ? 1.5 : 1), (p.hot ? .55 : .35) * a); if (p.hot) for (let i = 1; i < 6; i++) this.blob('#ff6a1a', x + (tx - x) * i / 6, y + (ty - y) * i / 6, s * (.2 + .22 * p.w), .22 * a); this.blob('#fff3cc', x, y, s * .16, .5 * a); c.restore();
     }
     if (this.rays) this.rays = this.rays.filter(p => p.t < p.life);
     for (const b of this.forks || []) { /* a dark wisp of cloud, and lightning straight down out of it */

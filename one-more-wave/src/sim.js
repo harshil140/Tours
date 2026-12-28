@@ -115,7 +115,7 @@
     isAdjacent(a, b) { return a !== b && this.neighbors(a).some(o => o.id === b.id); }
     /* the links worth drawing: support from its source to all it reaches, pairs that can fuse, and towers inside each other's range (`near`: among the three nearest of either; the rest show once one of them is picked). `over`: it runs across the road; it works like any other but is never drawn */
     pairs() {
-      if (this._pairs) return this._pairs; const l = this._pairs = [], T = this.run.towers, src = t => t.type === 'chronos' || t.type === 'reactor' || t.type === 'overload', holds = (a, b) => src(a) && this.trueNeighbors(a).some(o => o.id === b.id);
+      if (this._pairs) return this._pairs; const l = this._pairs = [], T = this.run.towers, src = t => t.type === 'chronos' || t.type === 'eternity' || t.type === 'reactor' || t.type === 'overload', holds = (a, b) => src(a) && this.trueNeighbors(a).some(o => o.id === b.id);
       for (let i = 0; i < T.length; i++) for (let j = i + 1; j < T.length; j++) {
         const a = T[i], b = T[j], fusion = OMW.FUSIONS.some(f => (f.a === a.type && f.b === b.type) || (f.b === a.type && f.a === b.type)) && OMW.Run.paired(this.run, a, b), ab = holds(a, b), ba = holds(b, a), close = OMW.linked(a, b), both = OMW.Run.linkedPair(this.run, a, b);
         if (fusion || ab || ba || both) l.push({ a: ba && !ab ? b : a, b: ba && !ab ? a : b, fusion, support: ab || ba ? (ab ? a : b).type : '', close, near: fusion || ab || ba || close, over: OMW.MAP.crosses(a, b), d: OMW.apart(a, b) });
@@ -126,7 +126,7 @@
     /* how much the fused towers around it lift a plain tower */
     lords() { return this._lords || (this._lords = this.run.towers.filter(t => OMW.TOWERS[t.type].fused)); }
     inspired(t) { if (OMW.TOWERS[t.type].fused || !OMW.TOWERS[t.type].dmg) return 0; let v = 0, n = 0; for (const o of this.lords()) if (this.isAdjacent(o, t)) v += OMW.INSPIRE / (1 << n++); return v; }
-    clocks() { return this._clocks || (this._clocks = this.run.towers.filter(t => t.type === 'chronos')); }
+    clocks() { return this._clocks || (this._clocks = this.run.towers.filter(t => OMW.TOWERS[t.type].kind === 'pulse')); }
     apex() {
       if (this._apex === undefined) this._apex = this.run.towers.reduce((m, t) => (OMW.TOWERS[t.type].dmg && (!m || t.spent > m.spent) ? t : m), null);
       return this._apex;
@@ -215,7 +215,8 @@
       this.bus.emit('onWaveStart', this, { wave: run.wave });
     }
     /* thrown back down the road: it slides there within half a second, fast at first */
-    shove(e, n, min) { e.shove += n; e.shoveMin = min || 0; }
+    /* wind never throws anyone back (the player's wish): it holds them up. `n`: the share of their pace it takes, for `secs`; the strongest gust counts, a boss feels a third */
+    hinder(e, n, secs) { n = Math.min(0.75, e.boss ? n / 3 : n); if (!(e.gustT > 0) || n >= e.gust) e.gust = n; e.gustT = Math.max(e.gustT || 0, secs); }
     place(e) { e.out = e.d - MAP.start(e.lane); if (e.def.fly) MAP.sky(e.d, e, e.lane); else { MAP.pos(e.d, e, e.lane); if (e.row) this.aside(e); } }
     /* one of two files: a little to its side of the middle of the road */
     aside(e) { const a = MAP.pos(Math.max(MAP.start(e.lane), e.d - 0.15), {}, e.lane), b = MAP.pos(Math.min(MAP.length, e.d + 0.15), {}, e.lane), l = Math.hypot(b.x - a.x, b.y - a.y); if (l > 0.01) { e.x -= (b.y - a.y) / l * OMW.ROW * e.row; e.y += (b.x - a.x) / l * OMW.ROW * e.row; } }
@@ -229,7 +230,7 @@
         speed: d.speed * OMW.PACE * diff.speed * (1 - this.pk.mire) * (0.95 + this.rng.next() * 0.1),
         burnN: 0, burnT: 0, burnDps: 0, burnSrc: null, poisonN: 0, poisonT: 0, poisonDps: 0, poisonSrc: null, poisonMax: 60,
         chillT: 0, chillN: 0, slow: 0, frozen: 0, freezes: 0, freezeSrc: null, mark: 0, markGold: 0, infectT: 0, infectSrc: null, pyreT: 0,
-        guard: false, hurry: false, holdT: 0, claim: 0, engaged: 0, reelT: 0, shove: 0, pushes: 0, adapt: null, seen: {}, timer: 0, timer2: 0, haste: 0, phase: 0, dot: 0, numAcc: 0, flash: 0, dead: false
+        guard: false, hurry: false, holdT: 0, claim: 0, engaged: 0, gust: 0, gustT: 0, adapt: null, seen: {}, timer: 0, timer2: 0, haste: 0, phase: 0, dot: 0, numAcc: 0, flash: 0, dead: false
       };
       e.maxShield = e.shield; e.lent = 0; e.soaks = 0; e.armor0 = e.armor; e.wall = d.wall || 0; e.cover = null; e.struck = false; e.dash = 0; e.bolted = false; e.cast = 0;
       if (d.fly) e.speed *= MAP.length / MAP.flight(lane);
@@ -645,7 +646,7 @@
       if (target) r.angle = Math.atan2(target.y - t.y, target.x - t.x);
       this.bus.emit('onAttack', this, { tower: t, target, shot, echo });
       const color = def.color;
-      if (target && (kind === 'flame' || kind === 'plaguefire' || t.type === 'cyclone')) { r._aim = target; r._shot = this.time; r._pause = s.cooldown; } /* for the picture only: the jet stays lit between two hits */
+      if (target && (kind === 'flame' || kind === 'plaguefire' || t.type === 'cyclone' || t.type === 'blizzard')) { r._aim = target; r._shot = this.time; r._pause = s.cooldown; } /* for the picture only: the jet stays lit between two hits */
       const fire = (e, speed, extra) => this.shots.push(Object.assign({ x: t.x, y: t.y, tx: e.x, ty: e.y, target: e, speed, tower: t, s, dmg: shot.dmg, kind, c: shot.golden ? '#ffd24a' : color }, extra));
 
       if (kind === 'bolt') {
@@ -664,7 +665,7 @@
           for (const apart of [ex.radius, 0]) for (const e of rest) if (aims.length < tubes && !aims.includes(e) && aims.every(o => (o.x - e.x) ** 2 + (o.y - e.y) ** 2 >= apart * apart)) aims.push(e);
         }
         aims.forEach((e, i) => {
-          const wait = i * 0.13, v = e.frozen > 0 ? 0 : e.speed * (1 - (e.chillT > 0 ? e.slow : 0)), p = MAP.pos(Math.min(MAP.length, e.d + v * (flight + wait)), {}, e.lane);
+          const wait = i * 0.13, v = e.frozen > 0 ? 0 : e.speed * (1 - (e.chillT > 0 ? e.slow : 0)) * (e.gustT > 0 ? 1 - e.gust : 1), p = MAP.pos(Math.min(MAP.length, e.d + v * (flight + wait)), {}, e.lane);
           this.shots.push({ x: t.x, y: t.y, sx: t.x, sy: t.y, tx: p.x, ty: p.y, t: -wait, flight, tower: t, s, dmg: shot.dmg * (i ? OMW.SHELL : 1), kind, tube: i, side: i > 0, c: shot.golden ? '#ffd24a' : ex.field ? def.color : '#ff8a5a' });
         });
       } else if (kind === 'chain' || kind === 'overload') {
@@ -724,35 +725,38 @@
           const n = heat[e.id] = Math.min(ex.focusMax, r.heat[e.id] === undefined ? 0 : r.heat[e.id] + 1);
           this.fx('ray', { x: t.x, y: t.y, x2: e.x, y2: e.y, c: color, w: n / Math.max(1, ex.focusMax), life: s.cooldown });
           if (ex.slow) this.applyChill(e, ex.slow, t, ex.freezeNeed, ex.freezeDur);
+          if (ex.burn) this.applyBurn(e, ex.burn, ex.burnDps * (1 + s.add * 0.5) * Math.sqrt(s.mul), t);
           this.hit(t, e, shot.dmg * (1 + n * ex.focus), s, { type: 'light' });
         }
         r.heat = heat;
       } else if (kind === 'gust') {
         this.fx('gust', { x: t.x, y: t.y, r: s.range, c: color });
         for (const e of list) {
-          const push = ex.push / (1 + 0.6 * e.pushes) * (e.boss ? 0.15 : 1);
-          e.pushes++; e.reelT = 2;
-          this.shove(e, push);
+          this.hinder(e, ex.gust, 2);
           if (ex.burn) this.applyBurn(e, ex.burn, ex.burnDps * (1 + s.add * 0.5) * Math.sqrt(s.mul), t);
+          if (ex.slow) this.applyChill(e, ex.slow, t, ex.freezeNeed, ex.freezeDur);
           this.hit(t, e, shot.dmg, s, { type: 'wind' });
         }
       } else if (kind === 'bone') {
         fire(target, 9);
       } else if (kind === 'pulse') {
         let any = 0;
-        for (const o of this.neighbors(t)) if (o.type !== 'chronos') any += this.reduceCooldown(o, ex.rewind);
+        for (const o of this.neighbors(t)) if (OMW.TOWERS[o.type].kind !== 'pulse') any += this.reduceCooldown(o, ex.rewind);
         if (any) this.synergy('Rewind', t.x, t.y);
         if (ex.stasis) for (const e of list) { e.chillT = 1.5; e.slow = Math.max(e.slow, e.boss ? 0.2 : 0.4); }
-        this.fx('pulse', { x: t.x, y: t.y });
+        if (ex.halt) { /* time stops: they stand where they are, and the stroke strikes them */
+          this.fx('timestop', { x: t.x, y: t.y, r: s.range });
+          for (const e of list) { e.halt = ex.halt * (e.boss ? 0.3 : 1); this.hit(t, e, shot.dmg, s, { type: 'light' }); }
+        } else this.fx('pulse', { x: t.x, y: t.y });
       }
       this.bus.emit('onTowerActivation', this, { tower: t, echo });
     }
 
-    /* frozen ground: whoever stands on it stays slow, and is bitten by the cold every 0.6 s. It never freezes anyone solid by itself */
+    /* frozen ground: whoever stands on it stays slow, and is bitten by the cold every 0.6 s; it never freezes anyone solid by itself. Lava and poison give one more stack each time */
     stepFields(dt) {
       for (const f of this.fields) {
         f.left -= dt; if ((f.beat -= dt) > 0) continue; f.beat += 0.6;
-        for (const e of this.enemiesNear(f.x, f.y, f.r)) if (!e.def.fly) { e.chillT = Math.max(e.chillT, 0.9); e.slow = clamp(Math.max(e.slow, f.slow * (e.boss ? 0.5 : 1)), 0, 0.75); this.damage(e, f.dmg, { tower: f.tower, type: 'frost', dot: true }); }
+        for (const e of this.enemiesNear(f.x, f.y, f.r)) if (e.def.fly) continue; else if (f.ground === 'fire') this.applyBurn(e, 1, f.dps, f.tower, true); else if (f.ground === 'venom') this.applyPoison(e, 1, f.dps, f.tower, 6, true); else { e.chillT = Math.max(e.chillT, 0.9); e.slow = clamp(Math.max(e.slow, f.slow * (e.boss ? 0.5 : 1)), 0, 0.75); this.damage(e, f.dmg, { tower: f.tower, type: 'frost', dot: true }); }
       }
       if (this.fields.length) this.fields = this.fields.filter(f => f.left > 0);
     }
@@ -761,12 +765,13 @@
       let e = p.target;
       if (p.kind === 'mortar') {
         const radius = ex.radius * (p.side ? OMW.SHELL_SIZE : 1);
-        if (ex.field) { /* an ice bomb: chills all it reaches and freezes the ground there */
-          this.fx('impact', { x: p.tx, y: p.ty, kind: 'icebomb', r: radius, life: ex.field });
-          for (const o of this.enemiesNear(p.tx, p.ty, radius + 0.15)) if (!o.def.fly) this.applyChill(o, ex.slow, t, ex.freezeNeed, ex.freezeDur);
-          if (this.fields.length > 14) this.fields.shift(); this.fields.push({ x: p.tx, y: p.ty, r: radius, left: ex.field, beat: 0.6, dmg: p.dmg * ex.fieldDmg, slow: ex.slow, tower: t });
+        if (ex.field) { /* ice, lava or poison: it takes hold of all it reaches, and stays on the ground */
+          const near = this.enemiesNear(p.tx, p.ty, radius + 0.15).filter(o => !o.def.fly), soak = 1 + s.add * 0.5, dps = (ex.burnDps || ex.poisonDps || 0) * soak * Math.sqrt(s.mul);
+          this.fx('impact', { x: p.tx, y: p.ty, kind: { frost: 'icebomb', venom: 'flaskbreak', fire: 'mortar' }[ex.ground], r: radius, life: ex.field });
+          for (const o of near) { if (ex.slow) this.applyChill(o, ex.slow, t, ex.freezeNeed, ex.freezeDur); if (ex.burn) this.applyBurn(o, ex.burn, dps, t); if (ex.poison) this.applyPoison(o, ex.poison, dps, t, ex.poisonDur); }
+          if (this.fields.length > 14) this.fields.shift(); this.fields.push({ x: p.tx, y: p.ty, r: radius, left: ex.field, life: ex.field, beat: 0.6, dmg: p.dmg * ex.fieldDmg, dps, ground: ex.ground, slow: ex.slow, tower: t });
         } else this.fx('impact', { x: p.tx, y: p.ty, kind: 'mortar', r: radius, gold: t.type === 'goldcannon' });
-        this.explode({ x: p.tx, y: p.ty, radius, soft: !!ex.field, dmg: p.dmg * (this.rng.next() < s.crit ? s.critMul : 1), tower: t, delay: 0, fromTower: true, color: p.c, loot: ex.loot });
+        this.explode({ x: p.tx, y: p.ty, radius, soft: !!ex.field && ex.ground !== 'fire', dmg: p.dmg * (this.rng.next() < s.crit ? s.critMul : 1), tower: t, delay: 0, fromTower: true, color: p.c, loot: ex.loot });
         return;
       }
       if (!e || e.dead) e = this.enemiesNear(p.tx, p.ty, 0.8)[0];
@@ -829,7 +834,7 @@
         if (r.cd > 0 || r.lock > 0) continue;
         const s = this.stats4(t);
         const list = this.inRange(t, s);
-        const support = t.type === 'chronos';
+        const support = OMW.TOWERS[t.type].kind === 'pulse';
         /* a barracks strikes only when one of its soldiers has someone in reach */
         const guard = OMW.TOWERS[t.type].kind === 'guard';
         if (guard ? !r.squad.some(m => m.engaged) : !list.length && !(support && this.enemies.length)) { r.cd = 0; continue; }
@@ -924,8 +929,7 @@
         if (e.infectT > 0) e.infectT -= dt;
         if (e.pyreT > 0) e.pyreT -= dt;
         if (e.holdT > 0) e.holdT -= dt;
-        if (e.reelT > 0) e.reelT -= dt;
-        if (e.shove > 0) { const m = Math.min(e.shove, (e.shove * 5 + 0.45) * dt), low = Math.min(e.d, MAP.start(e.lane) + e.shoveMin); e.shove -= m; e.d = Math.max(low, e.d - m); this.place(e); }
+        if (e.gustT > 0) e.gustT -= dt;
         if (e.def.regen) e.hp = Math.min(e.maxHp, e.hp + e.maxHp * e.def.regen * dt * (e.poisonN > 0 ? 0.5 : 1));
         if (e.boss) this.bossStep(e, dt);
         /* damage over time, ticking 4x a second */
@@ -951,9 +955,10 @@
         if (e.haste > 0) e.haste -= dt;
         if (e.frozen > 0) e.frozen -= dt;
         else {
+          if (e.halt > 0) { e.halt -= dt; continue; }
           if (e.holdT > 0 || e.cast > 0) continue;
           if (MAP.big && !e.def.fly) { if ((e.rushT -= dt) <= 0) { e.rushT = 0.25; e.run = this.hurried(e); } e.rush += ((e.run && !(e.poisonN > 0 || e.burnN > 0) ? OMW.RUSH : 1) - e.rush) * Math.min(1, dt * 2); }
-          e.d += e.speed * e.rush * (1 - (e.chillT > 0 ? e.slow : 0)) * (e.hurry ? 1.15 : 1) * (e.haste > 0 ? 1.6 : 1) * (e.dash > 0 ? 2 : 1) * dt;
+          e.d += e.speed * e.rush * (1 - (e.chillT > 0 ? e.slow : 0)) * (e.gustT > 0 ? 1 - e.gust : 1) * (e.hurry ? 1.15 : 1) * (e.haste > 0 ? 1.6 : 1) * (e.dash > 0 ? 2 : 1) * dt;
         }
         this.place(e);
         if (e.d >= MAP.length) {

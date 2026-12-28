@@ -20,7 +20,7 @@
   };
 
   /* ---------- snow on the roofs ---------- whatever faces the sky on the finished picture gets a soft white edge */
-  const HOT = new Set(['inferno', 'venom', 'plaguefire', 'cyclone', 'tesla', 'overload', 'prism', 'thunderstorm', 'reactor', 'royalguard']);
+  const HOT = new Set(['inferno', 'venom', 'plaguefire', 'cyclone', 'tesla', 'overload', 'prism', 'thunderstorm', 'reactor', 'royalguard', 'volcano', 'plaguemortar', 'sunlens', 'eternity']);
   Art.snowed = type => OMW.snowy() && !HOT.has(type);
   Art.snowcap = function (g) {
     const v = g.canvas, u = g.getTransform().a, t = document.createElement('canvas'); t.width = v.width; t.height = v.height; const h = t.getContext('2d');

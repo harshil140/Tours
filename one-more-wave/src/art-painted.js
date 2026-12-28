@@ -11,7 +11,7 @@
   /* the realistic set (tools/slice_real.py): three buildings for every tower type, and walks for the eight common enemies */
   const REAL = { ballista: [.17, .22, .22], inferno: [.12, .1, .1], frost: [.12, .12, .1], venom: [.08, .08, .07], tesla: [.07, .1, .1], mortar: [.21, .18, .16], barracks: [.3, .3, .3],
     chronos: [.17, .2, .24], midas: [.2, .2, .22], parasite: [.05, .03, .04], reactor: [.36, .42, .42], mirror: [-.03, -.06, -.05], gale: [.33, .33, .33], bone: [.17, .27, .25],
-    plaguefire: [.14, .14], thunderstorm: [.1, .1], goldcannon: [.235, .235], frostmortar: [.21, .16], overload: [.15, .15], frozeninfection: [.22, .22], royalguard: [.3, .3], prism: [.13, .13], cyclone: [.14, .14], plaguecrypt: [.22, .22],
+    plaguefire: [.14, .14], thunderstorm: [.1, .1], goldcannon: [.235, .235], frostmortar: [.21, .16], volcano: [.21, .16], plaguemortar: [.21, .16], blizzard: [.14, .14], sunlens: [.13, .13], eternity: [.12, .16], overload: [.15, .15], frozeninfection: [.22, .22], royalguard: [.3, .3], prism: [.13, .13], cyclone: [.14, .14], plaguecrypt: [.22, .22],
     dragonbow: [.22, .22], winterbow: [.22, .22], stormlance: [.22, .22], serpentbow: [.22, .22] };
   const WALK = ['grunt', 'tank', 'regen', 'shield', 'splitter', 'support', 'runner', 'swarm', 'shard', 'colossus', 'brood', 'shade', 'devourer', 'raven', 'hound', 'pavise', 'jelly', 'watcher'];
   for (const t in REAL) { IMG[t] = IMG['r1_' + t]; if (!IMG['r2_' + t]) IMG['r2_' + t] = IMG[t]; /* the bows look the same when mastered */ if (IMG['rw_' + t]) IMG['w_' + t] = IMG['rw_' + t]; }
@@ -39,7 +39,8 @@
     chronos: { w: 36, m: .36, glow: '#6ef2d0' }, midas: { w: 41, m: .22, sway: .13, glow: '#ffd24a' }, parasite: { w: 41, m: .17, gun: [30, 'flip'] },
     reactor: { w: 41, m: .28, glow: '#4ac8ff' }, barracks: { w: 43, m: .3 }, mirror: { w: 40, m: .27, gun: [23, 'flip'] },
     gale: { w: 39, m: .2, sway: .36 }, bone: { w: 37, m: .24, glow: '#b8a8ff' },
-    plaguefire: { w: 40, m: .24, sway: .34, glow: '#b8f02a' }, thunderstorm: { w: 40, m: .14, sway: .2, glow: '#8fa4ff' }, goldcannon: { w: 48, m: .22, tubes: true }, frostmortar: { w: 44, m: .2, tubes: true, glow: '#7fd8ff' },
+    plaguefire: { w: 40, m: .24, sway: .34, glow: '#b8f02a' }, thunderstorm: { w: 40, m: .14, sway: .2, glow: '#8fa4ff' }, goldcannon: { w: 48, m: .22, tubes: true }, frostmortar: { w: 44, m: .2, tubes: true, glow: '#7fd8ff' }, volcano: { w: 44, m: .2, tubes: true, glow: '#ff6a1f' }, plaguemortar: { w: 44, m: .2, tubes: true, glow: '#9be03a' },
+    blizzard: { w: 43, m: .16, sway: .4, glow: '#9fe0ff' }, sunlens: { w: 41, m: .17, glow: '#ffb040' }, eternity: { w: 44, m: .14, glow: '#b070ff' },
     overload: { w: 46, m: .12, glow: '#d06bff' }, frozeninfection: { w: 45, m: .17, gun: [29, 'flip'] }, royalguard: { w: 50, m: .3, sway: .14 },
     prism: { w: 41, m: .17, glow: '#e8d8ff' }, cyclone: { w: 43, m: .16, sway: .4, glow: '#ff7a1f' }, plaguecrypt: { w: 45, m: .24, glow: '#9ae83a' },
     dragonbow: { w: 42, m: .2, gun: [34, 'turn'], glow: '#ff7a1f' }, winterbow: { w: 42, m: .2, gun: [34, 'turn'], glow: '#7fd8ff' }, stormlance: { w: 42, m: .2, gun: [34, 'turn'], glow: '#a86aff' }, serpentbow: { w: 42, m: .2, gun: [34, 'turn'], glow: '#8ee04a' }
@@ -53,7 +54,7 @@
   const POTS = [null, [15.5, 0, [[0, 0]]], [11.7, 5.9, [[-1, 0], [1, 0]]], [10.8, 5.9, [[0, -1], [-1, .56], [1, .56]]], [12.4, 6.9, [[0, -1], [-1, .56], [1, .56]]]]; /* the last: the Golden Cannon's three */
   Art.tubes = function (type, st) {
     if (!T[type] || !T[type].tubes || !has('tube_1')) return null; if (!st) return true;
-    const gold = type === 'goldcannon' || type === 'frostmortar', n = gold ? 3 : Math.max(1, Math.min(3, Math.max(st.a || 0, st.b || 0))), [w, r, spots] = POTS[gold ? 4 : n], look = type === 'frostmortar' && has('tube_5') ? 'tube_5' : gold && has('tube_4') ? 'tube_4' : ['tube_1', 'tube_2', 'tube_2', 'tube_3'][st.stage], im = IMG[look], h = w * im.naturalHeight / im.naturalWidth, up = lip(type, st) - 1;
+    const own = { goldcannon: 'tube_4', frostmortar: 'tube_5', volcano: 'tube_6', plaguemortar: 'tube_7' }[type], gold = !!own, n = gold ? 3 : Math.max(1, Math.min(3, Math.max(st.a || 0, st.b || 0))), [w, r, spots] = POTS[gold ? 4 : n], look = gold && has(own) ? own : ['tube_1', 'tube_2', 'tube_2', 'tube_3'][st.stage], im = IMG[look], h = w * im.naturalHeight / im.naturalWidth, up = lip(type, st) - 1;
     return { im, w, h, at: spots.map(([x, y]) => ({ x: x * r, y: y * r * .52 - up, mouth: y * r * .52 - up - h * .295 })) };
   };
   /* `fired`: seconds since each tube last fired; it jolts down into its bed and comes back slowly */
@@ -63,7 +64,7 @@
       const q = fired && fired[i] !== undefined ? fired[i] : 9, k = q < 0 || q > .5 ? 0 : q < .05 ? q / .05 : (1 - (q - .05) / .45) ** 2;
       g.fillStyle = 'rgba(8,7,10,.4)'; g.beginPath(); g.ellipse(o.x + p.w * .05, o.y + p.w * .03, p.w * .52, p.w * .29, 0, 0, TAU); g.fill();
       const h = p.h * (1 - k * .1), w = p.w * (1 + k * .05); g.drawImage(p.im, o.x - w / 2, o.y - h * .625, w, h);
-      if (q >= 0 && q < .3) { g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = `rgba(${type === 'frostmortar' ? '130,220,255' : '255,130,50'},${.55 * (1 - q / .3)})`; g.beginPath(); g.ellipse(o.x, o.mouth + k, p.w * .3, p.w * .16, 0, 0, TAU); g.fill(); g.restore(); } /* the bore still glows */
+      if (q >= 0 && q < .3) { g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = `rgba(${{ frostmortar: '130,220,255', plaguemortar: '160,240,80' }[type] || '255,130,50'},${.55 * (1 - q / .3)})`; g.beginPath(); g.ellipse(o.x, o.mouth + k, p.w * .3, p.w * .16, 0, 0, TAU); g.fill(); g.restore(); } /* the bore still glows */
     });
   }
   const lip = (type, st) => { if (!REAL[type]) return Art.muzzleOf(type) * grown(st); const b = house(type, st); return b.h * (1 - b.m) - FOOT; };
@@ -82,7 +83,7 @@
   const S = Art.stage, grown = st => 1 + st.stage * .035;
   function towerBody(g, type, t, st, bare, plain) {
     if (REAL[type]) {
-      const { im, w, h } = house(type, st), sway = { inferno: [.2, 1.3], venom: [.06, .5], plaguefire: [.16, .9], cyclone: [.2, 1.6] }[type]; smooth(g); g.save(); g.translate(1.5, FOOT - 5); g.scale(1, .4); const q = g.createRadialGradient(0, 0, 8, 0, 0, 23); q.addColorStop(0, '#0009'); q.addColorStop(1, '#0000'); g.fillStyle = q; g.fillRect(-24, -24, 48, 48); g.restore();
+      const { im, w, h } = house(type, st), sway = { inferno: [.2, 1.3], venom: [.06, .5], plaguefire: [.16, .9], cyclone: [.2, 1.6], blizzard: [.2, 1.6] }[type]; smooth(g); g.save(); g.translate(1.5, FOOT - 5); g.scale(1, .4); const q = g.createRadialGradient(0, 0, 8, 0, 0, 23); q.addColorStop(0, '#0009'); q.addColorStop(1, '#0000'); g.fillStyle = q; g.fillRect(-24, -24, 48, 48); g.restore();
       if (sway) ripple(g, im, -w / 2, FOOT - h, w, h, sway[0], t, sway[1]); else g.drawImage(im, -w / 2, FOOT - h, w, h);
       if (type === 'gale' && !bare) Art.sails(g, [1, 2, 2, 3][st.stage], -w / 2, FOOT - h, w, h, .1, 0);
       if (!plain && !TOWERS[type].fused) Art.jewels(g, st.a, st.b); return;
@@ -90,7 +91,7 @@
     const d = T[type], img = S.skin(type, type, st.dark, st.stage), h = height(type), sc = grown(st), w = d.w * sc, hh = h * sc;
     smooth(g);
     Pen(g).ell(2, FOOT - 5, w * .52, w * .2, '#0007'); S.dais(g, w, st, TOWERS[type].color); S.dress(g, type, st, true); smooth(g);
-    if (d.sway) ripple(g, img, -w / 2, FOOT - hh, w, hh, d.sway, t, type === 'gale' ? 1.1 : type === 'cyclone' ? 2.4 : 1.7);
+    if (d.sway) ripple(g, img, -w / 2, FOOT - hh, w, hh, d.sway, t, type === 'gale' ? 1.1 : type === 'cyclone' || type === 'blizzard' ? 2.4 : 1.7);
     else g.drawImage(img, -w / 2, FOOT - hh, w, hh);
     S.dress(g, type, st, false);
   }
@@ -302,7 +303,7 @@
     if (!has(e.type)) return oldUnit.call(this, e, px, py, time);
     const c = this.c, k = this.scale / Art.TILE, type = e.type, H = U[type].h, W = H * IMG[type].naturalWidth / IMG[type].naturalHeight;
     /* he faces where he walks, measured on the land: a dragged map must not turn him round */
-    const lx = (px - this.ox) / this.scale; if (e._lx === undefined || e.shove > .02 || (this.foes && this.foes.get(e))) e._lx = lx; else if ((lx - e._lx) * (e._face || 1) >= 0) e._lx = lx; else if (Math.abs(lx - e._lx) > .2) { /* it has really turned back: a road that only wavers, as on a bridge, does not count */ e._face = lx < e._lx ? -1 : 1; e._lx = lx; }
+    const lx = (px - this.ox) / this.scale; if (e._lx === undefined || (this.foes && this.foes.get(e))) e._lx = lx; else if ((lx - e._lx) * (e._face || 1) >= 0) e._lx = lx; else if (Math.abs(lx - e._lx) > .2) { /* it has really turned back: a road that only wavers, as on a bridge, does not count */ e._face = lx < e._lx ? -1 : 1; e._lx = lx; }
     const face = e._face || 1, still = e.frozen > 0 || e.holdT > 0, stride = this.stride && this.stride(e), clock = this.simT === undefined ? time : this.simT;
     const strip = walk(type), N = strip ? steps(type) : 10, legs = N === 6 ? 2 : 1, foe = this.foes && this.foes.get(e);
     /* in a fight: gather, then the long step of the lunge */

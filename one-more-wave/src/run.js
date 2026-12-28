@@ -160,6 +160,7 @@
       const self = { a: 0, b: 0, ...(run.towers.find(t => t.id === ignoreId) || {}), id: ignoreId === undefined ? -1 : ignoreId, type, x, y };
       const mine = Run.reach(run, self), ley = run.muts.ley_lines, me = TOWERS[type], close = run.towers.some(t => t.id !== self.id && OMW.linked(t, self));
       const say = (tower, text, kind) => links.push({ tower, text, kind }), then = { ...run, towers: run.towers.filter(o => o.id !== self.id).concat(self) };
+      const share = n => +(OMW.INSPIRE * 100 / (1 << n)).toFixed(1); let lords = 0; /* each further fused tower gives half as much as the one before (Sim.inspired) */
       for (const o of run.towers) {
         if (o.id === self.id) continue;
         if (Run.linkedPair(then, self, o)) say(o, '', 'link'); /* no words, only the line */
@@ -167,10 +168,10 @@
         const od = TOWERS[o.type];
         const f = FUSIONS.find(f => (f.a === type && f.b === o.type) || (f.b === type && f.a === o.type));
         if (f && Run.paired(run, o, self)) say(o, 'Fusion: ' + TOWERS[f.result].name, 'fusion');
-        if (into && od.fused && me.dmg && !me.fused) say(o, 'Inspired by ' + od.name + ': +' + Math.round(OMW.INSPIRE * 100) + '% damage', 'buff');
-        if (out && me.fused && od.dmg && !od.fused) say(o, 'Inspires ' + od.name + ': +' + Math.round(OMW.INSPIRE * 100) + '% damage', 'buff');
-        if (into && o.type === 'chronos') say(o, 'Chronos hastes this tower', 'buff');
-        if (out && type === 'chronos' && o.type !== 'chronos') say(o, 'Hastes a tower', 'buff');
+        if (into && od.fused && me.dmg && !me.fused) say(o, 'Inspired by ' + od.name + ': +' + share(lords++) + '% damage', 'buff');
+        if (out && me.fused && od.dmg && !od.fused) say(o, 'Inspires ' + od.name + ': +' + share(run.towers.filter(q => q.id !== self.id && q.id !== o.id && TOWERS[q.type].fused && (ley || OMW.apart(q, o) <= Math.max(OMW.LINK, Run.reach(run, q)) + 1e-6)).length) + '% damage', 'buff');
+        if (into && od.kind === 'pulse') say(o, od.name + ' hastes this tower', 'buff');
+        if (out && me.kind === 'pulse' && od.kind !== 'pulse') say(o, 'Hastes a tower', 'buff');
         if (into && (o.type === 'reactor' || o.type === 'overload') && type !== 'reactor') say(o, 'Feeds energy to ' + od.name, 'energy');
         if (out && type === 'reactor' && o.type !== 'reactor') say(o, 'Powered by a tower', 'energy');
         if (out && run.muts.resonance && me.kind === 'mortar') say(o, 'Siege Choir charge', 'buff');

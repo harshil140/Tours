@@ -127,12 +127,12 @@
     },
     gale: {
       name: 'Gale Spire', cost: 80, color: '#8fe8d8', kind: 'gust', tags: ['wind', 'control'],
-      dmg: 7, cd: 1.7, range: 2.0, crit: 0.05, ex: { push: 0.55 },
-      desc: 'Blows everything nearby back down the road. Each enemy resists more every time.',
+      dmg: 7, cd: 1.7, range: 2.0, crit: 0.05, ex: { gust: 0.4 },
+      desc: 'A headwind that never lets up: everything in its reach, flyers too, walks 40% slower.',
       good: 'Runners and leaks', bad: 'Low damage, bosses barely move', target: 'first',
       paths: [
         { name: 'Tempest', tiers: [T('Sharp Winds', '+80% damage', 60, { dmg: 0.8 }), T('Cutting Air', 'Damage x1.8', 120, { mul: 1.8 }), T('Hurricane', 'Damage x2', 230, { mul: 2 })] },
-        { name: 'Squall', tiers: [T('Wide Vanes', '+0.4 range', 50, { range: 0.4 }), T('Strong Gusts', 'Pushes farther', 110, { ex: { push: 0.3 } }), T('Endless Storm', '+50% gust speed', 200, { rate: 0.5 })] }
+        { name: 'Squall', tiers: [T('Wide Vanes', '+0.4 range', 50, { range: 0.4 }), T('Strong Gusts', 'Slows by 15% more', 110, { ex: { gust: 0.15 } }), T('Endless Storm', '+50% gust speed', 200, { rate: 0.5 })] }
       ]
     },
     bone: {
@@ -164,8 +164,33 @@
     },
     frostmortar: {
       name: 'Frost Mortar', cost: 0, color: '#8fdcff', kind: 'mortar', fused: true, tags: ['explosive', 'frost', 'status'],
-      dmg: 64, cd: 2.7, range: 4.8, minRange: 0.8, crit: 0.05, ex: { radius: 1.35, tubes: 3, slow: 0.4, freezeNeed: 3, freezeDur: 1.3, field: 3, fieldDmg: 0.08 },
+      dmg: 64, cd: 2.7, range: 4.8, minRange: 0.8, crit: 0.05, ex: { radius: 1.35, tubes: 3, slow: 0.4, freezeNeed: 3, freezeDur: 1.3, field: 3, fieldDmg: 0.08, ground: 'frost' },
       desc: 'Three tubes lob ice bombs at three targets. Each blast wounds and chills everyone in it, and leaves the ground frozen for 3 seconds: whoever walks there is slowed and hurt. The third blast freezes.', good: 'Crowds on the ground, bends and crossings', bad: 'Flyers, point-blank range', target: 'first', paths: []
+    },
+    volcano: {
+      name: 'Volcano', cost: 0, color: '#ff7a2f', kind: 'mortar', fused: true, tags: ['explosive', 'fire', 'status'],
+      dmg: 72, cd: 2.8, range: 4.8, minRange: 0.8, crit: 0.05, ex: { radius: 1.25, tubes: 3, field: 4, fieldDmg: 0, ground: 'fire', burn: 3, burnDps: 6, burnMax: 40 },
+      desc: 'Three tubes hurl lava bombs at three targets. Each blast sets everyone in it alight and leaves a pool of lava for 4 seconds: whoever walks through it keeps burning.', good: 'Long files of enemies, slow foes', bad: 'Flyers, point-blank range', target: 'first', paths: []
+    },
+    plaguemortar: {
+      name: 'Plague Mortar', cost: 0, color: '#9be03a', kind: 'mortar', fused: true, tags: ['explosive', 'poison', 'status'],
+      dmg: 48, cd: 2.6, range: 4.9, minRange: 0.8, crit: 0.05, ex: { radius: 1.45, tubes: 3, field: 5, fieldDmg: 0, ground: 'venom', poison: 3, poisonDps: 3.4, poisonDur: 6, poisonMax: 80 },
+      desc: 'Three tubes throw flasks that burst into poison and leave a pool for 5 seconds. Every step in it adds more poison, which ignores armour.', good: 'Armour, healers, long roads', bad: 'Flyers, needs time to work', target: 'healthy', paths: []
+    },
+    blizzard: {
+      name: 'Blizzard', cost: 0, color: '#bfeaff', kind: 'gust', fused: true, tags: ['wind', 'frost', 'control', 'status'],
+      dmg: 24, cd: 1.3, range: 2.7, crit: 0.1, ex: { gust: 0.3, slow: 0.45, freezeNeed: 4, freezeDur: 1.1 },
+      desc: 'A snowstorm wheels round the tower. It slows everyone in it deeply and freezes whoever stays too long. Flyers too.', good: 'Crowds, runners, flyers', bad: 'Low damage of its own', target: 'first', paths: []
+    },
+    sunlens: {
+      name: 'Sunfire Lens', cost: 0, color: '#ffa632', kind: 'ray', fused: true, tags: ['light', 'fire', 'status'],
+      dmg: 17, cd: 0.45, range: 3.3, crit: 0.1, ex: { focus: 0.13, focusMax: 18, rays: 3, burn: 1, burnDps: 5, burnMax: 40 },
+      desc: 'Three beams of gathered sunlight that burn hotter the longer they hold, and set their targets alight.', good: 'Bosses and tough packs', bad: 'Large swarms', target: 'strong', paths: []
+    },
+    eternity: {
+      name: 'Eternity Clock', cost: 0, color: '#b98cff', kind: 'pulse', fused: true, tags: ['time', 'energy', 'support', 'control'],
+      dmg: 34, cd: 3, range: 2.8, crit: 0.05, ex: { haste: 0.35, rewind: 0.55, halt: 0.9 },
+      desc: 'Hastens every tower in its range by 35% and rewinds their cooldowns. With each stroke time stops for the enemies around it: they stand still for almost a second, bosses for a moment.', good: 'The heart of a tower group beside the road', bad: 'Alone it does little', target: 'first', paths: []
     },
     overload: {
       name: 'Overload Engine', cost: 0, color: '#d06bff', kind: 'overload', fused: true, tags: ['lightning', 'energy', 'crit', 'support'],
@@ -189,8 +214,8 @@
     },
     cyclone: {
       name: 'Fire Cyclone', cost: 0, color: '#ffa04a', kind: 'gust', fused: true, tags: ['wind', 'fire', 'control', 'status'],
-      dmg: 30, cd: 1.3, range: 2.6, crit: 0.1, ex: { push: 0.7, burn: 4, burnDps: 6, burnMax: 40 },
-      desc: 'A burning whirlwind that flings enemies back and leaves them alight.', good: 'Crowds and runners', bad: 'Bosses', target: 'first', paths: []
+      dmg: 30, cd: 1.3, range: 2.6, crit: 0.1, ex: { gust: 0.5, burn: 4, burnDps: 6, burnMax: 40 },
+      desc: 'A burning whirlwind: everyone in it walks at half their pace and is set alight.', good: 'Crowds and runners', bad: 'Bosses', target: 'first', paths: []
     },
     plaguecrypt: {
       name: 'Plague Crypt', cost: 0, color: '#a8d86a', kind: 'bone', fused: true, tags: ['death', 'poison', 'explosive', 'status'],
@@ -226,6 +251,11 @@
     { result: 'thunderstorm', a: 'frost', b: 'tesla' },
     { result: 'goldcannon', a: 'mortar', b: 'midas' },
     { result: 'frostmortar', a: 'mortar', b: 'frost' },
+    { result: 'volcano', a: 'mortar', b: 'inferno' },
+    { result: 'plaguemortar', a: 'mortar', b: 'venom' },
+    { result: 'blizzard', a: 'gale', b: 'frost' },
+    { result: 'sunlens', a: 'mirror', b: 'inferno' },
+    { result: 'eternity', a: 'chronos', b: 'reactor' },
     { result: 'overload', a: 'reactor', b: 'tesla' },
     { result: 'frozeninfection', a: 'parasite', b: 'frost' },
     { result: 'royalguard', a: 'barracks', b: 'midas' },

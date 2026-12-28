@@ -84,7 +84,7 @@
   const pool = col => { let v = soft[col]; if (v) return v; v = document.createElement('canvas'); v.width = v.height = 96; const g = v.getContext('2d'), q = g.createRadialGradient(48, 48, 0, 48, 48, 48); q.addColorStop(0, col); q.addColorStop(.3, col + 'c0'); q.addColorStop(.62, col + '48'); q.addColorStop(1, col + '00'); g.fillStyle = q; g.fillRect(0, 0, 96, 96); return (soft[col] = v); };
   const pales = {}, pale = col => pales[col] || (pales[col] = '#' + [1, 3, 5].map(i => Math.round(parseInt(col.substr(i, 2), 16) * .52 + 255 * .48).toString(16).padStart(2, '0')).join(''));
   const M = 24, Z = 6, warm = '#ff8426'; let map = null, haze = null, hazeKey = '';
-  const TONE = { frost: '#6fc4ff', tesla: '#a08cff', chronos: '#63e0c4', venom: '#8fdc5a', bone: '#a88cff', thunderstorm: '#8cb4ff', reactor: '#5ac0ff', overload: '#5ac0ff' };
+  const TONE = { frost: '#6fc4ff', tesla: '#a08cff', chronos: '#63e0c4', venom: '#8fdc5a', bone: '#a88cff', thunderstorm: '#8cb4ff', reactor: '#5ac0ff', frostmortar: '#7fd0ff', blizzard: '#8fd0ff', plaguemortar: '#9be04a', eternity: '#b080ff', overload: '#5ac0ff' };
   R.daylight = function (T) {
     const { sim, run } = this.view, c = this.c, s = this.scale, k = this.sky, n = k.lamp, W = this.W, H = this.H, X = (x, y) => this.sx(x, y), Y = (x, y) => this.sy(x, y), bulbs = [];
     const px = this.pan.x, py = this.pan.y; c.save(); c.translate(-px, -py);

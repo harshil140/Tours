@@ -182,13 +182,10 @@
         Audio.play('chain');
       }
     },
-    /* the camera leaves the fight for a moment: the boss steps out of the rift in slow motion, between dark bars */
+    /* a small plate under the top bar, and the horn. The view stays where it is and nothing slows down: the player is watching the fight (their wish) */
     bossEnters(type) {
-      const def = ENEMIES[type], r = this.r, e = this.sim.enemies.find(q => q.type === type && !q.dead); Audio.play('horn'); setTimeout(() => Audio.play('fell'), 650);
-      const el = $('#entry'); el.innerHTML = `<div><img alt="" src="${(globalThis.OMW_PAINT || {})[type] || ''}"><p><i>A boss approaches</i><b>${esc(def.name)}</b><span>${esc(def.note)}</span></p></div>`; el.className = ''; void el.offsetWidth; el.className = 'go';
-      if (!OMW.MAP.big || !e || this.sel || this.placing || this.cmd) return;
-      const sim = this.sim, back = { ...r.cam, scale: r.scale }; this.slow = 0.55; r.look(e.x + 1.4, e.y + .4, Math.min(r.zoomRange().max, r.zoomRange().mid * 1.3)); const g = r.glide;
-      setTimeout(() => { if (this.sim === sim && sim.active && r.cam && (r.glide === g || !r.glide) && g && Math.hypot(r.cam.x - g.x, r.cam.y - g.y) < 1.5) r.glide = back; }, 2700);
+      const def = ENEMIES[type]; Audio.play('horn');
+      const el = $('#entry'); el.innerHTML = `<div><img alt="" src="${(globalThis.OMW_PAINT || {})[type] || ''}"><p><i>A boss arrives</i><b>${esc(def.name)}</b></p></div>`; el.className = ''; void el.offsetWidth; el.className = 'go';
     },
     card(kind, title, sub) {
       const el = $('#card');
@@ -750,7 +747,7 @@
         <footer>${skills ? '' : `<button class="btn small" data-a="reroll" ${run.gold < cost ? 'disabled' : ''}>New cards · ${cost}</button>`}<button class="btn primary" data-a="close">To the map</button></footer>`, 'dim stall');
       if (at) $('#overlay .shelf').scrollTop = at; this.footer();
     },
-    /* the seven places of the hand, small, under the counter */
+    /* the places of the hand, small, under the counter */
     handStrip() {
       const run = this.run, own = Run.hand(run);
       return `<button class="handstrip" data-a="build-info" aria-label="Your cards, ${own.length} of ${OMW.HAND}"><b>Your cards</b>${Array.from({ length: Math.max(OMW.HAND, own.length) }, (_, i) => { const m = MUT[own[i]]; return m ? `<i style="--c:${RARITY[m.rarity].color}">${Art.relic(m.id) || Art.icon(m.tags[0])}</i>` : '<i class="free"></i>'; }).join('')}</button>`;
@@ -803,7 +800,7 @@
         <p><b>Gems and perks.</b> Bosses pay a few gems, a victory pays many: more in a harder mode, double the first time you win a map in that mode, and up to double again for calling its waves at a risk. Spend them under Perks in the main menu. Perks stay for good, count from your next battle, and can be taken back at any time for all their gems.</p>
         <p><b>Call the wave.</b> See who is coming and pick a risk level. Risk grows with the run. Above Normal, burn and poison bite harder, and chilled, frozen or infected enemies take extra damage. Harder waves pay more gold and bring better cards to the shop.</p>
         <p><b>The merchant.</b> After every wave the stall at the bottom of the screen has new cards. They change how towers interact: poison that spreads, crits that power reactors, frozen enemies that explode. The rarer the card, the higher its price. A card you leave may come back; one you buy is yours for the run.</p>
-        <p><b>Cards.</b> You can hold seven, so choose what suits your towers. With a full hand you cannot buy another; sell one between waves, for exactly what you paid, and its place is free again. Epic cards are rare and legendary ones very rare; both come a little more often in later waves, at a higher risk and with the Good Fortune perk.</p>
+        <p><b>Cards.</b> You can hold ${['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven'][OMW.HAND]}, and they are dear, so choose what suits your towers. With a full hand you cannot buy another; sell one between waves, for exactly what you paid, and its place is free again. Epic cards are rare and legendary ones very rare; both come a little more often in later waves, at a higher risk and with the Good Fortune perk.</p>
         <p><b>Move your soldiers.</b> Tap a barracks soldier, or Move troops on the barracks, then tap the road inside the circle to plant their flag. It works in the middle of a wave too.</p>
         <p><b>Know the enemy.</b> Storm Ravens fly straight to the citadel, over every bend, and mortars and soldiers cannot reach them. Crystal Urchins roll off at speed when wounded, so guard the road further along as well. Pavise Bearers hold a golden shield over everyone beside them for a few seconds; explosions crack it sooner. Lantern Jellies drift past soldiers and your commander, so towers must bring them down. Watchers give everyone around them a shield that grows back: defeat the Watcher and the shields vanish. Lightning breaks shields fastest.</p>
         <p><b>Links.</b> A tower links with every tower inside its range circle. Chronos hastes them, Reactors feed on their attacks, and matching pairs can fuse.</p>

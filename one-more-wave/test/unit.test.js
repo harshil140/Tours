@@ -517,7 +517,7 @@ test('battle items: used once, refilled by a boss, and each does its job', () =>
     assert.ok(Items.use(sim, 'freeze', e.x, e.y)); for (let i = 0; i < 0.7 / OMW.DT; i++) sim.step(OMW.DT); assert.ok(sim.enemies.some(e => e.frozen > 2), 'frozen');
     e = lead(); const p = MAP.pos(e.d + 3, {}, e.lane), dmg = () => Object.values(sim.stats.dmgByType).reduce((a, b) => a + b, 0), d0 = dmg();
     assert.ok(Items.use(sim, 'mine', p.x, p.y + 0.2)); assert.equal(sim.mines.length, 1); for (let i = 0; i < 12 / OMW.DT && sim.mines.length; i++) sim.step(OMW.DT); sim.step(OMW.DT); sim.step(OMW.DT); assert.ok(!sim.mines.length && dmg() > d0, 'the mine goes off');
-    e = lead(); if (!e) continue; const q = MAP.pos(e.d + 1, {}, e.lane), d1 = dmg(); assert.ok(Items.use(sim, 'reinforce', q.x, q.y)); assert.equal(sim.camps.length, 1);
+    e = sim.enemies.reduce((m, e) => (e.def.free || e.def.fly || (m && e.d <= m.d) ? m : e), null); /* one that soldiers can hold */ if (!e) continue; const q = MAP.pos(e.d + 1, {}, e.lane), d1 = dmg(); assert.ok(Items.use(sim, 'reinforce', q.x, q.y)); assert.equal(sim.camps.length, 1);
     for (let i = 0; i < 6 / OMW.DT; i++) sim.step(OMW.DT); assert.ok(dmg() > d1, 'the soldiers fight'); for (let i = 0; i < 16 / OMW.DT && sim.active; i++) sim.step(OMW.DT); assert.equal(sim.camps.length, 0, 'and leave');
     assert.deepEqual([run.items.reinforce, run.items.freeze, run.items.mine, run.items.meteor], [0, 4, 0, 1]); Items.refill(run); assert.equal(run.items.meteor, 2);
     const back = Run.deserialize(JSON.stringify(run)); assert.deepEqual(back.items, run.items);

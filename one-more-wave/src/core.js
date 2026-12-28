@@ -84,7 +84,12 @@ OMW.MAPS = [
   { id: 'ruins', name: 'Twin Gates', note: 'A fallen city. Two roads meet at the fountain, then part for two castles.', big: true, view: [-6.15,-3.1,13.05,17.9], fit: true, door: 7.2, cols: 9, rows: 16, hp: 1, late: .95, dot: .47, boss: 0.3, haze: 6, learns: true, grants: [6, 9, 12, 15, 18], zones: [[1,7.3,0.9,1.9],[4,12.3,1,1.9],[6.9,7.5,1.1,1.6],[2.9,3.4,0.7,0.8],[7.4,5.2,0.7,1.2],[4.1,11.2,2.6,0.8],[4.2,15.2,2.6,0.4],[4.1,1.2,1.4,1]], grove: [[4,7],[4,8]], fords: [],
     river: [[-12,60],[4,61],[20,60]],
     way: [[-0.7,14.0],[0.8,14.3],[2.4,14.0],[2.7,12.7],[1.3,12.0],[0.5,11.0],[1.2,9.9],[2.5,10.2],[3.6,10.25],[3.75,9.5],[2.75,8.75],[2.3,7.4],[3.3,6.3],[5.1,6.4],[6.1,5.5],[5.4,4.45],[4.4,4.35],[3.9,3.6],[4.2,2.75],[5.2,2.45],[6.3,3.3],[7.4,2.6]],
-    side: { from: 4, exit: true, name: 'Right rift', way: [[8.7,13.0],[7.5,13.6],[6.0,14.2],[5.2,13.2],[5.9,12.1],[7.3,11.6],[7.6,10.3],[6.5,9.4],[5.3,10.1],[4.3,9.95],[3.6,9.35],[2.75,8.75],[2.3,7.4],[3.3,6.3],[5.1,6.4],[6.1,5.5],[5.4,4.45],[4.1,4.6],[2.7,5.0],[1.3,4.7],[1.7,3.5],[0.8,2.6]] } }
+    side: { from: 4, exit: true, name: 'Right rift', way: [[8.7,13.0],[7.5,13.6],[6.0,14.2],[5.2,13.2],[5.9,12.1],[7.3,11.6],[7.6,10.3],[6.5,9.4],[5.3,10.1],[4.3,9.95],[3.6,9.35],[2.75,8.75],[2.3,7.4],[3.3,6.3],[5.1,6.4],[6.1,5.5],[5.4,4.45],[4.1,4.6],[2.7,5.0],[1.3,4.7],[1.7,3.5],[0.8,2.6]] } },
+  /* one rift, one castle, and a road that forks round a frozen lake (`side.fork`: both roads run their whole way, begin and end together). See tools/world/winter.json */
+  { id: 'winter', name: 'Winterhearth', note: 'A snowy village. The road parts round a frozen lake and meets again.', big: true, view: [-6.15,-3.1,13.05,17.9], fit: true, door: 3.9, cols: 9, rows: 16, hp: 1, late: .95, dot: .47, boss: 0.3, haze: 6, learns: true, grants: [6, 9, 12, 15, 18], zones: [[2.1,8.2,0.9,2.2],[5.8,6.7,1.1,0.8],[4.5,10.05,2.4,0.75],[2.7,13.1,1.8,1.1],[6.1,13.75,0.8,0.35],[1.3,4.1,1.6,0.85],[6.8,4.3,1.6,0.9]], grove: [[3,8],[4,7],[4,8],[4,9],[5,8]], fords: [],
+    river: [[4.4,8.0],[5,8.2],[6.2,8.5],[7.1,8.4],[8.6,8],[11,8.6],[14,8]],
+    way: [[-0.7,12.7],[0.5,13],[1,14.3],[2.6,14.9],[4.4,14.3],[6.2,14.9],[7.6,14.3],[7.4,13.1],[5.9,12.7],[4.6,12.9],[3.7,12.2],[3.1,11.2],[1.7,11],[0.6,10.1],[1,8.7],[0.4,7.3],[0.9,5.9],[2.3,5.3],[3.6,4.85],[4.4,4.2],[4.65,3.4],[4.1,2.4]],
+    side: { from: 1, exit: true, fork: true, name: 'The right way', way: [[-0.7,12.7],[0.5,13],[1,14.3],[2.6,14.9],[4.4,14.3],[6.2,14.9],[7.6,14.3],[7.4,13.1],[5.9,12.7],[4.6,12.9],[4,11.9],[4.9,11],[6.4,11.1],[7.5,10.2],[7,8.8],[7.6,7.4],[7.1,6],[5.6,5.4],[4.8,4.85],[4.55,4.1],[4.6,3.4],[4.1,2.4]] } }
 ];
 
 /* centripetal-style smoothing: a dense line through the points */
@@ -150,7 +155,9 @@ OMW.MAP = {
   end(lane) { return lane && this.side && this.side.exit || [this.door, this.way[1][1]]; },
   /* the second rift: on the left edge like the first, or facing it from the right */
   riftX() { return this.side && this.side.at[0] > this.cols / 2 ? this.cols - 1 : 0; },
-  ends() { return this.side && this.side.exit ? [this.end(0), this.side.exit] : [this.end(0)]; },
+  ends() { return this.side && this.side.exit && !this.side.fork ? [this.end(0), this.side.exit] : [this.end(0)]; },
+  /* the second rift, if this land has one */
+  rift2() { return this.side && !this.side.fork ? this.side : null; },
   /* where a lane begins, and a named spot (see pos) as progress on its lane */
   start(lane) { return lane && this.side ? this.side.start : 0; },
   progress(at) { return at < 0 && this.side ? { d: this.side.start - at, lane: 1 } : { d: at, lane: 0 }; },
@@ -237,6 +244,8 @@ OMW.MAP = {
 };
 /* the lands on offer. `hidden` ones are discarded: nobody is sent there any more, only a battle already begun can be finished */
 OMW.LANDS = OMW.MAPS.filter(m => !m.hidden);
+/* lands under snow: footprints, white dust, breath in the air, less added light */
+OMW.snowy = () => OMW.MAP.id === 'gorge' || OMW.MAP.id === 'winter';
 OMW.mapDef = id => OMW.MAPS.find(m => m.id === id) || OMW.MAPS[0];
 OMW.useMap = function (id) {
   const M = OMW.MAP, def = OMW.mapDef(id);
@@ -247,14 +256,14 @@ OMW.useMap = function (id) {
   Object.assign(M, { relief, big: !!def.big, cols: def.cols || 22, door: def.door || (def.cols || 22) - .5, rows: def.rows || 8, id: def.id, def, line, river, way: [line[0], line[line.length - 1]], length: (line.length - 1) * M.step });
   M.side = null; M.bridges = []; M.spots = [];
   if (def.side && def.side.exit) { /* a whole road of its own. d counts so that both end at MAP.length; on it `join` is never reached */
-    const l = OMW.curve(def.side.way, M.step), len = (l.length - 1) * M.step, e = l[l.length - 1]; M.side = { line: l, len, join: Infinity, start: M.length - len, from: def.side.from, name: def.side.name, exit: [def.side.door || e[0] - .2, e[1]], at: l[Math.round(0.7 / M.step)] };
+    const l = OMW.curve(def.side.way, M.step), len = (l.length - 1) * M.step, e = l[l.length - 1]; M.side = { line: l, len, join: Infinity, start: M.length - len, from: def.side.from, name: def.side.name, fork: !!def.side.fork, exit: [def.side.door || e[0] - .2, e[1]], at: l[Math.round(0.7 / M.step)] };
   } else if (def.side) { /* the side road ends exactly on the main one */
     const w = def.side.way, z = w[w.length - 1]; let j = 0, bd = 1e9; line.forEach((p, i) => { const d = Math.hypot(p[0] - z[0], p[1] - z[1]); if (d < bd) { bd = d; j = i; } });
     const l = OMW.curve(w.slice(0, -1).concat([line[j]]), M.step), len = (l.length - 1) * M.step, join = j * M.step; M.side = { line: l, len, join, start: join - len, from: def.side.from, name: def.side.name, at: l[Math.round(0.7 / M.step)] };
   }
   if (relief && river) { let low = 9, at = 0; line.forEach(([x, y], i) => { const d = M.away(x, y, river); if (d < 0.6) { if (d < low) { low = d; at = i; } } else if (low < 9) { M.bridges.push({ d: at * M.step, x: line[at][0], y: line[at][1] }); low = 9; } }); }
   { const p = {}; for (let d = 0.9; d <= M.length - 0.3; d += 0.1) { M.pos(d, p); M.spots.push([d, p.x, p.y]); } if (M.side) for (let d = 0.9; d <= M.side.len - 0.3; d += 0.1) { M.pos(-d, p); M.spots.push([-d, p.x, p.y]); } }
-  const near = (x, y, at) => Math.abs(x - at[0] - .2) < 1.65 && y > at[1] - 3.2 && y < at[1] + .95, far = (x, y) => M.side && M.side.exit && x > M.cols - 3 && Math.abs(y - M.side.line[0][1]) < 1.3, /* a rift on the right edge */
+  const near = (x, y, at) => Math.abs(x - at[0] - .2) < 1.65 && y > at[1] - 3.2 && y < at[1] + .95, far = (x, y) => M.side && M.side.exit && !M.side.fork && x > M.cols - 3 && Math.abs(y - M.side.line[0][1]) < 1.3, /* a rift on the right edge */
     byGate = (x, y) => M.side && M.side.exit && near(x, y, M.side.exit) || far(x, y) || (def.door ? Math.abs(x - def.door - .2) < 1.65 && y > M.way[1][1] - 3.2 && y < M.way[1][1] + .95 : x > M.cols - (def.fit ? 2.6 : 4) && Math.abs(y - M.way[1][1] + .6) < 2);
   for (let y = 0; y < M.rows; y++) for (let x = 0; x < M.cols; x++) {
     const d = M.away(x, y);

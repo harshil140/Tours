@@ -32,7 +32,7 @@
   function flash(r, c, a) { const j = state(r); if (j.since < .35) return; j.since = 0; j.flash = a; j.flashC = c; }
 
   function explode(r, x, y, rad, col) {
-    const snow = OMW.MAP.id === 'gorge' ? .45 : 1; /* white ground needs far less light */
+    const snow = OMW.snowy() ? .45 : 1; /* white ground needs far less light */
     light(r, x, y, rad * 2.1, col, .62 * snow, .45);
     light(r, x, y, rad, '#ffe2b0', .4 * snow, .12);
     if (!Art.img('z_chip')) { ring(r, x, y, rad * 1.5, '#ffdcae', .34, .1); ring(r, x, y, rad * 1.1, col, .5, .07); }
@@ -98,7 +98,7 @@
     let m = j.towers.get(t.id);
     if (!m) { m = { anim: 0, lv: -1, type, x: t.x, y: t.y, a: t.a, b: t.b, emp: t.emp }; j.towers.set(t.id, m); if (j.primed) m.lv = -2; else m.lv = lv; }
     if (m.lv !== lv || m.type !== type || m.emp !== t.emp) {
-      const snow = OMW.MAP.id === 'gorge'; m.up = 0; m.old = m.lv < 0 ? null : { type: m.type, a: m.a, b: m.b, emp: m.emp, lv: m.lv }; if (type === 'barracks' || type === 'royalguard') for (const o of this.troops || []) if (o.t === t) for (let i = 0; i < 6; i++) emit(this, { x: o.x + rand(-.2, .2), y: o.y + .05, z: rand(0, .5), kind: 'glow', c: i % 2 ? '#ffd890' : '#fff4d8', vz: rand(.3, .8), s: rand(.016, .03), life: rand(.7, 1.3) }); light(this, t.x, t.y + .1, 1.5, col, snow ? .25 : .45, .8);
+      const snow = OMW.snowy(); m.up = 0; m.old = m.lv < 0 ? null : { type: m.type, a: m.a, b: m.b, emp: m.emp, lv: m.lv }; if (type === 'barracks' || type === 'royalguard') for (const o of this.troops || []) if (o.t === t) for (let i = 0; i < 6; i++) emit(this, { x: o.x + rand(-.2, .2), y: o.y + .05, z: rand(0, .5), kind: 'glow', c: i % 2 ? '#ffd890' : '#fff4d8', vz: rand(.3, .8), s: rand(.016, .03), life: rand(.7, 1.3) }); light(this, t.x, t.y + .1, 1.5, col, snow ? .25 : .45, .8);
       /* dust, or snow, is pushed out along the ground; motes of its own colour drift up after it */
       for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + rand(-.2, .2), v = rand(.7, 1.3); emit(this, { x: t.x + Math.cos(a) * .42, y: t.y + .27 + Math.sin(a) * .15, z: 0, kind: 'smoke', c: snow ? '#f2f6ff' : ['#d9c6a2', '#c8b48e'][i % 2], vx: Math.cos(a) * v, vy: Math.abs(Math.sin(a)) * v * .3, s: rand(.06, .1), life: rand(.45, .8), drag: 3.6 }); }
       for (let i = 0; i < 8; i++) { const a = rand(0, TAU); emit(this, { x: t.x + Math.cos(a) * rand(.3, .5), y: t.y + .1 + Math.sin(a) * .2, z: rand(0, .4), kind: 'glow', c: i % 3 ? col : '#ffd890', vz: rand(.4, 1), s: rand(.018, .034), life: rand(.8, 1.4) }); }
@@ -215,7 +215,7 @@
     g.globalAlpha = 1;
     /* only the part of the screen that glows is laid on, usually a small one */
     const bw = this.bloomCv.width, bh = this.bloomCv.height, x0 = Math.max(0, Math.floor(hx0 / 4) - 1), y0 = Math.max(0, Math.floor(hy0 / 4) - 1), x1 = Math.min(bw, Math.ceil(hx1 / 4) + 1), y1 = Math.min(bh, Math.ceil(hy1 / 4) + 1); if (!j.bloom || x1 <= x0 || y1 <= y0) return;
-    c.globalCompositeOperation = 'lighter'; c.globalAlpha = OMW.MAP.id === 'gorge' ? .16 + .34 * (this.sky ? this.sky.lamp : 0) : .52; /* snow in daylight is bright enough */ c.imageSmoothingEnabled = true;
+    c.globalCompositeOperation = 'lighter'; c.globalAlpha = OMW.snowy() ? .16 + .34 * (this.sky ? this.sky.lamp : 0) : .52; /* snow in daylight is bright enough */ c.imageSmoothingEnabled = true;
     { const kx = this.W / bw, ky = this.H / bh; c.drawImage(this.bloomCv, x0, y0, x1 - x0, y1 - y0, x0 * kx, y0 * ky, (x1 - x0) * kx, (y1 - y0) * ky); }
     c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
   };

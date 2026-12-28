@@ -21,7 +21,7 @@
 
   /* ---------- snow on the roofs ---------- whatever faces the sky on the finished picture gets a soft white edge */
   const HOT = new Set(['inferno', 'venom', 'plaguefire', 'cyclone', 'tesla', 'overload', 'prism', 'thunderstorm', 'reactor', 'royalguard']);
-  Art.snowed = type => OMW.MAP.id === 'gorge' && !HOT.has(type);
+  Art.snowed = type => OMW.snowy() && !HOT.has(type);
   Art.snowcap = function (g) {
     const v = g.canvas, u = g.getTransform().a, t = document.createElement('canvas'); t.width = v.width; t.height = v.height; const h = t.getContext('2d');
     for (const [deep, side, tint, a] of [[2.5, .9, '#b9cbe6', .5], [1.5, .55, '#f3f8ff', .95]]) {
@@ -61,7 +61,7 @@
   const MOTES = { colossus: ['#ff8a2a', .22, .62, .3, .05], devourer: ['#ff5a30', .16, .5, .45, .05], shade: ['#7fe4ff', .2, .25, .35, .06], brood: ['#e274c8', .14, .7, .35, .05], support: ['#ffd878', .08, .95, .14, .04], regen: ['#b6dc62', .06, .55, .16, .04] };
   const BREATH = { grunt: [.12, .72], runner: [.42, .42], hound: [.42, .38], tank: [.2, .72], regen: [.24, .74], splitter: [.16, .84], shield: [.1, .84], pavise: [.1, .86], colossus: [.3, .86], devourer: [.8, .4] };
   R.lively = function (e, emit, quality) {
-    const tall = Art.unitHeight(e.type) / Art.TILE, m = MOTES[e.type], b = OMW.MAP.id === 'gorge' && BREATH[e.type], face = e._face || 1;
+    const tall = Art.unitHeight(e.type) / Art.TILE, m = MOTES[e.type], b = OMW.snowy() && BREATH[e.type], face = e._face || 1;
     if (m && !(e.frozen > 0) && Math.random() < m[1] * quality) emit(this, { x: e.x + rand(-m[3], m[3]), y: e.y + .02, z: tall * m[2] * rand(.5, 1.1), kind: 'glow', c: m[0], vx: rand(-.12, .12), vz: rand(.25, .7), s: m[4] * rand(.5, 1.1), life: rand(.7, 1.3) });
     if (b && !(e.frozen > 0) && Math.sin(this.time * 2.6 + e.id * 1.7) > .82 && Math.random() < .3 * quality) emit(this, { x: e.x + face * b[0], y: e.y + .03, z: tall * b[1], kind: 'smoke', c: '#eef4ff', vx: face * rand(.25, .5), vz: rand(.05, .2), s: rand(.06, .1) * (e.boss ? 2 : 1), life: rand(.5, .9), g: -.15, drag: 1.4 });
   };

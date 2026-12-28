@@ -35,7 +35,7 @@
   };
 
   /* ---------- feet ---------- */
-  const snowy = () => MAP.id === 'gorge', bridge = (x, y) => MAP.river && MAP.away(x, y, MAP.river) < .75;
+  const snowy = OMW.snowy, bridge = (x, y) => MAP.river && MAP.away(x, y, MAP.river) < .75;
   R.footfall = function (x, y, size, dx, dy, foot) {
     if (this.calm) return; const n = Math.hypot(dx, dy); if (n < .0005) return; const ux = dx / n, uy = dy / n, p = this.puffs || (this.puffs = []), wood = bridge(x, y); if (wood) return;
     if (p.length < 70) p.push({ x: x - ux * .06, y, t: 0, life: rnd(.35, .6), r: size * rnd(.09, .15), vx: -ux * rnd(.1, .28), a: snowy() ? .5 : .3 });

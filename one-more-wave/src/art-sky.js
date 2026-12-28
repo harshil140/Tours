@@ -47,6 +47,7 @@
     blossom: { lamps: [], stone: [[0.9,3.75],[7.4,1.85],[10.2,1.35],[12.1,5.2],[9.0,7.95],[5.4,7.95],[0.45,9.8],[3.4,11.2],[7.4,13.35],[10.6,11.7],[9.0,14.9]], glow: [[10.4, 14.35, .8, .1], [10.4, 13.8, .7, .1], [1.25, 14.95, .7, .06], [2.15, 14.95, .7, .06]] },
     lagoon: { lamps: [], glow: [[5.1, -2.35, 1.5, .14], [11.2, 3.75, .9, .05], [-4.2, 7.55, .9, .05], [7.7, 15.45, .8, .05]] },
     monsoon: { lamps: [], glow: [[-.65, 8.2, 1.9, .14], [5.5, -1.3, 1.1, .06], [9.9, 5.6, 1.1, .06], [10.6, 11.3, 1.1, .06]] },
+    winter: { lamps: [], glow: [[.9, 2.0, .9, .1], [7.3, 2.0, .9, .1], [10.4, 4.3, .9, .1], [-2.7, 6.2, .9, .1], [11.2, 12.1, .9, .1], [-3.0, 16.1, .9, .1], [4.4, 17.4, .9, .1], [9.6, 16.4, .9, .1], [-3.4, 10.8, .9, .1], [11.6, 7.5, .9, .1], [-3.2, 1.6, 1.1, .12], [-.5, 2.2, 1.2, .1], [9.1, 9.5, 1.1, .1], [9.1, 5.8, .7, .1], [-1.15, 8.1, .7, .1], [4.1, 6.1, .9, .06]] },
     ruins: { lamps: [], glow: [[4.2, 7.8, 1.5, .1, '#8fd8ff']] },
     autumn: { lamps: [], glow: [[5.35, 6.95, .8, .16], [5.0, .45, .9, .16], [10.8, 11.75, .9, .14], [-3.3, 3.75, .9, .14]] },
     desert: { lamps: [], glow: [[4.1, 16.9, 1.3, .16]] },
@@ -103,7 +104,7 @@
         for (const [x, y] of this.fires || []) lit(x, y, s * 3.2, '#ff9a4a', n * (.72 + .08 * Math.sin(T * 9 + x) + .05 * Math.sin(T * 23 + y)));
         for (const t of run.towers) lit(X(t.x, t.y), Y(t.x, t.y) - s * .25, s * 1.35, TONE[t.type] || '#ff9c40', n * (this.view.selected === t ? .8 : .5));
         const hero = sim.hero; if (hero && !hero.dead) lit(X(hero.x, hero.y), Y(hero.x, hero.y) - s * .2, s * 1.4, '#ffa650', n * .5);
-        lit(X(0, MAP.way[0][1]), Y(0, MAP.way[0][1]), s * 3, '#a06cff', n * .8); if (MAP.side) lit(X(MAP.riftX(), MAP.side.at[1]), Y(MAP.riftX(), MAP.side.at[1]), s * 3, '#a06cff', n * .8);
+        lit(X(0, MAP.way[0][1]), Y(0, MAP.way[0][1]), s * 3, '#a06cff', n * .8); if (MAP.rift2()) lit(X(MAP.riftX(), MAP.side.at[1]), Y(MAP.riftX(), MAP.side.at[1]), s * 3, '#a06cff', n * .8);
         for (const [ex, ey] of MAP.ends()) lit(X(ex, ey), Y(ex, ey) - s * .4, s * 3.4, warm, n * .85);
         let m = 0; for (const e of sim.enemies) if (!e.dead && e.out > .6 && m++ < 40) { const fire = e.burnN > 0; lit(X(e.x, e.y), Y(e.x, e.y) - s * .2, s * (fire ? 1.3 : e.boss ? 1.9 : .8), fire ? '#ff8a3a' : e.boss ? '#ff9a80' : '#c8ccff', n * (fire ? .6 : .34)); }
       }

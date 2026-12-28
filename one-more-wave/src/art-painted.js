@@ -356,7 +356,7 @@ if (ice && this.iceFront) this.iceFront(e, px, foot, W, k);
     const f = Math.floor(time / 3 % 1 * 24), hp = this.hpFrac === undefined ? 1 : this.hpFrac, st = hp > .66 ? 0 : hp > .33 ? 1 : 2, gf = Math.floor(time % 1 * 8);
     const W = 66, H = W * IMG.plot.naturalHeight / IMG.plot.naturalWidth;
     const swirl = Art.img('z_portal'), pf = swirl ? Math.floor(time * 9) % 7 : f;
-    const side = MAP.side, gateway = key => this.budget('prift', key, 88, 94, 44, 80, g => {
+    const gateway = key => this.budget('prift', key, 88, 94, 44, 80, g => {
       const im = Art.img('rift');
       if (im) { /* a standing stone gate; the storm inside it turns */
         const w = 78, h = w * im.naturalHeight / im.naturalWidth, x = -w / 2, y = 12 - h, cx = x + w * .499, cy = y + h * .552, rx = w * .256, ry = h * .335;
@@ -373,7 +373,7 @@ if (ice && this.iceFront) this.iceFront(e, px, foot, W, k);
       for (let i = 0; i < 6; i++) { const q = (time * .45 + i / 6) % 1; this.blob('#c98bff', rx + Math.sin(i * 9 + q * 5) * 15 * k, ry - (18 + q * 44) * k, 4 * (1 - q) * k, 1 - q); }
       c.globalCompositeOperation = 'source-over';
     };
-    open(a); if (side) open(side.at[1], MAP.riftX()); /* the second one glows from the start too, though nobody comes out of it yet (the player's wish: no dark hole) */
+    open(a); if (MAP.rift2()) open(MAP.side.at[1], MAP.riftX()); /* the second one glows from the start too, though nobody comes out of it yet (the player's wish: no dark hole) */
 
     const own = IMG['gate_' + MAP.id], castle = own || IMG.gate, GW = 72, GH = GW * castle.naturalHeight / castle.naturalWidth; /* own: set into this map's ground by tools/gate.py */
     const gate = this.budget('pgate' + st, 'pgate' + st + gf + (own ? MAP.id : gz > 1 ? 'b' : ''), 96 * gz, 112 * gz, 48 * gz, 98 * gz, g => {

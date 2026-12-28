@@ -37,7 +37,7 @@
     if (masks[id] !== undefined) return masks[id]; const im = Art.img('water_' + id); if (!im) return null;
     const w = im.naturalWidth, h = im.naturalHeight, t = canvas(w, h).getContext('2d', { willReadFrequently: true }); t.drawImage(im, 0, 0); const d = t.getImageData(0, 0, w, h), wet = canvas(w, h), bank = canvas(w, h), a = t.createImageData(w, h), b = t.createImageData(w, h), spots = [];
     for (let i = 0; i < w * h; i++) { const q = i * 4; a.data[q + 3] = d.data[q] < 26 ? 0 : d.data[q]; b.data[q] = b.data[q + 1] = b.data[q + 2] = 255; b.data[q + 3] = d.data[q + 1] < 30 ? 0 : d.data[q + 1]; if (d.data[q] > 240 && (i * 7919) % 97 === 0) spots.push([i % w / w * (V.x1 - V.x0) + V.x0, Math.floor(i / w) / h * (V.y1 - V.y0) + V.y0]); }
-    wet.getContext('2d').putImageData(a, 0, 0); bank.getContext('2d').putImageData(b, 0, 0); return masks[id] = { wet, bank, spots, w, h, deep: depth(wet, w, h, id === 'gorge' ? [186, 222, 236] : [150, 186, 158]) };
+    wet.getContext('2d').putImageData(a, 0, 0); bank.getContext('2d').putImageData(b, 0, 0); return masks[id] = { wet, bank, spots, w, h, deep: depth(wet, w, h, id === 'gorge' || id === 'winter' ? [186, 222, 236] : [150, 186, 158]) };
   };
   /* depth: the bed shows through at the edge, the middle of the stream runs dark. Painted once from a blurred copy of the outline */
   const depth = (wet, w, h, shoal) => {

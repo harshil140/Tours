@@ -6,7 +6,7 @@
   /* the picture's edges in tile-centre coordinates: VIEW in tools/world/scene.py */
   const FULL = [-3.7, -3.1, 34.7, 17.9], view = def => def.view || FULL; /* a smaller land names its own window in core.js */
   const V = { get x0() { return view(MAP.def)[0]; }, get y0() { return view(MAP.def)[1]; }, get x1() { return view(MAP.def)[2]; }, get y1() { return view(MAP.def)[3]; }, get w() { return this.x1 - this.x0; }, get h() { return this.y1 - this.y0; } };
-  const LIVE = { gorge: { fires: [[12.2, 15.9], [29.6, 9.7], [1.2, 4.9]] }, citadel: { fires: [[11.15, 16.25], [3.6, 1.05], [29.15, 12.75]], fall: { x: 14.42, y: -.62, w: .74, h: 3.4 } }, temple: { fires: [] }, blossom: { fires: [] }, lagoon: { fires: [] }, monsoon: { fires: [] }, desert: { fires: [] }, autumn: { fires: [] }, ruins: { fires: [] } };
+  const LIVE = { gorge: { fires: [[12.2, 15.9], [29.6, 9.7], [1.2, 4.9]] }, citadel: { fires: [[11.15, 16.25], [3.6, 1.05], [29.15, 12.75]], fall: { x: 14.42, y: -.62, w: .74, h: 3.4 } }, temple: { fires: [] }, blossom: { fires: [] }, lagoon: { fires: [] }, monsoon: { fires: [] }, desert: { fires: [] }, autumn: { fires: [] }, ruins: { fires: [] }, winter: { fires: [] } };
   const pic = () => MAP.big && Art.img('world_' + MAP.id);
   const clamp = (v, a, b) => (a > b ? (a + b) / 2 : Math.max(a, Math.min(b, v)));
 
@@ -113,7 +113,7 @@
       c.save(); c.globalAlpha = a * (this.sky ? this.sky.shade : 1); c.translate(x, y); c.transform(k, 0, -SUN[0] * k, -SUN[1] * k, 0, 0); c.drawImage(im, -ax, -ay, w, h); c.restore();
     };
     const { run, sim } = this.view, pic_ = (key, name, w, x, y) => { const im = Art.img(name); if (!im) return; const h = w * im.naturalHeight / im.naturalWidth; cast(key, w + 4, h + 4, w / 2 + 2, h, x, y, .42, g => g.drawImage(im, -w / 2, -h + 2, w, h)); };
-    pic_('sh:rift', 'rift', 78, this.sx(0, MAP.way[0][1]), this.sy(0, MAP.way[0][1]) + 13 * k); if (MAP.side) pic_('sh:rift', 'rift', 78, this.sx(MAP.riftX(), MAP.side.at[1]), this.sy(MAP.riftX(), MAP.side.at[1]) + 13 * k);
+    pic_('sh:rift', 'rift', 78, this.sx(0, MAP.way[0][1]), this.sy(0, MAP.way[0][1]) + 13 * k); if (MAP.rift2()) pic_('sh:rift', 'rift', 78, this.sx(MAP.riftX(), MAP.side.at[1]), this.sy(MAP.riftX(), MAP.side.at[1]) + 13 * k);
     if (!Art.img('gate_' + MAP.id)) for (const [ex, ey] of MAP.ends()) pic_('sh:gate', 'gate', 108, this.sx(ex, ey), this.sy(ex, ey) + 14 * k);
     for (const t of run.towers) { const st = Art.stage.of(t.type, t.a, t.b, t.emp); cast('sh:' + t.type + st.a + st.b + st.stage, 84, 100, 42, 86, this.sx(t.x, t.y), this.sy(t.x, t.y) + 11 * k, .42, g => { g.translate(0, -11); Art.drawTower(g, t.type, -.4, .1, 0, false, st); }); }
     if (sim.active && (this.calm || !this.sky || !this.shadowOf)) /* otherwise everyone brings a shadow of their own shape: art-body.js */ for (const e of sim.enemies) if (!e.dead && e.out > .75 && !e.def.fly) { const h = Art.unitHeight(e.type), w = h * 1.7; cast('sh:' + e.type, w, h + 16, w / 2, h + 8, this.sx(e.x, e.y), this.sy(e.x, e.y) + 9 * k, .34, g => { g.translate(0, -8); Art.drawEnemy(g, e.type, 0, { bare: true }); }); }
@@ -188,8 +188,8 @@
   const thumb = Art.mapThumb, thumbs = {};
   Art.mapThumb = function (id) {
     const p = OMW.mapDef(id).big && Art.img('world_' + id); if (!p) return thumb(id); if (thumbs[id]) return thumbs[id];
-    const v = document.createElement('canvas'); v.width = 402; v.height = 234; const c = v.getContext('2d'), E = view(OMW.mapDef(id)), z = 402 / (E[2] - E[0]), top = { blossom: 5.6, lagoon: 6.4, monsoon: 6.4, desert: 6.4, autumn: 2.2, ruins: 1.7 }[id] || 0, w = p.naturalWidth, k = w / 402, H = v.height = Math.min(234, Math.floor(p.naturalHeight / k - top * z)); c.imageSmoothingQuality = 'high'; c.drawImage(p, 0, top * z * k, w, H * k, 0, 0, 402, H); /* top: how many tiles of the picture's upper edge the card leaves out */
-    { const g = Art.img('gate_' + id), e = { citadel: [31.75, 7.65], gorge: [31.7, 10.35], temple: [31.6, 10.1], blossom: [12.6, 11.6], lagoon: [6.6, 13.7], monsoon: [6.6, 13.8], desert: [4.2, 10.0], autumn: [7.3, 1.8], ruins: [7.3, 2.1] }[id]; if (g && e) for (const [ex, ey] of id === 'ruins' ? [e, [.7, 2.1]] : [e]) { const gw = 2.9 * z, gh = gw * g.naturalHeight / g.naturalWidth; c.drawImage(g, (ex - E[0]) * z - gw / 2, (ey - E[1] - top + 1.1) * z - gh, gw, gh); } } /* the castle, which the game draws over the land */
+    const v = document.createElement('canvas'); v.width = 402; v.height = 234; const c = v.getContext('2d'), E = view(OMW.mapDef(id)), z = 402 / (E[2] - E[0]), top = { blossom: 5.6, lagoon: 6.4, monsoon: 6.4, desert: 6.4, autumn: 2.2, ruins: 1.7, winter: 1.6 }[id] || 0, w = p.naturalWidth, k = w / 402, H = v.height = Math.min(234, Math.floor(p.naturalHeight / k - top * z)); c.imageSmoothingQuality = 'high'; c.drawImage(p, 0, top * z * k, w, H * k, 0, 0, 402, H); /* top: how many tiles of the picture's upper edge the card leaves out */
+    { const g = Art.img('gate_' + id), e = { citadel: [31.75, 7.65], gorge: [31.7, 10.35], temple: [31.6, 10.1], blossom: [12.6, 11.6], lagoon: [6.6, 13.7], monsoon: [6.6, 13.8], desert: [4.2, 10.0], autumn: [7.3, 1.8], ruins: [7.3, 2.1], winter: [4.0, 1.9] }[id]; if (g && e) for (const [ex, ey] of id === 'ruins' ? [e, [.7, 2.1]] : [e]) { const gw = 2.9 * z, gh = gw * g.naturalHeight / g.naturalWidth; c.drawImage(g, (ex - E[0]) * z - gw / 2, (ey - E[1] - top + 1.1) * z - gh, gw, gh); } } /* the castle, which the game draws over the land */
     return (thumbs[id] = v.toDataURL('image/jpeg', .88));
   };
 })();

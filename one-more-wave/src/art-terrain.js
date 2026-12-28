@@ -180,7 +180,8 @@
     drawImpacts.call(this, X, Y);
     const c = this.c, k = this.scale / Art.TILE, a = AIR[nameOf(OMW.themeOf(MAP.id))], T = this.time;
     const wrap = (v, m) => ((v % m) + m) % m;
-    if (MAP.id === 'gorge') return snowfall.call(this, X(0, 0), Y(0, 0), k, T, wrap);
+    if (MAP.id === 'winter') Art.auroraAir(this, X(0, 0), Y(0, 0), T);
+    if (OMW.snowy()) return snowfall.call(this, X(0, 0), Y(0, 0), k, T, wrap);
     if (MAP.id === 'temple') return Art.jungleAir(this, X(0, 0), Y(0, 0), T);
     if (MAP.id === 'monsoon') return Art.stormAir(this, X(0, 0), Y(0, 0), T);
     if (MAP.id === 'lagoon') return Art.seaAir(this, X(0, 0), Y(0, 0), T);

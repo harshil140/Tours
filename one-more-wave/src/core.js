@@ -242,7 +242,7 @@ OMW.MAP = {
     return c;
   }
 };
-/* the lands on offer. `hidden` ones are discarded: nobody is sent there any more, only a battle already begun can be finished */
+/* the lands on offer. `hidden` ones are discarded: their pictures are no longer in the game (build.js, GONE), a battle saved there is let go (App.savedRun); their roads stay here for the tests */
 OMW.LANDS = OMW.MAPS.filter(m => !m.hidden);
 /* lands under snow: footprints, white dust, breath in the air, less added light */
 OMW.snowy = () => OMW.MAP.id === 'gorge' || OMW.MAP.id === 'winter';

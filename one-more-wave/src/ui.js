@@ -217,7 +217,7 @@
       for (const s of document.querySelectorAll('.screen')) s.classList.toggle('on', s.id === name);
       $('#menuBg').style.display = name === 'game' ? 'none' : 'block';
     },
-    savedRun() { const s = store.get(KEY.run); return s ? Run.deserialize(s) : null; },
+    savedRun() { const s = store.get(KEY.run), r = s ? Run.deserialize(s) : null; return r && OMW.LANDS.some(m => m.id === r.map) ? r : null; }, /* a battle on a land that is gone cannot go on; gems, perks and records are kept apart from it */
     save() { if (this.run && this.run.phase !== 'combat' && this.run.phase !== 'over') store.set(KEY.run, Run.serialize(this.run)); },
     /* the run as it stood when each day began, the newest last: what Retry goes back to. While a wave runs, or is lost, that is its own day; between waves it is the day just won */
     keepDays() { store.set(KEY.day, JSON.stringify(this.days)); },

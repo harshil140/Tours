@@ -13,7 +13,8 @@ const fonts = '/*\n' + src('fonts/OFL.txt').replace(/\*\//g, '* /') + '*/\n' + [
 const KIT = at('src', 'ui-art');
 const kit = ':root{' + fs.readdirSync(KIT).filter(f => f.endsWith('.webp')).sort().map(f => `--ui-${f.slice(0, -5)}:url(data:image/webp;base64,${fs.readFileSync(path.join(KIT, f)).toString('base64')})`).join(';') + '}\n';
 /* pictures travel in packs of at most 90 and about 3.5 MB: one request each would be slow, and the host refuses files with hundreds of data addresses. The two lands go alone */
-const PAINT = at('src', 'painted'), art = fs.readdirSync(PAINT).filter(f => f.endsWith('.webp')).sort().map(f => [f.slice(0, -5), fs.statSync(path.join(PAINT, f)).size]);
+const PAINT = at('src', 'painted'), GONE = /(^|_)(citadel|gorge|temple)(_\d|\.)|^mill_/, /* the discarded lands (the player's wish): their pictures stay behind in src/ */
+  art = fs.readdirSync(PAINT).filter(f => f.endsWith('.webp') && !GONE.test(f)).sort().map(f => [f.slice(0, -5), fs.statSync(path.join(PAINT, f)).size]);
 const files = art.filter(a => a[0].startsWith('world_')), packs = [], sets = [[]]; let load = 0;
 for (const a of art) if (!files.includes(a)) { if (load + a[1] > 2.6e6 || sets[sets.length - 1].length >= 90) { sets.push([]); load = 0; } sets[sets.length - 1].push(a[0]); load += a[1]; }
 fs.rmSync(at('art'), { recursive: true, force: true }); fs.mkdirSync(at('art'));
@@ -25,7 +26,7 @@ sets.forEach((names, i) => {
 const SOUND = at('src', 'sound'), sounds = '{' + fs.readdirSync(SOUND).filter(f => f.endsWith('.ogg')).sort().map(f => `${JSON.stringify(f.slice(0, -4))}:"data:audio/ogg;base64,${fs.readFileSync(path.join(SOUND, f)).toString('base64')}"`).join(',\n') + '}';
 fs.writeFileSync(at('art', 'sound.json'), sounds); packs.push(['art/sound.json', sounds.length]);
 /* the sharpest map pieces are fetched during play, only where the player looks (src/art-hd.js) */
-const HD = path.join(PAINT, 'hd'), hd = fs.existsSync(HD) ? fs.readdirSync(HD).filter(f => f.endsWith('.webp') && !/^(wide_)?(citadel|gorge|temple)/.test(f)).sort() : []; /* not those of the discarded lands: they stay behind in src/ */
+const HD = path.join(PAINT, 'hd'), hd = fs.existsSync(HD) ? fs.readdirSync(HD).filter(f => f.endsWith('.webp') && !GONE.test(f)).sort() : [];
 const list = 'globalThis.OMW_FILES = ' + JSON.stringify({ base: '', packs, files, hd: hd.map(f => f.slice(0, -5)) }) + ';\n';
 const html = src('shell.html').replace('/*STYLE*/', () => fonts + kit + src('style.css')).replace('/*SCRIPT*/', () => list + ('function OMW_START() {\n' + script + '\n}\n' + src('loader.js')).replace(/<\/script/gi, '<\\/script'));
 fs.writeFileSync(at('index.html'), html);

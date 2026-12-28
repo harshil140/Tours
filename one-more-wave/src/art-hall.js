@@ -1,8 +1,8 @@
 /* === the commander hall === a corner of the real battlefield, the banner and the first tower. No human faces; the mystical heroes (s_<id>) show themselves. */
 (function () {
   const Art = OMW.Art, TAU = Math.PI * 2;
-  /* map and the spot on it (0..1) that each commander stands on */
-  const SPOT = { alchemist: ['citadel', .3, .3], engineer: ['citadel', .55, .68], merchant: ['citadel', .8, .26], marshal: ['citadel', .31, .68], sunpriest: ['citadel', .66, .3], tempest: ['gorge', .4, .24], necromancer: ['gorge', .26, .7], random: ['citadel', .47, .56] };
+  /* the land behind each commander: hall_<id>.webp, square cut-outs at full sharpness from the first maps, which are gone from the game */
+  const SIDE = 4224 * .19;
   function pennant(c, x, y, w, h, col, pic) {
     c.save(); c.translate(x, y);
     const cloth = () => { c.beginPath(); c.moveTo(-w / 2, 0); c.lineTo(w / 2, 0); c.lineTo(w / 2, h * .8); c.lineTo(0, h); c.lineTo(-w / 2, h * .8); c.closePath(); };
@@ -19,9 +19,9 @@
     c.restore();
   }
   Art.hall = function (cv, id, col, tower, crest) {
-    const W = cv.width, H = cv.height, c = cv.getContext('2d'), [map, fx, fy] = SPOT[id] || SPOT.random, im = Art.img('world_' + map); c.imageSmoothingQuality = 'high';
+    const W = cv.width, H = cv.height, c = cv.getContext('2d'), im = Art.img('hall_' + id) || Art.img('hall_random'); c.imageSmoothingQuality = 'high';
     c.fillStyle = '#2a2030'; c.fillRect(0, 0, W, H);
-    if (im) { const w = im.naturalWidth * .19, z = Math.max(W / w, H / w), a = W / z, b = H / z; c.filter = `blur(${Math.max(1, W / 420)}px)`; c.drawImage(im, Math.max(0, Math.min(im.naturalWidth - a, fx * im.naturalWidth - a / 2)), Math.max(0, Math.min(im.naturalHeight - b, fy * im.naturalHeight - b / 2)), a, b, -4, -4, W + 8, H + 8); c.filter = 'none'; }
+    if (im) { const w = SIDE, z = Math.max(W / w, H / w), a = W / z, b = H / z; c.filter = `blur(${Math.max(1, W / 420)}px)`; c.drawImage(im, (im.naturalWidth - a) / 2, (im.naturalHeight - b) / 2, a, b, -4, -4, W + 8, H + 8); c.filter = 'none'; }
     const X = W * (tower ? .6 : .5), foot = H * .87, z = Math.min(H * .84, W * .8);
     let g = c.createRadialGradient(X, H * .55, 0, X, H * .55, Math.max(W, H) * .75); g.addColorStop(0, '#0000'); g.addColorStop(.5, '#0a040820'); g.addColorStop(1, '#0a0408d0'); c.fillStyle = g; c.fillRect(0, 0, W, H);
     c.globalCompositeOperation = 'lighter'; g = c.createRadialGradient(X, H * .5, 0, X, H * .5, z * .6); g.addColorStop(0, col + '58'); g.addColorStop(1, col + '00'); c.fillStyle = g; c.fillRect(0, 0, W, H);

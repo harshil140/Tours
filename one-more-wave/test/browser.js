@@ -42,6 +42,7 @@ async function run(browser, name, viewport, touch) {
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   await page.goto(url); await ready(page);
   const tap = sel => (touch ? page.tap(sel) : page.click(sel));
+  await page.waitForTimeout(400); check(await page.evaluate(() => OMW.Audio.sounding && OMW.App.screen === 'menu'), 'music plays on the start page, before anything is pressed');
   await layout(page, 'menu'); await shot(page, name + '-1menu');
   check(await page.evaluate(() => [...document.querySelectorAll('#menu .orb i')].every(i => { const a = i.getBoundingClientRect(), b = i.firstElementChild.getBoundingClientRect(); return Math.abs(a.left + a.right - b.left - b.right) < 1 && Math.abs(a.top + a.bottom - b.top - b.bottom) < 1; })), 'the signs sit in the middle of their round stones');
   await tap('[data-a=new]'); await layout(page, 'commanders'); await shot(page, name + '-2commanders');

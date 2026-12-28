@@ -279,8 +279,9 @@
     thunder(n) { if (!vol.sound || !ctx || ctx.state !== 'running') return false; if (!clips) { load(); return false; } if (!out) build(); boom = rumble(ctx.currentTime + 0.05, n || 0, out.fx); return true; },
     unlock() {
       if (!ctx) { const A = window.AudioContext || window.webkitAudioContext; if (A) ctx = new A({ latencyHint: 0.1, sampleRate: 32000 }); }
-      if (ctx && ctx.state === 'suspended' && !document.hidden) ctx.resume();
+      if (ctx && ctx.state === 'suspended' && !document.hidden) ctx.resume().catch(() => {});
     },
+    get sounding() { return !!ctx && ctx.state === 'running' && !!out && this.level > 0 && nextAt > ctx.currentTime; },
     /* the phone goes quiet when the game is put away */
     hush(away) { if (ctx) { if (away) ctx.suspend(); else ctx.resume(); } },
     play(name, size) {

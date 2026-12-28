@@ -107,7 +107,8 @@
       board.addEventListener('pointermove', e => { if (this.cmd && this.cmd.kind === 'power' && (this.cmd.held || e.pointerType === 'mouse')) this.aimAt(e); });
       board.addEventListener('pointerup', e => { if (this.cmd && this.cmd.held) { const at = this.aimAt(e), i = this.cmd.i, item = this.cmd.item; this.cmd = null; if (at) { this.paused = false; if (item) { if (OMW.Items.use(this.sim, item, at.x, at.y)) Audio.play('chain'); } else OMW.Hero.power(this.sim, i, at.x, at.y); } } });
       board.addEventListener('pointercancel', () => { if (this.cmd && this.cmd.held) this.cmd = null; });
-      document.addEventListener('pointerdown', () => Audio.unlock(), { once: false, passive: true });
+      /* music from the first moment. The app may play at once; a browser stays silent until the first touch, and for a finger only its LIFTING counts as one */
+      for (const k of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) document.addEventListener(k, () => Audio.unlock(), { capture: true, passive: true }); Audio.unlock();
       document.addEventListener('keydown', e => this.onKey(e));
       document.addEventListener('visibilitychange', () => { Audio.hush(document.hidden); if (document.hidden && this.sim && this.sim.active) this.openPause(); });
       const relayout = () => { if (this.screen === 'game') this.r.resize(); else if (this.screen === 'commanders') { this.paintHall(); this.paintTree(); } };

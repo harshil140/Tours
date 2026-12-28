@@ -130,8 +130,8 @@
         const partners = run.towers.filter(o => o.type === need);
         const adjacent = partners.filter(o => Run.paired(run, o, t));
         const partner = adjacent.sort((a, b) => (b.a + b.b) - (a.a + a.b))[0] || null;
-        const selfOk = t.a + t.b >= OMW.FUSION_TIERS;
-        const partnerOk = !!partner && partner.a + partner.b >= OMW.FUSION_TIERS;
+        const selfOk = t.a + t.b >= OMW.level(run).tiers;
+        const partnerOk = !!partner && partner.a + partner.b >= OMW.level(run).tiers;
         out.push({
           recipe: f, need, partner, selfOk, partnerOk, adjacent: !!partner, owned: partners.length > 0,
           gold: run.gold >= OMW.FUSION_COST, ready: selfOk && partnerOk && run.gold >= OMW.FUSION_COST
@@ -202,7 +202,7 @@
 
     /* ---------- waves & rewards ---------- */
     /* is this run rich enough to wake them? Remembered in run.rich, for good. run.gift: purse gold not spent yet; whatever is spent is the player's own first */
-    wealth(run) { const W = OMW.WEALTH; run.gift = Math.min(run.gift || 0, run.gold); if (!run.rich && (run.gold - run.gift >= W.held || Run.earned(run) >= W.earned)) run.rich = true; return !!run.rich; },
+    wealth(run) { if (!OMW.level(run).wealth) return false; const W = OMW.WEALTH; run.gift = Math.min(run.gift || 0, run.gold); if (!run.rich && (run.gold - run.gift >= W.held || Run.earned(run) >= W.earned)) run.rich = true; return !!run.rich; },
     earned(run) { return run.earned === undefined ? (run.earned = run.totals && run.totals.gold || 0) : run.earned; },
     rnd(run) { const r = new OMW.Rng(run.rng); const v = r.next(); run.rng = r.s; return v; },
     finishWave(run, sim) {
@@ -224,7 +224,7 @@
       run.diff = sim.diffId;
       Run.nextWave(run);
     },
-    /* ---------- the shop ---------- cards for gold, a fresh random choice after every wave, never one that is in the hand. A hand holds OMW.HAND cards; each can be sold for what it cost */
+    /* ---------- the shop ---------- cards for gold, a fresh random choice after every wave, never one that is in the hand. A hand holds OMW.level(run).hand cards; each can be sold for what it cost */
     nextWave(run) { run.wave++; run.phase = 'build'; run.rerolls = 0; run.taken = {}; Run.stock(run); },
     stock(run) {
       const boss = (run.wave - 1) % 5 === 0;
@@ -233,14 +233,14 @@
       if (boss && (run.diff === 'nightmare' || OMW.Perks.of(run, 'patron')) && !run.rerolls) run.shop[0].price = 0;
     },
     cardPrice(run, c) {
-      const base = c.kind === 'mut' ? OMW.CARD_PRICE[MUT[c.id].rarity] : c.kind === 'token' ? TOWERS[c.type].cost * 0.65 : c.kind === 'heal' ? 45 : 95;
+      const base = c.kind === 'mut' ? OMW.level(run).price[MUT[c.id].rarity] : c.kind === 'token' ? TOWERS[c.type].cost * 0.65 : c.kind === 'heal' ? 45 : 95;
       return Run.haggle(run, base * (c.kind === 'token' ? 1 : 1 + 0.045 * (run.wave - 2)));
     },
     canBuy(run, i) { const c = run.shop && run.shop[i]; return !!c && !c.sold && run.phase === 'build' && run.gold >= c.price && !(c.kind === 'temper' && !run.towers.length) && !(c.kind === 'mut' && Run.full(run)); }, /* a full hand buys no card until one is sold */
     hand(run) { return Object.keys(run.muts).filter(id => MUT[id]); },
-    full(run) { return Run.hand(run).length >= OMW.HAND; },
+    full(run) { return Run.hand(run).length >= OMW.level(run).hand; },
     /* what a card gives back: exactly what was paid for it (a free one gives nothing; saves from before the hand was limited did not note it) */
-    cardWorth(run, id) { const p = run.paid && run.paid[id]; return p >= 0 ? p : OMW.CARD_PRICE[MUT[id].rarity]; },
+    cardWorth(run, id) { const p = run.paid && run.paid[id]; return p >= 0 ? p : OMW.level(run).price[MUT[id].rarity]; },
     sellCard(run, id) {
       if (run.phase !== 'build' || !run.muts[id] || !MUT[id]) return false;
       run.gold += Run.cardWorth(run, id); for (let n = run.muts[id]; n > 0; n--) if (MUT[id].drop) MUT[id].drop(run);

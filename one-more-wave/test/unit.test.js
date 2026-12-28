@@ -95,7 +95,7 @@ test('Permafrost: freeze, shatter, rewind', () => {
 test('every fusion can be forged and uses its mechanic', () => {
   const proof = { plaguefire: 'Plague Eruption', thunderstorm: 'Forked Ice', goldcannon: null, overload: 'Overload Discharge', frozeninfection: 'Spore Burst' };
   for (const f of FUSIONS) {
-    const run = setup([[f.a, 3, 2], [f.b, 4, 2]], [], { gold: 1000, wave: 6 }); run.gift = 1000; /* given, not earned: they stay as healthy as ever */
+    const run = setup([[f.a, 3, 2], [f.b, 4, 2]], [], { gold: 1000, wave: 6 }); run.level = 'pro'; run.gift = 1000; /* given, not earned: they stay as healthy as ever */
     const [a, b] = run.towers;
     assert.strictEqual(Run.fuse(run, a, f.result), null, 'needs upgrades');
     for (const t of [a, b]) { t.a = 2; t.b = 1; } assert.strictEqual(Run.fuse(run, a, f.result), null, 'nearly is not enough'); a.a = 3; assert.strictEqual(Run.fuse(run, a, f.result), null, 'both of them'); b.a = 3;
@@ -177,7 +177,7 @@ test('the shop: fresh cards each wave, never one you own, dearer the rarer, bett
     run.gold = 1e4; if (w % 6 === 0) Run.buyCard(run, 0);
   }
   assert.ok(back.size > 5, 'cards left behind come back');
-  const price = r => OMW.CARD_PRICE[r]; assert.ok(price('common') < price('rare') && price('rare') < price('epic') && price('epic') < price('legendary'));
+  const price = r => OMW.LEVELS.pro.price[r]; assert.ok(price('common') < price('rare') && price('rare') < price('epic') && price('epic') < price('legendary'));
 });
 
 test('safety: every mutation at once on a full board stays finite and terminates', () => {
@@ -483,7 +483,7 @@ test('every upgrade widens the circle, and fusing never narrows it', () => {
 test('one-time skills are cheap at the shop, a few per visit', () => {
   const run = Run.create('engineer', 5, 'citadel'); run.gold = 1000; OMW.Items.stock(run); assert.equal(Run.buyItem(run, 'mine'), false, 'no stall before the first wave'); Run.nextWave(run);
   assert.equal(Run.buyItem(run, 'coins'), false, 'the purse is a gift');
-  for (const id in OMW.ITEMS) { if (!OMW.ITEMS[id].price) continue; const p = Run.itemPrice(run, id); assert.ok(p > 0 && p < OMW.CARD_PRICE.common, id); run.items[id] = 0; let n = 0; const g = run.gold; while (Run.buyItem(run, id)) n++; assert.equal(n, OMW.ITEMS[id].shelf); assert.equal(run.items[id], n); assert.equal(run.gold, g - n * p); }
+  for (const id in OMW.ITEMS) { if (!OMW.ITEMS[id].price) continue; const p = Run.itemPrice(run, id); assert.ok(p > 0 && p < OMW.LEVELS.beginner.price.common, id); run.items[id] = 0; let n = 0; const g = run.gold; while (Run.buyItem(run, id)) n++; assert.equal(n, OMW.ITEMS[id].shelf); assert.equal(run.items[id], n); assert.equal(run.gold, g - n * p); }
   Run.nextWave(run); assert.ok(Run.buyItem(run, 'mine')); assert.equal(Run.buyItem(run, 'mine'), false, 'the bag is full'); run.gold = 0; run.items.meteor = 0; assert.equal(Run.buyItem(run, 'meteor'), false);
 });
 test('two towers can be fused in the middle of a wave', () => {
@@ -679,7 +679,7 @@ test('the second four mystical heroes: crystals hold, the griffin marks, the her
 test('a hand holds five cards; any of them sells for what it cost and undoes what it did', () => {
   const run = Run.create('engineer', 5, 'blossom'); run.wave = 5; run.gold = 1e4; const ids = MUTATIONS.filter(m => m.id !== 'rampart' && m.id !== 'blood_contract').slice(0, 9).map(m => m.id);
   run.shop = ids.map((id, i) => ({ kind: 'mut', id, price: 50 + 5 * i })).concat({ kind: 'heal', amount: 6, price: 40 });
-  assert.equal(OMW.HAND, 5); for (let i = 0; i < 5; i++) assert.ok(Run.buyCard(run, i)); const g = run.gold;
+  run.level = 'pro'; for (let i = 0; i < 5; i++) assert.ok(Run.buyCard(run, i)); const g = run.gold;
   assert.ok(Run.full(run) && !Run.buyCard(run, 7) && run.gold === g && !run.shop[7].sold, 'no sixth'); assert.ok(Run.buyCard(run, 9), 'supplies are no cards');
   run.gold = 40; assert.ok(Run.sellCard(run, ids[0]) && run.gold === 90 && !Run.full(run)); assert.ok(Run.buyCard(run, 8) && run.gold === 0 && Run.hand(run).length === 5 && !run.muts[ids[0]], 'a sold card makes room');
   const back = Run.deserialize(Run.serialize(run)); assert.ok(Run.sellCard(back, ids[3]) && back.gold === 65 && !Run.sellCard(back, ids[3]));
@@ -735,12 +735,23 @@ test('a wave marches as a column: at most two side by side, a clear step between
 });
 
 test('wealth wakes them: 600 gold held or 800 earned makes every enemy three times as healthy, once and for good; purses do not count', () => {
-  const W = OMW.WEALTH, fresh = () => { const r = Run.create('marshal', 7, 'lagoon'); r.towers = []; r.hp = r.maxHp = 1e6; return r; }, hp = (r, type) => { const s = new Sim(r); s.startWave('normal'); return s.spawn(type, 0, 0).maxHp; };
+  const W = OMW.WEALTH, fresh = () => { const r = Run.create('marshal', 7, 'lagoon'); r.level = 'pro'; r.towers = []; r.hp = r.maxHp = 1e6; return r; }, hp = (r, type) => { const s = new Sim(r); s.startWave('normal'); return s.spawn(type, 0, 0).maxHp; };
   assert.deepEqual([W.held, W.earned, W.hp], [600, 800, 3]);
   const poor = fresh(); poor.gold = 599; for (const type of ['grunt', 'colossus', 'raven']) { const rich = fresh(); rich.gold = 600; assert.ok(Math.abs(hp(rich, type) / hp(poor, type) - 3) < 1e-6, type); assert.ok(rich.rich); } assert.ok(!poor.rich);
   const spent = fresh(); spent.gold = 700; Run.wealth(spent); spent.gold = 0; assert.ok(Run.wealth(spent), 'spending it does not send them back to sleep'); assert.equal(Run.deserialize(Run.serialize(spent)).rich, true);
   const gift = fresh(), g = new Sim(gift); for (let i = 0; i < 4; i++) OMW.ITEMS.coins.use(g); assert.equal(gift.gold, 2150); assert.ok(!Run.wealth(gift), 'a purse is a gift'); g.gold(449, null); assert.ok(!gift.rich); g.gold(1, null); assert.ok(gift.rich, 'own gold beside it counts');
   const slow = fresh(), s = new Sim(slow); s.startWave('normal'); const before = s.spawn('grunt', 0, 0).maxHp; for (let i = 0; i < 16; i++) { s.gold(50, null); s.spend(200); } assert.equal(Run.earned(slow), 800); assert.ok(slow.rich, 'earned, though never held'); assert.equal(s.spawn('grunt', 0, 0).maxHp, before, 'only from the next wave on');
+});
+
+test('a beginner plays the relaxed game, a professional the strict one; a battle keeps its level', () => {
+  const at = level => { const r = Run.create('marshal', 7, 'lagoon'); if (level) r.level = level; r.wave = 2; r.gold = 1e4; return r; }, ids = MUTATIONS.filter(m => !m.take).slice(0, 9).map(m => m.id);
+  for (const [level, hand, price, rich, tiers] of [[undefined, 7, 45, false, 2], ['beginner', 7, 45, false, 2], ['pro', 5, 80, true, 4], ['nonsense', 7, 45, false, 2]]) {
+    const r = at(level); assert.equal(Run.wealth(r), rich, level); assert.equal(Run.cardPrice(r, { kind: 'mut', id: MUTATIONS.find(m => m.rarity === 'common').id }), Run.haggle(r, price));
+    r.shop = ids.map(id => ({ kind: 'mut', id, price: 1 })); let n = 0; for (let i = 0; i < 9; i++) if (Run.buyCard(r, i)) n++; assert.equal(n, hand);
+    const f = FUSIONS[0]; r.towers = [Run.newTower(r, f.a, MAP.sites[0][0], MAP.sites[0][1], 0)]; const t = r.towers[0]; t.b = 1; t.a = tiers - 2; assert.ok(!Run.fusionOptions(r, t)[0].selfOk); t.a++; assert.ok(Run.fusionOptions(r, t)[0].selfOk, level);
+    if (level) assert.equal(Run.deserialize(Run.serialize(r)).level, level);
+  }
+  assert.ok(!new Sim(at('beginner')).woken);
 });
 
 test('Frost Mortar: ice bombs wound and chill an area and leave frozen ground that slows and hurts, but not flyers', () => {

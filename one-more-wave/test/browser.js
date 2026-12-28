@@ -47,6 +47,10 @@ async function run(browser, name, viewport, touch) {
   check(await page.evaluate(() => [...document.querySelectorAll('#menu .orb i')].every(i => { const a = i.getBoundingClientRect(), b = i.firstElementChild.getBoundingClientRect(); return Math.abs(a.left + a.right - b.left - b.right) < 1 && Math.abs(a.top + a.bottom - b.top - b.bottom) < 1; })), 'the signs sit in the middle of their round stones');
   check(await page.evaluate(() => { const A = OMW.App, home = OMW.MAP.id, was = localStorage.getItem('omw.run'), on = m => { localStorage.setItem('omw.run', OMW.Run.serialize(OMW.Run.create('marshal', 5, m))); return !!A.savedRun(); }, ok = on('lagoon') && !on('temple') && !on('gorge'); if (was) localStorage.setItem('omw.run', was); else localStorage.removeItem('omw.run'); OMW.useMap(home); return ok; }), 'a battle saved on a land that is gone is let go, any other goes on');
   check(await page.evaluate(() => Object.keys(OMW.COMMANDERS).concat('random').every(id => OMW.Art.img('hall_' + id)) && !['citadel', 'gorge', 'temple'].some(m => OMW.Art.img('world_' + m))), 'every commander has a land behind her, and the discarded lands are not loaded');
+  /* who is playing: a beginner unless the player says otherwise; the rest of this run is a professional's */
+  check(await page.evaluate(() => OMW.App.level() === 'beginner' && document.querySelector('#menu .level small').textContent === 'Beginner'), 'a new player is a beginner');
+  await tap('[data-a=levels]'); await page.waitForTimeout(250); await layout(page, 'difficulty'); await shot(page, name + '-1levels');
+  await tap('[data-a=level][data-v=pro]'); check(await page.evaluate(() => document.querySelector('.levels .on').dataset.v === 'pro' && JSON.parse(localStorage.getItem('omw.settings')).level === 'pro'), 'professional is chosen and kept'); await tap('#overlay footer [data-a=close]');
   await tap('[data-a=new]'); await layout(page, 'commanders'); await shot(page, name + '-2commanders');
   for (const v of ['engineer', 'merchant', 'marshal', 'sunpriest', 'tempest', 'necromancer', 'random', 'alchemist']) {
     await tap(`[data-a=crest][data-v=${v}]`);

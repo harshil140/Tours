@@ -111,6 +111,7 @@ function rescue(sim) {
 function play(name, seed, opts = {}) {
   const strat = STRATEGIES[name];
   const run = Run.create(strat.commander, seed, opts.map || 'lagoon');
+  run.level = opts.level || 'pro';
   if (opts.mode || opts.perks) OMW.Perks.equip(run, opts.mode, OMW.Perks[opts.perks] ? OMW.Perks[opts.perks]() : opts.perks);
   if (opts.gifts !== false) { const s = OMW.Items.stock(run); run.gold += s.coins * OMW.ITEMS.coins.gold; s.coins = 0; }
   const log = [];

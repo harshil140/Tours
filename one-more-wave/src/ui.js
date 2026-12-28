@@ -1,7 +1,7 @@
 'use strict';
 /* Screens, HUD, contextual panels, input and the main loop. */
 (function () {
-  const { TOWERS, MUT, MUTATIONS, RARITY, COMMANDERS, DIFFICULTIES, ENEMIES, FUSIONS, Run, Sim, Art, Audio, MAP, fmt, MODES, PERKS, BRANCHES, Perks } = OMW;
+  const { TOWERS, MUT, MUTATIONS, RARITY, COMMANDERS, DIFFICULTIES, ENEMIES, FUSIONS, Run, Sim, Art, Audio, MAP, fmt, MODES, PERKS, BRANCHES, Perks, LEVELS } = OMW;
   const $ = sel => document.querySelector(sel);
 /* the same note from several neighbours is written once, with a count */
   const once = links => [...links.filter(l => l.text).reduce((m, l) => m.set(l.text, { kind: l.kind, text: l.text, n: (m.get(l.text) || { n: 0 }).n + 1 }), new Map()).values()].map(l => ({ kind: l.kind, text: l.text + (l.n > 1 ? ' ×' + l.n : '') }));
@@ -245,12 +245,22 @@
       const record = st.runs ? `<div class="record"><span><b>${st.bestWave}</b>Best wave</span><span><b>${st.wins}</b>Victories</span><span><b>${fmt(st.kills)}</b>Defeated</span></div>` : '';
       const round = (a, icon, text) => `<button class="orb" data-a="${a}"><i>${Art.ui(icon)}</i><span>${text}</span></button>`;
       $('#menu').innerHTML = `<div class="title">${(globalThis.OMW_PAINT || {}).logo ? `<h1><img class="logo" alt="Fernhold" src="${globalThis.OMW_PAINT.logo}"></h1>` : '<h1><b>FERNHOLD</b></h1>'}</div>
-        <nav>${s ? `<button class="btn primary resume play" data-a="continue">${emblem(s.commander, true)}<div><b>Continue</b><small>${esc(COMMANDERS[s.commander].name)} · Wave ${s.wave}${s.endless ? ' · Endless' : ''}${s.mode && s.mode !== 'normal' ? ' · ' + MODES[s.mode].name : ''}</small><s><u style="width:${Math.min(100, s.wave / OMW.WIN_WAVE * 100)}%"></u></s></div>${Art.ui('play')}</button>` : `<button class="btn primary play" data-a="new">${label('play', 'Play')}</button>`}
-        <div class="row">${s ? `<button class="btn small" data-a="new">${label('swords', 'New Run')}</button>` : ''}<button class="btn small" data-a="daily">${label('sun', 'Daily Battle')}<small>${this.dailyNote()}</small></button></div>
+        <nav>${s ? `<button class="btn primary resume play" data-a="continue">${emblem(s.commander, true)}<div><b>Continue</b><small>${esc(COMMANDERS[s.commander].name)} · Wave ${s.wave}${s.endless ? ' · Endless' : ''}${s.mode && s.mode !== 'normal' ? ' · ' + MODES[s.mode].name : ''}${OMW.level(s) === LEVELS.pro ? ' · Pro' : ''}</small><s><u style="width:${Math.min(100, s.wave / OMW.WIN_WAVE * 100)}%"></u></s></div>${Art.ui('play')}</button>` : `<button class="btn primary play" data-a="new">${label('play', 'Play')}</button>`}
+        <div class="row">${s ? `<button class="btn small" data-a="new">${label('swords', 'New Run')}</button>` : ''}<button class="btn small" data-a="daily">${label('sun', 'Daily Battle')}<small>${this.dailyNote()}</small></button><button class="btn small level" data-a="levels"><span class="lbl">Difficulty</span><small>${LEVELS[this.level()].name}</small></button></div>
         <div class="orbs"><button class="orb gems${Object.keys(PERKS).some(k => Perks.can(this.perks, k)) ? ' new' : ''}" data-a="perks"><i>${UIG.gem}<em>${this.perks.gems}</em></i><span>Perks</span></button>${round('codex', 'book', 'Codex')}${round('stats', 'cup', 'Records')}${round('help', 'help', 'Guide')}${round('settings', 'gear', 'Settings')}</div></nav>${record}`;
       this.show('menu');
     },
     today() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); },
+    level() { return LEVELS[this.settings.level] ? this.settings.level : 'beginner'; },
+    /* two cards on the front page: who is playing, and what that means */
+    openLevels() {
+      const on = this.level(), W = OMW.WEALTH, say = L => [
+        ['Cards in hand', `Up to ${L.hand}`], ['Card prices', `${L.price.common} to ${L.price.legendary} gold`],
+        ['Fusing towers', L.tiers < 4 ? `Both need ${L.tiers} upgrades` : `Both need all ${L.tiers} upgrades`],
+        ['Growing rich', L.wealth ? `${W.held} gold held or ${W.earned} earned: enemies get ${W.hp}x health, once` : 'Enemies stay as they are']];
+      this.modal('levels', `<header><h2>Difficulty</h2><button class="x" data-a="close" aria-label="Close">${UIG.close}</button></header><div class="scroll"><div class="levels">${Object.entries(LEVELS).map(([id, L]) => `<button data-a="level" data-v="${id}" aria-pressed="${id === on}" class="${id === on ? 'on' : ''}" style="--c:${L.color}">${crest(L.crest, true)}<b>${L.name}</b><em>${L.text}</em><dl>${say(L).map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl><i>${id === on ? 'Selected' : 'Tap to select'}</i></button>`).join('')}</div>
+        <p class="dim">${this.savedRun() ? 'Counts from your next battle. The one you have saved keeps its own rules.' : 'Counts for every new battle. You can change it here at any time.'}</p></div><footer><button class="btn primary wide" data-a="close">Done</button></footer>`);
+    },
     dailyNote() {
       const date = this.today(), best = (this.stats.daily || {})[date];
       if (best !== undefined) return 'Today: wave ' + best;
@@ -318,14 +328,14 @@
     startRun(commander, map, daily, mode) {
       store.del(KEY.run);
       this.run = daily ? Run.daily(daily) : Run.create(commander, undefined, map);
-      Perks.equip(this.run, daily ? 'normal' : mode, this.perks.lv); mode = this.run.mode;
+      this.run.level = this.level(); Perks.equip(this.run, daily ? 'normal' : mode, this.perks.lv); mode = this.run.mode;
       commander = this.run.commander;
       this.stats.runs++;
       this.stats.byCommander[commander] = (this.stats.byCommander[commander] || 0) + 1;
       store.set(KEY.stats, JSON.stringify(this.stats));
       this.enterGame();
       this.save(); this.markDay(true);
-      this.banner((daily ? 'Daily · ' : '') + OMW.mapDef(this.run.map).name + (mode === 'normal' ? '' : ' · ' + MODES[mode].name));
+      this.banner((daily ? 'Daily · ' : '') + OMW.mapDef(this.run.map).name + (mode === 'normal' ? '' : ' · ' + MODES[mode].name) + ' · ' + OMW.level(this.run).name);
     },
     enterGame() {
       this.closeModal();
@@ -528,7 +538,7 @@
         const res = TOWERS[f.recipe.result];
         const check = (ok, text) => `<li class="${ok ? 'ok' : 'no'}">${ok ? '✓' : '✗'} ${text}</li>`;
         return `<div class="fusion ${f.ready ? 'ready' : ''}" style="--c:${res.color}"><div class="fhead">${towerImg(f.recipe.result)}<div><b>${res.name}</b><small>${TOWERS[f.recipe.a].name} + ${TOWERS[f.recipe.b].name}</small></div></div><p>${res.desc}</p>
-          <ul>${check(f.adjacent, TOWERS[f.need].name + ' in range')}${check(f.selfOk, 'This tower is fully upgraded')}${check(f.partnerOk, 'Its partner is fully upgraded')}${check(f.gold, OMW.FUSION_COST + ' gold')}</ul></div>`;
+          <ul>${check(f.adjacent, TOWERS[f.need].name + ' in range')}${check(f.selfOk, 'This tower ' + (t => t < 4 ? 'has ' + t + ' upgrades' : 'is fully upgraded')(OMW.level(this.run).tiers))}${check(f.partnerOk, 'Its partner ' + (t => t < 4 ? 'has ' + t + ' upgrades' : 'is fully upgraded')(OMW.level(this.run).tiers))}${check(f.gold, OMW.FUSION_COST + ' gold')}</ul></div>`;
       }).join('');
       const links = Run.previewLinks(run, t.type, t.x, t.y, t.id), pairs = Run.fusionOptions(run, t).filter(f => f.selfOk && f.partnerOk);
       const modes = { first: 'First', strong: 'Strongest', last: 'Last', close: 'Closest', healthy: 'Healthy', unmarked: 'Unmarked', uninfected: 'Healthy' };
@@ -742,7 +752,7 @@
       const run = this.run, shop = run.shop; if (!shop || run.phase !== 'build') { this.openBuild(); return; }
       this.shopSkills = !!skills;
       this.shopSeen = run.seed + '/' + run.wave; const cost = Run.rerollCost(run), own = Run.hand(run), old = $('#overlay .shelf'), at = still && old ? old.scrollTop : 0;
-      this.modal('shop', `<header><button class="btn small mine" data-a="build-info" aria-label="Your cards"><i></i>${own.length}/${OMW.HAND}</button><nav class="stalltabs"><button data-a="shop" class="${skills ? '' : 'on'}">Cards</button><button data-a="shopskills" class="${skills ? 'on' : ''}">Skills</button></nav><span class="purse">${UIG.coin}<b>${fmt(run.gold)}</b></span></header><div class="awning"></div>
+      this.modal('shop', `<header><button class="btn small mine" data-a="build-info" aria-label="Your cards"><i></i>${own.length}/${OMW.level(this.run).hand}</button><nav class="stalltabs"><button data-a="shop" class="${skills ? '' : 'on'}">Cards</button><button data-a="shopskills" class="${skills ? 'on' : ''}">Skills</button></nav><span class="purse">${UIG.coin}<b>${fmt(run.gold)}</b></span></header><div class="awning"></div>
         <div class="scroll shelf">${skills ? `<div class="wares skills">${Object.entries(OMW.ITEMS).filter(([, d]) => d.price).map(([id, d], i) => this.skillWare(id, d, i, still)).join('')}</div>` : `<div class="wares w${shop.length}">${shop.map((r, i) => this.ware(r, i, still)).join('')}</div>`}</div>${skills ? '' : this.handStrip()}
         <footer>${skills ? '' : `<button class="btn small" data-a="reroll" ${run.gold < cost ? 'disabled' : ''}>New cards · ${cost}</button>`}<button class="btn primary" data-a="close">To the map</button></footer>`, 'dim stall');
       if (at) $('#overlay .shelf').scrollTop = at; this.footer();
@@ -750,18 +760,18 @@
     /* the places of the hand, small, under the counter */
     handStrip() {
       const run = this.run, own = Run.hand(run);
-      return `<button class="handstrip" data-a="build-info" aria-label="Your cards, ${own.length} of ${OMW.HAND}"><b>Your cards</b>${Array.from({ length: Math.max(OMW.HAND, own.length) }, (_, i) => { const m = MUT[own[i]]; return m ? `<i style="--c:${RARITY[m.rarity].color}">${Art.relic(m.id) || Art.icon(m.tags[0])}</i>` : '<i class="free"></i>'; }).join('')}</button>`;
+      return `<button class="handstrip" data-a="build-info" aria-label="Your cards, ${own.length} of ${OMW.level(this.run).hand}"><b>Your cards</b>${Array.from({ length: Math.max(OMW.level(this.run).hand, own.length) }, (_, i) => { const m = MUT[own[i]]; return m ? `<i style="--c:${RARITY[m.rarity].color}">${Art.relic(m.id) || Art.icon(m.tags[0])}</i>` : '<i class="free"></i>'; }).join('')}</button>`;
     },
     /* the cards in the hand. Between waves each can be sold for what it cost */
     openBuild() {
       const run = this.run, own = Run.hand(run), inShop = run.shop && run.phase === 'build' && this.modalWas === 'shop', trade = run.phase === 'build', old = $('#overlay .hand'), at = old ? old.scrollTop : 0;
       const row = id => { const m = MUT[id], R = RARITY[m.rarity], pay = Run.cardWorth(run, id);
         return `<div class="held ${m.rarity}" style="--c:${R.color}"><span class="gem7">${Art.relic(m.id) || Art.icon(m.tags[0])}</span><div><em>${R.name}${m.tower ? ' · ' + TOWERS[m.tower].name : ''}</em><b>${m.name}</b><small>${m.desc}</small></div>${trade ? `<button class="btn small" data-a="sellcard" data-v="${id}" aria-label="Sell ${m.name} for ${pay} gold">Sell<span>${UIG.coin}${pay}</span></button>` : ''}</div>`; };
-      const c = COMMANDERS[run.commander], free = OMW.HAND - own.length;
-      this.modal('build', `<header><h2>Your Cards <span class="count">${own.length}/${OMW.HAND}</span></h2>${trade ? `<span class="purse">${UIG.coin}<b>${fmt(run.gold)}</b></span>` : ''}<button class="x" data-a="${inShop ? 'shop' : 'close'}" aria-label="Close">${UIG.close}</button></header><div class="scroll hand">
+      const c = COMMANDERS[run.commander], free = OMW.level(this.run).hand - own.length;
+      this.modal('build', `<header><h2>Your Cards <span class="count">${own.length}/${OMW.level(this.run).hand}</span></h2>${trade ? `<span class="purse">${UIG.coin}<b>${fmt(run.gold)}</b></span>` : ''}<button class="x" data-a="${inShop ? 'shop' : 'close'}" aria-label="Close">${UIG.close}</button></header><div class="scroll hand">
         <div class="mrow" style="--c:${c.color}">${Art.icon(c.tags[0])}<div><b>${c.name}</b><small>${c.passive}</small></div></div>
         <div class="heldlist">${own.map(row).join('')}</div>${free > 0 ? `<p class="freeslots">${Array.from({ length: free }, () => '<i></i>').join('')}<span>${own.length ? `Room for ${free} more` : run.wave > 1 ? 'No cards yet. Buy them from the merchant between waves' : 'No cards yet. The merchant opens after the first wave'}</span></p>` : ''}
-        <p class="dim">You can hold ${OMW.HAND} cards. ${trade ? 'With a full hand, sell one to make room: you get exactly what you paid.' : 'Between waves each can be sold for exactly what you paid.'}</p></div>`, inShop ? 'dim stall' : '');
+        <p class="dim">You can hold ${OMW.level(this.run).hand} cards. ${trade ? 'With a full hand, sell one to make room: you get exactly what you paid.' : 'Between waves each can be sold for exactly what you paid.'}</p></div>`, inShop ? 'dim stall' : '');
       if (at) $('#overlay .hand').scrollTop = at;
     },
     openPause() {
@@ -789,7 +799,8 @@
       this.modal('help', `<header><h2>How to Play</h2><button class="x" data-a="close" aria-label="Close">${UIG.close}</button></header><div class="scroll prose">
         <p><b>Build.</b> Tap a tower in the shop, then drag it over the grid and press Place. The circle under a tower is the ground it needs: circles may touch but never overlap, so pack towers carefully. Neighbours close enough to help each other are joined by a line. Tap any tower to upgrade, move, fuse or sell it. Every upgrade also widens its circle by 5%. Moving is free between waves.</p>
         <p><b>Battle items.</b> The coins beside the map help in a fight: freeze every enemy for 5 seconds (five to start with on Normal, fewer in harder modes), call reinforcements, lay a landmine, drop a meteor or heal the citadel. The Royal Purse gives 500 gold at once, also between waves: you start every battle with fifteen, in every mode. Every boss you beat brings one more of each but the purse, and the merchant sells all but the purse cheaply under Skills.</p>
-        <p><b>Wealth wakes them.</b> Once you hold ${OMW.WEALTH.held} gold, or have earned ${OMW.WEALTH.earned} since the start, every enemy has ${OMW.WEALTH.hp} times the health from the next wave on. It happens once in a battle and lasts to its end. Gold from a Royal Purse does not count.</p>
+        <p><b>Beginner or Professional.</b> Choose under Difficulty on the front page. A Beginner holds ${LEVELS.beginner.hand} cards at lower prices and may fuse two towers with ${LEVELS.beginner.tiers} upgrades each. A Professional holds ${LEVELS.pro.hand} cards at higher prices, fuses only fully upgraded towers, and wealth wakes the enemy. A battle keeps the choice it began with.</p>
+        <p><b>Wealth wakes them (Professional).</b> Once you hold ${OMW.WEALTH.held} gold, or have earned ${OMW.WEALTH.earned} since the start, every enemy has ${OMW.WEALTH.hp} times the health from the next wave on. It happens once in a battle and lasts to its end. Gold from a Royal Purse does not count.</p>
         <p><b>Use the land.</b> Enemies hurry where nothing guards the road. Enemies fresh out of a rift are wrapped in purple haze and take half damage, so fight them further along. If one damage type does about half the work, the rift learns it: that damage is much weaker next wave, and weaker again each time it leads. The harder the mode, the sooner and the more, so mix your towers. After waves 6, 9, 12, 15 and 18 the crown pays for a tower.</p>
         <p><b>Bosses.</b> One comes at wave 5; at waves 10, 15 and 20 there are two, one in the middle and one at the end. A wave called on Nightmare always brings one more. You are warned a wave ahead. The more you wear it down, the less it costs if it reaches the citadel. The Hollow Shade stops to gather power before it shrugs off your fire and poison: freeze it in that moment to break the spell.</p>
         <p><b>Fused towers</b> inspire the plain towers inside their circle, which then hit much harder. Build around them.</p>
@@ -800,7 +811,7 @@
         <p><b>Gems and perks.</b> Bosses pay a few gems, a victory pays many: more in a harder mode, double the first time you win a map in that mode, and up to double again for calling its waves at a risk. Spend them under Perks in the main menu. Perks stay for good, count from your next battle, and can be taken back at any time for all their gems.</p>
         <p><b>Call the wave.</b> See who is coming and pick a risk level. Risk grows with the run. Above Normal, burn and poison bite harder, and chilled, frozen or infected enemies take extra damage. Harder waves pay more gold and bring better cards to the shop.</p>
         <p><b>The merchant.</b> After every wave the stall at the bottom of the screen has new cards. They change how towers interact: poison that spreads, crits that power reactors, frozen enemies that explode. The rarer the card, the higher its price. A card you leave may come back; one you buy is yours for the run.</p>
-        <p><b>Cards.</b> You can hold ${['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven'][OMW.HAND]}, and they are dear, so choose what suits your towers. With a full hand you cannot buy another; sell one between waves, for exactly what you paid, and its place is free again. Epic cards are rare and legendary ones very rare; both come a little more often in later waves, at a higher risk and with the Good Fortune perk.</p>
+        <p><b>Cards.</b> You can hold seven as a Beginner and five as a Professional, so choose what suits your towers. With a full hand you cannot buy another; sell one between waves, for exactly what you paid, and its place is free again. Epic cards are rare and legendary ones very rare; both come a little more often in later waves, at a higher risk and with the Good Fortune perk.</p>
         <p><b>Move your soldiers.</b> Tap a barracks soldier, or Move troops on the barracks, then tap the road inside the circle to plant their flag. It works in the middle of a wave too.</p>
         <p><b>Know the enemy.</b> Storm Ravens fly straight to the citadel, over every bend, and mortars and soldiers cannot reach them. Crystal Urchins roll off at speed when wounded, so guard the road further along as well. Pavise Bearers hold a golden shield over everyone beside them for a few seconds; explosions crack it sooner. Lantern Jellies drift past soldiers and your commander, so towers must bring them down. Watchers give everyone around them a shield that grows back: defeat the Watcher and the shields vanish. Lightning breaks shields fastest.</p>
         <p><b>Links.</b> A tower links with every tower inside its range circle. Chronos hastes them, Reactors feed on their attacks, and matching pairs can fuse.</p>
@@ -864,6 +875,8 @@
         case 'perk': this.showPerks(this.branch, v); break;
         case 'learn': if (Perks.learn(this.perks, v)) { this.keepPerks(); Audio.play('reward'); this.showPerks(this.branch, v); const n = $(`#commanders .node[data-v="${v}"]`); if (n) n.classList.add('grown'); } break;
         case 'perks-reset': if (!this.armed) { this.armed = true; b.textContent = 'Sure?'; setTimeout(() => (this.armed = false), 3000); return; } this.armed = false; Perks.reset(this.perks); this.keepPerks(); this.showPerks(); break;
+        case 'levels': this.openLevels(); break;
+        case 'level': if (LEVELS[v]) { this.settings.level = v; store.set(KEY.settings, JSON.stringify(this.settings)); const n = $('#menu .level small'); if (n) n.textContent = LEVELS[v].name; } this.openLevels(); break;
         case 'daily':
           if (this.savedRun() && !this.armed) { this.armed = true; b.innerHTML = 'Abandon saved run?<small>Tap again to confirm</small>'; setTimeout(() => (this.armed = false), 3000); return; }
           this.armed = false; this.startRun(null, null, this.today()); break;

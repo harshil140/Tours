@@ -271,5 +271,4 @@
   OMW.SHELL = 0.35;          /* what each further shell of a mortar's volley deals, and */
   OMW.SHELL_SIZE = 0.8;      /* how wide it blasts, next to the first */
   OMW.FUSION_COST = 120;
-  OMW.FUSION_TIERS = 4;      /* upgrade tiers each ingredient needs: all a tower can have, one path to the third and the other to the first (the player's rule). Empower is not asked for */
 })();

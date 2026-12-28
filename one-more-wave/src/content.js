@@ -201,11 +201,16 @@
   /* no pain, no gain: a wave called on Nightmare always brings one more boss. The more bosses, the more evenly they are spread: one comes last, two in the middle and at the end.
      Every boss has its whole health; only before wave 5 an extra one is still growing */
   OMW.bossShare = wave => (wave < 5 ? 0.35 + 0.13 * wave : 1);
-  OMW.HAND = 5; /* cards a player may hold at once */
   const SECOND = { colossus: 'brood', brood: 'colossus', shade: 'brood', devourer: 'shade' };
   OMW.twins = wave => wave >= OMW.HORDE.two;
   OMW.WIN_WAVE = 20;
-  OMW.CARD_PRICE = { common: 80, rare: 140, epic: 230, legendary: 360 }; /* dear on purpose (the player's wish): five places in the hand, each a decision. What the cards do stays as it is, also their wish */
+  /* who is playing (the player's idea): chosen on the front page and kept with the battle as run.level. hand: cards held at once. price: what a card costs. tiers: upgrades both towers need before they fuse (4 is all a tower can have). wealth: does OMW.WEALTH wake the enemies?
+     Everything else, what the cards do included, is the same for both */
+  OMW.LEVELS = {
+    beginner: { name: 'Beginner', color: '#8fd06a', crest: 'normal', text: 'The relaxed game, best for learning', hand: 7, tiers: 2, wealth: false, price: { common: 45, rare: 75, epic: 120, legendary: 190 } },
+    pro: { name: 'Professional', color: '#ff8a4a', crest: 'nightmare', text: 'Strict rules: every choice counts', hand: 5, tiers: 4, wealth: true, price: { common: 80, rare: 140, epic: 230, legendary: 360 } }
+  };
+  OMW.level = run => OMW.LEVELS[run && run.level] || OMW.LEVELS.beginner;
   OMW.clearBonus = (wave, d, commander) => Math.round((46 + 9 * wave) * d.gold * (OMW.COMMANDERS[commander].bonus || 1));
   /* what a boss costs when it reaches the citadel: the more it has been worn down, the less. The last one always means the end */
   OMW.toll = e => (e.boss && e.boss !== 'devourer' ? Math.max(3, Math.ceil(e.def.leak * Math.max(0, e.hp) / e.maxHp)) : e.def.leak);

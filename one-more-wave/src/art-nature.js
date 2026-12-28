@@ -57,6 +57,8 @@
   for (const kind in OF) for (const a of OF[kind].split(' ')) BY[a] = kind;
   Art.Nature = {
     kinds: Object.keys(WAY), of: a => BY[a] || 'leaf', get count() { return live.length; },
+    /* the sound that goes with it: the four the player chose; whatever else flies is as light as a leaf */
+    voice(a) { const k = /^(place|up|fuse|train|learn|buycard|buyitem|sellcard|reroll)$/.test(a) ? 'leaf' : /* these have a sound of their own on top */ BY[a]; return k === 'drop' || k === 'ember' || k === 'gold' ? k : 'leaf'; },
     /* a few of them leave the pressed button, from all along it */
     touch(kind, box, x, y, few) {
       const n = few ? 5 : 11; wake(); for (let i = 0; i < n; i++) { const wide = Math.min(box.width * .42, 110), px = x + (box.left + box.width / 2 - x) * .4 + rand(-wide, wide), a = rand(-Math.PI * .95, -Math.PI * .05), v = rand(35, 105) * k; add(kind, px, y + rand(-.3, .3) * Math.min(box.height, 50), Math.cos(a) * v, Math.sin(a) * v * (kind === 'drop' ? 1.5 : 1)); }

@@ -194,7 +194,7 @@
     clearedBanner(rep) {
       const perfect = !rep.leaks;
       this.card('cleared', `Wave ${rep.wave} cleared`, `${rep.kills} defeated · +${fmt(rep.gold)} gold${perfect ? ' · none got through' : ` · ${rep.leaks} got through`}`);
-      Audio.play('fell');
+      Audio.play('cleared');
       if (this.settings.fx) { Art.Nature.shower(Art.Nature.GLAD[OMW.MAP.id] || ['leaf'], (OMW.MAP.id === 'monsoon' ? 90 : 46) * (perfect ? 1.4 : 1), 2.2); }
     },
     /* how much of the battlefield the floating tower panel hides */
@@ -660,13 +660,13 @@
       this.dockHtml = null; this.renderDock();
       const lost = run.phase === 'over';
       if (lost) store.del(KEY.run); else { this.save(); if (run.phase === 'build') this.markDay(); }
-      let shown = false; const show = () => { if (shown || this.run !== run || this.sim !== sim) return; shown = true; if (lost) this.openEnd(false); else { Audio.play('reward'); this.openReport(); } };
+      let shown = false, sung = false; const show = () => { if (shown || this.run !== run || this.sim !== sim) return; shown = true; if (lost) this.openEnd(false); else { if (!sung) Audio.play('reward'); /* the forest still rings */ this.openReport(); } };
       /* let a falling boss finish its moment before the report slides in */
       if (lost) { show(); return; }
       const boss = this.slow > 0, calm = () => this.run === run && this.sim === sim && !shown; this.slow = 0;
       /* the field is won: a banner first, then the report. A tap skips ahead */
       this.modal('wait', ''); $('#overlay').className = 'on clear'; $('#overlay').innerHTML = ''; $('#overlay').onpointerdown = () => { if (this.modalName === 'wait') { $('#card').className = ''; show(); } };
-      setTimeout(() => { if (calm()) this.clearedBanner(rep); }, boss ? 3300 : 350);
+      setTimeout(() => { if (calm()) { sung = true; this.clearedBanner(rep); } }, boss ? 3300 : 350);
       setTimeout(show, boss ? 6000 : 3000);
     },
 
@@ -843,13 +843,13 @@
       const b = ev.target.closest('[data-a]');
       if (!b || b.disabled) return;
       const a = b.dataset.a, v = b.dataset.v, run = this.run;
-      if (a !== 'go') Audio.play('tap');
+      if (a !== 'go') Audio.play(Art.Nature.voice(a));
       if (this.settings.fx) { const q = b.getBoundingClientRect(), hit = ev.clientX || ev.clientY; Art.Nature.touch(Art.Nature.of(a), q, hit ? ev.clientX : q.left + q.width / 2, hit ? ev.clientY : q.top + q.height / 2, !!(this.sim && this.sim.active && !this.modalName)); }
       switch (a) {
         case 'continue': this.run = this.savedRun(); if (this.run) { this.findDay(); this.enterGame(); } else this.showMenu(); break;
         case 'new': if (this.savedRun() && !this.armed && !(run && (run.phase === 'won' || run.phase === 'over'))) { this.armed = true; b.innerHTML = 'Abandon saved run?<small>Tap again to confirm</small>'; setTimeout(() => (this.armed = false), 3000); return; } this.armed = false; this.showCommanders(); break;
         case 'start': { const ids = Object.keys(COMMANDERS); this.showMaps(v === 'random' ? ids[Math.floor(Math.random() * ids.length)] : v); break; }
-        case 'crest': Audio.play('tap'); this.showCommanders(v); break;
+        case 'crest': this.showCommanders(v); break;
         case 'new-back': this.showCommanders(); break;
         case 'zoom': this.r.wholeMap(); break;
         case 'map': this.startRun(this.pickedCommander, v === 'random' ? OMW.LANDS[Math.floor(Math.random() * OMW.LANDS.length)].id : v, null, this.mode); break;

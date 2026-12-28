@@ -211,6 +211,12 @@
   const SCALE = ['D4', 'F4', 'G4', 'A4', 'C5', 'D5', 'F5', 'G5', 'A5'].map(note); let rung = 0, heap = 0, fellAt = -9;
   const FX = {
     tap: (t, o) => { bell(note('A4'), t, 0.05, 0.28, o); puff(t, 0.05, 0.04, 'bandpass', 900, 500, o); },
+    /* a pressed button sounds like what it gives off (art-nature.js), and a cleared wave like a forest in spring: all chosen by the player from clips */
+    drop: (t, o) => {for(const [d,f,v] of [[0,430,.12],[.085,620,.045]]){const g=gain(t+d,v,.004,.17,o),q=osc('sine',f,t+d,.22,g);q.frequency.setValueAtTime(f,t+d);q.frequency.exponentialRampToValueAtTime(f*2.1,t+d+.09)} hold(note('A3'),t,.3,.02,o)},
+    ember: (t, o) => {puff(t,.085,.34,'bandpass',300,620,o,.06,.8);puff(t+.06,.03,.3,'lowpass',1300,400,o,.05);for(const d of [.05,.13,.2])puff(t+d,.014,.02,'bandpass',2100,1500,o,.002,2);bell(note('D4'),t+.02,.035,.7,o);bell(note('A4'),t+.05,.016,.6,o)},
+    leaf: (t, o) => {puff(t,.035,.13,'bandpass',2100,1300,o,.03,.9);puff(t+.09,.026,.16,'bandpass',1500,2300,o,.04,.9);flute(note('F4'),t+.02,.12,.035,o)},
+    gold: (t, o) => {bell(note('D5'),t,.034,.9,o,-.15);bell(note('F5'),t+.07,.026,.9,o,0);bell(note('A5'),t+.14,.02,1.1,o,.15);hold(note('D4'),t,.4,.022,o)},
+    cleared: (t, o) => {puff(t,.05,2.4,'bandpass',500,1000,o,.8,.7);['D4','A4','D5','F5','A5','D6'].forEach((n,i)=>bell(note(n),t+.1+i*.17,.042-.003*i,2.2,o,-.4+i*.16));[.25,.62,.95,1.35,1.8].forEach((d,i)=>{const f=[520,690,600,820,740][i],g=gain(t+d,.03,.004,.16,o,i%2?.4:-.4),q=osc('sine',f,t+d,.2,g);q.frequency.exponentialRampToValueAtTime(f*1.9,t+d+.09)});hold(note('D3'),t,2.4,.05,o);hold(note('F3')+0,t+.1,2.4,.03,o)},
     buy: (t, o) => { bell(note('D5'), t, 0.05, 0.8, o); bell(note('A5'), t + 0.09, 0.04, 0.9, o); drum(t, 0.12, 95, o); },
     reward: (t, o) => ['D4', 'A4', 'D5', 'F5', 'A5'].forEach((n, i) => flute(note(n), t + i * 0.12, i === 4 ? 0.7 : 0.16, 0.06, o, false, -0.3 + i * 0.15)),
     chain: (t, o) => ['A4', 'C5', 'D5'].forEach((n, i) => bell(note(n) + 12, t + i * 0.06, 0.03, 0.5, o)),
@@ -246,7 +252,7 @@
     swarm: (t, o) => { ['A4', 'D5', 'E5', 'A5', 'D6'].forEach((n, i) => bell(note(n), t + i * 0.09, 0.024, 1.6, o, -0.4 + i * 0.2)); puff(t, 0.045, 0.9, 'bandpass', 1100, 2000, o, 0.3, 1.1); },
     fell: (t, o) => { drum(t, 0.34, 44, o); drum(t + 0.3, 0.2, 48, o); for (const [n, d] of [['D3', 0], ['A3', 0.12], ['D4', 0.24], ['F4', 0.36], ['A4', 0.48]]) bell(note(n), t + d, 0.05, 3.2, o); }
   };
-  const GAP = { boom: 0.17, bolt: 0.14, coin: 0.16, die: 0.05 /* two in the very same instant are one */, freeze: 0.35, gust: 0.5, leak: 0.3, tap: 0.04 };
+  const GAP = { boom: 0.17, bolt: 0.14, coin: 0.16, die: 0.05 /* two in the very same instant are one */, freeze: 0.35, gust: 0.5, leak: 0.3, tap: 0.04, drop: 0.05, ember: 0.05, leaf: 0.05, gold: 0.05 };
 
   const Audio = {
     level: 0, names: Object.keys(FX), vol,

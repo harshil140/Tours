@@ -150,6 +150,13 @@
       v('pavise2 hound6'), v('raven7 splitter4'), v('tank4 swarm18'), v('watcher2 runner14', 'shield8 raven6'), v('hound7 shade1'),
       v('pavise2 tank5 grunt8'), v('splitter8 raven8'), v('swarm30 shield7', 'hound13 regen6'), v('pavise2 watcher2 tank5 runner9'), v('hound8 shield5 devourer1')
     ],
+    /* the autumn wood: packs of hounds, ravens out of the trees, spiders in the leaves, things that split and heal */
+    autumn: [
+      v('grunt6'), v('swarm12', 'runner5 grunt3'), v('hound3 grunt4'), v('raven4 grunt4', 'swarm12 regen2'), v('grunt5 colossus1'),
+      v('hound5 raven4'), v('splitter4 grunt5', 'jelly4 runner6'), v('swarm18 raven4'), v('regen6 hound5'), v('swarm12 brood1'),
+      v('shield6 splitter4'), v('raven8 regen5', 'hound9 jelly4'), v('watcher2 swarm20'), v('tank5 raven7'), v('hound7 shade1'),
+      v('pavise2 splitter6 grunt6'), v('watcher3 raven9', 'tank5 regen7'), v('hound14 swarm24'), v('pavise2 splitter7 raven7'), v('raven6 regen4 devourer1')
+    ],
     /* the spring valley: a short road, so fewer of everything, and spiders early */
     blossom: [
       v('grunt6'), v('swarm12', 'grunt4 swarm7'), v('grunt5 jelly2'), v('swarm14 grunt4', 'hound4 grunt4'), v('grunt5 colossus1'),

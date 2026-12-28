@@ -5,7 +5,7 @@
   const OMW = globalThis.OMW, Art = OMW.Art, TAU = Math.PI * 2, rand = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)], kept = {};
   const make = (key, f) => kept[key] || (kept[key] = (() => { const v = document.createElement('canvas'); v.width = v.height = 64; const g = v.getContext('2d'); g.translate(32, 32); f(g); return v; })());
   const soft = (g, r, stops) => { const q = g.createRadialGradient(0, 0, 0, 0, 0, r); stops.forEach(([a, c]) => q.addColorStop(a, c)); g.fillStyle = q; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fill(); };
-  const GREEN = [['#d3ec86', '#5c9a34'], ['#a9d868', '#2f7a3a'], ['#eee79a', '#8fa83a']], PINK = [['#ffe3ec', '#ee8fb0'], ['#fff4f8', '#f4b9cd'], ['#ffd0de', '#dc6f99'], ['#efe0ff', '#a87fe0'], ['#fff3c0', '#f2b84a'], ['#ffd9c2', '#ef7d5c']], DRY = [['#d9a45c', '#8a5424'], ['#c98444', '#74401c'], ['#e2bd7a', '#a06c30']];
+  const GREEN = [['#d3ec86', '#5c9a34'], ['#a9d868', '#2f7a3a'], ['#eee79a', '#8fa83a']], PINK = [['#ffe3ec', '#ee8fb0'], ['#fff4f8', '#f4b9cd'], ['#ffd0de', '#dc6f99'], ['#efe0ff', '#a87fe0'], ['#fff3c0', '#f2b84a'], ['#ffd9c2', '#ef7d5c']], DRY = [['#d9a45c', '#8a5424'], ['#c98444', '#74401c'], ['#e2bd7a', '#a06c30']], MAPLE = [['#ffb347', '#d9581a'], ['#f0603a', '#a8201c'], ['#ffdc6a', '#dc9a1c'], ['#ff8f3c', '#c23c14'], ['#e8c04a', '#a87a1c']];
   const PIC = {
     leaf: i => make('leaf' + i, g => { const [a, b] = GREEN[i % 3], q = g.createLinearGradient(-12, -20, 12, 24); q.addColorStop(0, a); q.addColorStop(1, b); g.fillStyle = q; g.beginPath(); g.moveTo(0, -27); g.bezierCurveTo(20, -14, 17, 13, 0, 24); g.bezierCurveTo(-17, 13, -20, -14, 0, -27); g.fill();
       g.strokeStyle = 'rgba(255,255,225,.6)'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(0, 30); g.lineTo(0, -20); for (const y of [-10, 0, 10]) { g.moveTo(0, y + 5); g.lineTo(9, y - 4); g.moveTo(0, y + 5); g.lineTo(-9, y - 4); } g.stroke(); }),
@@ -13,6 +13,9 @@
     /* curled and brittle, with a torn edge */
     dry: i => make('dry' + i, g => { const [a, b] = DRY[i % 3], q = g.createLinearGradient(-16, -14, 14, 20); q.addColorStop(0, a); q.addColorStop(1, b); g.fillStyle = q; g.beginPath(); g.moveTo(2, -27); g.bezierCurveTo(9, -19, 7, -17, 14, -12); g.lineTo(11, -6); g.bezierCurveTo(19, 0, 12, 13, 1, 22); g.bezierCurveTo(-12, 15, -13, 8, -11, 3); g.lineTo(-16, -3); g.bezierCurveTo(-13, -14, -5, -20, 2, -27); g.fill();
       g.strokeStyle = 'rgba(84,46,16,.6)'; g.lineWidth = 1.7; g.beginPath(); g.moveTo(-3, 30); g.quadraticCurveTo(3, 6, 2, -20); for (const y of [-10, 0, 9]) { g.moveTo(1, y + 5); g.lineTo(8, y - 3); g.moveTo(1, y + 5); g.lineTo(-8, y - 2); } g.stroke(); }),
+    /* a maple leaf, five points, in the colours of the wood */
+    maple: i => make('maple' + i, g => { const [a, b] = MAPLE[i % 5], q = g.createLinearGradient(-10, -24, 10, 20); q.addColorStop(0, a); q.addColorStop(1, b); g.fillStyle = q; const P = [[0, 14], [-9, 19], [-8, 12], [-23, 10], [-17, 3], [-28, -8], [-17, -8], [-15, -14], [-6, -6], [-9, -20], [-4, -18], [0, -29]]; g.beginPath(); g.moveTo(0, 14); for (const [x, y] of P.slice(1)) g.lineTo(x, y); for (const [x, y] of P.slice(0, -1).reverse()) g.lineTo(-x, y); g.closePath(); g.lineJoin = 'round'; g.strokeStyle = q; g.lineWidth = 2.5; g.stroke(); g.fill();
+      g.strokeStyle = 'rgba(255,240,190,.5)'; g.lineWidth = 1.4; g.beginPath(); for (const [x, y] of [[0, -21], [-20, -5], [20, -5], [-15, 8], [15, 8]]) { g.moveTo(0, 12); g.lineTo(x, y); } g.stroke(); g.strokeStyle = b; g.lineWidth = 2.2; g.beginPath(); g.moveTo(0, 13); g.quadraticCurveTo(1, 22, 4, 30); g.stroke(); }),
     rain: () => make('rain', g => { const q = g.createLinearGradient(0, -31, 0, 30); q.addColorStop(0, 'rgba(210,238,255,0)'); q.addColorStop(1, 'rgba(226,246,255,.85)'); g.strokeStyle = q; g.lineWidth = 2.6; g.lineCap = 'round'; g.beginPath(); g.moveTo(0, -30); g.lineTo(0, 29); g.stroke(); }),
     ember: i => make('ember' + i % 2, g => soft(g, 31, i % 2 ? [[0, '#fff3c4'], [.16, '#ffc255'], [.4, 'rgba(255,120,30,.45)'], [1, 'rgba(230,60,10,0)']] : [[0, '#fff0b0'], [.12, '#ff9a3a'], [.36, 'rgba(240,84,24,.45)'], [1, 'rgba(200,40,10,0)']])),
     gold: () => make('gold', g => { soft(g, 30, [[0, 'rgba(255,240,190,.75)'], [.3, 'rgba(255,205,96,.3)'], [1, 'rgba(255,190,60,0)']]); soft(g, 8, [[0, '#fffbe6'], [.6, '#ffe08a'], [1, 'rgba(255,214,110,0)']]); }),
@@ -26,7 +29,7 @@
   const WAY = {
     leaf: { w: 15, g: 60, drag: 1.7, sway: 34, life: 2.3, turn: 1 }, petal: { w: 13, g: 42, drag: 1.7, sway: 38, life: 2.6, turn: 1 }, seed: { w: 17, g: -14, drag: 1.5, sway: 22, life: 2.8, lean: 1 },
     ember: { w: 14, g: -62, drag: 1.4, sway: 15, life: 1.7, glim: 1 }, gold: { w: 15, g: -8, drag: 1.5, sway: 14, life: 2, glim: 1 }, fly: { w: 20, g: -10, drag: 1.4, sway: 34, life: 2.8, glim: 1 },
-    dry: { w: 17, g: 26, drag: 1.3, sway: 26, life: 2.6, turn: 1, wind: 120 }, rain: { w: 30, g: 700, drag: .25, sway: 0, life: 1.1, fall: 1 },
+    dry: { w: 17, g: 26, drag: 1.3, sway: 26, life: 2.6, turn: 1, wind: 120 }, maple: { w: 18, g: 46, drag: 1.6, sway: 40, life: 2.8, turn: 1 }, rain: { w: 30, g: 700, drag: .25, sway: 0, life: 1.1, fall: 1 },
     drop: { w: 9, g: 330, drag: .5, sway: 0, life: 1, fall: 1 }, bubble: { w: 14, g: -46, drag: 1.4, sway: 18, life: 2.3 }, snow: { w: 14, g: 26, drag: 1.6, sway: 24, life: 2.6, spin: 1 }
   };
   const live = [], showers = []; let cv = null, c = null, awake = false, last = 0, k = 1;
@@ -56,7 +59,7 @@
   const OF = { ember: 'new continue map start go restart crest endless train up fuse', drop: 'perks perk learn branch perks-reset', leaf: 'codex tab help build-info place pick dock zoom', gold: 'daily stats shop shopskills buycard buyitem reroll sellcard sell end-win item', petal: 'retry mode menu', seed: 'settings toggle quality close new-back gamemenu', snow: 'diff warroom power' }, BY = {};
   for (const kind in OF) for (const a of OF[kind].split(' ')) BY[a] = kind;
   Art.Nature = {
-    kinds: Object.keys(WAY), of: a => BY[a] || 'leaf', get count() { return live.length; },
+    kinds: Object.keys(WAY), picture: (kind, i) => PIC[kind](i), of: a => BY[a] || 'leaf', get count() { return live.length; },
     /* the sound that goes with it: the four the player chose; whatever else flies is as light as a leaf */
     voice(a) { const k = /^(place|up|fuse|train|learn|buycard|buyitem|sellcard|reroll)$/.test(a) ? 'leaf' : /* these have a sound of their own on top */ BY[a]; return k === 'drop' || k === 'ember' || k === 'gold' ? k : 'leaf'; },
     /* a few of them leave the pressed button, from all along it */
@@ -67,7 +70,7 @@
     clear() { live.length = showers.length = 0; }
   };
   /* how each land is glad when a wave is cleared */
-  Art.Nature.GLAD = { blossom: ['petal'], lagoon: ['bubble', 'bubble', 'drop'], monsoon: ['rain', 'rain', 'rain', 'leaf'], desert: ['dry'] };
+  Art.Nature.GLAD = { blossom: ['petal'], lagoon: ['bubble', 'bubble', 'drop'], monsoon: ['rain', 'rain', 'rain', 'leaf'], desert: ['dry'], autumn: ['maple'] };
 
   /* ---------- the start page ---------- embers rise from the torches of the marching army, fireflies wander among the trees. A pure function of time, over the picture and under the snow */
   const hash = n => { const v = Math.sin(n * 91.7) * 43758.5; return v - Math.floor(v); };

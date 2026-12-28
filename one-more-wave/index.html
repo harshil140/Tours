@@ -5870,24 +5870,24 @@ if (ice && this.iceFront) this.iceFront(e, px, foot, W, k);
     const f = Math.floor(time / 3 % 1 * 24), hp = this.hpFrac === undefined ? 1 : this.hpFrac, st = hp > .66 ? 0 : hp > .33 ? 1 : 2, gf = Math.floor(time % 1 * 8);
     const W = 66, H = W * IMG.plot.naturalHeight / IMG.plot.naturalWidth;
     const swirl = Art.img('z_portal'), pf = swirl ? Math.floor(time * 9) % 7 : f;
-    const side = MAP.side, asleep = side && !(this.wave >= side.from), gateway = (key, spin) => this.budget('prift' + (spin ? '' : 'x'), key, 88, 94, 44, 80, g => {
+    const side = MAP.side, gateway = key => this.budget('prift', key, 88, 94, 44, 80, g => {
       const im = Art.img('rift');
       if (im) { /* a standing stone gate; the storm inside it turns */
         const w = 78, h = w * im.naturalHeight / im.naturalWidth, x = -w / 2, y = 12 - h, cx = x + w * .499, cy = y + h * .552, rx = w * .256, ry = h * .335;
         smooth(g); Pen(g).ell(1, 7, w * .5, 9, '#0008'); /* the opening is cut clear: the storm turns behind the arch */
-        g.save(); g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, TAU); g.clip(); g.fillStyle = '#17102a'; g.fillRect(x, y, w, h); if (!spin) { /* asleep */ } else if (swirl) { const iw = swirl.naturalWidth / 7; g.drawImage(swirl, iw * pf, 0, iw, swirl.naturalHeight, cx - rx * 1.12, cy - ry * 1.1, rx * 2.24, ry * 2.2); } else { g.globalAlpha = .8; vortex(g, cx, cy, rx, ry, f / 24, 5); } g.restore(); g.drawImage(im, x, y, w, h); return;
+        g.save(); g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, TAU); g.clip(); g.fillStyle = '#17102a'; g.fillRect(x, y, w, h); if (swirl) { const iw = swirl.naturalWidth / 7; g.drawImage(swirl, iw * pf, 0, iw, swirl.naturalHeight, cx - rx * 1.12, cy - ry * 1.1, rx * 2.24, ry * 2.2); } else { g.globalAlpha = .8; vortex(g, cx, cy, rx, ry, f / 24, 5); } g.restore(); g.drawImage(im, x, y, w, h); return;
       }
       smooth(g); const x = -W / 2, y = 10 - H, t = f / 24;
       vortex(g, x + W * .635, y + H * .245, W * .13, H * .17, t, 3); g.drawImage(IMG.plot, x, y, W, H); vortex(g, x + W * .52, y + H * .565, W * .225, H * .125, t, 4);
     });
-    const open = (at, awake, ox = 0) => {
+    const open = (at, ox = 0) => {
       const rx = fit(this.sx(ox, at), 32, this.W - 34 * k) - 2 * k, ry = fit(this.sy(ox, at), 62, this.H - 14 * k) + 6 * k;
-      c.drawImage(gateway(awake ? 'prift' + pf : 'priftx', awake), rx - 44 * k, ry - 80 * k, 88 * k, 94 * k); if (!awake) return;
+      c.drawImage(gateway('prift' + pf), rx - 44 * k, ry - 80 * k, 88 * k, 94 * k);
       c.globalCompositeOperation = 'lighter'; this.blob('#8a3cff', rx, ry - 26 * k, (42 + Math.sin(time * 2.2) * 5) * k, .42);
       for (let i = 0; i < 6; i++) { const q = (time * .45 + i / 6) % 1; this.blob('#c98bff', rx + Math.sin(i * 9 + q * 5) * 15 * k, ry - (18 + q * 44) * k, 4 * (1 - q) * k, 1 - q); }
       c.globalCompositeOperation = 'source-over';
     };
-    open(a, true); if (side) open(side.at[1], !asleep, MAP.riftX());
+    open(a); if (side) open(side.at[1], MAP.riftX()); /* the second one glows from the start too, though nobody comes out of it yet (the player's wish: no dark hole) */
 
     const own = IMG['gate_' + MAP.id], castle = own || IMG.gate, GW = 72, GH = GW * castle.naturalHeight / castle.naturalWidth; /* own: set into this map's ground by tools/gate.py */
     const gate = this.budget('pgate' + st, 'pgate' + st + gf + (own ? MAP.id : gz > 1 ? 'b' : ''), 96 * gz, 112 * gz, 48 * gz, 98 * gz, g => {
@@ -8752,7 +8752,7 @@ Art.endScene = function (win) {
   R.drawPortal = function (T) {
     portal.call(this, T); const h = MAP.big && MAP.def.haze; if (!h) return;
     const c = this.c, s = this.scale, p = {}, pale = MAP.id === 'blossom' || MAP.id === 'lagoon' || MAP.id === 'monsoon' || MAP.id === 'desert' || MAP.id === 'autumn' || MAP.id === 'ruins'; c.save(); if (!pale) c.globalCompositeOperation = 'lighter'; /* on a pale road added light would only be white */
-    for (const lane of MAP.side && this.wave >= MAP.side.from ? [0, 1] : [0]) for (let i = 0, n = this.calm ? 5 : 9; i < n; i++) {
+    for (const lane of MAP.side ? [0, 1] : [0]) for (let i = 0, n = this.calm ? 5 : 9; i < n; i++) {
       const q = ((i + T * .11) % n) / n * h; MAP.pos(MAP.start(lane) + q, p, lane); const x = this.sx(p.x, p.y), y = this.sy(p.x, p.y) + Math.sin(T * .8 + i * 2) * s * .12; if (x < -s * 2 || y < -s * 2 || x > this.W + s * 2 || y > this.H + s * 2) continue;
       this.blob(pale ? '#7a48c8' : '#8a4ae0', x, y, s * (1.3 + .2 * Math.sin(T * .6 + i)), (pale ? .3 : .34) * Math.min(1, (h - q) / 1.5) * Math.min(1, .4 + q));
     }
@@ -10082,7 +10082,7 @@ Art.endScene = function (win) {
         for (const [x, y] of this.fires || []) lit(x, y, s * 3.2, '#ff9a4a', n * (.72 + .08 * Math.sin(T * 9 + x) + .05 * Math.sin(T * 23 + y)));
         for (const t of run.towers) lit(X(t.x, t.y), Y(t.x, t.y) - s * .25, s * 1.35, TONE[t.type] || '#ff9c40', n * (this.view.selected === t ? .8 : .5));
         const hero = sim.hero; if (hero && !hero.dead) lit(X(hero.x, hero.y), Y(hero.x, hero.y) - s * .2, s * 1.4, '#ffa650', n * .5);
-        lit(X(0, MAP.way[0][1]), Y(0, MAP.way[0][1]), s * 3, '#a06cff', n * .8); if (MAP.side && run.wave >= MAP.side.from) lit(X(MAP.riftX(), MAP.side.at[1]), Y(MAP.riftX(), MAP.side.at[1]), s * 3, '#a06cff', n * .8);
+        lit(X(0, MAP.way[0][1]), Y(0, MAP.way[0][1]), s * 3, '#a06cff', n * .8); if (MAP.side) lit(X(MAP.riftX(), MAP.side.at[1]), Y(MAP.riftX(), MAP.side.at[1]), s * 3, '#a06cff', n * .8);
         for (const [ex, ey] of MAP.ends()) lit(X(ex, ey), Y(ex, ey) - s * .4, s * 3.4, warm, n * .85);
         let m = 0; for (const e of sim.enemies) if (!e.dead && e.out > .6 && m++ < 40) { const fire = e.burnN > 0; lit(X(e.x, e.y), Y(e.x, e.y) - s * .2, s * (fire ? 1.3 : e.boss ? 1.9 : .8), fire ? '#ff8a3a' : e.boss ? '#ff9a80' : '#c8ccff', n * (fire ? .6 : .34)); }
       }

@@ -119,7 +119,7 @@
   R.drawPortal = function (T) {
     portal.call(this, T); const h = MAP.big && MAP.def.haze; if (!h) return;
     const c = this.c, s = this.scale, p = {}, pale = MAP.id === 'blossom' || MAP.id === 'lagoon' || MAP.id === 'monsoon' || MAP.id === 'desert' || MAP.id === 'autumn' || MAP.id === 'ruins'; c.save(); if (!pale) c.globalCompositeOperation = 'lighter'; /* on a pale road added light would only be white */
-    for (const lane of MAP.side && this.wave >= MAP.side.from ? [0, 1] : [0]) for (let i = 0, n = this.calm ? 5 : 9; i < n; i++) {
+    for (const lane of MAP.side ? [0, 1] : [0]) for (let i = 0, n = this.calm ? 5 : 9; i < n; i++) {
       const q = ((i + T * .11) % n) / n * h; MAP.pos(MAP.start(lane) + q, p, lane); const x = this.sx(p.x, p.y), y = this.sy(p.x, p.y) + Math.sin(T * .8 + i * 2) * s * .12; if (x < -s * 2 || y < -s * 2 || x > this.W + s * 2 || y > this.H + s * 2) continue;
       this.blob(pale ? '#7a48c8' : '#8a4ae0', x, y, s * (1.3 + .2 * Math.sin(T * .6 + i)), (pale ? .3 : .34) * Math.min(1, (h - q) / 1.5) * Math.min(1, .4 + q));
     }

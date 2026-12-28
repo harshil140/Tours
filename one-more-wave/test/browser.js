@@ -43,6 +43,7 @@ async function run(browser, name, viewport, touch) {
   await page.goto(url); await ready(page);
   const tap = sel => (touch ? page.tap(sel) : page.click(sel));
   await layout(page, 'menu'); await shot(page, name + '-1menu');
+  check(await page.evaluate(() => [...document.querySelectorAll('#menu .orb i')].every(i => { const a = i.getBoundingClientRect(), b = i.firstElementChild.getBoundingClientRect(); return Math.abs(a.left + a.right - b.left - b.right) < 1 && Math.abs(a.top + a.bottom - b.top - b.bottom) < 1; })), 'the signs sit in the middle of their round stones');
   await tap('[data-a=new]'); await layout(page, 'commanders'); await shot(page, name + '-2commanders');
   for (const v of ['engineer', 'merchant', 'marshal', 'sunpriest', 'tempest', 'necromancer', 'random', 'alchemist']) {
     await tap(`[data-a=crest][data-v=${v}]`);

@@ -63,6 +63,7 @@ async function run(browser, name, viewport, touch) {
   /* battle modes and the perk tree */
   check(await page.evaluate(() => { const l = document.querySelector('.maps'), b = l.getBoundingClientRect(), z = l.lastElementChild; l.scrollTop = 1e4; const r = z.getBoundingClientRect(), ok = r.bottom <= Math.min(innerHeight, b.bottom) + 1 && r.height >= 38; l.scrollTop = 0; return ok; }), 'every battlefield can be reached');
   for (const m of ['nightmare', 'elite']) await tap(`[data-a=mode][data-v=${m}]`);
+  check(await page.evaluate(() => { const top = [...document.querySelectorAll('.modes .crest-mode')], under = [...document.querySelectorAll('.crowns .crest-mode')]; return top.length === 4 && under.length === 4 * OMW.LANDS.length && top.concat(under).every(i => i.src.startsWith('data:image') && i.naturalWidth > 100) && under.every(i => i.getBoundingClientRect().width < 40); }), 'every mode has its crest, on its button and under every land');
   check(await page.evaluate(() => OMW.App.settings.mode === 'elite' && !!document.querySelector('.modes .on[data-v=elite]')), 'a battle mode is chosen with the map');
   await tap('[data-a=map][data-v=lagoon]'); check(await page.evaluate(() => OMW.App.run.mode === 'elite'), 'the battle begins in that mode');
   { const was = page.viewportSize(), sizes = [[was.width, was.height], [360, 643], [360, 580], [412, 860], [800, 330], [844, 390]];

@@ -41,6 +41,8 @@
   }
   /* a faction is chosen by its symbol, not by a face */
   const EMBLEM = { alchemist: 'o_vat', engineer: 'o_gear', merchant: 'u_coins', marshal: 'u_swords', sunpriest: 'f_sun', tempest: 'f_wind', necromancer: 'o_soul' };
+  /* the crest of a battle mode (tools/make_crests.py): in its colours when chosen or won, dull stone when not yet won */
+  const crest = (mode, lit, cls) => `<img class="crest-mode${lit ? ' won' : ''}${cls ? ' ' + cls : ''}" alt="" draggable="false" src="${(globalThis.OMW_PAINT || {})['crest_' + mode + (lit ? '' : '_off')] || ''}">`;
   const emblem = (id, face) => { const P = globalThis.OMW_PAINT || {}, own = face && P['s_' + id] && P['p_' + id]; return `<div class="emblem${own ? ' face' : ''}" style="--c:${COMMANDERS[id].color}"><img alt="" src="${own || P[EMBLEM[id]] || ''}"></div>`; }; /* face: the mystical heroes show themselves */
   const towerImg = type => `<img class="ticon" alt="" style="--c:${TOWERS[type].color}" src="${sprite('t' + type, 160, (g, n) => Art.towerIcon(g, type, n))}">`;
   /* the tower as it stands, or as it would look one upgrade from now */
@@ -260,8 +262,8 @@
       const best = this.stats.byMap || {}, mode = this.mode = MODES[this.settings.mode] ? this.settings.mode : 'normal', M = MODES[mode], won = this.perks.won;
       const at = $('#commanders .maps') ? $('#commanders .maps').scrollTop : 0;
       $('#commanders').innerHTML = `<header class="hallhead"><button class="hbtn back" data-a="new-back" aria-label="Back"></button><h2>Choose your Battlefield</h2></header>
-        <div class="modes" style="--c:${M.color}"><nav>${Object.entries(MODES).map(([k, m]) => `<button data-a="mode" data-v="${k}" class="${k === mode ? 'on' : ''}" style="--c:${m.color}">${m.name}</button>`).join('')}</nav><p><span>${M.text}</span><b>${UIG.gem}${M.win} for a victory</b></p></div><div class="maps">` +
-        OMW.LANDS.map(m => `<button class="mapcard" data-a="map" data-v="${m.id}"><img alt="" src="${Art.mapThumb(m.id)}"><h3>${m.name}</h3><p>${m.note}</p><span>${best[m.id] ? 'Best: wave ' + best[m.id] : 'Unplayed'}</span><div class="crowns" aria-label="Won in ${Object.keys(MODES).filter(k => won[m.id + ':' + k]).map(k => MODES[k].name).join(', ') || 'no mode yet'}">${Object.entries(MODES).map(([k, q]) => `<i class="${won[m.id + ':' + k] ? 'won' : ''}${k === mode ? ' on' : ''}" style="--c:${q.color}"></i>`).join('')}</div></button>`).join('') +
+        <div class="modes" style="--c:${M.color}"><nav>${Object.entries(MODES).map(([k, m]) => `<button data-a="mode" data-v="${k}" class="${k === mode ? 'on' : ''}" style="--c:${m.color}">${crest(k, true)}<span>${m.name}</span></button>`).join('')}</nav><p><span>${M.text}</span><b>${UIG.gem}${M.win} for a victory</b></p></div><div class="maps">` +
+        OMW.LANDS.map(m => `<button class="mapcard" data-a="map" data-v="${m.id}"><img alt="" src="${Art.mapThumb(m.id)}"><h3>${m.name}</h3><p>${m.note}</p><span>${best[m.id] ? 'Best: wave ' + best[m.id] : 'Unplayed'}</span><div class="crowns" aria-label="Won in ${Object.keys(MODES).filter(k => won[m.id + ':' + k]).map(k => MODES[k].name).join(', ') || 'no mode yet'}">${Object.entries(MODES).map(([k, q]) => `${crest(k, won[m.id + ':' + k], k === mode ? 'on' : '')}`).join('')}</div></button>`).join('') +
         `<button class="mapcard fate" data-a="map" data-v="random">${Art.ui('dice')}<h3>Random</h3><span>Let fate choose</span></button></div>`;
       this.show('commanders'); $('#commanders .maps').scrollTop = at;
     },

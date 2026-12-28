@@ -158,4 +158,6 @@ def pots(*spots):                                         # tubs of flowers
     for x, y in spots:
         S_ = Site(x, y, 0.); vv, ff = lathe([(.07, 0), (.1, .1), (.105, .12), (.09, .12), (.001, .11)], 16); put(mesh('pot', vv, ff, ROOFS['clay'], True), Matrix.Translation(S_.p(0, 0, 0)))
         for _ in range(34): a = rng.uniform(0, 6.28); r_ = .1 * rng.random() ** .5; put(mesh('bl', IV2 * rng.uniform(.018, .032), IF2, (redp, HBl, HBp, goldm, stemg)[rng.integers(5)], True), Matrix.Translation(S_.p(r_ * math.cos(a), r_ * math.sin(a), .13 + .06 * rng.random())))
-MOREMAKE = {**{k_: AUT[k_] for k_ in ('cart',)}, 'quays': quays, 'town': town, 'tower': tower, 'ship': ship, 'rowboat': rowboat, 'cargo': cargo, 'bollards': bollards, 'stall': stall, 'crane': crane, 'light': light, 'buoy': buoy, 'nets': nets, 'pots': pots}
+def cornerstone(x, y, w_, h_):                            # a big flat stone over the joint of two walls (asks `rng` for nothing, so the land stays as it is)
+    o = beam(W3(x - w_ / 2, y + .17, .17), W3(x + w_ / 2, y + .17, .17), h_ / SE, .2); o.data.materials.clear(); o.data.materials.append(quaym)
+MOREMAKE = {'cornerstone': cornerstone, **{k_: AUT[k_] for k_ in ('cart',)}, 'quays': quays, 'town': town, 'tower': tower, 'ship': ship, 'rowboat': rowboat, 'cargo': cargo, 'bollards': bollards, 'stall': stall, 'crane': crane, 'light': light, 'buoy': buoy, 'nets': nets, 'pots': pots}

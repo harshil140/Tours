@@ -164,6 +164,13 @@
       v('pavise2 runner10 regen3'), v('tank4 jelly6', 'splitter6 raven5'), v('watcher2 hound8 grunt6'), v('shield8 swarm20'), v('grunt8 shade1'),
       v('pavise2 tank5 raven6'), v('splitter7 regen7', 'hound11 jelly6'), v('swarm28 raven8'), v('watcher3 shield8 tank4'), v('hound8 jelly5 devourer1')
     ],
+    /* the harbour: rats in swarms off the ships, jellies out of the water, ravens for gulls, and guards who came by sea */
+    harbour: [
+      v('grunt6'), v('swarm12', 'jelly3 grunt3'), v('runner4 grunt4'), v('jelly4 swarm8', 'raven4 grunt4'), v('grunt6 brood1'),
+      v('shield4 runner5'), v('swarm18 grunt4', 'jelly5 raven3'), v('splitter5 jelly3'), v('pavise2 grunt8'), v('runner10 colossus1'),
+      v('raven7 jelly4'), v('tank4 swarm12', 'pavise2 runner9'), v('watcher2 jelly7'), v('shield8 splitter4', 'swarm24 raven5'), v('jelly7 shade1'),
+      v('pavise3 regen6'), v('tank5 raven8', 'watcher3 runner11'), v('swarm30 jelly6'), v('shield8 pavise2 raven6'), v('jelly8 tank4 devourer1')
+    ],
     /* the floating islands: ravens and jellies out of the clouds, watchers, and long files on the long road */
     sky: [
       v('grunt6'), v('raven4 grunt3', 'swarm12'), v('jelly3 grunt4'), v('raven5 runner5', 'swarm12 grunt3'), v('grunt6 colossus1'),

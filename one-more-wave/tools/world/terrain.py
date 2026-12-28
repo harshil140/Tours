@@ -16,7 +16,7 @@ if WIDE:
     D['islands'] = D['islands'] + E['islands'] if E.get('islands') else D.get('islands')
 RES = 16                                   # samples per tile
 X0, Y0, X1, Y1 = (-5.0, -6.0, 36.0, 21.0) if not (D.get('islands') or D.get('theme') in ('desert', 'autumn', 'ruins', 'winter')) else (float(np.floor(D['view'][0] - 1.5)), -6.0, float(np.ceil(D['view'][2] + 1.5)), 21.0)
-if D.get('theme') == 'sky': Y0 = -12.0
+if D.get('theme') in ('sky', 'harbour'): Y0 = -12.0
 if WIDE: X0, Y0, X1, Y1 = [float(v) for v in (np.floor(D['view'][0] - 1.5), np.floor(D['view'][1] - 2), np.ceil(D['view'][2] + 1.5), np.ceil(D['view'][3] + 4))]    # a little more than the picture shows
 nx, ny = int((X1 - X0) * RES) + 1, int((Y1 - Y0) * RES) + 1
 xs, ys = np.linspace(X0, X1, nx), np.linspace(Y0, Y1, ny); XX, YY = np.meshgrid(xs, ys)
@@ -48,8 +48,9 @@ if D.get('lake'): lx, ly, lw, lh = D['lake']; dRiver = np.minimum(dRiver, .55 + 
 def inside(poly):
     from matplotlib.path import Path
     return Path(poly).contains_points(flat).reshape(XX.shape)
-def poly_mask(poly):
-    poly = curve(poly + [poly[0]], .1); x, y = XX + wobX, YY + wobY; m = np.zeros(XX.shape, bool); j = len(poly) - 1
+def poly_mask(poly, straight=False):
+    if not straight: poly = curve(poly + [poly[0]], .1)
+    x, y = (XX, YY) if straight else (XX + wobX, YY + wobY); m = np.zeros(XX.shape, bool); j = len(poly) - 1
     for i in range(len(poly)):
         (ax, ay), (bx, by) = poly[i], poly[j]
         if ay != by: m ^= ((ay > y) != (by > y)) & (x < (bx - ax) * (y - ay) / (by - ay) + ax)
@@ -61,7 +62,8 @@ SEA = bool(D.get('islands')); SKY = D.get('theme') == 'sky'      # sky: the same
 if SEA:                                    # islands in the sea: the distance to the shore takes the place of the river's (.65 on the shore line, less out in the water)
     land = np.zeros(XX.shape, bool)
     for p in D['islands']: land |= poly_mask(p)
-    dRiver = nd.gaussian_filter(.65 + (nd.distance_transform_edt(land) - nd.distance_transform_edt(~land)) / RES, 1.5)
+    for p in D.get('quays', []): land |= poly_mask(p, True)      # dressed stone: straight walls
+    dRiver = nd.gaussian_filter(.65 + (nd.distance_transform_edt(land) - nd.distance_transform_edt(~land)) / RES, 3. if D.get('quays') else 1.5)
 H = noise(5, 3, 2) * .05
 if D.get('theme') == 'desert':                          # dunes beyond the board: long windward slopes, a sharp crest, a short lee side
     u = (XX * .55 + YY * 1.0) / 3.1 + noise(4.5, 31, 2) * .32; t = u % 1; crest_ = np.where(t < .74, smooth(t / .74), smooth((1 - t) / .26)); out_ = np.maximum(np.maximum(-1.3 - XX, XX - 8.7), np.maximum(-.9 - YY, YY - 15.6)); H = H + nd.gaussian_filter(crest_, 3.5) * smooth((out_ + .3) / 2.4) * (.42 + .15 * noise(3.5, 32, 2)).clip(.1, .6)
@@ -83,6 +85,7 @@ H = H * (1 - cut) + rh[iRoad] * cut
 H = H - .05 * smooth(1 - dRoad / .5)                                                   # worn into the ground
 bed = smooth(1 - (dRiver - .42) / .42) * keep if not SEA else smooth((1.0 - dRiver) / 1.05); H = H * (1 - bed) + (-.62) * bed
 if SKY: bed = smooth((.62 - dRiver) / .26); H = (H + .62 * smooth((1.0 - dRiver) / 1.05)) * 0 + noise(5, 3, 2) * .05 + noise(1.1, 41) * .02; H = H * (1 - cut) + rh[iRoad] * cut - .05 * smooth(1 - dRoad / .5); H = H * (1 - bed) - 3.7 * bed
+elif D.get('quays'): bed = smooth((.64 - dRiver) / .14); H = noise(5, 3, 2) * .02 * 0 + .12; H = H - .03 * smooth(1 - dRoad / .5); H = H * (1 - bed) - (1.0 + .5 * smooth(-dRiver / 2.5)) * bed
 elif SEA: H = H - 1.1 * smooth((-.1 - dRiver) / 2.4) + noise(1.3, 9) * .07 * smooth((.4 - dRiver) / .6)
 if WIDE and not SEA and not D.get('nofall') and D.get('theme') != 'snow':      # above the fall the river comes from far away, through the high forest
     up = smooth((mount['y'] - .35 - YY) / .3); top = mount['h']; H = H * (1 - up * smooth(1 - (dRiver - .9) / 1.2)) + (top - .05) * up * smooth(1 - (dRiver - .9) / 1.2)

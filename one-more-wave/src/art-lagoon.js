@@ -25,8 +25,10 @@
     c.restore();
   };
   /* two gulls glide past now and then, by day */
-  Art.seaAir = function (r, ox, oy, T) {
-    if (!on(r)) return; if (!gull) paint(); const c = r.c, s = r.scale, day = 1 - (r.sky ? r.sky.lamp : 0); if (day < .1) return;
-    for (let i = 0; i < 2; i++) { const q = (T / (46 + i * 17) + i * .43) % 1, x = ox + (-8 + q * 23) * s, y = oy + (3 + i * 7 + Math.sin(q * 7 + i) * 1.8) * s; if (x < -s || x > r.W + s || y < -s || y > r.H + s * 2) continue; const z = s * .009, beat = Math.sin(T * .5 + i * 2) > .1 ? Math.floor(T * 7) % 4 : 1, f = gull[beat === 3 ? 1 : beat], a = Math.PI / 2 + Math.cos(q * 7 + i) * .4; c.save(); c.globalAlpha = .13 * day; c.fillStyle = '#0a2030'; c.beginPath(); c.ellipse(x + s * .5, y + s * 1.1, 30 * z, 8 * z, 0, 0, TAU); c.fill(); c.globalAlpha = Math.min(1, day * 1.5); c.translate(x, y); c.rotate(a); c.drawImage(f, -48 * z, -28 * z, 96 * z, 56 * z); c.restore(); }
+  Art.seaAir = function (r, ox, oy, T) { if (on(r)) Art.gulls(r, ox, oy, T, [[-8, 3, 46], [-8, 10, 63]], 23); };
+  /* birds: [where it comes in, height on the map, seconds for one flight], span: how many tiles it flies; also over Gullhaven Harbour */
+  Art.gulls = function (r, ox, oy, T, birds, span) {
+    if (!gull) paint(); const c = r.c, s = r.scale, day = 1 - (r.sky ? r.sky.lamp : 0); if (day < .1) return;
+    for (let i = 0; i < birds.length; i++) { const [x0, y0, secs] = birds[i], q = (T / secs + i * .43) % 1, x = ox + (x0 + q * span) * s, y = oy + (y0 + Math.sin(q * 7 + i) * 1.8) * s; if (x < -s || x > r.W + s || y < -s || y > r.H + s * 2) continue; const z = s * .009, beat = Math.sin(T * .5 + i * 2) > .1 ? Math.floor(T * 7) % 4 : 1, f = gull[beat === 3 ? 1 : beat], a = Math.PI / 2 + Math.cos(q * 7 + i) * .4; c.save(); c.globalAlpha = .13 * day; c.fillStyle = '#0a2030'; c.beginPath(); c.ellipse(x + s * .5, y + s * 1.1, 30 * z, 8 * z, 0, 0, TAU); c.fill(); c.globalAlpha = Math.min(1, day * 1.5); c.translate(x, y); c.rotate(a); c.drawImage(f, -48 * z, -28 * z, 96 * z, 56 * z); c.restore(); }
   };
 })();

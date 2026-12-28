@@ -116,7 +116,7 @@
   /* the gate takes the blow */
   const consume = R.consume;
   R.consume = function (sim) {
-    for (const f of sim.fxq) if (f.k === 'leak') this.addDecal({ kind: 'gatehit', x: OMW.MAP.door - .15, y: f.y, life: .5 });
+    for (const f of sim.fxq) if (f.k === 'leak') this.addDecal({ kind: 'gatehit', x: OMW.MAP.end(f.lane)[0] - .15, y: f.y, life: .5 });
     consume.call(this, sim);
   };
   const impacts = R.drawImpacts;

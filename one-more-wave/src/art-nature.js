@@ -70,7 +70,7 @@
     clear() { live.length = showers.length = 0; }
   };
   /* how each land is glad when a wave is cleared */
-  Art.Nature.GLAD = { blossom: ['petal'], lagoon: ['bubble', 'bubble', 'drop'], monsoon: ['rain', 'rain', 'rain', 'leaf'], desert: ['dry'], autumn: ['maple'] };
+  Art.Nature.GLAD = { blossom: ['petal'], lagoon: ['bubble', 'bubble', 'drop'], monsoon: ['rain', 'rain', 'rain', 'leaf'], desert: ['dry'], autumn: ['maple'], ruins: ['seed', 'seed', 'leaf'] };
 
   /* ---------- the start page ---------- embers rise from the torches of the marching army, fireflies wander among the trees. A pure function of time, over the picture and under the snow */
   const hash = n => { const v = Math.sin(n * 91.7) * 43758.5; return v - Math.floor(v); };
@@ -78,6 +78,11 @@
     if (fire.length) for (let i = 0; i < 34; i++) { const life = 5 + 4 * hash(i), q = (t / life + hash(i + 40)) % 1, turn = Math.floor(t / life + hash(i + 40)), [x, y] = spot(fire[Math.floor(hash(i * 7 + turn) * fire.length)]), r = (5.4 + 4.2 * hash(i + 9)) * k; c.globalAlpha = Math.min(1, q * 6) * (1 - q) * (.65 + .35 * Math.sin(t * 5 + i * 2)); c.drawImage(PIC.ember(i), x + (Math.sin(q * 5 + i) * 16 + q * 26 * (hash(i + 3) - .3)) * k - r, y - q * (90 + 90 * hash(i + 5)) * k - r, r * 2, r * 2); }
     for (let i = 0; i < 22; i++) { const x = (hash(i + 60) * 1.04 - .02 + Math.sin(t * .17 + i * 2.7) * .035) * W, y = (.6 + .37 * hash(i + 81) + Math.sin(t * .23 + i * 1.3) * .018) * H, f = Math.max(0, Math.sin(t * (.5 + .5 * hash(i)) + i * 4)) ** 2, r = (9 + 5 * hash(i + 2)) * k; c.globalAlpha = f * .85; c.drawImage(PIC.fly(), x - r, y - r, r * 2, r * 2); }
     c.globalAlpha = 1;
+  };
+  /* the fallen city: dandelion seeds drift over it, now and then an ivy leaf. The seeds glow a little in a low sun */
+  Art.ruinAir = function (r, ox, oy, T) {
+    const c = r.c, s = r.scale, W = r.W + 60, H = r.H + 60, wrap = (v, m) => ((v % m) + m) % m;
+    for (let i = 0, n = r.calm ? 6 : 16; i < n; i++) { const leaf = i % 5 === 4, h = hash(i + 6), x = wrap(h * W + ox + T * s * (.14 + .1 * hash(i + 12)) + Math.sin(T * .6 + i * 2) * s * .35, W) - 30, y = wrap(hash(i + 52) * H + oy + T * s * (leaf ? .2 : -.05) + Math.sin(T * .5 + i * 3) * s * .4, H) - 30, z = s * (leaf ? .11 : .13) * (.8 + .5 * hash(i + 71)); c.save(); c.translate(x, y); c.globalAlpha = leaf ? .95 : .8; c.rotate(leaf ? T * (.4 + h) + i : Math.sin(T * .7 + i) * .4); if (leaf) c.scale(.35 + .65 * Math.abs(Math.cos(T * (.9 + h) + i)), 1); c.drawImage(leaf ? PIC.leaf(i) : PIC.seed(), -z, -z, z * 2, z * 2); c.restore(); }
   };
   /* the desert: a dry leaf or two rolling by on the warm wind */
   Art.sandAir = function (r, ox, oy, T) {

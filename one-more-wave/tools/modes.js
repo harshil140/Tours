@@ -2,7 +2,7 @@
 /* node tools/modes.js [seeds] [map,map] [mode/perks/risk ...] — win rate of every strategy in a battle mode, with a perk tree (none, half or full), when every wave is called at that risk.
    Example: node tools/modes.js 3 citadel,gorge nightmare/full/nightmare elite/half/normal */
 const { fork } = require('child_process'), { STRATEGIES, play } = require('./bot');
-const seeds = +process.argv[2] || 3, maps = (process.argv[3] || 'blossom,lagoon,monsoon,desert,autumn').split(','), jobs = process.argv.slice(4), names = Object.keys(STRATEGIES).filter(n => n !== 'ballistaspam' && n !== 'nomut');
+const seeds = +process.argv[2] || 3, maps = (process.argv[3] || 'blossom,lagoon,monsoon,desert,autumn,ruins').split(','), jobs = process.argv.slice(4), names = Object.keys(STRATEGIES).filter(n => n !== 'ballistaspam' && n !== 'nomut');
 if (process.send) process.on('message', ([job, map, name]) => { const [mode, perks, diff] = job.split('/'); let wins = 0, wave = 0; for (let s = 1; s <= seeds; s++) { const r = play(name, s * 7919, { map, mode, perks: perks === 'none' ? {} : perks, diff }); wins += r.win; wave += r.wave; } process.send({ job, map, name, wins, wave }); });
 else {
   const queue = jobs.flatMap(j => maps.flatMap(m => names.map(n => [j, m, n]))), rows = {};

@@ -637,7 +637,7 @@
       const boss = OMW.wavePlan(run.seed, run.wave, diff, run.mode).filter(g => g.boss).map(g => ENEMIES[g.type].name);
       const rift = OMW.MAP.side;
       if (rift && run.wave === rift.from) { /* show the player where the new road begins, then give the camera back */
-        const v = { ...this.r.cam }, s = this.r.scale; this.card('boss', rift.name + ' opens', 'Enemies now come down two roads'); Audio.play('horn'); this.r.look(rift.at[0] + 4, rift.at[1] - 1); const g = this.r.glide;
+        const v = { ...this.r.cam }, s = this.r.scale; this.card('boss', rift.name + ' opens', rift.exit ? 'Two roads, two castles: guard them both' : 'Enemies now come down two roads'); Audio.play('horn'); this.r.look(rift.at[0] + (rift.exit ? -2 : 4), rift.at[1] - 1); const g = this.r.glide;
         setTimeout(() => { if (this.run === run && this.r.cam && (this.r.glide === g || !this.r.glide) && g && Math.hypot(this.r.cam.x - g.x, this.r.cam.y - g.y) < 1) this.r.glide = { ...v, scale: s }; }, 2600);
         return;
       }
@@ -685,9 +685,9 @@
       const foes = plan.map(g => { const e = ENEMIES[g.type]; return `<div class="foe ${g.boss ? 'boss' : ''}">${enemyImg(g.type)}<div><b>${e.name}${g.boss ? '' : ' ×' + g.count}</b><small>${e.note}</small></div></div>`; }).join('');
       const bonus = d => OMW.clearBonus(run.wave, d, run.commander);
       const diffs = Object.entries(DIFFICULTIES).map(([id, d]) => `<button class="diff ${id === diff ? 'sel' : ''}" data-a="diff" data-v="${id}" style="--c:${d.color}"><b>${d.name}</b><small>${OMW.diffText(id, run.wave, run.mode)}</small><i>Clear bonus ${bonus(d)} gold</i></button>`).join('');
-      const side = OMW.MAP.side, south = OMW.lanes(plan, run.wave).reduce((n, g) => n + (g.lane ? g.count : 0), 0), all = plan.reduce((n, g) => n + g.count, 0);
+      const side = OMW.MAP.side, lanes = OMW.lanes(plan, run.wave), lords = lanes.filter(g => g.boss), south = lanes.reduce((n, g) => n + (g.lane ? g.count : 0), 0), all = plan.reduce((n, g) => n + g.count, 0);
       const learnt = (OMW.mapDef(run.map).learns && run.learn ? `<p class="roads">The rift has learned: <b>${run.learn}</b> damage is ${Math.round(OMW.learnt(run) * 100)}% weaker this wave${run.learnN > 1 ? ', and more each time it leads again' : ''}. Mix your towers.</p>` : '') + (run.grants > 0 ? '<p class="roads">The crown sends builders: <b>your next tower is free</b>.</p>' : '');
-      const roads = !side || run.wave < side.from - 2 ? '' : run.wave < side.from ? `<p class="roads">The ${side.name.toLowerCase()} opens at wave ${side.from}. Guard the lower road in time.</p>` : `<p class="roads"><b>${all - south}</b> by the north road <i></i> <b>${south}</b> by the south road</p>`;
+      const roads = !side || run.wave < side.from - 2 ? '' : run.wave < side.from ? `<p class="roads">The ${side.name.toLowerCase()} opens at wave ${side.from}. ${side.exit ? 'It leads to the second castle: guard it in time.' : 'Guard the lower road in time.'}</p>` : side.exit ? `<p class="roads"><b>${all - south}</b> through the left rift <i></i> <b>${south}</b> through the right rift${lords.length ? '<br>' + lords.map(g => `<b>${ENEMIES[g.type].name}</b> on the ${g.lane ? 'right' : 'left'}`).join(', ') : ''}</p>` : `<p class="roads"><b>${all - south}</b> by the north road <i></i> <b>${south}</b> by the south road</p>`;
       this.modal('war', `<header><h2>Wave ${run.wave} · ${mode === MODES.normal ? OMW.mapDef(run.map).name : mode.name + ' mode'}</h2><button class="x" data-a="close" aria-label="Close">${UIG.close}</button></header>
         <div class="scroll war"><div class="foes">${roads}${learnt}${foes}</div><div class="diffs">${diffs}</div></div>
         <footer><button class="btn primary wide" data-a="go" data-v="${diff}">Start Wave · ${DIFFICULTIES[diff].name}</button></footer>`);

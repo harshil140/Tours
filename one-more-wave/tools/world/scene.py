@@ -728,6 +728,9 @@ nt = 0; forest = field(1.6, 31); woods = []
 def tree(kind_, x, y, s_):                              # what would stand in or right before the citadel is left out, but only after it was drawn by lot
     global nt; n_ = len(COL.objects); plant(kind_, x, y, s_); u, v = x - CX, y - at(H, x, y)[0] - CY + at(H, CX, CY)[0]
     if abs(u) < 1.75 and -.75 < v < (.95 if kind_.startswith(('bush', 'fern', 'banana', 'bloom')) else 2.6) and (v > 0 or abs(u) < 1.6): [bpy.data.objects.remove(o) for o in list(COL.objects)[n_:]]; print('no', kind_, round(x, 2), round(y - at(H, x, y)[0], 2)); return
+    if D.get('castle2'):
+        u, v = x - D['castle2'][0], y - at(H, x, y)[0] - D['castle2'][1]
+        if abs(u) < 1.75 and -.75 < v < (.95 if kind_.startswith(('bush', 'fern')) else 2.6) and (v > 0 or abs(u) < 1.6): [bpy.data.objects.remove(o) for o in list(COL.objects)[n_:]]; return
     woods.append((x, y, s_, kind_)); nt += 1
 if WIDE:
     D['trees'] = []
@@ -784,6 +787,9 @@ def unseen(v, f): o = put(mesh('wall', v, f, bark, False)); o.visible_camera = F
 def drum(x, y, rx, ry, z0, z1, n_=28): t = np.linspace(0, 6.2832, n_, endpoint=False); c_ = np.c_[x + rx * np.cos(t), -y / SE + ry * np.sin(t)]; v = np.r_[np.c_[c_, np.full(n_, z0)], np.c_[c_, np.full(n_, z1)], [[x, -y / SE, z1]]]; i = np.arange(n_); j = (i + 1) % n_; f = np.r_[np.c_[i, j, j + n_], np.c_[i, j + n_, i + n_], np.c_[i + n_, j + n_, np.full(n_, 2 * n_)]]; unseen(v, f)
 b0 = base / CE - .1; drum(CX + .02, CY - .1, .93, .55, b0, b0 + 3.3, 4 * 7)
 for u, v, z in ((-.8, -.05, 3.6), (-.15, -.42, 4.1), (.88, -.2, 3.9), (.3, .3, 3.3)): drum(CX + u, CY + v, .24, .24, b0, b0 + z, 12)
+# ---- end of the foot
+if D.get('castle2') and not os.environ.get('OMW_FOOT2'):       # the same earth and shadow for the second castle
+    os.environ['OMW_FOOT2'] = '1'; one_, (CX, CY) = (CX, CY), D['castle2']; src_ = open(os.path.join(HERE, 'scene.py')).read(); exec(src_[src_.index('# ---------- the foot of the citadel'):src_.index('# ---- end of the ' + 'foot')]); CX, CY = one_
 
 MILL = os.environ.get('OMW_MILL')                      # the mill without its sails (bare), or the sails alone on nothing (sails): the game turns them
 if MILL:
@@ -805,7 +811,7 @@ if os.environ.get('OMW_SIGN'):                         # only the builder's sign
         for a in np.arange(0, 6.2, 1.0472): S_.bar((.23 + math.cos(a) * .05, math.sin(a) * .05, .74), (.23 + math.cos(a) * .079, math.sin(a) * .079, .91), .012, .012, iron)
     if os.environ['OMW_SIGN'] == 'plants':                 # small jungle plants in a row, one tile apart, for the foot of the towers (crop -0.6 -1.1 7.6 0.5)
         for o in list(COL.objects): bpy.data.objects.remove(o)
-        for i, (k_, n_, q) in enumerate((('bushdry', 0, .65), ('bushdry', 1, .6), ('fern', 0, .55), ('bushrose', 0, .6), ('bushdry', 2, .65), ('fern', 1, .5), ('bushdry', 0, .5), ('bushrose', 1, .5)) if DUNE else (('bush', 0, .7), ('bushgold', 0, .65), ('fern', 0, .55), ('bushred', 0, .65), ('bush', 1, .65), ('fern', 1, .5), ('bushwine', 0, .6), ('bushgold', 1, .55)) if FALL else (('bushgreen', 0, .7), ('bushazalea', 0, .7), ('bushgreen', 1, .7), ('bushpink', 0, .7), ('bushgreen', 2, .7), ('bushazalea', 1, .7), ('bushpink', 1, .7), ('bushgreen', 0, .55)) if BLOOM else (('fern', 0, .8), ('bushhib', 0, .6), ('bushgreen', 0, .65), ('fern', 1, .75), ('bushvio', 0, .6), ('fern', 2, .7), ('bushgreen', 1, .6), ('fern', 0, .6)) if SEA else (('fern', 0, .8), ('fern', 1, .8), ('fern', 2, .7), ('banana', 0, .75), ('banana', 1, .7), ('bloom', 0, .7), ('bushjungle', 0, .7), ('fern', 0, .6))):
+        for i, (k_, n_, q) in enumerate((('bushdry', 0, .65), ('bushdry', 1, .6), ('fern', 0, .55), ('bushrose', 0, .6), ('bushdry', 2, .65), ('fern', 1, .5), ('bushdry', 0, .5), ('bushrose', 1, .5)) if DUNE else (('bush', 0, .7), ('bushgold', 0, .65), ('fern', 0, .55), ('bushred', 0, .65), ('bush', 1, .65), ('fern', 1, .5), ('bushwine', 0, .6), ('bushgold', 1, .55)) if FALL else (('bushivy', 0, .7), ('fern', 0, .5), ('bush', 0, .65), ('bushrose', 0, .5), ('bushivy', 1, .65), ('fern', 1, .5), ('bushivy', 2, .6), ('bush', 1, .55)) if RUIN else (('bushgreen', 0, .7), ('bushazalea', 0, .7), ('bushgreen', 1, .7), ('bushpink', 0, .7), ('bushgreen', 2, .7), ('bushazalea', 1, .7), ('bushpink', 1, .7), ('bushgreen', 0, .55)) if BLOOM else (('fern', 0, .8), ('bushhib', 0, .6), ('bushgreen', 0, .65), ('fern', 1, .75), ('bushvio', 0, .6), ('fern', 2, .7), ('bushgreen', 1, .6), ('fern', 0, .6)) if SEA else (('fern', 0, .8), ('fern', 1, .8), ('fern', 2, .7), ('banana', 0, .75), ('banana', 1, .7), ('bloom', 0, .7), ('bushjungle', 0, .7), ('fern', 0, .6))):
             for m_ in KINDS[k_][n_ % len(KINDS[k_])]: put(m_, Matrix.Translation((i, 0, 0)) @ Matrix.Rotation(i * 1.3, 4, 'Z') @ Matrix.Diagonal((q, q, q, 1)))
     if os.environ['OMW_SIGN'] == 'mine':
         for o in list(COL.objects): bpy.data.objects.remove(o)

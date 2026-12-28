@@ -77,7 +77,7 @@
       else if (f.k === 'num' && f.crit) { emit(this, { x: f.x, y: f.y, z: .35, kind: 'flare', c: '#ffd27a', s: .42, life: .24 }); light(this, f.x, f.y, .7, '#ffe36b', .4, .18); }
       else if (f.k === 'boss') { state(this).danger = 1; }
       else if (f.k === 'leak') {
-        const x = OMW.MAP.door - .1;
+        const x = OMW.MAP.end(f.lane)[0] - .1;
         state(this).danger = 1; explode(this, x, f.y, .9, '#ff3a4a'); flash(this, '#ff2a3a', .22);
       }
     }

@@ -157,6 +157,13 @@
       v('shield6 splitter4'), v('raven8 regen5', 'hound9 jelly4'), v('watcher2 swarm20'), v('tank5 raven7'), v('hound7 shade1'),
       v('pavise2 splitter6 grunt6'), v('watcher3 raven9', 'tank5 regen7'), v('hound14 swarm24'), v('pavise2 splitter7 raven7'), v('raven6 regen4 devourer1')
     ],
+    /* the fallen city: stone guards with shields, things that hide in the ruins, birds from the broken towers; from wave 4 on through two rifts */
+    ruins: [
+      v('grunt6'), v('runner5 grunt3', 'swarm12'), v('shield3 grunt4'), v('swarm12 grunt5', 'hound4 grunt5'), v('grunt6 colossus1'),
+      v('shield5 jelly4'), v('raven5 grunt6', 'swarm18 grunt4'), v('splitter5 hound4'), v('shield6 raven5'), v('swarm14 brood1'),
+      v('pavise2 runner10 regen3'), v('tank4 jelly6', 'splitter6 raven5'), v('watcher2 hound8 grunt6'), v('shield8 swarm20'), v('grunt8 shade1'),
+      v('pavise2 tank5 raven6'), v('splitter7 regen7', 'hound11 jelly6'), v('swarm28 raven8'), v('watcher3 shield8 tank4'), v('hound8 jelly5 devourer1')
+    ],
     /* the spring valley: a short road, so fewer of everything, and spiders early */
     blossom: [
       v('grunt6'), v('swarm12', 'grunt4 swarm7'), v('grunt5 jelly2'), v('swarm14 grunt4', 'hound4 grunt4'), v('grunt5 colossus1'),
@@ -197,12 +204,13 @@
 
   /* Deterministic composition for (seed, wave), so the preview always matches combat. */
   /* once the second rift is open a share of every group comes out of it: a trickle at first, close to half later on */
-  OMW.rift = wave => { const s = OMW.MAP.side; return s && wave >= s.from ? Math.min(0.36, 0.14 + 0.025 * (wave - s.from)) : 0; };
+  OMW.rift = wave => { const s = OMW.MAP.side; return s && s.exit ? (wave < s.from ? 0 : Math.min(0.5, 0.3 + 0.05 * (wave - s.from))) : s && wave >= s.from ? Math.min(0.36, 0.14 + 0.025 * (wave - s.from)) : 0; };
   /* the crown pays for a second line: a sum just before the second rift opens, and a little after every wave */
   OMW.levy = wave => { const s = OMW.MAP.side; return !s || wave < s.from - 1 ? 0 : wave < s.from ? 90 : 45; };
+  /* where both roads run their whole way apart, the bosses of a wave take turns: one by the first road, the next by the second */
   OMW.lanes = function (plan, wave) {
-    const share = OMW.rift(wave), out = [];
-    for (const g of plan) { const n = g.boss ? 0 : Math.round(g.count * share); if (g.count - n) out.push({ ...g, count: g.count - n, lane: 0 }); if (n) out.push({ ...g, count: n, lane: 1 }); }
+    const share = OMW.rift(wave), out = [], own = share && OMW.MAP.side.exit; let b = Math.floor(wave / 5);
+    for (const g of plan) { const n = g.boss ? (own && b++ % 2 ? g.count : 0) : Math.round(g.count * share); if (g.count - n) out.push({ ...g, count: g.count - n, lane: 0 }); if (n) out.push({ ...g, count: n, lane: 1 }); }
     return out;
   };
   OMW.wavePlan = function (seed, wave, diffId, mode) {

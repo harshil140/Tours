@@ -185,6 +185,7 @@
     if (MAP.id === 'monsoon') return Art.stormAir(this, X(0, 0), Y(0, 0), T);
     if (MAP.id === 'lagoon') return Art.seaAir(this, X(0, 0), Y(0, 0), T);
     if (MAP.id === 'blossom') return Art.petalAir(this, X(0, 0), Y(0, 0), T);
+    if (MAP.id === 'ruins') return Art.ruinAir(this, X(0, 0), Y(0, 0), T);
     if (MAP.id === 'autumn') return Art.autumnAir(this, X(0, 0), Y(0, 0), T);
     if (MAP.id === 'desert') return Art.sandAir(this, X(0, 0), Y(0, 0), T);
     for (let i = 0; i < a.n; i++) {

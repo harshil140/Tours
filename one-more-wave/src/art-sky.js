@@ -47,6 +47,7 @@
     blossom: { lamps: [], stone: [[0.9,3.75],[7.4,1.85],[10.2,1.35],[12.1,5.2],[9.0,7.95],[5.4,7.95],[0.45,9.8],[3.4,11.2],[7.4,13.35],[10.6,11.7],[9.0,14.9]], glow: [[10.4, 14.35, .8, .1], [10.4, 13.8, .7, .1], [1.25, 14.95, .7, .06], [2.15, 14.95, .7, .06]] },
     lagoon: { lamps: [], glow: [[5.1, -2.35, 1.5, .14], [11.2, 3.75, .9, .05], [-4.2, 7.55, .9, .05], [7.7, 15.45, .8, .05]] },
     monsoon: { lamps: [], glow: [[-.65, 8.2, 1.9, .14], [5.5, -1.3, 1.1, .06], [9.9, 5.6, 1.1, .06], [10.6, 11.3, 1.1, .06]] },
+    ruins: { lamps: [], glow: [[4.2, 7.8, 1.5, .1, '#8fd8ff']] },
     autumn: { lamps: [], glow: [[5.35, 6.95, .8, .16], [5.0, .45, .9, .16], [10.8, 11.75, .9, .14], [-3.3, 3.75, .9, .14]] },
     desert: { lamps: [], glow: [[4.1, 16.9, 1.3, .16]] },
     citadel: { lamps: [], glow: [[19.98, 10.7, 1.3, .2], [6.15, 4.4, .8, 0]] }
@@ -55,7 +56,7 @@
   /* street lamps line the road, now left, now right, wherever there is dry level ground beside it */
   const street = () => {
     if (of === MAP.id && posts) return posts; of = MAP.id; const out = (LIVE[MAP.id] || { lamps: [] }).lamps.map(([x, y, u, v]) => ({ x, y, u, v, own: true })).concat((LIVE[MAP.id] || {}).stone ? LIVE[MAP.id].stone.map(([x, y]) => ({ x, y, u: x, v: y - MAP.lift(x, y) - .47, own: true })) : [], Art.torches(MAP.id).map(([x, y]) => ({ x, y, u: x, v: y - MAP.lift(x, y) - .62, own: true, fire: true }))), p = {}, q = {};
-    if (!(LIVE[MAP.id] || {}).stone) for (const lane of MAP.side ? [0, 1] : [0]) for (let d = MAP.start(lane) + 3, side = 1; d < (lane ? MAP.side.join : MAP.length - 2); d += .5) {
+    if (!(LIVE[MAP.id] || {}).stone) for (const lane of MAP.side ? [0, 1] : [0]) for (let d = MAP.start(lane) + 3, side = 1; d < (lane && !MAP.side.exit ? MAP.side.join : MAP.length - 2); d += .5) {
       MAP.pos(d, p, lane); MAP.pos(d + .1, q, lane); const l = Math.hypot(q.x - p.x, q.y - p.y) || 1, nx = -(q.y - p.y) / l, ny = (q.x - p.x) / l;
       for (const k of [side, -side]) {
         const x = p.x + nx * k * .74, y = p.y + ny * k * .74; if (x < 1 || x > MAP.cols - (MAP.def.fit ? 1 : 2.6) || out.some(o => Math.hypot(o.x - x, o.y - y) < 4.3)) continue;
@@ -102,8 +103,8 @@
         for (const [x, y] of this.fires || []) lit(x, y, s * 3.2, '#ff9a4a', n * (.72 + .08 * Math.sin(T * 9 + x) + .05 * Math.sin(T * 23 + y)));
         for (const t of run.towers) lit(X(t.x, t.y), Y(t.x, t.y) - s * .25, s * 1.35, TONE[t.type] || '#ff9c40', n * (this.view.selected === t ? .8 : .5));
         const hero = sim.hero; if (hero && !hero.dead) lit(X(hero.x, hero.y), Y(hero.x, hero.y) - s * .2, s * 1.4, '#ffa650', n * .5);
-        lit(X(0, MAP.way[0][1]), Y(0, MAP.way[0][1]), s * 3, '#a06cff', n * .8); if (MAP.side && run.wave >= MAP.side.from) lit(X(0, MAP.side.at[1]), Y(0, MAP.side.at[1]), s * 3, '#a06cff', n * .8);
-        const ex = MAP.door, ey = MAP.way[MAP.way.length - 1][1]; lit(X(ex, ey), Y(ex, ey) - s * .4, s * 3.4, warm, n * .85);
+        lit(X(0, MAP.way[0][1]), Y(0, MAP.way[0][1]), s * 3, '#a06cff', n * .8); if (MAP.side && run.wave >= MAP.side.from) lit(X(MAP.riftX(), MAP.side.at[1]), Y(MAP.riftX(), MAP.side.at[1]), s * 3, '#a06cff', n * .8);
+        for (const [ex, ey] of MAP.ends()) lit(X(ex, ey), Y(ex, ey) - s * .4, s * 3.4, warm, n * .85);
         let m = 0; for (const e of sim.enemies) if (!e.dead && e.out > .6 && m++ < 40) { const fire = e.burnN > 0; lit(X(e.x, e.y), Y(e.x, e.y) - s * .2, s * (fire ? 1.3 : e.boss ? 1.9 : .8), fire ? '#ff8a3a' : e.boss ? '#ff9a80' : '#c8ccff', n * (fire ? .6 : .34)); }
       }
       c.globalCompositeOperation = 'multiply'; c.imageSmoothingQuality = 'low'; c.drawImage(map, 0, 0, w, h, -M, -M, w * Z, h * Z);

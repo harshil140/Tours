@@ -185,7 +185,7 @@
         at += 0.9;
       }
       /* one boss walks last; of several the first comes in the middle (or after a third), the last at the end */
-      const end = Math.max(0, ...queue.map(q => q.at)); lords.forEach((g, i) => queue.push({ at: (end + 1.5) * (i + 1) / lords.length, type: g.type, lane: 0 }));
+      const end = Math.max(0, ...queue.map(q => q.at)); lords.forEach((g, i) => queue.push({ at: (end + 1.5) * (i + 1) / lords.length, type: g.type, lane: g.lane ? 1 : 0 }));
       for (const q of queue) q.at += from;
       return queue.sort((a, b) => a.at - b.at);
     }
@@ -210,13 +210,13 @@
     }
     /* thrown back down the road: it slides there within half a second, fast at first */
     shove(e, n, min) { e.shove += n; e.shoveMin = min || 0; }
-    place(e) { e.out = e.d - MAP.start(e.lane); if (e.def.fly) MAP.sky(e.d, e); else MAP.pos(e.d, e, e.lane); }
+    place(e) { e.out = e.d - MAP.start(e.lane); if (e.def.fly) MAP.sky(e.d, e, e.lane); else MAP.pos(e.d, e, e.lane); }
     spawn(type, dist, lane) {
       if (this.enemies.length >= LIMIT.enemies) return null;
       const d = OMW.ENEMIES[type], diff = this.diff;
       const hp = safe(d.hp * (d.boss ? 1 + OMW.BOSS_HP * Math.max(0, this.wave - 5) : 1) * OMW.hpScale(this.wave) * diff.hp * MAP.tough(this.wave, d.boss) * (d.boss ? OMW.bossShare(this.wave) : 1));
       const e = {
-        id: this.nextEnemy++, type, def: d, boss: d.boss || null, lane: lane ? 1 : 0, d: Math.max(dist || 0, MAP.start(lane)), out: 0, rush: 1, rushT: 0, x: 0, y: 0,
+        id: this.nextEnemy++, type, def: d, boss: d.boss || null, lane: lane ? 1 : 0, d: dist ? Math.max(dist, MAP.start(lane)) : MAP.start(lane), out: 0, rush: 1, rushT: 0, x: 0, y: 0,
         hp, maxHp: hp, baseHp: hp / diff.hp, shield: hp * ((d.shield || 0) + diff.shield), armor: d.armor * (1 + 0.14 * (this.wave - 1)),
         speed: d.speed * OMW.PACE * diff.speed * (1 - this.pk.mire) * (0.95 + this.rng.next() * 0.1),
         burnN: 0, burnT: 0, burnDps: 0, burnSrc: null, poisonN: 0, poisonT: 0, poisonDps: 0, poisonSrc: null, poisonMax: 60,
@@ -224,7 +224,7 @@
         guard: false, hurry: false, holdT: 0, claim: 0, engaged: 0, reelT: 0, shove: 0, pushes: 0, adapt: null, seen: {}, timer: 0, timer2: 0, haste: 0, phase: 0, dot: 0, numAcc: 0, flash: 0, dead: false
       };
       e.maxShield = e.shield; e.lent = 0; e.soaks = 0; e.armor0 = e.armor; e.wall = d.wall || 0; e.cover = null; e.struck = false; e.dash = 0; e.bolted = false; e.cast = 0;
-      if (d.fly) e.speed *= MAP.length / Math.hypot(MAP.way[1][0] - MAP.way[0][0], MAP.way[1][1] - MAP.way[0][1]);
+      if (d.fly) e.speed *= MAP.length / MAP.flight(lane);
       this.place(e);
       this.enemies.push(e);
       if (e.boss) this.fx('boss', { type });
@@ -387,6 +387,7 @@
       let d = -1;
       for (let q = MAP.length; q > 0; q -= 0.25) { MAP.pos(q, p); if ((p.x - t.x) ** 2 + (p.y - t.y) ** 2 <= s.range * s.range) { d = q; break; } }
       let lane = 0; if (d < 0 && MAP.side) for (let q = MAP.side.len; q > 0; q -= 0.25) { MAP.pos(-q, p); if ((p.x - t.x) ** 2 + (p.y - t.y) ** 2 <= s.range * s.range) { d = MAP.side.start + q; lane = 1; break; } }
+      if (!lane && d >= 0 && MAP.side && MAP.side.exit && OMW.rift(this.wave) && this.minions.length % 2) for (let q = MAP.side.len; q > 0; q -= 0.25) { MAP.pos(MAP.side.start + q, p, 1); if ((p.x - t.x) ** 2 + (p.y - t.y) ** 2 <= s.range * s.range) { d = MAP.side.start + q; lane = 1; break; } } /* towards the other rift, if its road is in reach too */
       if (d < 0) return;
       if (!lane && OMW.rift(this.wave) && d >= MAP.side.join) lane = this.minions.length % 2; /* they march on both rifts */
       const m = { d, lane, x: 0, y: 0, tower: t, dmg: s.damage * s.ex.skull, ex: s.ex };
@@ -940,7 +941,7 @@
           const toll = OMW.toll(e) + (e.boss === 'devourer' ? this.pk.walls : 0) /* thicker walls do not stop the last one */, lost = Math.min(this.run.hp, toll);
           this.stats.hpLost += lost;
           this.run.hp -= toll;
-          this.fx('leak', { x: e.x, y: e.y });
+          this.fx('leak', { x: e.x, y: e.y, lane: e.lane });
         }
       }
     }

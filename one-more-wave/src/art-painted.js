@@ -352,7 +352,7 @@ if (ice && this.iceFront) this.iceFront(e, px, foot, W, k);
   const oldPortal = R.drawPortal;
   R.drawPortal = function (time) {
     if (!has('plot') || !has('gate')) return oldPortal.call(this, time);
-    const c = this.c, k = this.scale / Art.TILE, MAP = OMW.MAP, a = MAP.way[0][1], z = MAP.way[MAP.way.length - 1][1], fit = (v, lo, hi) => (MAP.big ? v : Math.max(lo * k, Math.min(hi, v))), gz = MAP.big ? 1.5 : 1;
+    const c = this.c, k = this.scale / Art.TILE, MAP = OMW.MAP, a = MAP.way[0][1], fit = (v, lo, hi) => (MAP.big ? v : Math.max(lo * k, Math.min(hi, v))), gz = MAP.big ? 1.5 : 1;
     const f = Math.floor(time / 3 % 1 * 24), hp = this.hpFrac === undefined ? 1 : this.hpFrac, st = hp > .66 ? 0 : hp > .33 ? 1 : 2, gf = Math.floor(time % 1 * 8);
     const W = 66, H = W * IMG.plot.naturalHeight / IMG.plot.naturalWidth;
     const swirl = Art.img('z_portal'), pf = swirl ? Math.floor(time * 9) % 7 : f;
@@ -366,14 +366,14 @@ if (ice && this.iceFront) this.iceFront(e, px, foot, W, k);
       smooth(g); const x = -W / 2, y = 10 - H, t = f / 24;
       vortex(g, x + W * .635, y + H * .245, W * .13, H * .17, t, 3); g.drawImage(IMG.plot, x, y, W, H); vortex(g, x + W * .52, y + H * .565, W * .225, H * .125, t, 4);
     });
-    const open = (at, awake) => {
-      const rx = fit(this.sx(0, at), 32, this.W - 34 * k) - 2 * k, ry = fit(this.sy(0, at), 62, this.H - 14 * k) + 6 * k;
+    const open = (at, awake, ox = 0) => {
+      const rx = fit(this.sx(ox, at), 32, this.W - 34 * k) - 2 * k, ry = fit(this.sy(ox, at), 62, this.H - 14 * k) + 6 * k;
       c.drawImage(gateway(awake ? 'prift' + pf : 'priftx', awake), rx - 44 * k, ry - 80 * k, 88 * k, 94 * k); if (!awake) return;
       c.globalCompositeOperation = 'lighter'; this.blob('#8a3cff', rx, ry - 26 * k, (42 + Math.sin(time * 2.2) * 5) * k, .42);
       for (let i = 0; i < 6; i++) { const q = (time * .45 + i / 6) % 1; this.blob('#c98bff', rx + Math.sin(i * 9 + q * 5) * 15 * k, ry - (18 + q * 44) * k, 4 * (1 - q) * k, 1 - q); }
       c.globalCompositeOperation = 'source-over';
     };
-    open(a, true); if (side) open(side.at[1], !asleep);
+    open(a, true); if (side) open(side.at[1], !asleep, MAP.riftX());
 
     const own = IMG['gate_' + MAP.id], castle = own || IMG.gate, GW = 72, GH = GW * castle.naturalHeight / castle.naturalWidth; /* own: set into this map's ground by tools/gate.py */
     const gate = this.budget('pgate' + st, 'pgate' + st + gf + (own ? MAP.id : gz > 1 ? 'b' : ''), 96 * gz, 112 * gz, 48 * gz, 98 * gz, g => {
@@ -385,13 +385,15 @@ if (ice && this.iceFront) this.iceFront(e, px, foot, W, k);
       g.drawImage(v, -GW / 2, 8 - GH, GW, GH);
       if (st && !Art.img('z_burn')) for (const [x, y, s] of FIRES[st]) OMW.flame(p, x, y, 9 * s, 22 * s, ['#e8381a', '#ff9a1f', '#ffe9a0'], (gf / 8 + x * .13 + 9) % 1);
     });
-    const gx = fit(this.sx(MAP.door, z), 38, this.W - 38 * k) + (own ? GATE[0] * this.scale : 0), gy = fit(this.sy(MAP.door, z), 78, this.H - 21 * k) + 10 * k + (own ? GATE[1] * this.scale : 0);
+    for (const [ex, z] of MAP.ends()) {
+    const gx = fit(this.sx(ex, z), 38, this.W - 38 * k) + (own ? GATE[0] * this.scale : 0), gy = fit(this.sy(ex, z), 78, this.H - 21 * k) + 10 * k + (own ? GATE[1] * this.scale : 0);
     c.globalCompositeOperation = 'lighter'; this.blob(st === 2 ? '#ff3a2a' : '#ffb45a', gx, gy - 24 * k, 50 * k, st === 2 ? .5 : .22); c.globalCompositeOperation = 'source-over';
     c.drawImage(gate, gx - 48 * k * gz, gy - 98 * k * gz, 96 * k * gz, 112 * k * gz);
     /* a wounded citadel burns in real, painted fire: one of the two flames on every picture of the sheet, each melting into the next */
     const burn = st && Art.img('z_burn'); if (burn) { const iw = burn.naturalWidth / 7, u = k * gz, was = c.globalAlpha;
       FIRES[st].forEach(([x, y, s], i) => { const at = (time * 9 + i * 2.6) % 7, n = Math.floor(at), m = at - n, [sx, sy, sw, sh] = i % 2 ? [152, 118, 136, 134] : [26, 164, 120, 152], h = 25 * s * u, w = h * sw / sh, X = gx + x * u, Y = gy + (y + 3) * u; c.globalCompositeOperation = 'lighter'; this.blob('#ff7a2a', X, Y - h * .35, h * .8, .34 + .06 * Math.sin(time * 7 + i)); c.globalCompositeOperation = 'source-over';
         c.globalAlpha = was * (1 - m * m * .8); c.drawImage(burn, iw * n + sx, sy, sw, sh, X - w / 2, Y - h, w, h); c.globalAlpha = was * m * (2 - m); c.drawImage(burn, iw * ((n + 1) % 7) + sx, sy, sw, sh, X - w / 2, Y - h, w, h); c.globalAlpha = was; }); }
+    }
   };
 
   /* ---------- portraits, menu scene, end of run ---------- */

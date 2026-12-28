@@ -81,10 +81,10 @@ OMW.MAPS = [
     river: [[-10,6.2],[-6.5,7.6],[-3.5,6.9],[-1.4,7.9],[0.4,8.0],[2.0,7.5],[3.6,7.9],[5.3,8.5],[7.3,8.2],[9.2,7.5],[11.4,8.3],[13.6,7.6],[17,8.4]],
     way: [[-0.7,13.9],[0.4,13.4],[0.5,11.8],[0.0,9.9],[0.2,8.0],[0.0,6.1],[0.4,4.2],[0.3,2.5],[1.6,1.5],[3.3,2.0],[3.9,3.8],[3.4,5.8],[3.7,7.9],[3.4,9.9],[3.8,11.9],[4.4,13.6],[5.9,14.3],[7.3,13.5],[7.7,11.8],[7.3,10.0],[7.6,8.2],[7.3,6.3],[7.6,4.9],[6.6,3.9],[5.7,3.0],[7.4,2.3]] },
   /* two rifts, two castles: the roads meet at the fountain square, share a stretch and part again (`side.exit`: the second road runs the whole way by itself). See tools/world/ruins.json */
-  { id: 'ruins', name: 'Twin Gates', note: 'A fallen city. Two roads meet at the fountain, then part for two castles.', big: true, hidden: true, view: [-6.15,-3.1,13.05,17.9], fit: true, door: 7.2, cols: 9, rows: 16, hp: 1, late: .95, dot: .47, boss: 0.3, haze: 6, learns: true, grants: [6, 9, 12, 15, 18], zones: [[1,7.3,0.9,1.9],[4,12.3,1,1.9],[6.9,7.5,1.1,1.6],[2.9,3.4,0.7,0.8],[7.4,5.2,0.7,1.2],[7,12.6,0.6,0.5],[1.3,13.1,0.6,0.35],[3.7,5.5,0.9,0.3],[2.3,11.2,0.6,0.5],[6.1,10.7,0.6,0.5],[4.2,15.2,2.6,0.4],[4.1,1.2,1.4,1]], grove: [[4,7],[4,8]], fords: [],
+  { id: 'ruins', name: 'Twin Gates', note: 'A fallen city. Two roads meet at the fountain, then part for two castles.', big: true, view: [-6.15,-3.1,13.05,17.9], fit: true, door: 7.2, cols: 9, rows: 16, hp: 1, late: .95, dot: .47, boss: 0.3, haze: 6, learns: true, grants: [6, 9, 12, 15, 18], zones: [[1,7.3,0.9,1.9],[4,12.3,1,1.9],[6.9,7.5,1.1,1.6],[2.9,3.4,0.7,0.8],[7.4,5.2,0.7,1.2],[4.1,11.2,2.6,0.8],[4.2,15.2,2.6,0.4],[4.1,1.2,1.4,1]], grove: [[4,7],[4,8]], fords: [],
     river: [[-12,60],[4,61],[20,60]],
-    way: [[-0.7,14],[0.8,14.3],[2.4,14],[2.7,12.7],[1.3,12],[0.5,11],[1.2,9.9],[2.7,10.3],[4,9.6],[2.7,8.8],[2.3,7.4],[3.3,6.3],[5.1,6.4],[6.1,5.5],[5.4,4.4],[4.1,4.5],[4,3.2],[5.2,2.5],[6.3,3.3],[7.4,2.6]],
-    side: { from: 4, exit: true, name: 'east', way: [[8.7,13],[7.5,13.6],[6,14.2],[5.2,13.2],[5.9,12.1],[7.3,11.6],[7.6,10.3],[6.5,9.4],[5.3,10.2],[4,9.6],[2.7,8.8],[2.3,7.4],[3.3,6.3],[5.1,6.4],[6.1,5.5],[5.4,4.4],[4.1,4.5],[2.7,5],[1.3,4.7],[1.7,3.5],[0.8,2.6]] } }
+    way: [[-0.7,14.0],[0.8,14.3],[2.4,14.0],[2.7,12.7],[1.3,12.0],[0.5,11.0],[1.2,9.9],[2.5,10.2],[3.6,10.25],[3.75,9.5],[2.75,8.75],[2.3,7.4],[3.3,6.3],[5.1,6.4],[6.1,5.5],[5.4,4.45],[4.4,4.35],[3.9,3.6],[4.2,2.75],[5.2,2.45],[6.3,3.3],[7.4,2.6]],
+    side: { from: 4, exit: true, name: 'Right rift', way: [[8.7,13.0],[7.5,13.6],[6.0,14.2],[5.2,13.2],[5.9,12.1],[7.3,11.6],[7.6,10.3],[6.5,9.4],[5.3,10.1],[4.3,9.95],[3.6,9.35],[2.75,8.75],[2.3,7.4],[3.3,6.3],[5.1,6.4],[6.1,5.5],[5.4,4.45],[4.1,4.6],[2.7,5.0],[1.3,4.7],[1.7,3.5],[0.8,2.6]] } }
 ];
 
 /* centripetal-style smoothing: a dense line through the points */
@@ -119,13 +119,15 @@ OMW.MAP = {
   /* `lane` 1 follows the side road until it joins; d stays "how far along towards the gate" on both.
      A spot on the side road may also be named by a negative number: minus the distance from its rift */
   pos(d, out, lane) {
-    const s = this.side; let l = this.line; if (s && d < 0) { l = s.line; d = -d; } else if (s && lane && d < s.join) { l = s.line; d -= s.start; }
+    const s = this.side; let l = this.line; if (s && lane && s.exit) { l = s.line; d -= s.start; } else if (s && d < 0) { l = s.line; d = -d; } else if (s && lane && d < s.join) { l = s.line; d -= s.start; }
     const q = Math.max(0, Math.min(l.length - 1.0001, d / this.step)), i = Math.floor(q), t = q - i, a = l[i], b = l[i + 1];
     out.x = a[0] + (b[0] - a[0]) * t; out.y = a[1] + (b[1] - a[1]) * t;
     return out;
   },
+  /* how far a bird flies from the rift of a lane to its castle */
+  flight(lane) { const s = this.side, [a, b] = lane && s && s.exit ? [s.line[0], s.line[s.line.length - 1]] : this.way; return Math.hypot(b[0] - a[0], b[1] - a[1]); },
   /* the way through the air: d still runs from 0 to the length of the road, so "furthest along" means the same for all */
-  sky(d, out) { const [a, b] = this.way, q = Math.max(0, Math.min(1, d / this.length)); out.x = a[0] + (b[0] - a[0]) * q; out.y = a[1] - .5 + (b[1] - a[1]) * q + Math.sin(q * Math.PI * 3) * .45; return out; },
+  sky(d, out, lane) { const s = this.side, [a, b] = lane && s && s.exit ? [s.line[0], s.line[s.line.length - 1]] : this.way; if (lane && s && s.exit) d = (d - s.start) * this.length / s.len; const q = Math.max(0, Math.min(1, d / this.length)); out.x = a[0] + (b[0] - a[0]) * q; out.y = a[1] - .5 + (b[1] - a[1]) * q + Math.sin(q * Math.PI * 3) * .45; return out; },
   /* rendered maps have hills: how far a spot is raised on screen, and whether it is a cliff */
   _cell(x, y) { const r = this.relief, u = Math.max(0, Math.min(r.w - 1.001, (x - r.x) * r.g)), v = Math.max(0, Math.min(r.h - 1.001, (y - r.y) * r.g)); return [Math.floor(u), Math.floor(v), u % 1, v % 1]; },
   lift(x, y) {
@@ -144,6 +146,11 @@ OMW.MAP = {
   },
   /* how tough this map's enemies are; `late` adds more over the last eight waves */
   tough(wave, boss) { return this.def.hp * (boss && this.def.boss || 1) * (boss && this.def.herald ? (wave <= 5 ? this.def.herald : wave <= 10 ? 1 + (this.def.herald - 1) * 0.4 : 1) : 1) * (1 + (this.def.late || 0) * Math.max(0, Math.min(1, (wave - 12) / 8))); },
+  /* the castle at the end of a lane, [x of its gate, y]; ends: every castle on this land */
+  end(lane) { return lane && this.side && this.side.exit || [this.door, this.way[1][1]]; },
+  /* the second rift: on the left edge like the first, or facing it from the right */
+  riftX() { return this.side && this.side.at[0] > this.cols / 2 ? this.cols - 1 : 0; },
+  ends() { return this.side && this.side.exit ? [this.end(0), this.side.exit] : [this.end(0)]; },
   /* where a lane begins, and a named spot (see pos) as progress on its lane */
   start(lane) { return lane && this.side ? this.side.start : 0; },
   progress(at) { return at < 0 && this.side ? { d: this.side.start - at, lane: 1 } : { d: at, lane: 0 }; },

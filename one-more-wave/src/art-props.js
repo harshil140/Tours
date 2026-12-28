@@ -89,6 +89,7 @@
     const paintAt = f => this.ownPose(a, tag, tag, tag + f, w, h, w / 2, h0 + 3, g => {
       const draw = () => g.drawImage(im, iw * f, 0, iw, im.naturalHeight, -W / 2, -h0, W, h0); g.imageSmoothingQuality = 'high'; draw(); Art.finish(g, draw, w, H);
       if (m.gold && who === 'guard') { g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(255,190,50,.34)'; g.fillRect(-w, -h, w * 2, h * 2); }
+      Art.stand(g, Art.soles(im, cells, who)[f], h0);
     });
     /* standing, waiting for a foe or between two blows, is the same calm breath: once in four seconds, the whole picture as one, feet planted. (Rocking and picture bands looked like shaking.) */
     const pic = paintAt(f), calm = !walks && b === undefined ? 1 : 0, rest = a._calm = a._calm === undefined ? calm : a._calm + (calm - a._calm) * Math.min(1, dt * 6), lung = rest * (.5 - .5 * Math.cos(time * 1.55 * pace + a._own * 40)); /* the breath fades in and out: cut off at every blow it jerked */

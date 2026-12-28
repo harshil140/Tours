@@ -219,6 +219,29 @@
     if (!pool) { pool = document.createElement('canvas'); pool.width = pool.height = 64; const g = pool.getContext('2d'), q = g.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, 'rgba(14,10,20,.72)'); q.addColorStop(.45, 'rgba(14,10,20,.46)'); q.addColorStop(1, 'rgba(14,10,20,0)'); g.fillStyle = q; g.fillRect(0, 0, 64, 64); }
     c.drawImage(pool, x - rx, y - ry, rx * 2, ry * 2);
   };
+  /* ---------- standing on the ground ---------- where every foot of every picture touches down: [x from the middle, height above the lowest foot, half its width], in picture heights.
+     Found once per strip: the undersides that nothing hangs below, up to `reach` high (many-legged beasts stand with their far feet well above the near ones) */
+  const soles = new WeakMap(), REACH_ = { brood: .28, devourer: .16, swarm: .3, shade: .05, guard: .1, knight: .1, tempest: .2, merchant: .2, alchemist: .2 };
+  Art.soles = function (im, cells, who) {
+    let out = soles.get(im); if (out) return out; const reach = REACH_[who] || .12, h = 128, w = Math.max(8, Math.round(im.naturalWidth / cells / im.naturalHeight * h)), v = document.createElement('canvas'); v.width = w * cells; v.height = h; const g = v.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, v.width, h);
+    const a = g.getImageData(0, 0, v.width, h).data; out = [];
+    for (let f = 0; f < cells; f++) {
+      const low = []; let floor = -1; for (let x = 0; x < w; x++) { let y = h - 1; while (y >= 0 && a[(y * v.width + f * w + x) * 4 + 3] < 150) y--; low.push(y); floor = Math.max(floor, y); }
+      const feet = [], used = new Array(w).fill(false); feet.up = 0;
+      while (feet.length < 6) { let b = -1; for (let x = 0; x < w; x++) if (!used[x] && low[x] >= 0 && floor - low[x] <= reach * h && (b < 0 || low[x] > low[b])) b = x; if (b < 0) break;
+        let l = b, q = b; while (l > 0 && !used[l - 1] && low[b] - low[l - 1] < 5) l--; while (q < w - 1 && !used[q + 1] && low[b] - low[q + 1] < 5) q++;
+        /* a hollow between two feet is no foot: on both sides the picture must rise */
+        const foot = (l === 0 || low[l - 1] < low[b]) && (q === w - 1 || low[q + 1] < low[b]); for (let x = Math.max(0, l - 3); x <= Math.min(w - 1, q + 3); x++) used[x] = true; if (foot && q - l > 0) feet.push([((l + q + 1) / 2 - w / 2) / h, (floor - low[b]) / h, Math.min(.16, (q - l + 1) / 2 / h)]); }
+      feet.reach = reach; feet.mid = feet.length ? feet.reduce((n, o) => n + o[1], 0) / feet.length : 0; out.push(feet);
+    }
+    soles.set(im, out); return out;
+  };
+  /* a small dark patch right under each foot, painted behind the figure; h: height of the picture as drawn. A lifted foot darkens the ground less */
+  Art.stand = function (g, feet, h, k) {
+    if (!feet) return; const many = feet.reach > .13, z = k || 1; g.save(); if (!k) g.globalCompositeOperation = 'destination-over'; /* k: straight onto the board, before the figure */
+    for (const [x, up, r] of feet) { const rx = r * h * 1.25 + 1.3 * z, ry = Math.max(1.1 * z, rx * .3); g.globalAlpha = .95 * (1 - (many ? .3 : .6) * up / feet.reach); Art.contact(g, x * h, -up * h - ry * .1, rx, ry); Art.contact(g, x * h, -up * h - ry * .1, rx, ry); }
+    g.restore();
+  };
   Art.finish = function (g, pose, w, H) {
     g.globalCompositeOperation = 'lighter'; g.globalAlpha = .13; pose(); g.globalCompositeOperation = 'soft-light'; g.globalAlpha = .55; pose(); g.globalAlpha = 1; g.globalCompositeOperation = 'source-atop';
     const q = g.createLinearGradient(0, -H, 0, 1); q.addColorStop(0, 'rgba(255,238,196,.2)'); q.addColorStop(.38, 'rgba(255,238,196,0)'); q.addColorStop(.6, 'rgba(24,20,44,0)'); q.addColorStop(1, 'rgba(24,20,44,.3)'); g.fillStyle = q; g.fillRect(-w, -H * 2, w * 2, H * 3); g.globalCompositeOperation = 'source-over';
@@ -290,6 +313,7 @@
     const ball = !!strip && rolls(type); if (ball) { if (e._rd !== undefined && Math.abs(e.d - e._rd) < 1) e._roll += (e.d - e._rd) * Art.TILE / (H * .5) * face; else if (e._roll === undefined) e._roll = e.id * 1.7; e._rd = e.d; if (foe && !ice) { const full = Math.round(e._roll / TAU) * TAU, dt = Math.max(0, Math.min(.05, time - (e._rt || time))); e._roll += (full - e._roll) * Math.min(1, dt * 9); if (Math.abs(full - e._roll) < .06) e._roll = full; } e._rt = time; }
     const act = strip && foe && !ice && !(ball && e._roll % TAU) ? Art.actCell('x_', type, H) : null, sp = act ? this.strikePhase(e) : 0, af = !act ? 0 : acts('x_', type) > 8 ? (sp < .5 ? Math.floor(sp * 14) : sp < .62 ? 7 : Math.min(acts('x_', type) - 1, 8 + Math.floor((sp - .62) / .38 * (acts('x_', type) - 8)))) : (sp < .5 ? Math.floor(sp * 8) : sp < .64 ? 4 : Math.min(7, 5 + Math.floor((sp - .64) / .12)));
     const w = (act ? act[0] : strip ? cell(type, H)[0] : W) + 12, h = (act ? act[1] : H * (strip ? 1.06 : 1)) + 10;
+    const sheet = act ? act[2] : strip, ph = act ? act[1] : H * 1.06, feet = strip && !e.def.fly && !e.def.drift && !(ball && !act) ? Art.soles(sheet, act ? acts('x_', type) : N, type)[act ? af : f] : null, rise = feet ? feet.mid * ph : 0;
     const img = this.ownPose(e, '' + rage + ice + cold + !!act, 'pu:' + type + rage + ice + cold + !!act, 'pu:' + type + ':' + (act ? 'x' + af : f) + rage + ice + cold, w, h, w / 2, h - 6, g => {
       const pose = act ? () => Art.drawAct(g, 'x_', type, af, H) : pose0;
       pose(g, type, f / N, H);
@@ -297,19 +321,20 @@
       if (strip) Art.finish(g, () => pose(g, type, f / N, H), w, H); else { g.globalCompositeOperation = 'lighter'; g.globalAlpha = .34; pose(g, type, f / N, H); g.globalAlpha = 1; }
       if (ice) { /* turned to ice: the painting keeps its light and shade, the colour goes blue, frost whitens the top */
         g.globalCompositeOperation = 'color'; g.fillStyle = '#4fb4f0'; g.fillRect(-w, -h, w * 2, h * 2); g.globalCompositeOperation = 'screen'; const q = g.createLinearGradient(0, -H, 0, 0); q.addColorStop(0, '#d8f4ffb0'); q.addColorStop(.45, '#5ab8f060'); q.addColorStop(1, '#3a90d870'); g.fillStyle = q; g.fillRect(-w, -h, w * 2, h * 2);
-        g.globalCompositeOperation = 'destination-in'; pose(g, type, f / N, H);
+        g.globalCompositeOperation = 'destination-in'; pose(g, type, f / N, H); g.globalCompositeOperation = 'source-over';
       }
       else if (cold) { /* rime creeps up from the feet */ g.globalCompositeOperation = 'source-atop'; const q = g.createLinearGradient(0, -H, 0, 0); q.addColorStop(0, '#d8f2ff30'); q.addColorStop(.55, '#a8dcfa58'); q.addColorStop(1, '#dff4ff98'); g.fillStyle = q; g.fillRect(-w, -h, w * 2, h * 2); }
       else if (rage) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(255,40,20,.24)'; g.fillRect(-w, -h, w * 2, h * 2); }
+      if (feet) Art.stand(g, feet, ph);
     });
     if (type === 'swarm' || type === 'runner' || type === 'hound' || type === 'shard') py += ((e.id % 3) - 1) * 6.5 * k;
     const foot = py + 11 * k;
     if (e.def.fly) { c.fillStyle = 'rgba(0,0,0,.26)'; c.beginPath(); c.ellipse(px + 5 * k, foot + 26 * k, W * .2 * k, W * .08 * k, 0, 0, TAU); c.fill(); }
     else if (e.def.drift) Art.contact(c, px + 3 * k, foot + ((e._lift || 0) - 1) * k, W * .34 * k, W * .1 * k); /* its shadow stays on the road */
-    else { Art.contact(c, px, foot - k, W * .5 * k, W * .15 * k); }
+    else { const a = c.globalAlpha; c.globalAlpha = a * .72; Art.contact(c, px, foot - (2.2 + rise) * k, W * .5 * k, (W * .13 + rise * .5) * k); c.globalAlpha = a; }
     if (this.iceBack) this.iceBack(e, px, foot, W, k);
-    const side = round(type) && !act || ball && !act ? 1 : e._b ? Art.side(e._b) : face; e._side = side; if (this.shadowOf && !e.def.fly) this.shadowOf(img, px + (e._lift || 0) * .6 * k, foot + ((e._lift || 0) - 1.5) * k, side, -w / 2 * k, -(h - 6) * k, w * k, h * k);
-    c.save(); c.translate(px, foot); c.scale(side, 1); if (ball && !act) { const mid = H * .53 * k; c.translate(0, -mid); c.rotate(e._roll); c.drawImage(img, -w / 2 * k, mid - (h - 6) * k, w * k, h * k); c.rotate(-e._roll); const r = H * .345 * k; c.drawImage(sunlight(), -r, -r, r * 2, r * 2); } else { if (strip && !act && !foe && !still) Art.gait(c, strip, beat, N); c.drawImage(img, -w / 2 * k, -(h - 6) * k, w * k, h * k); } c.restore();
+    const side = round(type) && !act || ball && !act ? 1 : e._b ? Art.side(e._b) : face; e._side = side; if (this.shadowOf && !e.def.fly) this.shadowOf(img, px + (e._lift || 0) * .6 * k, foot + ((e._lift || 0) - 1.5 - rise * .8) * k, side, -w / 2 * k, -(h - 6) * k, w * k, h * k);
+    c.save(); c.translate(px, foot); c.scale(side, 1); if (ball && !act) { const mid = H * .53 * k; c.translate(0, -mid + H * (type === 'runner' ? .085 : .055) * k); /* the spikes touch the road */ c.rotate(e._roll); c.drawImage(img, -w / 2 * k, mid - (h - 6) * k, w * k, h * k); c.rotate(-e._roll); const r = H * .345 * k; c.drawImage(sunlight(), -r, -r, r * 2, r * 2); } else { if (strip && !act && !foe && !still) Art.gait(c, strip, beat, N); c.drawImage(img, -w / 2 * k, -(h - 6) * k, w * k, h * k); } c.restore();
 if (ice && this.iceFront) this.iceFront(e, px, foot, W, k);
   };
 
@@ -323,6 +348,7 @@ if (ice && this.iceFront) this.iceFront(e, px, foot, W, k);
   }
   /* the citadel stands a little up and to the right of the road's last point, so that the road ends at its steps (also "castle" in tools/world/*.json) */
   const GATE = R.gateShift = [.2, -.36];
+  const FIRES = [[], [[-21, -34, .8]], [[-21, -36, 1.1], [20, -40, .9], [2, -52, 1.2], [-8, 4, .7]]];
   const oldPortal = R.drawPortal;
   R.drawPortal = function (time) {
     if (!has('plot') || !has('gate')) return oldPortal.call(this, time);
@@ -357,11 +383,15 @@ if (ice && this.iceFront) this.iceFront(e, px, foot, W, k);
       const q = v.getContext('2d'); smooth(q); q.scale(z, z); q.drawImage(castle, 0, 0, GW, GH);
       if (st) { q.globalCompositeOperation = 'source-atop'; q.fillStyle = st === 1 ? 'rgba(20,8,4,.22)' : 'rgba(40,8,2,.45)'; q.fillRect(0, 0, GW, GH); }
       g.drawImage(v, -GW / 2, 8 - GH, GW, GH);
-      if (st) for (const [x, y, s] of st === 1 ? [[-21, -34, .8]] : [[-21, -36, 1.1], [20, -40, .9], [2, -52, 1.2], [-8, 4, .7]]) OMW.flame(p, x, y, 9 * s, 22 * s, ['#e8381a', '#ff9a1f', '#ffe9a0'], (gf / 8 + x * .13 + 9) % 1);
+      if (st && !Art.img('z_burn')) for (const [x, y, s] of FIRES[st]) OMW.flame(p, x, y, 9 * s, 22 * s, ['#e8381a', '#ff9a1f', '#ffe9a0'], (gf / 8 + x * .13 + 9) % 1);
     });
     const gx = fit(this.sx(MAP.door, z), 38, this.W - 38 * k) + (own ? GATE[0] * this.scale : 0), gy = fit(this.sy(MAP.door, z), 78, this.H - 21 * k) + 10 * k + (own ? GATE[1] * this.scale : 0);
     c.globalCompositeOperation = 'lighter'; this.blob(st === 2 ? '#ff3a2a' : '#ffb45a', gx, gy - 24 * k, 50 * k, st === 2 ? .5 : .22); c.globalCompositeOperation = 'source-over';
     c.drawImage(gate, gx - 48 * k * gz, gy - 98 * k * gz, 96 * k * gz, 112 * k * gz);
+    /* a wounded citadel burns in real, painted fire: one of the two flames on every picture of the sheet, each melting into the next */
+    const burn = st && Art.img('z_burn'); if (burn) { const iw = burn.naturalWidth / 7, u = k * gz, was = c.globalAlpha;
+      FIRES[st].forEach(([x, y, s], i) => { const at = (time * 9 + i * 2.6) % 7, n = Math.floor(at), m = at - n, [sx, sy, sw, sh] = i % 2 ? [152, 118, 136, 134] : [26, 164, 120, 152], h = 25 * s * u, w = h * sw / sh, X = gx + x * u, Y = gy + (y + 3) * u; c.globalCompositeOperation = 'lighter'; this.blob('#ff7a2a', X, Y - h * .35, h * .8, .34 + .06 * Math.sin(time * 7 + i)); c.globalCompositeOperation = 'source-over';
+        c.globalAlpha = was * (1 - m * m * .8); c.drawImage(burn, iw * n + sx, sy, sw, sh, X - w / 2, Y - h, w, h); c.globalAlpha = was * m * (2 - m); c.drawImage(burn, iw * ((n + 1) % 7) + sx, sy, sw, sh, X - w / 2, Y - h, w, h); c.globalAlpha = was; }); }
   };
 
   /* ---------- portraits, menu scene, end of run ---------- */

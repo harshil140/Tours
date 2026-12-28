@@ -73,17 +73,17 @@
       const away = -.4 * wind * reach + go * reach;
       dx = ux * away * k; dy = uy * away * k * .6;
       lean = -.2 * wind + .28 * go; sy = 1 + wind * .08 - go * .05; sx = 1 - wind * .05 + go * .08;
-      lift = flying ? 4 : kind === 'slam' ? wind * 5 : 0;
+      lift = e.def.fly ? 4 : kind === 'slam' ? wind * 5 : 0;
       if (Art.actCell && Art.actCell('x_', e.type, 1)) { lean = lift = 0; sx = sy = 1; dx = ux * go * reach * .45 * k; dy = 0; } /* the painted attack does the rest */
       if (q >= .55 && q < .85) hit = (q - .55) / .3;
     } else if (!frozen) {
       const real = Art.walkPace && Art.walkPace(e.type), w = (e.d * (real || STRIDE[e.type] || 1.8) + e.id * .37) % 1;
       /* the painted walk already carries the body; only the ghost still floats */
-      const g = real ? (flying ? { lift: 6 + sin(t * 2.2 + e.id) * 4 } : {}) : GAIT[e.type](w, t + e.id * .7);
+      const g = real ? (e.def.fly ? { lift: 6 + sin(t * 2.2 + e.id) * 4 } : {}) /* the Shade King glides with his hem on the road */ : GAIT[e.type](w, t + e.id * .7);
       lean = g.lean || 0; lift = g.lift || 0; sx = g.sx || 1; sy = g.sy || 1;
       /* a last leap at the gate */
       const near = e.d - (OMW.MAP.length - .9);
-      if (near > 0) { const p = Math.min(1, near / .9); lift += sin(p * Math.PI) * 9; lean += p * .3; }
+      if (near > 0) { const p = Math.min(1, near / .9); lean += p * .12; /* feet stay on the road (the player's wish): no leap */ }
       /* heavy feet raise dust */
       if ((e.type === 'tank' || e.type === 'colossus') && e.holdT <= 0 && !OMW.MAP.big) {
         const land = (w * 2) % 1;

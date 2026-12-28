@@ -32,6 +32,7 @@
     c.restore(); return true;
   };
   const lasts = (id, a) => MYTH[id] && MYTH[id].last[a] || LAST[a], tall = id => MYTH[id] ? MYTH[id].tall : TALL;
+  Art.heroRise = id => { const im = img('h_' + id), n = SMOOTH[id] || 12; return im ? Art.soles(im, n + 3, id)[n].mid : 0; };
   Art.heroFrame = function (c, id, act, u, k) {
     const walk = img('h_' + id); u = Math.max(0, Math.min(.9999, u));
     if (walk) {
@@ -41,13 +42,14 @@
       const sit = act === 'walk' || act === 'idle', from = sit ? walk : im, cells = sit ? n + 3 : 15, i = act === 'idle' ? (my && my.hover ? 0 : n) : act === 'walk' ? Math.floor(u * (n === 6 ? 12 : n)) % n : act === 'fall' ? Math.floor(u * 15) : u < hit ? Math.floor(u / hit * 7) : Math.min(14, 7 + Math.floor((u - hit) / (1 - hit) * 8));
       const w0 = from.naturalWidth / cells, h1 = TALL * k * from.naturalHeight / walk.naturalHeight, w1 = h1 * w0 / from.naturalHeight;
       const cell = (j, a) => { if (a < 1) { const was = c.globalAlpha; c.globalAlpha = was * a; c.drawImage(Art.finished(from), w0 * j, 0, w0, from.naturalHeight, -w1 / 2, -h1, w1, h1); c.globalAlpha = was; } else c.drawImage(Art.finished(from), w0 * j, 0, w0, from.naturalHeight, -w1 / 2, -h1, w1, h1); };
+      const under = j => { if (my && !my.hover && act !== 'fall') { const g = c.globalCompositeOperation; Art.stand(c, Art.soles(from, cells, id)[j], h1, k); c.globalCompositeOperation = g; } };
       /* the flyers flap both while waiting and while moving */
       if ((act === 'idle' || act === 'walk') && my && my.hover && flyer(c, id, u, h1 * w0 / from.naturalHeight, h1)) return;
       /* standing: ONE picture that swells and settles with her breath; changing pictures was seen as jumping */
-      if (act === 'idle') { const b = Math.sin(u * Math.PI * 2); c.save(); c.scale(1 - .005 * b, 1 + .012 * b); cell(i, 1); c.restore(); return; }
+      if (act === 'idle') { const b = Math.sin(u * Math.PI * 2); c.save(); under(i); c.scale(1 - .005 * b, 1 + .012 * b); cell(i, 1); c.restore(); return; }
       /* the Dragon breathes fire upright: the first six pictures of the blow melt into one another and back. The lunge after them was too far a step to melt */
-      if (act === 'strike' && id === 'alchemist') { const q = u < hit ? 0 : (u - hit) / (1 - hit), p = u < hit ? 5 * u / hit : 5 * (1 - Math.max(0, (q - .15) / .85)), j = Math.min(4, Math.floor(p)); cell(j, 1); cell(j + 1, Math.min(1, p - j)); return; }
-      c.drawImage(Art.finished(from), w0 * i, 0, w0, from.naturalHeight, -w1 / 2, -h1, w1, h1);
+      if (act === 'strike' && id === 'alchemist') { const q = u < hit ? 0 : (u - hit) / (1 - hit), p = u < hit ? 5 * u / hit : 5 * (1 - Math.max(0, (q - .15) / .85)), j = Math.min(4, Math.floor(p)); under(j); cell(j, 1); cell(j + 1, Math.min(1, p - j)); return; }
+      under(i); c.drawImage(Art.finished(from), w0 * i, 0, w0, from.naturalHeight, -w1 / 2, -h1, w1, h1);
       /* the walk melts from one picture into the next */
       if (act === 'walk' && my) { const z = u * n % 1, a = c.globalAlpha, w = my.stays ? .72 : .5; /* limbs far apart melt only briefly */ if (z > w) { c.globalAlpha = a * (z - w) / (1 - w); c.drawImage(Art.finished(from), w0 * ((i + 1) % n), 0, w0, from.naturalHeight, -w1 / 2, -h1, w1, h1); c.globalAlpha = a; } }
       return;
@@ -86,10 +88,10 @@
     const hits = act === 'strike' && !m.dead, near = MELEE.has(m.id), v = u < at ? u / at * .4 : .4 + (u - at) / (1 - at) * .6, go = !hits ? 0 : v < .36 ? -2.6 * Math.sin(v / .36 * Math.PI / 2) : v < .42 ? -2.6 + (near ? 9.6 : 4.4) * (v - .36) / .06 : (near ? 7 : 1.8) * Math.max(0, 1 - (v - .42) / .42), sway = act === 'idle' ? Math.sin(time * 1.3) : 0, ox = (face * go + body.x + sway * .5) * k, lean = face * go * .012 + body.a + sway * .008;
     const here = my && !m.dead ? Art.mythHere(this) : 1; if (here <= .02) return; /* she is in the air, see art-myth.js */
     c.save(); if (here < 1) c.globalAlpha = here; if (m.dead && !(my && (my.hover || my.stays))) c.globalAlpha = Math.max(.45, 1 - Math.max(0, m._down - 1) * .4);
-    const lift = my && my.hover && !m.dead && act !== 'fall' ? (5 - Math.sin(time * .9 * Math.PI * 2 - 1) * 1.7) * k /* she rises as the wings come down */ : 0; Art.contact(c, px, py, (my ? 21 : 16) * k, (my ? 7 : 5.6) * k);
+    const lift = my && my.hover && !m.dead && act !== 'fall' ? (5 - Math.sin(time * .9 * Math.PI * 2 - 1) * 1.7) * k /* she rises as the wings come down */ : 0; const rise = my && !my.hover ? Art.heroRise(m.id) * TALL * k : 0, gy = py - rise * .75; /* beasts stand on four feet: ring and shade lie between the near and the far ones */ Art.contact(c, px, gy, (my ? 21 : 16) * k, (my ? 7 : 5.6) * k + rise * .4);
     if (!m.dead) {
-      c.globalCompositeOperation = 'lighter'; this.blob(col, px, py, (18.5 + pulse * 2.5) * k, lit ? .7 : .3); c.globalCompositeOperation = 'source-over';
-      c.strokeStyle = lit ? '#fff' : 'rgba(255,216,107,.75)'; c.lineWidth = 1.2 * k; c.beginPath(); c.ellipse(px, py, 13.4 * k, 4.9 * k, 0, 0, TAU); c.stroke();
+      c.globalCompositeOperation = 'lighter'; this.blob(col, px, gy, (18.5 + pulse * 2.5) * k, lit ? .7 : .3); c.globalCompositeOperation = 'source-over';
+      c.strokeStyle = lit ? '#fff' : 'rgba(255,216,107,.75)'; c.lineWidth = 1.2 * k; c.beginPath(); c.ellipse(px, gy, 13.4 * k, 4.9 * k + rise * .45, 0, 0, TAU); c.stroke();
     }
     c.save(); c.translate(px + ox, py + k + body.y * k - lift); c.rotate(lean); c.scale(side * (1 + body.s), 1 - body.s); c.imageSmoothingQuality = 'high'; Art.heroFrame(c, m.id, act, hits && my && my.hold && u > at ? at + (1 - at) * Math.pow((u - at) / (1 - at), my.hold) : u, k); c.restore(); c.restore(); if (my && here === 1) Art.mythAir(this, c, m, px + ox, py - lift, k, side, act, u, time);
     const bw = 24 * k, y = py - (TALL + 9) * k, bh = 3.4 * k;

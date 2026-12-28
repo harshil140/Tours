@@ -185,6 +185,9 @@
   /* great waves, the player's wish: `n` times the enemies written above, `gap` of the old distance between them, so a wave lasts longer and is fuller.
      Their health is NOT lowered to make up for the numbers, nor that of the second boss (the player's wish). `pay`: the share of its old gold one kill is worth, `blow`: how hard it hits soldiers and the commander. Boss waves from `two` on bring a second, different boss */
   OMW.HORDE = { n: 3, gap: 0.6, pay: 1 / 3, two: 8, blow: 0.6 };
+  /* how a wave marches (Sim.line). STEP: tiles between one rank and the next, at least. PAIRS: who walks two abreast, ROW: how far each of the two stands from the middle of the road */
+  OMW.STEP = { swarm: 0.45, runner: 0.55, hound: 0.6, grunt: 0.55, regen: 0.65, jelly: 0.65, shield: 0.7, splitter: 0.75, tank: 0.85, support: 0.7, raven: 0.6 };
+  OMW.PAIRS = { swarm: true, runner: true, hound: true, grunt: true }; OMW.ROW = 0.17;
   /* no pain, no gain: a wave called on Nightmare always brings one more boss. The more bosses, the more evenly they are spread: one comes last, two in the middle and at the end.
      Every boss has its whole health; only before wave 5 an extra one is still growing */
   OMW.bossShare = wave => (wave < 5 ? 0.35 + 0.13 * wave : 1);

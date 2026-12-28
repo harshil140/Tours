@@ -776,10 +776,10 @@
         ${this.sim && this.sim.active ? '<p class="dim">Quitting mid-wave resumes from the start of this wave.</p>' : ''}</div>`, 'dim');
     },
     openSettings() {
-      const s = this.settings, row = (k, label) => `<button class="toggle ${s[k] ? 'on' : ''}" data-a="toggle" data-v="${k}"><span>${label}</span><i></i></button>`,
+      const s = this.settings, on = k => (k === 'noon' ? !s.day : s[k]), row = (k, label) => `<button class="toggle ${on(k) ? 'on' : ''}" role="switch" aria-checked="${!!on(k)}" data-a="toggle" data-v="${k}"><span>${label}</span><i></i></button>`,
         bar = (k, label) => { const v = s[k + 'Vol']; return `<label class="vol" style="--v:${v / 100}"><span>${label}</span><output>${v ? v + '%' : 'Off'}</output><input type="range" min="0" max="100" step="5" value="${v}" data-vol="${k}" aria-label="${label} volume"></label>`; };
       this.modal('settings', `<header><h2>Settings</h2><button class="x" data-a="close" aria-label="Close">${UIG.close}</button></header><div class="scroll menuCol">
-        ${bar('music', 'Music')}${bar('sound', 'Sound effects')}${row('numbers', 'Damage numbers')}${row('fx', 'Big effects')}${row('water', 'Moving water')}${row('day', 'Day and night<small>Off: always noon</small>')}
+        ${bar('music', 'Music')}${bar('sound', 'Sound effects')}${row('numbers', 'Damage numbers')}${row('fx', 'Big effects')}${row('water', 'Moving water')}${row('noon', 'Always noon<small>On: the day stands still, it never gets dark</small>')}
         <button class="toggle pick" data-a="quality"><span>Picture<small id="pace"></small></span><b>${QUALITY[s.quality]}</b></button></div>`);
       /* how the phone is doing, for whoever wants to choose */
       const tell = () => { const e = $('#pace'), r = this.r; if (!e) return clearInterval(this.paceAt); e.textContent = this.run && r.pace && r.warm > 60 ? `${Math.min(120, Math.round(1 / r.pace))} frames a second, ${Math.round(100 * r.dpr / Math.min(OMW.SHARP, window.devicePixelRatio || 1))}% sharp, ${(this.work || 0).toFixed(1)} ms` : 'Best, Auto or Smooth'; }; clearInterval(this.paceAt); this.paceAt = setInterval(tell, 500); tell();
@@ -873,7 +873,7 @@
         case 'settings': this.openSettings(); break;
         case 'help': this.openHelp(); break;
         case 'quality': { const k = Object.keys(QUALITY); this.settings.quality = k[(k.indexOf(this.settings.quality) + 1) % k.length]; this.applySettings(); this.openSettings(); break; }
-        case 'toggle': this.settings[v] = !this.settings[v]; this.applySettings(); this.openSettings(); break;
+        case 'toggle': { const k = v === 'noon' ? 'day' : v, now = performance.now(); if (now - (this.flicked || -999) < 250) break; this.flicked = now; /* one tap is one switch */ this.settings[k] = !this.settings[k]; } this.applySettings(); this.openSettings(); break;
         case 'close': {
           const was = this.modalName;
           this.closeModal();

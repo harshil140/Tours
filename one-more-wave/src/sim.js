@@ -176,14 +176,18 @@
       const lords = plan.filter(g => g.boss);
       /* at a fork they come out of one rift in one line, and go left and right in turn */
       if (MAP.side && MAP.side.fork) for (let i = 0; i < plan.length; i++) { const g = plan[i], h = plan[i + 1]; if (!g.boss && h && !h.boss && h.lane && !g.lane && h.type === g.type) { plan.splice(i, 2, { ...g, count: g.count + h.count, turns: true }); } }
+      /* a marching column, never a heap (the player's wish: at most two side by side): the small quick ones two abreast, the rest one behind another, each a clear step behind the one ahead.
+         Where two roads are open at once, each road carries one file, so that the stretch they share holds two */
+      const both = MAP.side && !MAP.side.fork && plan.some(g => g.lane), speed = type => OMW.ENEMIES[type].speed * OMW.PACE * (this.diff ? this.diff.speed : 1);
       for (const g of plan) {
-        if (g.boss) continue; const lane = i => (g.turns ? i % 2 : g.lane ? 1 : 0);
-        const beat = { swarm: 0.17, runner: 0.38, hound: 0.6, tank: 1.0, raven: 0.7, jelly: 0.8 }[g.type] || 0.65, gap = beat * OMW.BREATH * OMW.HORDE.gap; /* a slower march must not press them closer together */
-        /* shield bearers walk among the others, ravens overtake them */
-        if ((g.type === 'pavise' || g.type === 'watcher' || g.type === 'raven') && plan.length > 1) { for (let i = 0; i < g.count; i++) queue.push({ at: g.type === 'raven' ? 3 + i * gap : at + 0.8 + i * 2.6 * OMW.BREATH, type: g.type, lane: lane(i) }); continue; }
+        if (g.boss) continue;
+        const pair = !both && OMW.PAIRS[g.type] ? 2 : 1, row = i => (both ? (g.lane ? 1 : -1) : pair === 2 ? (i % 2 ? 1 : -1) : 0), lane = i => (g.turns ? Math.floor(i / pair) % 2 : g.lane ? 1 : 0);
+        const beat = { swarm: 0.17, runner: 0.38, hound: 0.6, tank: 1.0, raven: 0.7, jelly: 0.8 }[g.type] || 0.65, gap = Math.max(beat * OMW.BREATH * OMW.HORDE.gap, (OMW.STEP[g.type] || 0.6) / speed(g.type)); /* a slower march must not press them closer together */
+        /* shield bearers walk among the others, beside the file; ravens overtake them */
+        if ((g.type === 'pavise' || g.type === 'watcher' || g.type === 'raven') && plan.length > 1) { for (let i = 0; i < g.count; i++) queue.push({ at: g.type === 'raven' ? 3 + i * gap : at + 0.8 + i * 2.6 * OMW.BREATH, type: g.type, lane: lane(i), row: g.type === 'raven' ? 0 : 1 }); continue; }
         /* both rifts pour out at the same time */
-        if (g.lane) { for (let i = 0; i < g.count; i++) { queue.push({ at: at2, type: g.type, lane: 1 }); at2 += gap; } at2 += 0.9; continue; }
-        for (let i = 0; i < g.count; i++) { queue.push({ at, type: g.type, lane: lane(i) }); at += gap; }
+        if (g.lane) { for (let i = 0; i < g.count; i++) { queue.push({ at: at2, type: g.type, lane: 1, row: row(i) }); if (i % pair === pair - 1) at2 += gap; } at2 += 0.9; continue; }
+        for (let i = 0; i < g.count; i++) { queue.push({ at, type: g.type, lane: lane(i), row: row(i) }); if (i % pair === pair - 1) at += gap; }
         at += 0.9;
       }
       /* one boss walks last; of several the first comes in the middle (or after a third), the last at the end */
@@ -212,7 +216,9 @@
     }
     /* thrown back down the road: it slides there within half a second, fast at first */
     shove(e, n, min) { e.shove += n; e.shoveMin = min || 0; }
-    place(e) { e.out = e.d - MAP.start(e.lane); if (e.def.fly) MAP.sky(e.d, e, e.lane); else MAP.pos(e.d, e, e.lane); }
+    place(e) { e.out = e.d - MAP.start(e.lane); if (e.def.fly) MAP.sky(e.d, e, e.lane); else { MAP.pos(e.d, e, e.lane); if (e.row) this.aside(e); } }
+    /* one of two files: a little to its side of the middle of the road */
+    aside(e) { const a = MAP.pos(Math.max(MAP.start(e.lane), e.d - 0.15), {}, e.lane), b = MAP.pos(Math.min(MAP.length, e.d + 0.15), {}, e.lane), l = Math.hypot(b.x - a.x, b.y - a.y); if (l > 0.01) { e.x -= (b.y - a.y) / l * OMW.ROW * e.row; e.y += (b.x - a.x) / l * OMW.ROW * e.row; } }
     spawn(type, dist, lane) {
       if (this.enemies.length >= LIMIT.enemies) return null;
       const d = OMW.ENEMIES[type], diff = this.diff;
@@ -788,7 +794,7 @@
       this.time += dt;
       this.stats.duration = this.time;
       this.bus.used = 0;
-      while (this.qi < this.queue.length && this.queue[this.qi].at <= this.time) { const q = this.queue[this.qi++]; this.spawn(q.type, 0, q.lane); }
+      while (this.qi < this.queue.length && this.queue[this.qi].at <= this.time) { const q = this.queue[this.qi++], e = this.spawn(q.type, 0, q.lane); if (e && q.row) { e.row = q.row; this.place(e); } }
 
       this.stepEnemies(dt);
       if (!this.active) return;

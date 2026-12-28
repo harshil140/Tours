@@ -446,7 +446,7 @@ test('a map with a second rift: two roads, high ground, bridges, hurrying', () =
   const a = cell((x, y) => MAP.high(x, y)), b = cell((x, y) => !MAP.high(x, y)), t = o => Object.assign(Run.newTower(run, 'ballista', o.x, o.y));
   const sim = new Sim(run); assert.ok(Math.abs(sim.stats4(t(a)).range / sim.stats4(t(b)).range - 1 - MAP.HIGH) < 1e-6);
   run.wave = 12; run.hp = 1e6; run.towers = []; run.hero = { x: 30, y: 9 }; sim.startWave('normal'); const seen = new Set(); let fast = 0;
-  for (let i = 0; i < 700; i++) { sim.step(OMW.DT); for (const e of sim.enemies) { seen.add(e.lane); if (e.rush > 1.6) fast++; if (!e.def.fly) assert.ok(MAP.away(e.x, e.y) < 0.06, 'on a road'); } }
+  for (let i = 0; i < 700; i++) { sim.step(OMW.DT); for (const e of sim.enemies) { seen.add(e.lane); if (e.rush > 1.6) fast++; if (!e.def.fly) assert.ok(MAP.away(e.x, e.y) < (e.row ? OMW.ROW : 0) + 0.06, 'on a road'); } }
   assert.equal(seen.size, 2); assert.ok(fast > 0, 'nobody lingers on an empty road');
   /* a named spot on the side road works for soldiers */
   const c = cell((x, y) => MAP.spots.some(s => s[0] < -3 && s[0] > -7 && Math.hypot(s[1] - x, s[2] - y) < 1.7)), camp = Run.newTower(run, 'barracks', c.x, c.y); run.towers = [camp];
@@ -722,3 +722,15 @@ test('a road that forks: one rift, one castle, every group parts in two and meet
   for (let i = 0; i < 30 * 300 && sim.active; i++) { sim.step(1 / 30); for (const e of sim.enemies) if (!seen.has(e.id)) { seen.add(e.id); lanes[e.lane]++; } const l = sim.enemies.filter(e => e.out < 1.5 && !e.boss && !e.def.fly); for (let a = 1; a < l.length; a++) near = Math.min(near, Math.hypot(l[a].x - l[a - 1].x, l[a].y - l[a - 1].y)); }
   assert.ok(!sim.active && Math.abs(lanes[0] - lanes[1]) < 8, lanes.join());
 });
+
+test('a wave marches as a column: at most two side by side, a clear step between the ranks, everyone counted', () => {
+  for (const map of ['lagoon', 'autumn', 'ruins', 'winter']) for (const w of [2, 9, 18]) {
+    const run = Run.create('marshal', 7, map); run.wave = w; const sim = new Sim(run); sim.startWave('normal'); const line = sim.queue, want = OMW.lanes(OMW.wavePlan(run.seed, w, 'normal', 'normal'), w).reduce((n, g) => n + g.count, 0);
+    assert.equal(line.length, want, 'nobody is lost on the way into the line');
+    for (const type of Object.keys(OMW.STEP)) for (const lane of [0, 1]) { const l = line.filter(q => q.type === type && q.lane === lane), pace = ENEMIES[type].speed * OMW.PACE * sim.diff.speed; if (type === 'pavise' || type === 'watcher') continue;
+      for (let i = 2; i < l.length; i++) assert.ok((l[i].at - l[i - 2].at) * pace > (OMW.STEP[type] || .6) - 1e-6, map + w + type + ': never a third beside two'); }
+  }
+  const run = Run.create('marshal', 7, 'lagoon'); run.towers = []; const sim = new Sim(run); sim.startWave('normal'); for (let i = 0; i < 300; i++) sim.step(1 / 30);
+  const two = sim.enemies.filter(e => e.row); assert.ok(two.some(e => e.row > 0) && two.some(e => e.row < 0), 'the small ones walk in two files'); for (const e of two) assert.ok(Math.abs(MAP.away(e.x, e.y) - OMW.ROW) < .07, 'a little aside, still on the road');
+});
+

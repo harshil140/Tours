@@ -29,7 +29,7 @@
     { h: 24, mul: [104, 134, 204], far: [50, 62, 130], air: [120, 166, 255, .15], lamp: 1, shade: .45 }
   ];
   const Sky = OMW.Sky = {
-    DAY, NOON: 29.6, /* the clock at one in the afternoon: where the day stands still when Settings, Day and night is off */
+    DAY, NOON: 29.6, /* the clock at one in the afternoon: where the day stands still when Settings, Always noon is on */
     hour(clock) { const s = ((clock || 0) % DAY + DAY) % DAY; let i = 0; while (i < DIAL.length - 2 && s >= DIAL[i + 1][0]) i++; const [a, x] = DIAL[i], [b, y] = DIAL[i + 1]; return (x + (y - x) * (s - a) / (b - a)) % 24; },
     at(h) { let i = 0; while (i < HOURS.length - 2 && h >= HOURS[i + 1].h) i++; const a = HOURS[i], b = HOURS[i + 1], t0 = Math.max(0, Math.min(1, (h - a.h) / (b.h - a.h))), t = t0 * t0 * (3 - 2 * t0); return { mul: a.mul.map((v, j) => mix(v, b.mul[j], t)), far: a.far.map((v, j) => mix(v, b.far[j], t)), air: a.air.map((v, j) => mix(v, b.air[j], t)), lamp: mix(a.lamp, b.lamp, t), shade: mix(a.shade, b.shade, t) }; },
     /* a land under a storm has one hour of its own, all day long: grey-blue light, lamps lit. clouds: how dark their shadows are */

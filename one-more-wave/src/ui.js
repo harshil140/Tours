@@ -845,7 +845,6 @@
       if (!b || b.disabled) return;
       const a = b.dataset.a, v = b.dataset.v, run = this.run;
       if (a !== 'go') Audio.play(Art.Nature.voice(a));
-      if (this.settings.fx) { const q = b.getBoundingClientRect(), hit = ev.clientX || ev.clientY; Art.Nature.touch(Art.Nature.of(a), q, hit ? ev.clientX : q.left + q.width / 2, hit ? ev.clientY : q.top + q.height / 2, !!(this.sim && this.sim.active && !this.modalName)); }
       switch (a) {
         case 'continue': this.run = this.savedRun(); if (this.run) { this.findDay(); this.enterGame(); } else this.showMenu(); break;
         case 'new': if (this.savedRun() && !this.armed && !(run && (run.phase === 'won' || run.phase === 'over'))) { this.armed = true; b.innerHTML = 'Abandon saved run?<small>Tap again to confirm</small>'; setTimeout(() => (this.armed = false), 3000); return; } this.armed = false; this.showCommanders(); break;

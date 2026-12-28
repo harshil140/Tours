@@ -207,7 +207,7 @@
       this.counters = { collapse: 0, explosions: 0 };
       this.enemies = []; this.shots = []; this.beams = []; this.booms = []; this.pending = []; this.minions = []; this.fxq = [];
       this.rts = new Map(); this.time = 0; this.active = true; this.lost = false; this.nextEnemy = 1; this.goldFrac = 0; this.lastLabel = {};
-      this.haze = MAP.def.haze || 0; this.learn = MAP.def.learns && this.run.learn || null; this.learnt = OMW.learnt(this.run); this.camps = []; this.mines = []; this.drops = [];
+      this.haze = MAP.def.haze || 0; this.learn = MAP.def.learns && this.run.learn || null; this.learnt = OMW.learnt(this.run); this.camps = []; this.mines = []; this.fields = []; this.drops = [];
       this.limit = 900;
       const queue = this.queue = this.line(0); this.qi = 0;
       this.total = queue.length;
@@ -665,7 +665,7 @@
         }
         aims.forEach((e, i) => {
           const wait = i * 0.13, v = e.frozen > 0 ? 0 : e.speed * (1 - (e.chillT > 0 ? e.slow : 0)), p = MAP.pos(Math.min(MAP.length, e.d + v * (flight + wait)), {}, e.lane);
-          this.shots.push({ x: t.x, y: t.y, sx: t.x, sy: t.y, tx: p.x, ty: p.y, t: -wait, flight, tower: t, s, dmg: shot.dmg * (i ? OMW.SHELL : 1), kind, tube: i, side: i > 0, c: shot.golden ? '#ffd24a' : '#ff8a5a' });
+          this.shots.push({ x: t.x, y: t.y, sx: t.x, sy: t.y, tx: p.x, ty: p.y, t: -wait, flight, tower: t, s, dmg: shot.dmg * (i ? OMW.SHELL : 1), kind, tube: i, side: i > 0, c: shot.golden ? '#ffd24a' : ex.field ? def.color : '#ff8a5a' });
         });
       } else if (kind === 'chain' || kind === 'overload') {
         const seen = new Set(); let cur = target, px = t.x, py = t.y, dmg = shot.dmg, left = ex.chains, hits = 0, crits = 0;
@@ -748,13 +748,25 @@
       this.bus.emit('onTowerActivation', this, { tower: t, echo });
     }
 
+    /* frozen ground: whoever stands on it stays slow, and is bitten by the cold every 0.6 s. It never freezes anyone solid by itself */
+    stepFields(dt) {
+      for (const f of this.fields) {
+        f.left -= dt; if ((f.beat -= dt) > 0) continue; f.beat += 0.6;
+        for (const e of this.enemiesNear(f.x, f.y, f.r)) if (!e.def.fly) { e.chillT = Math.max(e.chillT, 0.9); e.slow = clamp(Math.max(e.slow, f.slow * (e.boss ? 0.5 : 1)), 0, 0.75); this.damage(e, f.dmg, { tower: f.tower, type: 'frost', dot: true }); }
+      }
+      if (this.fields.length) this.fields = this.fields.filter(f => f.left > 0);
+    }
     land(p) {
       const t = p.tower, s = p.s, ex = s.ex;
       let e = p.target;
       if (p.kind === 'mortar') {
         const radius = ex.radius * (p.side ? OMW.SHELL_SIZE : 1);
-        this.fx('impact', { x: p.tx, y: p.ty, kind: 'mortar', r: radius, gold: t.type === 'goldcannon' });
-        this.explode({ x: p.tx, y: p.ty, radius, dmg: p.dmg * (this.rng.next() < s.crit ? s.critMul : 1), tower: t, delay: 0, fromTower: true, color: p.c, loot: ex.loot });
+        if (ex.field) { /* an ice bomb: chills all it reaches and freezes the ground there */
+          this.fx('impact', { x: p.tx, y: p.ty, kind: 'icebomb', r: radius, life: ex.field });
+          for (const o of this.enemiesNear(p.tx, p.ty, radius + 0.15)) if (!o.def.fly) this.applyChill(o, ex.slow, t, ex.freezeNeed, ex.freezeDur);
+          if (this.fields.length > 14) this.fields.shift(); this.fields.push({ x: p.tx, y: p.ty, r: radius, left: ex.field, beat: 0.6, dmg: p.dmg * ex.fieldDmg, slow: ex.slow, tower: t });
+        } else this.fx('impact', { x: p.tx, y: p.ty, kind: 'mortar', r: radius, gold: t.type === 'goldcannon' });
+        this.explode({ x: p.tx, y: p.ty, radius, soft: !!ex.field, dmg: p.dmg * (this.rng.next() < s.crit ? s.critMul : 1), tower: t, delay: 0, fromTower: true, color: p.c, loot: ex.loot });
         return;
       }
       if (!e || e.dead) e = this.enemiesNear(p.tx, p.ty, 0.8)[0];
@@ -798,6 +810,7 @@
 
       this.stepEnemies(dt);
       if (!this.active) return;
+      this.stepFields(dt);
 
       this.stepSquads(dt);
       OMW.Hero.step(this, dt);
@@ -997,7 +1010,7 @@
     endWave() {
       this.bus.used = 0;
       this.payWave();
-      this.shots = []; this.beams = []; this.pending = []; this.minions = []; this.camps = []; this.mines = []; this.drops = [];
+      this.shots = []; this.beams = []; this.pending = []; this.minions = []; this.camps = []; this.mines = []; this.fields = []; this.drops = [];
       this.rts = new Map();
       this.active = false;
     }

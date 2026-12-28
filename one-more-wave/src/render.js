@@ -155,9 +155,9 @@
     }
     drawTowerAt(t, type, angle, anim, time, tier) {
       const c = this.c, k = this.scale / Art.TILE, d = TOWERS[type];
-      const aims = type === 'mirror' || d.kind === 'bolt' || type === 'mortar' || type === 'goldcannon' || type === 'parasite' || type === 'frozeninfection';
+      const aims = type === 'mirror' || d.kind === 'bolt' || d.kind === 'mortar' || type === 'parasite' || type === 'frozeninfection';
       const bucket = aims ? ((Math.round(angle / TAU * 16) % 16) + 16) % 16 : 0;
-      const frame = d.kind === 'bolt' || type === 'mortar' || type === 'goldcannon' ? 0 : Math.floor((time * 0.8 % 1) * 8);
+      const frame = d.kind === 'bolt' || d.kind === 'mortar' ? 0 : Math.floor((time * 0.8 % 1) * 8);
       const img = this.sprite(type + ':' + Math.min(4, tier) + ':' + bucket + ':' + frame, 84, 92, 42, 54, g => Art.drawTower(g, type, bucket / 16 * TAU, frame / 8, tier));
       /* firing: a quick squash and stretch from the base */
       const kick = anim > 0 ? anim / 0.18 : 0, sx = 1 + kick * 0.09, sy = 1 - kick * 0.07;
@@ -189,7 +189,7 @@
       for (const f of sim.fxq) {
         switch (f.k) {
           case 'num': if (this.opts.numbers) this.number(f); if (f.crit) this.burst(f.x, f.y, '#ffe36b', 4, 2.4, 0.05); break;
-          case 'boom': if (!f.soft && this.booms.length < 30) this.booms.push({ x: f.x, y: f.y, r: f.r, c: f.c, t: 0 }); this.burst(f.x, f.y, f.c, 12, f.r * 3, 0.09); this.burst(f.x, f.y, '#fff3c0', 4, f.r * 2, 0.05); A.play('boom'); break;
+          case 'boom': if (!f.soft && this.booms.length < 30) this.booms.push({ x: f.x, y: f.y, r: f.r, c: f.c, t: 0 }); this.burst(f.x, f.y, f.c, 12, f.r * 3, 0.09); this.burst(f.x, f.y, f.soft ? '#f4fdff' : '#fff3c0', 4, f.r * 2, 0.05); A.play('boom'); break;
           case 'bolt': if (this.arcs.length < 90) this.arcs.push({ f, t: 0, life: 0.14, jag: true }); A.play('bolt'); break;
           case 'impact': case 'pulse': case 'storm': case 'hex': this.strikeFx(f); break;
           case 'zap': A.play('bolt'); break;

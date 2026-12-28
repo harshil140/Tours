@@ -65,7 +65,7 @@
   } } });
   add('glacial_clock', 'rare', 'Glacial Clock', ['frost', 'time'], 'Each freeze shaves 0.25s off the cooldown of every tower in the freezer\'s range.', { max: 2, on: { onFreeze(sim, ev, n) { if (!ev.tower) return; const l = sim.neighbors(ev.tower).concat(ev.tower); let any = 0; for (const t of l) any += sim.reduceCooldown(t, 0.25 * n); if (any) sim.synergy('Glacial Clock', ev.tower.x, ev.tower.y); } } });
   add('resonance', 'rare', 'Siege Choir', ['explosive', 'adjacency', 'support'], 'Every attack by a tower in its range charges a Mortar or Cannon: +5% damage and wider blast per charge, spent on firing.', { tower: 'mortar', max: 2, on: { onTowerActivation(sim, ev, n) {
-    for (const t of sim.run.towers) if ((t.type === 'mortar' || t.type === 'goldcannon') && t !== ev.tower && sim.isAdjacent(t, ev.tower)) { const rt = sim.rt(t); rt.charge = Math.min(60, rt.charge + n); }
+    for (const t of sim.run.towers) if (OMW.TOWERS[t.type].kind === 'mortar' && t !== ev.tower && sim.isAdjacent(t, ev.tower)) { const rt = sim.rt(t); rt.charge = Math.min(60, rt.charge + n); }
   } } });
   add('war_chest', 'rare', 'War Chest', ['gold', 'economy'], '+1% damage (multiplicative) per 10 unspent gold, up to 2.5x.', { max: 2, mod(s, c) { s.mul *= 1 + Math.min(1.5 * c.n, c.sim.run.gold / 1000 * c.n); } });
   add('pathogen', 'rare', 'Pathogen Clock', ['poison', 'infect', 'time'], 'Poisoned or infected kills reduce every tower\'s cooldown by 0.05s.', { max: 3, on: { onKill(sim, ev, n) { if (ev.enemy.poisonN <= 0 && ev.enemy.infectT <= 0) return; let any = 0; for (const t of sim.run.towers) any += sim.reduceCooldown(t, 0.05 * n); if (any) sim.synergy('Pathogen Clock', ev.enemy.x, ev.enemy.y); } } });

@@ -98,7 +98,7 @@ test('every fusion can be forged and uses its mechanic', () => {
     const run = setup([[f.a, 3, 2], [f.b, 4, 2]], [], { gold: 1000, wave: 6 }); run.gift = 1000; /* given, not earned: they stay as healthy as ever */
     const [a, b] = run.towers;
     assert.strictEqual(Run.fuse(run, a, f.result), null, 'needs upgrades');
-    for (const t of [a, b]) { t.a = 1; t.b = 1; }
+    for (const t of [a, b]) { t.a = 2; t.b = 1; } assert.strictEqual(Run.fuse(run, a, f.result), null, 'nearly is not enough'); a.a = 3; assert.strictEqual(Run.fuse(run, a, f.result), null, 'both of them'); b.a = 3;
     const n = Run.fuse(run, a, f.result);
     assert.ok(n && n.type === f.result && run.towers.length === 1);
     run.towers.push(Run.newTower(run, 'ballista', 6, 2, 0));
@@ -488,7 +488,7 @@ test('one-time skills are cheap at the shop, a few per visit', () => {
 });
 test('two towers can be fused in the middle of a wave', () => {
   for (const f of OMW.FUSIONS) {
-    const run = setup(ROW2([f.a, f.b]), [], { gold: 5000, wave: 8, hp: 1e9 }); for (const t of run.towers) { t.a = 2; t.x += 0; }
+    const run = setup(ROW2([f.a, f.b]), [], { gold: 5000, wave: 8, hp: 1e9 }); for (const t of run.towers) { t.a = 3; t.b = 1; }
     const sim = new Sim(run); run.phase = 'combat'; sim.startWave('normal'); for (let i = 0; i < 5 / OMW.DT; i++) sim.step(OMW.DT);
     const n = Run.fuse(run, run.towers.find(t => t.type === f.a), f.result); assert.ok(n, f.result); sim.refresh(); sim.resolve(); assert.ok(!sim.active && run.towers.includes(n), f.result); Run.finishWave(run, sim); assert.equal(run.phase, 'build');
   }
@@ -741,4 +741,13 @@ test('wealth wakes them: 600 gold held or 800 earned makes every enemy three tim
   const spent = fresh(); spent.gold = 700; Run.wealth(spent); spent.gold = 0; assert.ok(Run.wealth(spent), 'spending it does not send them back to sleep'); assert.equal(Run.deserialize(Run.serialize(spent)).rich, true);
   const gift = fresh(), g = new Sim(gift); for (let i = 0; i < 4; i++) OMW.ITEMS.coins.use(g); assert.equal(gift.gold, 2150); assert.ok(!Run.wealth(gift), 'a purse is a gift'); g.gold(449, null); assert.ok(!gift.rich); g.gold(1, null); assert.ok(gift.rich, 'own gold beside it counts');
   const slow = fresh(), s = new Sim(slow); s.startWave('normal'); const before = s.spawn('grunt', 0, 0).maxHp; for (let i = 0; i < 16; i++) { s.gold(50, null); s.spend(200); } assert.equal(Run.earned(slow), 800); assert.ok(slow.rich, 'earned, though never held'); assert.equal(s.spawn('grunt', 0, 0).maxHp, before, 'only from the next wave on');
+});
+
+test('Frost Mortar: ice bombs wound and chill an area and leave frozen ground that slows and hurts, but not flyers', () => {
+  assert.ok(FUSIONS.some(f => f.result === 'frostmortar' && f.a === 'mortar' && f.b === 'frost'));
+  const run = Run.create('marshal', 7, 'lagoon'); run.hp = run.maxHp = 1e6; run.towers = [Run.newTower(run, 'frostmortar', MAP.sites[0][0], MAP.sites[0][1], 0)]; const sim = new Sim(run); sim.startWave('normal'); sim.queue.length = 0; sim.qi = 0;
+  const t = run.towers[0], s = sim.stats4(t), a = sim.spawn('tank', 6, 0), far = sim.spawn('tank', 20, 0), bird = sim.spawn('raven', 6, 0); Object.assign(bird, { x: a.x, y: a.y }); const hp = [a.hp, far.hp];
+  sim.land({ kind: 'mortar', tower: t, s, tx: a.x, ty: a.y, dmg: 40, c: '#fff' }); assert.ok(a.slow >= s.ex.slow && a.chillN === 1 && !(bird.chillN > 0) && !(far.chillN > 0)); assert.equal(sim.fields.length, 1);
+  const at = [a.x, a.y]; let struck = 0, last = a.hp; for (let i = 0; i < 100; i++) { Object.assign(a, { x: at[0], y: at[1] }); sim.stepFields(1 / 30); if (a.hp + a.shield < last) { struck++; } last = a.hp + a.shield; } assert.ok(struck >= 4, 'the frozen ground bites: ' + struck); assert.ok(a.hp < hp[0] && far.hp === hp[1]); assert.equal(sim.fields.length, 0, 'and thaws');
+  for (let i = 0; i < 2; i++) sim.land({ kind: 'mortar', tower: t, s, tx: a.x, ty: a.y, dmg: 1, c: '#fff' }); assert.ok(a.frozen > 0, 'the third blast freezes');
 });

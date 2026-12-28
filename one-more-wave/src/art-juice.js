@@ -47,6 +47,7 @@
   const consume = R.consume;
   R.consume = function (sim) {
     if (on(this)) for (const f of sim.fxq) {
+      if (f.k === 'impact' && f.kind === 'icebomb') { light(this, f.x, f.y, f.r * 1.5, '#9fe6ff', .45, .3); spray(this, 9, f.x, f.y, .4, 'shard', ['#e8fbff', '#9fe0fa', '#5fb8e8'], 3, 3.2, .1, .7, 9); continue; }
       if (f.k === 'impact') {
         const c = HIT[f.kind] || HIT.bolt;
         if (f.kind === 'mortar') { explode(this, f.x, f.y, f.r || 1, f.gold ? '#ffd24a' : '#ff8a2a'); continue; }
@@ -105,7 +106,7 @@
       m.lv = lv; m.type = type; m.a = t.a; m.b = t.b; m.emp = t.emp;
     } else if (anim > m.anim + 1e-4 && type !== 'barracks' && type !== 'royalguard') {
       if (type === 'venom') spray(this, 5, t.x, t.y, z, 'drop', ['#6cc22a', '#a8e85a'], .9, 2, .035, .4, 9);
-      else if ((type === 'mortar' || type === 'goldcannon') && Art.tubes(type)) light(this, t.x, t.y, 1, '#ff9a4a', .3, .16); /* flame and smoke come from each tube in turn: R.lob */
+      else if (OMW.TOWERS[type].kind === 'mortar' && Art.tubes(type)) light(this, t.x, t.y, 1, type === 'frostmortar' ? '#8fdcff' : '#ff9a4a', .3, .16); /* flame and smoke come from each tube in turn: R.lob */
       else if (type === 'mortar' || type === 'goldcannon') { light(this, t.x, t.y, 1, '#ff9a4a', .5, .16); emit(this, { x: t.x, y: t.y, z, kind: 'puff', c: '#ff9a4a', s: .15, life: .13 }); /* pale powder smoke that climbs and thins out */ const ux = Math.cos(ang), uy = Math.sin(ang), mx = t.x + ux * .3, my = t.y + uy * .12, mz = z + .16 - uy * .2;
         for (let i = 0; i < 7; i++) emit(this, { x: mx, y: my, z: mz, kind: 'smoke', c: ['#e4ded4', '#c4bdb2', '#d8d2c8'][i % 3], vx: ux * rand(.2, 2.2) + rand(-.25, .25), vy: uy * rand(.1, 1) , vz: rand(.35, 1) - uy * rand(0, 1), s: rand(.1, .19), life: rand(.7, 1.4), g: -.35, drag: 2.6 });
         spray(this, 5, mx, my, mz, 'spark', ['#ffb45a', '#fff0c0'], 1.8, 1.4, .03, .3, 4, 2); }

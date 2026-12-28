@@ -162,6 +162,11 @@
       dmg: 90, cd: 2.6, range: 5, minRange: 0.8, crit: 0.1, ex: { radius: 1.4, tubes: 3, ammo: 3, wealth: 0.0015, loot: 1 },
       desc: 'Three golden tubes lob coin shot at three targets (3 gold a volley). Damage grows with your treasury and blast kills drop loot.', good: 'Rich economies', bad: 'Empty pockets', target: 'first', paths: []
     },
+    frostmortar: {
+      name: 'Frost Mortar', cost: 0, color: '#8fdcff', kind: 'mortar', fused: true, tags: ['explosive', 'frost', 'status'],
+      dmg: 64, cd: 2.7, range: 4.8, minRange: 0.8, crit: 0.05, ex: { radius: 1.35, tubes: 3, slow: 0.4, freezeNeed: 3, freezeDur: 1.3, field: 3, fieldDmg: 0.08 },
+      desc: 'Three tubes lob ice bombs at three targets. Each blast wounds and chills everyone in it, and leaves the ground frozen for 3 seconds: whoever walks there is slowed and hurt. The third blast freezes.', good: 'Crowds on the ground, bends and crossings', bad: 'Flyers, point-blank range', target: 'first', paths: []
+    },
     overload: {
       name: 'Overload Engine', cost: 0, color: '#d06bff', kind: 'overload', fused: true, tags: ['lightning', 'energy', 'crit', 'support'],
       dmg: 28, cd: 0.6, range: 2.8, crit: 0.2, ex: { chains: 5, falloff: 0.9, critChains: 2, capacity: 20, boostRate: 0.6, boostDmg: 0.3, boostDur: 3, growth: 0.04 },
@@ -220,6 +225,7 @@
     { result: 'plaguefire', a: 'inferno', b: 'venom' },
     { result: 'thunderstorm', a: 'frost', b: 'tesla' },
     { result: 'goldcannon', a: 'mortar', b: 'midas' },
+    { result: 'frostmortar', a: 'mortar', b: 'frost' },
     { result: 'overload', a: 'reactor', b: 'tesla' },
     { result: 'frozeninfection', a: 'parasite', b: 'frost' },
     { result: 'royalguard', a: 'barracks', b: 'midas' },
@@ -235,5 +241,5 @@
   OMW.SHELL = 0.35;          /* what each further shell of a mortar's volley deals, and */
   OMW.SHELL_SIZE = 0.8;      /* how wide it blasts, next to the first */
   OMW.FUSION_COST = 120;
-  OMW.FUSION_TIERS = 2;      /* upgrade tiers each ingredient needs */
+  OMW.FUSION_TIERS = 4;      /* upgrade tiers each ingredient needs: all a tower can have, one path to the third and the other to the first (the player's rule). Empower is not asked for */
 })();

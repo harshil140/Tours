@@ -81,7 +81,7 @@ Art.brazier = function (c, x, y, flicker) {
 /* ---------- towers on the board: taller sprites for the new silhouettes ---------- */
 R.drawTowerAt = function (t, type, angle, anim, time, tier) {
   const c = this.c, k = this.scale / Art.TILE;
-  const aims = ['mirror', 'ballista', 'dragonbow', 'winterbow', 'stormlance', 'serpentbow', 'mortar', 'goldcannon', 'parasite', 'frozeninfection'].includes(type);
+  const aims = ['mirror', 'ballista', 'dragonbow', 'winterbow', 'stormlance', 'serpentbow', 'mortar', 'goldcannon', 'frostmortar', 'parasite', 'frozeninfection'].includes(type);
   const bucket = aims ? ((Math.round(angle / TAU * 16) % 16) + 16) % 16 : 0;
   const frame = Math.floor((time * .7 % 1) * 6);
   const img = this.budget(type + ':' + Math.min(4, tier), type + ':' + Math.min(4, tier) + ':' + bucket + ':' + frame, 84, 100, 42, 68, g => Art.drawTower(g, type, bucket / 16 * TAU, frame / 6, tier));

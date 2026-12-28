@@ -30,7 +30,7 @@
         else if (f.kind === 'bone') { if (some(.9)) this.playSheet('magic', f.x, f.y, 1.2, .5, { dy: .2 }); }
         else if (f.kind === 'midas') { if (some(.5)) this.playSheet('gold', f.x, f.y, 1.05, .6, j); }
       }
-      else if (f.k === 'boom') this.playSheet('explosion', f.x, f.y, Math.min(2.8, .9 + f.r * 1.2), .62, { dy: .2 });
+      else if (f.k === 'boom' && !f.soft) this.playSheet('explosion', f.x, f.y, Math.min(2.8, .9 + f.r * 1.2), .62, { dy: .2 });
       else if (f.k === 'storm') { if (!this.strip) this.playSheet('lightning', f.x, f.y, 2, .5, { dy: .2 }); this.playSheet('zap', f.x, f.y, 1.7, .5, { dy: .2 }); }
       else if (f.k === 'hex') this.playSheet('magic', f.x, f.y, Math.min(3, f.r * 1.7), .6, { dy: .3 });
       else if (f.k === 'coin') { if (some(.8)) this.playSheet('gold', f.x, f.y, 1.4, .8, { dy: .15 }); }

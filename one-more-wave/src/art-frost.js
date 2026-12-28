@@ -98,9 +98,23 @@
     for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + u(-.4, .4), v = u(.5, 1.1) * z; r.snow('puff', x, y + .1, { vx: Math.cos(a) * v, vy: Math.sin(a) * v * .5, z: u(.05, .3), vz: u(.15, .5), s: u(.5, .8) * z, life: u(.6, 1.05), a: .85 }); }
     for (let i = 0; i < 10; i++) { const a = u(0, TAU), v = u(.4, 1.5) * z; r.snow('flake', x, y + .1, { vx: Math.cos(a) * v, vy: Math.sin(a) * v * .5, z: u(.1, .5), vz: u(.8, 2), g: 3, s: u(.07, .16), life: u(.8, 1.3), i: i % 3 ? 0 : 1 }); }
   }
+  /* the Frost Mortar's bomb: a ball of ice, cut like a jewel, with a white heart */
+  let ball; Art.iceBall = function (c, x, y, r, a) {
+    if (!ball) ball = sheet(96, 96, g => { g.translate(48, 48); const n = 9, p = Array.from({ length: n }, (_, i) => { const b = i / n * TAU, d = 38 + (i % 3) * 3; return [Math.cos(b) * d, Math.sin(b) * d]; }), h = Array.from({ length: 5 }, (_, i) => { const b = i / 5 * TAU + .3; return [Math.cos(b) * 17 - 4, Math.sin(b) * 17 - 5]; }), path = l => { g.beginPath(); l.forEach((v, i) => g[i ? 'lineTo' : 'moveTo'](v[0], v[1])); g.closePath(); }; g.lineJoin = 'round';
+      const q = g.createRadialGradient(-12, -14, 2, 0, 0, 44); q.addColorStop(0, '#fff'); q.addColorStop(.4, '#b9ecff'); q.addColorStop(.8, '#4fa8dc'); q.addColorStop(1, '#1f5f98'); path(p); g.fillStyle = q; g.fill(); g.lineWidth = 4; g.strokeStyle = '#174a78'; g.stroke();
+      p.forEach((v, i) => { path([v, p[(i + 1) % n], h[Math.round(i / n * 5) % 5]]); g.fillStyle = i % 2 ? 'rgba(255,255,255,.3)' : 'rgba(20,80,140,.2)'; g.fill(); }); path(h); g.fillStyle = 'rgba(255,255,255,.62)'; g.fill(); g.lineWidth = 1.6; g.strokeStyle = '#ffffffc0'; g.stroke(); });
+    c.save(); c.translate(x, y); c.rotate(a); c.drawImage(ball, -r * 1.1, -r * 1.1, r * 2.2, r * 2.2); c.restore();
+  };
+  /* where it bursts: crystals shoot up in a ring, powder snow rolls outwards, and the ground stays white as long as it is frozen */
+  function bomb(r, f) {
+    const u = (a, b) => a + Math.random() * (b - a), { x, y, r: z } = f; r.snow('rime', x, y + .1, { s: z * 2.35, life: f.life + .4, a: .95 }); r.snow('rime', x, y + .1, { s: z * 1.5, life: f.life, a: .7 }); r.snow('ice', x, y + .3, { s: z * 1.25, life: 1.1 });
+    for (let i = 0; i < 5; i++) { const a = i / 5 * TAU + u(-.3, .3), d = z * u(.5, .72); r.snow('ice', x + Math.cos(a) * d, y + .15 + Math.sin(a) * d * .6, { s: z * u(.45, .7), life: u(.8, 1.4) }); }
+    for (let i = 0; i < 11; i++) { const a = i / 11 * TAU + u(-.2, .2), v = z * u(1.3, 2.1); r.snow('puff', x + Math.cos(a) * .15, y + .1 + Math.sin(a) * .1, { vx: Math.cos(a) * v, vy: Math.sin(a) * v * .55, z: u(.05, .25), vz: u(.2, .6), s: z * u(.55, .85), life: u(.7, 1.2), a: .8 }); }
+    for (let i = 0; i < 14; i++) { const a = u(0, TAU), v = z * u(.4, 1.4); r.snow('flake', x, y + .1, { vx: Math.cos(a) * v, vy: Math.sin(a) * v * .5, z: u(.2, .7), vz: u(1.2, 2.6), g: 3, s: u(.08, .18), life: u(.9, 1.6), i: i % 3 ? 0 : 1 }); }
+  }
   const eat2 = R.consume;
   R.consume = function (sim) {
-    for (const f of sim.fxq) { if (f.k === 'impact' && f.kind === 'frost') burst(this, f.x, f.y, 1); else if (f.k === 'freeze') burst(this, f.x, f.y, 1.25);
+    for (const f of sim.fxq) { if (f.k === 'impact' && f.kind === 'icebomb') bomb(this, f); else if (f.k === 'impact' && f.kind === 'frost') burst(this, f.x, f.y, 1); else if (f.k === 'freeze') burst(this, f.x, f.y, 1.25);
       else if (f.k === 'ring' && f.c === '#9fe6ff') for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; this.snow('puff', f.x + Math.cos(a) * f.r * .35, f.y + Math.sin(a) * f.r * .3, { vx: Math.cos(a) * f.r * .9, vy: Math.sin(a) * f.r * .6, z: .12, vz: .15, s: .6, life: .8, a: .7 }); } }
     return eat2.apply(this, arguments);
   };

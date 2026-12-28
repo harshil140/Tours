@@ -873,7 +873,7 @@
     lastStand() {
       if (!this.pk.stand || this.run.stood) return false; this.run.stood = true; this.run.hp = this.pk.stand;
       for (const e of [...this.enemies]) if (!e.dead) { this.applyChill(e, 0.6, null, 1, 1); if (!e.dead) e.frozen = Math.max(e.frozen, e.boss ? 2 : 4); }
-      this.fx('frostbomb', { left: 4 }); this.fx('label', { x: MAP.cols - 2, y: MAP.way[MAP.way.length - 1][1], text: 'Last Stand' }); return true;
+      this.fx('frostbomb', { left: 4 }); this.fx('label', { x: MAP.door - 1.5, y: MAP.way[MAP.way.length - 1][1], text: 'Last Stand' }); return true;
     }
     /* nobody lingers where nothing can hurt them: with no tower, soldier or commander near, enemies break into a run */
     hurried(e) {

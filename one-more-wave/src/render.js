@@ -98,7 +98,7 @@
     /* the citadel gate the road ends at */
     paintGate(c) {
       const K = Art.kit(c), { rect, rr, F, S, path, glow } = K, s = this.scale, k = s / Art.TILE;
-      const last = MAP.way[MAP.way.length - 1], x = MAP.cols - 0.62;
+      const last = MAP.way[MAP.way.length - 1], x = MAP.door - 0.12;
       c.save(); c.translate(this.sx(x, last[1]), this.sy(x, last[1])); if (this.portrait) c.rotate(Math.PI / 2); c.scale(k, k);
       glow(-6, 0, 40, '#ff3b3b', .5);
       rr(-9, -27, 21, 54, 3); F('#2d2a38'); S('#6f6880', 1.5);
@@ -207,7 +207,7 @@
           case 'coin': this.burst(f.x, f.y, '#ffd24a', 4, 1.6, 0.06, 4); A.play('coin'); break;
           case 'freeze': this.burst(f.x, f.y, '#cdf4ff', 8, 1.6, 0.06); A.play('freeze'); break;
           case 'shake': if (this.opts.shake) this.shake = Math.max(this.shake, f.a); break;
-          case 'leak': this.burst(MAP.cols - 0.6, f.y, '#ff4a5a', 24, 3, 0.1); if (this.opts.shake) this.shake = 7; A.play('leak'); break;
+          case 'leak': this.burst(MAP.door - 0.1, f.y, '#ff4a5a', 24, 3, 0.1); if (this.opts.shake) this.shake = 7; A.play('leak'); break;
         }
       }
       sim.fxq.length = 0;

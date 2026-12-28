@@ -18,7 +18,7 @@
     meteor: { price: 25, shelf: 1, name: 'Meteor', art: 'i_catapult_strike', aim: true, r: 1.7, show: ['marshal', 0], desc: 'A burning rock falls from the sky.',
       use(sim, x, y, u) { sim.explode({ x, y, radius: this.r, dmg: u * 7, delay: 0, hero: true, color: '#ff8a3a' }); for (const e of sim.enemiesNear(x, y, this.r)) sim.applyBurn(e, 5, u * 0.12, null, true); sim.fx('shake', { a: 9 }); } },
     heal: { price: 35, shelf: 1, name: 'Healing Draught', art: 'u_heart', r: 0, desc: 'The citadel recovers 5 health at once.',
-      ready: run => run.hp < run.maxHp, use(sim) { sim.run.hp = Math.min(sim.run.maxHp, sim.run.hp + 5); sim.fx('ring', { x: MAP.cols - 1, y: MAP.way[MAP.way.length - 1][1], r: 1.6, c: '#8effa0' }); } },
+      ready: run => run.hp < run.maxHp, use(sim) { sim.run.hp = Math.min(sim.run.maxHp, sim.run.hp + 5); sim.fx('ring', { x: MAP.door - .5, y: MAP.way[MAP.way.length - 1][1], r: 1.6, c: '#8effa0' }); } },
     /* a gift, not for sale; `calm`: may also be used between waves, when gold is spent */
     coins: { name: 'Royal Purse', art: 'u_coins', r: 0, gift: true, calm: true, gold: 500, desc: '500 gold at once, in a fight or between waves.', use(sim) { sim.run.gold += this.gold; } }
   };

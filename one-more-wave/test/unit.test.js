@@ -241,7 +241,7 @@ test('every map is playable: road crosses the board, room to build, saves round-
     const packed = []; for (const [x, y] of MAP.sites) if (packed.every(p => Math.hypot(p[0] - x, p[1] - y) >= OMW.SPACE)) packed.push([x, y]);
     assert.ok(packed.length >= (m.fit ? 22 : m.view ? 30 : 40) && packed.length <= 95, m.id + ' room for ' + packed.length);
     if (m.zones) m.zones.forEach((z, i) => assert.ok(packed.filter(p => MAP.zone(...p) === i).length >= 2, m.id + ' clearing ' + i));
-    assert.ok(MAP.pos(0, {}).x < 0 && MAP.pos(MAP.length, {}).x > MAP.cols - 1.5 && MAP.length > 35, m.id + ' runs left to right');
+    assert.ok(MAP.pos(0, {}).x < 0 && MAP.pos(MAP.length, {}).x > MAP.door - 1 && MAP.length > 35, m.id + ' runs from the left edge to the gate');
     const sim = new Sim(run); sim.startWave('normal'); sim.resolve();
     assert.ok(!sim.active, m.id);
     OMW.useMap('citadel');
@@ -262,7 +262,7 @@ test('risk levels climb with the wave and the daily challenge is fixed per date'
   assert.strictEqual(a.daily, '2026-03-01');
   const seen = new Set();
   for (let i = 1; i <= 28; i++) seen.add(Run.daily('2026-02-' + i).map);
-  assert.deepStrictEqual([...seen].sort(), ['blossom', 'lagoon', 'monsoon'], 'only the lands on offer, and all of them');
+  assert.deepStrictEqual([...seen].sort(), ['blossom', 'desert', 'lagoon', 'monsoon'], 'only the lands on offer, and all of them');
 });
 
 test('higher risk rewards ailments; Normal is untouched', () => {
@@ -408,7 +408,7 @@ test('a barracks squad can be posted along the road and holds there', () => {
   assert.strictEqual(JSON.parse(JSON.stringify(run)).towers.find(o => o.id === t.id).post, t.post, 'the post is saved');
 });
 test('a barracks flag goes down on the road inside the circle and nowhere else', () => {
-  for (const map of ['blossom', 'lagoon', 'monsoon']) {
+  for (const map of ['blossom', 'lagoon', 'monsoon', 'desert']) {
     const run = Run.create('engineer', 5, map), M = OMW.MAP; let n = 0, hit = 0, miss = 0;
     for (const [x, y] of M.sites) {
       run.towers = []; if (n > 5 || M.away(x, y) > 1.4 || !Run.canPlace(run, x, y)) continue; n++; const t = Run.newTower(run, 'barracks', x, y); run.towers = [t]; const sim = new Sim(run), far = sim.reach(t);
@@ -495,7 +495,7 @@ test('two towers can be fused in the middle of a wave', () => {
 });
 test('each land has its own twenty waves, and seeds vary them', () => {
   const plans = (map, seed) => { OMW.useMap(map); return Array.from({ length: 20 }, (_, i) => OMW.wavePlan(seed, i + 1, 'normal').map(g => g.type).join()); };
-  for (const m of ['blossom', 'lagoon', 'monsoon']) { assert.equal(OMW.WAVES[m].length, 20); for (const w of OMW.WAVES[m]) for (const p of w) for (const [type, n] of p) assert.ok(ENEMIES[type] && n > 0, type); for (const w of [5, 10, 15, 20]) assert.ok(OMW.WAVES[m][w - 1].every(p => p.some(g => ENEMIES[g[0]].boss))); }
+  for (const m of ['blossom', 'lagoon', 'monsoon', 'desert']) { assert.equal(OMW.WAVES[m].length, 20); for (const w of OMW.WAVES[m]) for (const p of w) for (const [type, n] of p) assert.ok(ENEMIES[type] && n > 0, type); for (const w of [5, 10, 15, 20]) assert.ok(OMW.WAVES[m][w - 1].every(p => p.some(g => ENEMIES[g[0]].boss))); }
   const a = plans('citadel', 1), b = plans('gorge', 1); assert.ok(a.filter((p, i) => p === b[i]).length <= 2); assert.deepEqual(plans('citadel', 1), a); assert.ok([2, 3, 4, 5].some(s => plans('citadel', s).join('|') !== a.join('|')));
 });
 test('fifteen royal purses in every mode, never filled again; fewer frost bombs in every harder one', () => {
@@ -509,7 +509,7 @@ test('fifteen royal purses in every mode, never filled again; fewer frost bombs 
 });
 test('battle items: used once, refilled by a boss, and each does its job', () => {
   const { Run, Sim, Items, MAP } = OMW;
-  for (const map of ['blossom', 'lagoon', 'monsoon']) {
+  for (const map of ['blossom', 'lagoon', 'monsoon', 'desert']) {
     const run = Run.create('engineer', 5, map); run.wave = 7; run.hp = 1e5; run.maxHp = 1e5 + 9; run.towers = []; run.hero = { x: 1, y: 7 }; Items.stock(run); const sim = new Sim(run);
     assert.equal(Items.use(sim, 'heal'), false, 'only during a wave'); sim.startWave('normal'); for (let i = 0; i < 6 / OMW.DT; i++) sim.step(OMW.DT);
     assert.ok(Items.use(sim, 'heal') && run.hp > 1e5 && !Items.use(sim, 'heal'));
@@ -553,7 +553,7 @@ test('the building grid: every tower keeps its own ground, and links with all th
   /* any two towers inside each other's circles show a link: Frost and Venom two tiles apart, but not when only one reaches */
   { const f = at('frost', 0, 0, 920), v = at('venom', 1.2, 1.6, 921), g = at('barracks', -2, 0, 922), q = l => l.map(p => [p.a.type, p.b.type].sort().join()); run.towers = [f, v]; assert.deepEqual(q(sim().pairs()), ['frost,venom']); run.towers = [f, g]; assert.deepEqual(q(sim().pairs()), []); }
   /* before a tower stands, the preview names every tower it will link with, across the road too; once it stands the line over the road is hidden, the link is not */
-  for (const m of ['lagoon', 'monsoon', 'citadel']) {
+  for (const m of ['lagoon', 'monsoon', 'desert', 'citadel']) {
     const r = Run.create('marshal', 3, m); let over = 0, beside = 0;
     for (const base of MAP.sites.filter((_, i) => i % 61 === 0)) for (const [px, py] of MAP.sites.filter((q, i) => i % 5 === 0 && Math.hypot(q[0] - base[0], q[1] - base[1]) < 3)) {
       const a = { ...Run.newTower(r, 'frost', ...base), id: 1 }, b = { ...Run.newTower(r, 'midas', px, py), id: 2 }; if (OMW.apart(a, b) < 1) continue;
@@ -572,7 +572,7 @@ test('the building grid: every tower keeps its own ground, and links with all th
   assert.ok(Run.fusionOptions(run, p).find(o => o.recipe === f).adjacent); assert.ok(Run.move(run, q, x + 1, y), 'a quarter step');
   q.x = x + far - .05; q.y = y; assert.ok(Run.fusionOptions(run, p).find(o => o.recipe === f).adjacent); q.x = x + far + .1; assert.ok(!Run.fusionOptions(run, p).find(o => o.recipe === f).adjacent);
   /* no spot has room for more neighbours than before */
-  for (const m of ['blossom', 'lagoon', 'monsoon']) { const r = Run.create('marshal', 1, m), n = Run.nearest(r, r.towers[0].x, r.towers[0].y); assert.ok(n && Math.hypot(n.x - r.towers[0].x, n.y - r.towers[0].y) >= 1); }
+  for (const m of ['blossom', 'lagoon', 'monsoon', 'desert']) { const r = Run.create('marshal', 1, m), n = Run.nearest(r, r.towers[0].x, r.towers[0].y); assert.ok(n && Math.hypot(n.x - r.towers[0].x, n.y - r.towers[0].y) >= 1); }
 });
 
 test('the hours only colour the picture: a day comes round, and no rule reads the clock', () => {
@@ -684,7 +684,7 @@ test('the rarer a card, the seldomer it lies on the counter', () => {
   assert.ok(n.common > n.rare && n.rare > n.epic * 3 && n.epic > n.legendary * 3 && n.legendary > 0, JSON.stringify(n)); assert.ok(n.epic / all < 0.1 && n.legendary / all < 0.02, JSON.stringify(n));
 });
 test('great waves: three times the enemies, two bosses after wave seven, one more on nightmare, spread over the wave', () => {
-  for (const map of ['blossom', 'lagoon', 'monsoon']) { OMW.useMap(map); for (let w = 1; w <= 25; w++) for (const diff of ['normal', 'nightmare']) {
+  for (const map of ['blossom', 'lagoon', 'monsoon', 'desert']) { OMW.useMap(map); for (let w = 1; w <= 25; w++) for (const diff of ['normal', 'nightmare']) {
     const plan = OMW.wavePlan(5, w, diff), lords = plan.filter(g => g.boss), want = (w % 5 ? 0 : w > 7 ? 2 : 1) + (diff === 'nightmare' ? 1 : 0); assert.equal(lords.length, want, map + w + diff); assert.equal(new Set(lords.map(g => g.type)).size, want, 'all different');
     assert.ok(plan.reduce((a, g) => a + g.count, 0) >= 15);
     const run = Run.create('engineer', 5, map); run.wave = w; const sim = new Sim(run); sim.wave = w; sim.diffId = diff; const line = sim.line(0), end = line[line.length - 1].at, at = line.filter(q => ENEMIES[q.type].boss).map(q => q.at / end);

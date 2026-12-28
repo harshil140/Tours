@@ -11,7 +11,7 @@ const THEMES = {
   mire: { wall: '#26322c', ground: '#34443a', gap: '#101a14', road: '#9a8a62', stone: '#aa9a70', curb: '#4e5a34', fire: '#8ee04a', accent: '#a8c860', fog: '#6ac83a' },
   ember: { wall: '#382626', ground: '#44343a', gap: '#1a0e0e', road: '#a88270', stone: '#bc9480', curb: '#5a2c22', fire: '#ff5a1f', accent: '#ff8a4a', fog: '#ff4a1a' }
 };
-const BY_MAP = { citadel: 'citadel', gorge: 'frost', temple: 'citadel', blossom: 'citadel', lagoon: 'citadel', monsoon: 'citadel' };
+const BY_MAP = { citadel: 'citadel', gorge: 'frost', temple: 'citadel', blossom: 'citadel', lagoon: 'citadel', monsoon: 'citadel', desert: 'citadel' };
 OMW.THEMES = THEMES;
 OMW.themeOf = id => THEMES[BY_MAP[id] || 'citadel'];
 
@@ -63,7 +63,7 @@ R.drawPortal = function (T) {
   const rift = this.budget('rift', 'rift:' + rf, 112, 120, 56, 62, g => drawRift(g, rf / 24));
   const gate = this.budget('gate' + st, 'gate' + st + ':' + gf, 112, 120, 56, 66, g => drawGate(g, [1, .5, .2][st], gf / 8));
   c.drawImage(rift, fit(this.sx(0, a), 29, this.W - 29 * k) - 46 * k, fit(this.sy(0, a), 46, this.H - 25 * k) - 49 * k, 92 * k, 98 * k);
-  c.drawImage(gate, fit(this.sx(MAP.cols - .55, z), 33, this.W - 33 * k) - 48 * k, fit(this.sy(MAP.cols - .55, z), 52, this.H - 27 * k) - 56 * k, 96 * k, 103 * k);
+  c.drawImage(gate, fit(this.sx(MAP.door - .05, z), 33, this.W - 33 * k) - 48 * k, fit(this.sy(MAP.door - .05, z), 52, this.H - 27 * k) - 56 * k, 96 * k, 103 * k);
 };
 
 /* ---------- braziers ---------- */

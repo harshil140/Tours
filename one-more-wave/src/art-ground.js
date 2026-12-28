@@ -197,7 +197,7 @@
 
     /* ---- woods, crags and camps fill every place that cannot be built on ---- */
     const wild = layer(), pen = Pen(wild), step = 25 * k, items = [];
-    const doors = [P(0, MAP.way[0][1]), P(MAP.cols - .5, MAP.way[1][1])], camps = [], fires = this.fires = [];
+    const doors = [P(0, MAP.way[0][1]), P(MAP.door, MAP.way[1][1])], camps = [], fires = this.fires = [];
     const room = (px, py) => { const [x, y] = back(px, py), cx = Math.round(x), cy = Math.round(y); if (MAP.inBounds(cx, cy) && !MAP.isWild(cx, cy)) return false; if (MAP.isOpen(cx, cy + 1) && y - cy > .1) return false; return MAP.away(x, y) > 1.05; };
     const byDoor = (x, y, r) => doors.some(d => Math.abs(d[0] - x) < s * r && y - d[1] > -s * 1.9 && y - d[1] < s * 1.2);
     const sights = land && Art.LANDMARKS[land] || Art.CAMPS;

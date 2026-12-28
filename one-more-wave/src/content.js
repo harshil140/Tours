@@ -143,6 +143,13 @@
       v('splitter5 jelly5'), v('pavise2 hound7'), v('watcher2 swarm20 jelly3'), v('raven8 regen7', 'tank5 jelly6'), v('swarm14 shade1'),
       v('tank5 splitter6'), v('watcher3 jelly9'), v('hound12 raven7', 'swarm28 regen7'), v('pavise2 splitter6 jelly7'), v('swarm18 regen4 devourer1')
     ],
+    /* the desert: scorpion packs of runners and hounds, spiders out of the sand, birds over the dunes, old guards with shields */
+    desert: [
+      v('grunt6'), v('runner6 grunt3', 'swarm12'), v('hound3 grunt4'), v('swarm12 grunt4', 'shield3 grunt4'), v('grunt5 colossus1'),
+      v('raven5 runner5'), v('hound5 shield4', 'swarm16 grunt4'), v('splitter4 grunt6'), v('shield6 runner8', 'regen5 hound4'), v('swarm12 brood1'),
+      v('pavise2 hound6'), v('raven7 splitter4'), v('tank4 swarm18'), v('watcher2 runner14', 'shield8 raven6'), v('hound7 shade1'),
+      v('pavise2 tank5 grunt8'), v('splitter8 raven8'), v('swarm30 shield7', 'hound13 regen6'), v('pavise2 watcher2 tank5 runner9'), v('hound8 shield5 devourer1')
+    ],
     /* the spring valley: a short road, so fewer of everything, and spiders early */
     blossom: [
       v('grunt6'), v('swarm12', 'grunt4 swarm7'), v('grunt5 jelly2'), v('swarm14 grunt4', 'hound4 grunt4'), v('grunt5 colossus1'),
@@ -176,7 +183,7 @@
   OMW.STAND = 1.7; /* more health for a calmer march: change it together with OMW.PACE */
   OMW.hpScale = function (w) {
     /* gentle while engines are being assembled, steep once they should be running */
-    let m = OMW.STAND * Math.pow(1.1, w - 1) * (1 + 0.16 * (w - 1)) * Math.pow(1.11, Math.max(0, w - 10));
+    let m = OMW.STAND * Math.pow(1.115, w - 1) * (1 + 0.16 * (w - 1)) * Math.pow(1.11, Math.max(0, w - 10));
     if (w > 20) m *= Math.pow(1.12, w - 20);
     return Math.min(m, 1e10);
   };

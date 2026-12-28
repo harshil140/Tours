@@ -71,7 +71,11 @@ OMW.MAPS = [
   /* the same size and the same way of building, under a storm that never moves on: `storm` keeps one hour of its own (art-storm.js). See tools/world/monsoon.json */
   { id: 'monsoon', name: 'Monsoon Bay', note: 'A jungle shore in warm rain. Thunder far out at sea.', big: true, view: [-6.15,-3.1,13.05,17.9], fit: true, storm: true, cols: 7, rows: 16, hp: 1.5, late: .95, dot: .47, boss: 0.3, haze: 10, learns: true, grants: [6, 9, 12, 15, 18], zones: [[3.9,0.2,2.2,0.75],[3.2,3.2,2.9,0.75],[4.9,6.3,2.0,0.85],[3.4,9.2,2.9,0.75],[4.3,12.2,2.3,0.95],[2.9,15.0,2.4,0.75]], grove: [], fords: [],
     river: [[-60,-60],[-60,-50]],
-    way: [[-0.7,1.2],[1.4,1.0],[3.0,1.9],[4.9,2.4],[6.7,1.9],[7.4,3.4],[6.2,4.8],[3.9,4.9],[1.9,4.4],[0.4,5.2],[0.1,6.9],[1.4,8.2],[3.8,8.0],[6.1,7.5],[7.3,8.8],[6.5,10.3],[4.3,10.7],[2.0,10.3],[0.3,11.1],[0.1,12.8],[1.6,14.1],[3.8,13.7],[5.4,14.3],[6.7,14.3]] }
+    way: [[-0.7,1.2],[1.4,1.0],[3.0,1.9],[4.9,2.4],[6.7,1.9],[7.4,3.4],[6.2,4.8],[3.9,4.9],[1.9,4.4],[0.4,5.2],[0.1,6.9],[1.4,8.2],[3.8,8.0],[6.1,7.5],[7.3,8.8],[6.5,10.3],[4.3,10.7],[2.0,10.3],[0.3,11.1],[0.1,12.8],[1.6,14.1],[3.8,13.7],[5.4,14.3],[6.7,14.3]] },
+  /* a road that winds inward: round the whole land, then to the castle in its middle (`door`: where the gate stands, elsewhere the right edge). See tools/world/desert.json */
+  { id: 'desert', name: 'Sunken Sands', note: 'The road circles a desert and ends at the oasis in its heart.', big: true, view: [-6.15,-3.1,13.05,17.9], fit: true, door: 4.1, cols: 9, rows: 16, hp: .9, late: .95, dot: .47, boss: 0.3, haze: 10, learns: true, grants: [6, 9, 12, 15, 18], zones: [[4.0,3.5,2.4,0.75],[2.25,6.4,0.6,2.6],[6.05,6.3,0.55,2.7],[4.2,12.5,2.6,0.9],[1.6,12.3,1.0,0.8],[4.0,0.3,2.7,0.55]], grove: [], fords: [],
+    river: [[3.7,5.5],[4.2,5.6],[4.8,5.7]],
+    way: [[-0.7,14.4],[1.3,14.9],[3.2,14.1],[5.2,14.8],[7.1,14.2],[7.7,12.6],[6.9,10.9],[7.6,9.0],[7.0,7.0],[7.6,5.0],[7.4,2.9],[6.1,1.5],[4.2,1.9],[2.3,1.3],[0.9,2.2],[0.5,4.1],[1.0,6.0],[0.4,7.9],[0.7,9.8],[2.2,10.7],[4.3,10.5]] }
 ];
 
 /* centripetal-style smoothing: a dense line through the points */
@@ -224,7 +228,7 @@ OMW.useMap = function (id) {
   const line = OMW.curve(def.way, M.step), river = def.river ? OMW.curve(def.river, 0.1) : null, kind = [];
   let relief = def.big && globalThis.OMW_RELIEF[def.land || def.id] || null;
   if (relief && !relief.z) { relief.z = Array.from(relief.lift, ch => { const c = ch.charCodeAt(0); return ((c > 92 ? c - 36 : c - 35) - 8) / 25; }); relief.steep = []; for (const h of relief.crag) for (let b = 8; b; b >>= 1) relief.steep.push(parseInt(h, 16) & b ? 1 : 0); if (relief.sea) { relief.wet = []; for (const h of relief.sea) for (let b = 8; b; b >>= 1) relief.wet.push(parseInt(h, 16) & b ? 1 : 0); } }
-  Object.assign(M, { relief, big: !!def.big, cols: def.cols || 22, rows: def.rows || 8, id: def.id, def, line, river, way: [line[0], line[line.length - 1]], length: (line.length - 1) * M.step });
+  Object.assign(M, { relief, big: !!def.big, cols: def.cols || 22, door: def.door || (def.cols || 22) - .5, rows: def.rows || 8, id: def.id, def, line, river, way: [line[0], line[line.length - 1]], length: (line.length - 1) * M.step });
   M.side = null; M.bridges = []; M.spots = [];
   if (def.side) { /* the side road ends exactly on the main one */
     const w = def.side.way, z = w[w.length - 1]; let j = 0, bd = 1e9; line.forEach((p, i) => { const d = Math.hypot(p[0] - z[0], p[1] - z[1]); if (d < bd) { bd = d; j = i; } });
@@ -232,13 +236,14 @@ OMW.useMap = function (id) {
   }
   if (relief && river) { let low = 9, at = 0; line.forEach(([x, y], i) => { const d = M.away(x, y, river); if (d < 0.6) { if (d < low) { low = d; at = i; } } else if (low < 9) { M.bridges.push({ d: at * M.step, x: line[at][0], y: line[at][1] }); low = 9; } }); }
   { const p = {}; for (let d = 0.9; d <= M.length - 0.3; d += 0.1) { M.pos(d, p); M.spots.push([d, p.x, p.y]); } if (M.side) for (let d = 0.9; d <= M.side.len - 0.3; d += 0.1) { M.pos(-d, p); M.spots.push([-d, p.x, p.y]); } }
+  const byGate = (x, y) => (def.door ? Math.abs(x - def.door - .2) < 1.65 && y > M.way[1][1] - 3.2 && y < M.way[1][1] + .95 : x > M.cols - (def.fit ? 2.6 : 4) && Math.abs(y - M.way[1][1] + .6) < 2);
   for (let y = 0; y < M.rows; y++) for (let x = 0; x < M.cols; x++) {
     const d = M.away(x, y);
     /* the rift and the gate stand over the end tiles */
     const door = (x === 0 && Math.abs(y - line[14][1] + 0.4) < 1.2) || (x === M.cols - 1 && Math.abs(y - M.way[1][1] + 0.4) < 1.2);
     if (relief) { /* the track is narrow; towers want level ground, away from cliffs, water and the portal */
       let lo = 9, hi = -9, crag = false; for (const a of [-.35, 0, .35]) for (const b of [-.35, 0, .35]) { const z = M.lift(x + a, y + b); lo = Math.min(lo, z); hi = Math.max(hi, z); crag = crag || M.crag(x + a, y + b); }
-      const portal = x < 2 && (Math.abs(y - M.way[0][1]) < 1.3 || (M.side && Math.abs(y - M.side.line[0][1]) < 1.4)), gate = x > M.cols - (def.fit ? 2.6 : 4) && Math.abs(y - M.way[1][1] + .6) < 2;
+      const portal = x < 2 && (Math.abs(y - M.way[0][1]) < 1.3 || (M.side && Math.abs(y - M.side.line[0][1]) < 1.4)), gate = byGate(x, y);
       if (def.zones) { kind.push(d < 0.62 ? 1 : M.zone(x, y) >= 0 && !portal && !gate && !crag ? 0 : 2); continue; }
       kind.push(d < 0.62 ? 1 : portal || gate || crag || hi - lo > .34 || d > 2.7 || def.grove.some(g => g[0] === x && g[1] === y) || M.away(x, y, river) < 1.15 || y < 1 || y > M.rows - 2 ? 2 : 0); continue;
     }
@@ -249,7 +254,7 @@ OMW.useMap = function (id) {
   const solid = (x, y) => { if (relief.wet && [[0, 0], [.4, 0], [-.4, 0], [0, .4], [0, -.4], [.3, .3], [-.3, .3], [.3, -.3], [-.3, -.3]].some(([a, b]) => M.sea(x + a, y + b))) return true; let lo = 9, hi = -9; for (const a of [-.3, 0, .3]) for (const b of [-.3, 0, .3]) { if (M.crag(x + a, y + b)) return true; const z = M.lift(x + a, y + b); lo = Math.min(lo, z); hi = Math.max(hi, z); } return hi - lo > .4 || (relief.trees || []).some(t => (x - t[0]) ** 2 + (y - t[1]) ** 2 < (t[2] + .2) ** 2); };
   for (let j = 0; j <= (M.rows - 1) * 4; j++) for (let i = 0; i <= (M.cols - 1) * 4; i++) {
     const x = i / 4, y = j / 4; let ok;
-    if (def.zones) ok = M.zone(x, y) >= 0 && M.away(x, y) >= .86 && M.away(x, y, river) >= 1.15 && !(x < 2 && (Math.abs(y - M.way[0][1]) < 1.3 || (M.side && Math.abs(y - M.side.line[0][1]) < 1.4))) && !(x > M.cols - (def.fit ? 2.6 : 4) && Math.abs(y - M.way[1][1] + .6) < 2) && !solid(x, y);
+    if (def.zones) ok = M.zone(x, y) >= 0 && M.away(x, y) >= .86 && M.away(x, y, river) >= 1.15 && !(x < 2 && (Math.abs(y - M.way[0][1]) < 1.3 || (M.side && Math.abs(y - M.side.line[0][1]) < 1.4))) && !byGate(x, y) && !solid(x, y);
     else ok = [Math.floor(x), Math.ceil(x)].every(a => [Math.floor(y), Math.ceil(y)].every(b => kind[b * M.cols + a] !== 2 || (a !== Math.round(x) && b !== Math.round(y)))) && kind[Math.round(y) * M.cols + Math.round(x)] === 0 && M.away(x, y) >= .72 && !(river && M.away(x, y, river) < .8);
     if (ok) { M.sites.push([x, y]); M._site.add(y * 4096 + x * 4); }
   }

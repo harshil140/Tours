@@ -15,7 +15,7 @@ if WIDE:
     if E.get('coast'): a = D['islands'][0]; i = a.index([2.3, -1.1]); j = a.index([11, 16.9]); D['islands'][0] = E['coast'] + a[i - 1:j + 1] + E['back']
     D['islands'] = D['islands'] + E['islands'] if E.get('islands') else D.get('islands')
 RES = 16                                   # samples per tile
-X0, Y0, X1, Y1 = (-5.0, -6.0, 36.0, 21.0) if not D.get('islands') else (float(np.floor(D['view'][0] - 1.5)), -6.0, float(np.ceil(D['view'][2] + 1.5)), 21.0)
+X0, Y0, X1, Y1 = (-5.0, -6.0, 36.0, 21.0) if not (D.get('islands') or D.get('theme') == 'desert') else (float(np.floor(D['view'][0] - 1.5)), -6.0, float(np.ceil(D['view'][2] + 1.5)), 21.0)
 if WIDE: X0, Y0, X1, Y1 = [float(v) for v in (np.floor(D['view'][0] - 1.5), np.floor(D['view'][1] - 2), np.ceil(D['view'][2] + 1.5), np.ceil(D['view'][3] + 4))]    # a little more than the picture shows
 nx, ny = int((X1 - X0) * RES) + 1, int((Y1 - Y0) * RES) + 1
 xs, ys = np.linspace(X0, X1, nx), np.linspace(Y0, Y1, ny); XX, YY = np.meshgrid(xs, ys)
@@ -60,6 +60,8 @@ if SEA:                                    # islands in the sea: the distance to
     for p in D['islands']: land |= poly_mask(p)
     dRiver = nd.gaussian_filter(.65 + (nd.distance_transform_edt(land) - nd.distance_transform_edt(~land)) / RES, 1.5)
 H = noise(5, 3, 2) * .05
+if D.get('theme') == 'desert':                          # dunes beyond the board: long windward slopes, a sharp crest, a short lee side
+    u = (XX * .55 + YY * 1.0) / 3.1 + noise(4.5, 31, 2) * .32; t = u % 1; crest_ = np.where(t < .74, smooth(t / .74), smooth((1 - t) / .26)); out_ = np.maximum(np.maximum(-1.3 - XX, XX - 8.7), np.maximum(-.9 - YY, YY - 15.6)); H = H + nd.gaussian_filter(crest_, 3.5) * smooth((out_ + .3) / 2.4) * (.42 + .15 * noise(3.5, 32, 2)).clip(.1, .6)
 for p in D['plateaus']:                    # sheer where the edge faces the viewer, a soft hillside where it faces away
     m = poly_mask(p['edge']); sd = (nd.distance_transform_edt(m) - nd.distance_transform_edt(~m)) / RES
     gy, gx = np.gradient(nd.gaussian_filter(sd, 6)); n = np.hypot(gx, gy) + 1e-9; face = np.clip(-gy / n, -1, 1)      # 1: falls away to the south

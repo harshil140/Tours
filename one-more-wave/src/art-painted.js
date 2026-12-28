@@ -359,7 +359,7 @@ if (ice && this.iceFront) this.iceFront(e, px, foot, W, k);
       g.drawImage(v, -GW / 2, 8 - GH, GW, GH);
       if (st) for (const [x, y, s] of st === 1 ? [[-21, -34, .8]] : [[-21, -36, 1.1], [20, -40, .9], [2, -52, 1.2], [-8, 4, .7]]) OMW.flame(p, x, y, 9 * s, 22 * s, ['#e8381a', '#ff9a1f', '#ffe9a0'], (gf / 8 + x * .13 + 9) % 1);
     });
-    const gx = fit(this.sx(MAP.cols - .5, z), 38, this.W - 38 * k) + (own ? GATE[0] * this.scale : 0), gy = fit(this.sy(MAP.cols - .5, z), 78, this.H - 21 * k) + 10 * k + (own ? GATE[1] * this.scale : 0);
+    const gx = fit(this.sx(MAP.door, z), 38, this.W - 38 * k) + (own ? GATE[0] * this.scale : 0), gy = fit(this.sy(MAP.door, z), 78, this.H - 21 * k) + 10 * k + (own ? GATE[1] * this.scale : 0);
     c.globalCompositeOperation = 'lighter'; this.blob(st === 2 ? '#ff3a2a' : '#ffb45a', gx, gy - 24 * k, 50 * k, st === 2 ? .5 : .22); c.globalCompositeOperation = 'source-over';
     c.drawImage(gate, gx - 48 * k * gz, gy - 98 * k * gz, 96 * k * gz, 112 * k * gz);
   };

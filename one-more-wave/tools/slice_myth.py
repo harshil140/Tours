@@ -83,7 +83,7 @@ def cards():                                                            # s_<id>
     def cell(w, n, i): im = np.array(Image.open(f'{D}/{w}_{n}.png').convert('RGBA')); return Image.fromarray(clean(im[i // 4 * 512:i // 4 * 512 + 512, i % 4 * 512:i % 4 * 512 + 512], n, i in GLOW[n].get(w, ()), n == 'phoenix' and w == 'fall' and 6 < i < 13))
     for n, (x, y, w) in {'dragon': (60, 30, 820), 'titan': (50, 30, 820), 'phoenix': (40, 0, 840)}.items(): Image.open(f'{D}/portrait_{n}.png').convert('RGB').crop((x, y, x + w, y + w)).resize((720, 720), Image.LANCZOS).save(f'{OUT}/s_{ID[n]}.webp', quality=86, method=6)
     P = lambda n: Image.open(f'{D}/portrait_{n}.png')
-    button('dragonfire', cell('attack', 'dragon', 7), (200, 74, 16), (250, 130, 510, 390)); button('threebreaths', P('dragon'), (30, 60, 40), (470, 690, 800, 1020)); button('rockets', cell('power', 'titan', 6), (190, 96, 24), (60, 20, 330, 290))
+    button('dragonfire', cell('attack', 'dragon', 7), (200, 74, 16), (250, 130, 510, 390)); button('rockets', cell('power', 'titan', 6), (190, 96, 24), (60, 20, 330, 290))
     button('fortress', P('titan'), (30, 90, 110), (500, 690, 830, 1020)); button('fallingsun', cell('power', 'phoenix', 7), (150, 40, 10), (20, 20, 500, 500)); button('rebirth', cell('fall', 'phoenix', 14), (170, 80, 20), (86, 226, 376, 516))
 def cards2():                                                           # the same for the second batch
     cell = lambda w, n, i: Image.fromarray(purge(np.array(Image.open(f'{D}/{w}_{n}.png').convert('RGBA'))[i // 4 * 512:i // 4 * 512 + 512, i % 4 * 512:i % 4 * 512 + 512], n, i in GLOW[n].get(w, ())))

@@ -28,12 +28,18 @@
   const SHOT = {}; /* art-myth2.js adds its own */
   const put = (c, im, x, y, w, rot, a) => { const h = w * im.height / im.width; c.save(); c.globalAlpha *= clamp(a); c.translate(x, y); c.rotate(rot); c.drawImage(im, -w / 2, -h / 2, w, h); c.restore(); };
 
+  /* where a blow from the mouth (mx, my) of a hero standing at (x, y) ends. A foe far off is met where it stands; one close by lies under the mouth itself,
+     so the blow keeps the way from hero to foe over the ground (beside, above or below) and is long enough to be seen */
+  Art.mythAim = function (s, x, y, mx, my, x2, y2) {
+    const dx = x2 - x, dy = y2 + 6 * s / Art.TILE - y, D = Math.hypot(dx, dy); if (D >= s * 1.15 || D < 1e-3) return D < 1e-3 ? [mx + (mx - x), y] : [x2, y2];
+    const u = dx / D, v = dy / D, L = Math.max(s * .95, D + s * .2); return [x + (mx - x) * Math.abs(u) + u * L, my + v * L + (y - my) * (v < 0 ? 1 + v : 1)];
+  };
   /* ---------- the ordinary blow from afar ---------- */
   Art.mythShot = function (r, c, s, f, t, x, y, X, Y) {
     const k = s / Art.TILE, T = r.time, x2 = X(f.x2, f.y2), y2 = Y(f.x2, f.y2) - 6 * k;
     if (SHOT[f.id]) SHOT[f.id](r, c, s, f, t, x, y, x2, y2);
     else if (f.id === 'alchemist') {
-      const p = (t - f.wind) / (Art.mythShot.life.alchemist - f.wind); if (p <= 0) return; const kind = f.n % 3, grow = clamp(p / .22), gone = clamp((p - .62) / .38), mx = x + f.face * 18 * k, my = y - 26 * k /* her mouth, upright: see Art.heroFrame */, near = (x2 - mx) * f.face < s * .7, tx = near ? mx + f.face * s * .95 : x2, ty = near ? Math.min(y2, y) + 3 * k : y2, /* a foe at her feet: she breathes along the ground */ ex = mx + (tx - mx) * (.3 + .7 * grow), ey = my + (ty - my) * (.3 + .7 * grow), big = f.n % 4 === 0;
+      const p = (t - f.wind) / (Art.mythShot.life.alchemist - f.wind); if (p <= 0) return; const kind = f.n % 3, grow = clamp(p / .22), gone = clamp((p - .62) / .38), mx = x + f.face * 18 * k, my = y - 26 * k /* her mouth, upright: see Art.heroFrame */, [tx, ty] = Art.mythAim(s, x, y, mx, my, x2, y2), ex = mx + (tx - mx) * (.3 + .7 * grow), ey = my + (ty - my) * (.3 + .7 * grow), big = f.n % 4 === 0;
       const len = Math.hypot(ex - mx, ey - my) || 1, more = 1 + s * .3 / len;
       c.globalCompositeOperation = 'lighter'; r.blob(BREATH[kind][1], tx, ty, s * (big ? .95 : .6), .3 * grow * (1 - gone)); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
       jet(c, kind, mx, my, mx + (ex - mx) * more, my + (ey - my) * more, Math.min(s * 1.25, s * .5 + len * .3) * (big ? 1.35 : 1), T, .95 * (1 - gone * gone), gone * .75);

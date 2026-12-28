@@ -39,7 +39,7 @@
   /* ---------- blows ---------- */
   /* two crescents of wind leave the antlers as they sweep up */
   SHOT.tempest = (r, c, s, f, t, x, y, x2, y2) => {
-    const k = s / Art.TILE, x0 = x + f.face * 20 * k, y0 = y - 24 * k, L = Math.hypot(x2 - x0, y2 - y0), near = L < s * .8, ex = near ? x0 + f.face * s * .9 : x2, ey = near ? y - 6 * k : y2, rot = Math.atan2(ey - y0, ex - x0), big = f.n % 4 === 0 ? 1.5 : 1;
+    const k = s / Art.TILE, x0 = x + f.face * 20 * k, y0 = y - 24 * k, [ex, ey] = Art.mythAim(s, x, y, x0, y0, x2, y2), rot = Math.atan2(ey - y0, ex - x0), big = f.n % 4 === 0 ? 1.5 : 1;
     for (let i = 0; i < (big > 1 ? 3 : 2); i++) { const p = (t - f.wind - i * .07) / .34; if (p <= 0 || p >= 1) continue; const e = p * 1.12, a = Math.min(1, p * 6, (1 - p) * 3.2); put(c, gust(), x0 + (ex - x0) * e, y0 + (ey - y0) * e, s * (.3 + .34 * p) * big, rot, a * (1 - i * .22)); }
   };
   LIFE.shot.tempest = .72;

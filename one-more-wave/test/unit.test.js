@@ -86,7 +86,7 @@ test('One Punch: adjacent activations charge the mortar', () => {
 });
 
 test('Permafrost: freeze, shatter, rewind', () => {
-  const run = setup([['frost', 3, 2], ['frost', 4, 2], ['frost', 5, 2], ['ballista', 4, 3], ['ballista', 5, 3], ['tesla', 3, 3]], ['brittle', 'shatter', 'glacial_clock', 'permashard'], { wave: 8 });
+  const run = setup([['frost', 3, 2], ['frost', 4, 2], ['frost', 5, 2], ['ballista', 4, 3], ['ballista', 5, 3], ['tesla', 3, 3]], ['brittle', 'shatter', 'glacial_clock', 'permashard'], { wave: 6 });
   for (const t of run.towers) t.a = 2; /* enough punch to kill while the ice holds */
   const s = fight(run);
   assert.ok(s.stats.syn['Shatter'] > 0 && s.stats.syn['Glacial Clock'] > 0);
@@ -95,7 +95,7 @@ test('Permafrost: freeze, shatter, rewind', () => {
 test('every fusion can be forged and uses its mechanic', () => {
   const proof = { plaguefire: 'Plague Eruption', thunderstorm: 'Forked Ice', goldcannon: null, overload: 'Overload Discharge', frozeninfection: 'Spore Burst' };
   for (const f of FUSIONS) {
-    const run = setup([[f.a, 3, 2], [f.b, 4, 2]], [], { gold: 1000, wave: 7 });
+    const run = setup([[f.a, 3, 2], [f.b, 4, 2]], [], { gold: 1000, wave: 6 });
     const [a, b] = run.towers;
     assert.strictEqual(Run.fuse(run, a, f.result), null, 'needs upgrades');
     for (const t of [a, b]) { t.a = 1; t.b = 1; }

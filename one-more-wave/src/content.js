@@ -155,11 +155,11 @@
   const POOL = ['grunt', 'runner', 'tank', 'swarm', 'regen', 'shield', 'splitter', 'support', 'raven', 'hound', 'pavise', 'jelly', 'watcher'];
 
   /* great waves, the player's wish: `n` times the enemies written above, `gap` of the old distance between them, so a wave lasts longer and is fuller.
-     `hp`: their health, `pay`: the share of its old gold one kill is worth, `blow`: how hard it hits soldiers and the commander. Boss waves from `two` on bring a second, different boss; `pair`: the health of each */
-  OMW.HORDE = { n: 3, gap: 0.6, hp: 0.35, pay: 1 / 3, two: 8, pair: 0.46, blow: 0.6 };
+     Their health is NOT lowered to make up for the numbers, nor that of the second boss (the player's wish). `pay`: the share of its old gold one kill is worth, `blow`: how hard it hits soldiers and the commander. Boss waves from `two` on bring a second, different boss */
+  OMW.HORDE = { n: 3, gap: 0.6, pay: 1 / 3, two: 8, blow: 0.6 };
   /* no pain, no gain: a wave called on Nightmare always brings one more boss. The more bosses, the more evenly they are spread: one comes last, two in the middle and at the end.
-     A boss that is not alone, or comes extra, has `pair` of its health; before wave 5 an extra one is still growing */
-  OMW.bossShare = (wave, diffId) => (OMW.twins(wave) || diffId === 'nightmare' ? OMW.HORDE.pair : 1) * (wave < 5 ? 0.35 + 0.13 * wave : 1);
+     Every boss has its whole health; only before wave 5 an extra one is still growing */
+  OMW.bossShare = wave => (wave < 5 ? 0.35 + 0.13 * wave : 1);
   OMW.HAND = 7; /* cards a player may hold at once */
   const SECOND = { colossus: 'brood', brood: 'colossus', shade: 'brood', devourer: 'shade' };
   OMW.twins = wave => wave >= OMW.HORDE.two;

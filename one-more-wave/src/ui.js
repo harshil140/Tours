@@ -56,7 +56,7 @@
   const App = {
     run: null, sim: null, r: null, sel: null, placing: null, ghost: null, moving: null,
     speed: 1, paused: false, feed: new Map(), screen: 'menu', dockOpen: false, acc: 0, lastHud: '', modalName: null, confirmSell: false,
-    settings: json(KEY.settings, { numbers: true, fx: true, water: true, speed: 1 }),
+    settings: json(KEY.settings, { numbers: true, fx: true, water: true, day: true, speed: 1 }),
     stats: json(KEY.stats, { runs: 0, wins: 0, bestWave: 0, kills: 0, damage: 0, maxChain: 0, fusions: 0, byCommander: {} }),
     perks: null, branch: 'arms', perk: 'edge',
 
@@ -122,7 +122,7 @@
     applySettings() {
       /* older saves only knew on and off */
       for (const k of ['sound', 'music']) { const s = this.settings, v = k + 'Vol'; if (!(s[v] >= 0 && s[v] <= 100)) s[v] = s[k] === false ? 0 : 50; else if (!s.half) s[v] = Math.round(s[v] * 2 / 15) * 5; delete s[k]; Audio.setVolume(k, s[v]); } this.settings.half = true; /* the bars were once drawn so that 75 was normal; now 50 is */
-      this.r.opts.numbers = this.settings.numbers; this.r.opts.fx = this.settings.fx; if (this.settings.water === undefined) this.settings.water = true; this.r.opts.water = this.settings.water;
+      this.r.opts.numbers = this.settings.numbers; this.r.opts.fx = this.settings.fx; if (this.settings.water === undefined) this.settings.water = true; if (this.settings.day === undefined) this.settings.day = true; this._dial = false; this.r.opts.water = this.settings.water;
       /* the installed app begins at the best picture, a browser finds its own level */
       if (!QUALITY[this.settings.quality]) this.settings.quality = location.hostname.endsWith('.invalid') ? 'best' : 'auto'; if (this.r.quality !== this.settings.quality) { this.r.quality = this.settings.quality; this.r.setQuality(this.settings.quality); }
       store.set(KEY.settings, JSON.stringify(this.settings));
@@ -133,7 +133,8 @@
       if (this.screen !== 'game' || !this.sim) { Audio.music(1, 'evening'); Audio.rain(false); this.menuTick(dt); return; }
       const sim = this.sim;
       /* the hours pass whenever the map is up, building or fighting; only a pause or the menu holds them */
-      if (!this.paused && this.modalName !== 'pause') { const was = Math.floor((this.run.clock || 0) * 2); this.run.clock = (this.run.clock || 0) + Math.min(.1, dt); if (Math.floor(this.run.clock * 2) !== was || !this._dial) { this._dial = true; const k = $('#clock'); OMW.Sky.dial(k.firstChild, this.run.clock); const n = OMW.Sky.label(this.run.clock); if (k.lastChild.textContent !== n) k.lastChild.textContent = n; } }
+      const still = !this.settings.day; if (still && this.run.clock !== OMW.Sky.NOON) { this.run.clock = OMW.Sky.NOON; this._dial = false; } /* no day and night: always noon. Switched on again, the day goes on from there */
+      if (!this.paused && this.modalName !== 'pause' && !(still && this._dial)) { const was = Math.floor((this.run.clock || 0) * 2); this.run.clock = (this.run.clock || 0) + (still ? 0 : Math.min(.1, dt)); if (Math.floor(this.run.clock * 2) !== was || !this._dial) { this._dial = true; const k = $('#clock'); OMW.Sky.dial(k.firstChild, this.run.clock); const n = OMW.Sky.label(this.run.clock); if (k.lastChild.textContent !== n) k.lastChild.textContent = n; } }
       const fighting = sim.active && !this.paused && !this.modalName;
       Audio.music(!fighting ? 1 : sim.enemies.some(e => e.boss) ? 4 : sim.wave >= 8 ? 3 : 2, { Night: 'night', Dusk: 'evening', Evening: 'evening', Noon: 'noon', Storm: 'storm' }[OMW.Sky.label(this.run.clock)] || 'morning', this.run.map);
       /* rain, and on it a thunder every twenty seconds */
@@ -775,7 +776,7 @@
       const s = this.settings, row = (k, label) => `<button class="toggle ${s[k] ? 'on' : ''}" data-a="toggle" data-v="${k}"><span>${label}</span><i></i></button>`,
         bar = (k, label) => { const v = s[k + 'Vol']; return `<label class="vol" style="--v:${v / 100}"><span>${label}</span><output>${v ? v + '%' : 'Off'}</output><input type="range" min="0" max="100" step="5" value="${v}" data-vol="${k}" aria-label="${label} volume"></label>`; };
       this.modal('settings', `<header><h2>Settings</h2><button class="x" data-a="close" aria-label="Close">${UIG.close}</button></header><div class="scroll menuCol">
-        ${bar('music', 'Music')}${bar('sound', 'Sound effects')}${row('numbers', 'Damage numbers')}${row('fx', 'Big effects')}${row('water', 'Moving water')}
+        ${bar('music', 'Music')}${bar('sound', 'Sound effects')}${row('numbers', 'Damage numbers')}${row('fx', 'Big effects')}${row('water', 'Moving water')}${row('day', 'Day and night<small>Off: always noon</small>')}
         <button class="toggle pick" data-a="quality"><span>Picture<small id="pace"></small></span><b>${QUALITY[s.quality]}</b></button></div>`);
       /* how the phone is doing, for whoever wants to choose */
       const tell = () => { const e = $('#pace'), r = this.r; if (!e) return clearInterval(this.paceAt); e.textContent = this.run && r.pace && r.warm > 60 ? `${Math.min(120, Math.round(1 / r.pace))} frames a second, ${Math.round(100 * r.dpr / Math.min(OMW.SHARP, window.devicePixelRatio || 1))}% sharp, ${(this.work || 0).toFixed(1)} ms` : 'Best, Auto or Smooth'; }; clearInterval(this.paceAt); this.paceAt = setInterval(tell, 500); tell();

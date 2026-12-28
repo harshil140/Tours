@@ -198,7 +198,7 @@
     startWave(diffId) {
       const run = this.run;
       OMW.useMap(run.map);
-      this.wave = run.wave;
+      this.wave = run.wave; this.woken = OMW.Run.wealth(run);
       this.diffId = diffId || 'normal';
       this.diff = OMW.diffAt(this.diffId, run.wave, run.mode);
       this.refresh();
@@ -222,7 +222,7 @@
     spawn(type, dist, lane) {
       if (this.enemies.length >= LIMIT.enemies) return null;
       const d = OMW.ENEMIES[type], diff = this.diff;
-      const hp = safe(d.hp * (d.boss ? 1 + OMW.BOSS_HP * Math.max(0, this.wave - 5) : 1) * OMW.hpScale(this.wave) * diff.hp * MAP.tough(this.wave, d.boss) * (d.boss ? OMW.bossShare(this.wave) : 1));
+      const hp = safe(d.hp * (d.boss ? 1 + OMW.BOSS_HP * Math.max(0, this.wave - 5) : 1) * OMW.hpScale(this.wave) * diff.hp * MAP.tough(this.wave, d.boss) * (d.boss ? OMW.bossShare(this.wave) : 1) * (this.woken ? OMW.WEALTH.hp : 1));
       const e = {
         id: this.nextEnemy++, type, def: d, boss: d.boss || null, lane: lane ? 1 : 0, d: dist ? Math.max(dist, MAP.start(lane)) : MAP.start(lane), out: 0, rush: 1, rushT: 0, x: 0, y: 0,
         hp, maxHp: hp, baseHp: hp / diff.hp, shield: hp * ((d.shield || 0) + diff.shield), armor: d.armor * (1 + 0.14 * (this.wave - 1)),
@@ -254,7 +254,7 @@
     gold(amount, tower) {
       amount = safe(amount);
       if (!amount) return;
-      this.run.gold = safe(this.run.gold + amount);
+      this.run.earned = safe(OMW.Run.earned(this.run) + amount); this.run.gift = Math.min(this.run.gift || 0, this.run.gold); this.run.gold = safe(this.run.gold + amount); OMW.Run.wealth(this.run);
       this.stats.gold += amount;
       if (this._earning) return;
       this._earning = true;

@@ -49,9 +49,19 @@ public class GameActivity extends Activity {
             @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest q) { return serve(q.getUrl()); }
             @Override public boolean shouldOverrideUrlLoading(WebView v, String url) { return !HOST.equals(Uri.parse(url).getHost()); }
         });
+        web.addJavascriptInterface(new Phone(), "Phone"); /* only the game's own page is ever shown here */
         setContentView(web);
         fullScreen();
         web.loadUrl("https://" + HOST + "/index.html");
+    }
+
+    /** What the page may ask of the phone: to lie sideways for a land made for that, and to be free again afterwards. */
+    final class Phone {
+        @android.webkit.JavascriptInterface public void turn(final boolean sideways) {
+            runOnUiThread(new Runnable() { @Override public void run() {
+                setRequestedOrientation(sideways ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_FULL_USER);
+            } });
+        }
     }
 
     /** One file of the game, or null for blob: and data: addresses, which the page makes itself. */

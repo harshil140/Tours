@@ -20,7 +20,7 @@
     heal: { price: 35, shelf: 1, name: 'Healing Draught', art: 'u_heart', r: 0, desc: 'The citadel recovers 5 health at once.',
       ready: run => run.hp < run.maxHp, use(sim) { sim.run.hp = Math.min(sim.run.maxHp, sim.run.hp + 5); for (const [x, y] of MAP.ends()) sim.fx('ring', { x: x - .5, y, r: 1.6, c: '#8effa0' }); } },
     /* a gift, not for sale; `calm`: may also be used between waves, when gold is spent */
-    coins: { name: 'Royal Purse', art: 'u_coins', r: 0, gift: true, calm: true, gold: 500, desc: '500 gold at once, in a fight or between waves.', use(sim) { sim.run.gold += this.gold; } }
+    coins: { name: 'Royal Purse', art: 'u_coins', r: 0, gift: true, calm: true, gold: 500, desc: '500 gold at once, in a fight or between waves.', use(sim) { const run = sim.run; OMW.Run.wealth(run); run.gold += this.gold; run.gift = (run.gift || 0) + this.gold; } }
   };
   const FALL = 0.45;
   OMW.Items = {

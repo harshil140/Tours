@@ -17,7 +17,7 @@ else:
   im = Image.fromarray((sum_ / wt + .5).clip(0, 255).astype('u1'))
 os.makedirs(OUT + '/hd', exist_ok=True)
 im.resize((W // 2, H // 2), Image.LANCZOS).save(f'{OUT}/world_{ID}.webp', quality=84, method=6); size = os.path.getsize(f'{OUT}/world_{ID}.webp')
-for y in range(5):
+for y in range(H // 924):
     for x in range(W // 1056): f = f'{OUT}/hd/{ID}_{x}_{y}.webp'; im.crop((x * 1056, y * 924, x * 1056 + 1056, y * 924 + 924)).save(f, quality=86, method=5); size += os.path.getsize(f)
 print(ID, round(size / 1e6, 1), 'MB')
 if len(sys.argv) > 3:

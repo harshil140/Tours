@@ -164,6 +164,13 @@
       v('pavise2 runner10 regen3'), v('tank4 jelly6', 'splitter6 raven5'), v('watcher2 hound8 grunt6'), v('shield8 swarm20'), v('grunt8 shade1'),
       v('pavise2 tank5 raven6'), v('splitter7 regen7', 'hound11 jelly6'), v('swarm28 raven8'), v('watcher3 shield8 tank4'), v('hound8 jelly5 devourer1')
     ],
+    /* the floating islands: ravens and jellies out of the clouds, watchers, and long files on the long road */
+    sky: [
+      v('grunt6'), v('raven4 grunt3', 'swarm12'), v('jelly3 grunt4'), v('raven5 runner5', 'swarm12 grunt3'), v('grunt6 colossus1'),
+      v('jelly5 shield3'), v('raven6 hound4', 'splitter4 grunt5'), v('swarm20 jelly3'), v('shield6 raven4'), v('runner10 brood1'),
+      v('splitter5 jelly5'), v('raven8 pavise2 grunt5', 'tank4 raven6'), v('watcher2 swarm22'), v('regen7 jelly6', 'hound9 raven6'), v('raven7 shade1'),
+      v('tank5 shield7'), v('watcher3 jelly8', 'splitter7 raven8'), v('swarm28 raven9'), v('pavise2 tank4 jelly7'), v('raven8 hound8 devourer1')
+    ],
     /* the winter village: wolves in packs, ravens, old guards and big ones that break the snow; at the fork every group parts in two */
     winter: [
       v('grunt6'), v('hound4 grunt2', 'swarm12'), v('grunt5 shield2'), v('raven4 grunt4', 'hound4 swarm8'), v('grunt6 colossus1'),
@@ -184,6 +191,9 @@
 
   /* great waves, the player's wish: `n` times the enemies written above, `gap` of the old distance between them, so a wave lasts longer and is fuller.
      Their health is NOT lowered to make up for the numbers, nor that of the second boss (the player's wish). `pay`: the share of its old gold one kill is worth, `blow`: how hard it hits soldiers and the commander. Boss waves from `two` on bring a second, different boss */
+  /* wealth wakes them (the player's wish): once this much gold is held, or has been earned since the start, every enemy has `hp` times the health from the next wave on, for the rest of the run. Once only.
+     Gold out of a Royal Purse does not count: it is a gift */
+  OMW.WEALTH = { held: 600, earned: 800, hp: 3 };
   OMW.HORDE = { n: 3, gap: 0.6, pay: 1 / 3, two: 8, blow: 0.6 };
   /* how a wave marches (Sim.line). STEP: tiles between one rank and the next, at least. PAIRS: who walks two abreast, ROW: how far each of the two stands from the middle of the road */
   OMW.STEP = { swarm: 0.45, runner: 0.55, hound: 0.6, grunt: 0.55, regen: 0.65, jelly: 0.65, shield: 0.7, splitter: 0.75, tank: 0.85, support: 0.7, raven: 0.6 };

@@ -16,6 +16,7 @@ if WIDE:
     D['islands'] = D['islands'] + E['islands'] if E.get('islands') else D.get('islands')
 RES = 16                                   # samples per tile
 X0, Y0, X1, Y1 = (-5.0, -6.0, 36.0, 21.0) if not (D.get('islands') or D.get('theme') in ('desert', 'autumn', 'ruins', 'winter')) else (float(np.floor(D['view'][0] - 1.5)), -6.0, float(np.ceil(D['view'][2] + 1.5)), 21.0)
+if D.get('theme') == 'sky': Y0 = -12.0
 if WIDE: X0, Y0, X1, Y1 = [float(v) for v in (np.floor(D['view'][0] - 1.5), np.floor(D['view'][1] - 2), np.ceil(D['view'][2] + 1.5), np.ceil(D['view'][3] + 4))]    # a little more than the picture shows
 nx, ny = int((X1 - X0) * RES) + 1, int((Y1 - Y0) * RES) + 1
 xs, ys = np.linspace(X0, X1, nx), np.linspace(Y0, Y1, ny); XX, YY = np.meshgrid(xs, ys)
@@ -56,7 +57,7 @@ def poly_mask(poly):
     return m
 wobX, wobY = noise(1.6, 1) * .16 + noise(.5, 21) * .05, noise(1.6, 2) * .16 + noise(.5, 22) * .05
 
-SEA = bool(D.get('islands'))
+SEA = bool(D.get('islands')); SKY = D.get('theme') == 'sky'      # sky: the same islands, but round them the land falls sheer into the clouds
 if SEA:                                    # islands in the sea: the distance to the shore takes the place of the river's (.65 on the shore line, less out in the water)
     land = np.zeros(XX.shape, bool)
     for p in D['islands']: land |= poly_mask(p)
@@ -81,7 +82,8 @@ cut = smooth(1 - (dRoad - .5) / 1.05)
 H = H * (1 - cut) + rh[iRoad] * cut
 H = H - .05 * smooth(1 - dRoad / .5)                                                   # worn into the ground
 bed = smooth(1 - (dRiver - .42) / .42) * keep if not SEA else smooth((1.0 - dRiver) / 1.05); H = H * (1 - bed) + (-.62) * bed
-if SEA: H = H - 1.1 * smooth((-.1 - dRiver) / 2.4) + noise(1.3, 9) * .07 * smooth((.4 - dRiver) / .6)
+if SKY: bed = smooth((.62 - dRiver) / .26); H = (H + .62 * smooth((1.0 - dRiver) / 1.05)) * 0 + noise(5, 3, 2) * .05 + noise(1.1, 41) * .02; H = H * (1 - cut) + rh[iRoad] * cut - .05 * smooth(1 - dRoad / .5); H = H * (1 - bed) - 3.7 * bed
+elif SEA: H = H - 1.1 * smooth((-.1 - dRiver) / 2.4) + noise(1.3, 9) * .07 * smooth((.4 - dRiver) / .6)
 if WIDE and not SEA and not D.get('nofall') and D.get('theme') != 'snow':      # above the fall the river comes from far away, through the high forest
     up = smooth((mount['y'] - .35 - YY) / .3); top = mount['h']; H = H * (1 - up * smooth(1 - (dRiver - .9) / 1.2)) + (top - .05) * up * smooth(1 - (dRiver - .9) / 1.2)
     b_ = up * smooth(1 - (dRiver - .42) / .42); H = H * (1 - b_) + (top - .85) * b_

@@ -117,6 +117,7 @@
       window.addEventListener('resize', relayout);
       window.addEventListener('orientationchange', () => setTimeout(relayout, 200));
       if (window.ResizeObserver) new ResizeObserver(relayout).observe($('#field'));
+      $('#turn').addEventListener('click', () => { this.noTurn = true; document.body.classList.remove('wide'); });
       this.showMenu();
       let last = performance.now();
       const frame = now => { requestAnimationFrame(frame); if (!OMW.Pace.beat(now / 1000)) return; const dt = Math.max(0, Math.min(0.1, (now - last) / 1000)); last = now; const t0 = performance.now(); this.tick(dt); this.work = (this.work || 0) * .95 + (performance.now() - t0) * .05; };
@@ -214,7 +215,9 @@
     },
 
     /* ---------- screens ---------- */
-    show(name) {
+    /* a land made for a phone held sideways: the app turns the phone by itself, a browser may not and shows a hint instead (#turn) */
+    lie(playing) { const on = !!(playing && OMW.MAP.def.wide); document.body.classList.toggle('wide', on && !this.noTurn); if (on === !!this.lying) return; this.lying = on; try { globalThis.Phone.turn(on); } catch (_) { /* a browser */ } },
+    show(name) { this.lie(name === 'game');
       this.screen = name;
       for (const s of document.querySelectorAll('.screen')) s.classList.toggle('on', s.id === name);
       $('#menuBg').style.display = name === 'game' ? 'none' : 'block';
@@ -263,7 +266,7 @@
       const at = $('#commanders .maps') ? $('#commanders .maps').scrollTop : 0;
       $('#commanders').innerHTML = `<header class="hallhead"><button class="hbtn back" data-a="new-back" aria-label="Back"></button><h2>Choose your Battlefield</h2></header>
         <div class="modes" style="--c:${M.color}"><nav>${Object.entries(MODES).map(([k, m]) => `<button data-a="mode" data-v="${k}" class="${k === mode ? 'on' : ''}" style="--c:${m.color}">${crest(k, true)}<span>${m.name}</span></button>`).join('')}</nav><p><span>${M.text}</span><b>${UIG.gem}${M.win} for a victory</b></p></div><div class="maps">` +
-        OMW.LANDS.map(m => `<button class="mapcard" data-a="map" data-v="${m.id}"><img alt="" src="${Art.mapThumb(m.id)}"><h3>${m.name}</h3><p>${m.note}</p><span>${best[m.id] ? 'Best: wave ' + best[m.id] : 'Unplayed'}</span><div class="crowns" aria-label="Won in ${Object.keys(MODES).filter(k => won[m.id + ':' + k]).map(k => MODES[k].name).join(', ') || 'no mode yet'}">${Object.entries(MODES).map(([k, q]) => `${crest(k, won[m.id + ':' + k], k === mode ? 'on' : '')}`).join('')}</div></button>`).join('') +
+        OMW.LANDS.map(m => `<button class="mapcard" data-a="map" data-v="${m.id}"><img alt="" src="${Art.mapThumb(m.id)}">${m.wide ? '<em class="side"><i></i>Sideways</em>' : ''}<h3>${m.name}</h3><p>${m.note}</p><span>${best[m.id] ? 'Best: wave ' + best[m.id] : 'Unplayed'}</span><div class="crowns" aria-label="Won in ${Object.keys(MODES).filter(k => won[m.id + ':' + k]).map(k => MODES[k].name).join(', ') || 'no mode yet'}">${Object.entries(MODES).map(([k, q]) => `${crest(k, won[m.id + ':' + k], k === mode ? 'on' : '')}`).join('')}</div></button>`).join('') +
         `<button class="mapcard fate" data-a="map" data-v="random">${Art.ui('dice')}<h3>Random</h3><span>Let fate choose</span></button></div>`;
       this.show('commanders'); $('#commanders .maps').scrollTop = at;
     },
@@ -690,7 +693,8 @@
       const bonus = d => OMW.clearBonus(run.wave, d, run.commander);
       const diffs = Object.entries(DIFFICULTIES).map(([id, d]) => `<button class="diff ${id === diff ? 'sel' : ''}" data-a="diff" data-v="${id}" style="--c:${d.color}"><b>${d.name}</b><small>${OMW.diffText(id, run.wave, run.mode)}</small><i>Clear bonus ${bonus(d)} gold</i></button>`).join('');
       const side = OMW.MAP.side, lanes = OMW.lanes(plan, run.wave), lords = lanes.filter(g => g.boss), south = lanes.reduce((n, g) => n + (g.lane ? g.count : 0), 0), all = plan.reduce((n, g) => n + g.count, 0);
-      const learnt = (OMW.mapDef(run.map).learns && run.learn ? `<p class="roads">The rift has learned: <b>${run.learn}</b> damage is ${Math.round(OMW.learnt(run) * 100)}% weaker this wave${run.learnN > 1 ? ', and more each time it leads again' : ''}. Mix your towers.</p>` : '') + (run.grants > 0 ? '<p class="roads">The crown sends builders: <b>your next tower is free</b>.</p>' : '');
+      const woken = Run.wealth(run) ? `<p class="roads">Your wealth has woken them: every enemy has <b>${OMW.WEALTH.hp} times the health</b> for the rest of this battle.</p>` : '';
+      const learnt = woken + (OMW.mapDef(run.map).learns && run.learn ? `<p class="roads">The rift has learned: <b>${run.learn}</b> damage is ${Math.round(OMW.learnt(run) * 100)}% weaker this wave${run.learnN > 1 ? ', and more each time it leads again' : ''}. Mix your towers.</p>` : '') + (run.grants > 0 ? '<p class="roads">The crown sends builders: <b>your next tower is free</b>.</p>' : '');
       const roads = !side || run.wave < side.from - 2 ? '' : run.wave < side.from ? `<p class="roads">The ${side.name.toLowerCase()} opens at wave ${side.from}. ${side.exit ? 'It leads to the second castle: guard it in time.' : 'Guard the lower road in time.'}</p>` : side.exit ? `<p class="roads"><b>${all - south}</b> ${side.fork ? 'go left round the lake' : 'through the left rift'} <i></i> <b>${south}</b> ${side.fork ? 'go right' : 'through the right rift'}${lords.length ? '<br>' + lords.map(g => `<b>${ENEMIES[g.type].name}</b> on the ${g.lane ? 'right' : 'left'}`).join(', ') : ''}</p>` : `<p class="roads"><b>${all - south}</b> by the north road <i></i> <b>${south}</b> by the south road</p>`;
       this.modal('war', `<header><h2>Wave ${run.wave} · ${mode === MODES.normal ? OMW.mapDef(run.map).name : mode.name + ' mode'}</h2><button class="x" data-a="close" aria-label="Close">${UIG.close}</button></header>
         <div class="scroll war"><div class="foes">${roads}${learnt}${foes}</div><div class="diffs">${diffs}</div></div>
@@ -788,6 +792,7 @@
       this.modal('help', `<header><h2>How to Play</h2><button class="x" data-a="close" aria-label="Close">${UIG.close}</button></header><div class="scroll prose">
         <p><b>Build.</b> Tap a tower in the shop, then drag it over the grid and press Place. The circle under a tower is the ground it needs: circles may touch but never overlap, so pack towers carefully. Neighbours close enough to help each other are joined by a line. Tap any tower to upgrade, move, fuse or sell it. Every upgrade also widens its circle by 5%. Moving is free between waves.</p>
         <p><b>Battle items.</b> The coins beside the map help in a fight: freeze every enemy for 5 seconds (five to start with on Normal, fewer in harder modes), call reinforcements, lay a landmine, drop a meteor or heal the citadel. The Royal Purse gives 500 gold at once, also between waves: you start every battle with fifteen, in every mode. Every boss you beat brings one more of each but the purse, and the merchant sells all but the purse cheaply under Skills.</p>
+        <p><b>Wealth wakes them.</b> Once you hold ${OMW.WEALTH.held} gold, or have earned ${OMW.WEALTH.earned} since the start, every enemy has ${OMW.WEALTH.hp} times the health from the next wave on. It happens once in a battle and lasts to its end. Gold from a Royal Purse does not count.</p>
         <p><b>Use the land.</b> Enemies hurry where nothing guards the road. Enemies fresh out of a rift are wrapped in purple haze and take half damage, so fight them further along. If one damage type does about half the work, the rift learns it: that damage is much weaker next wave, and weaker again each time it leads. The harder the mode, the sooner and the more, so mix your towers. After waves 6, 9, 12, 15 and 18 the crown pays for a tower.</p>
         <p><b>Bosses.</b> One comes at wave 5; at waves 10, 15 and 20 there are two, one in the middle and one at the end. A wave called on Nightmare always brings one more. You are warned a wave ahead. The more you wear it down, the less it costs if it reaches the citadel. The Hollow Shade stops to gather power before it shrugs off your fire and poison: freeze it in that moment to break the spell.</p>
         <p><b>Fused towers</b> inspire the plain towers inside their circle, which then hit much harder. Build around them.</p>
@@ -941,7 +946,9 @@
     },
     /* a boss is foretold one wave ahead, and again right before it comes */
     omens() {
-      const run = this.run; if (run.phase !== 'build' || this.modalName || this.placing || run.omen === run.wave) return; run.omen = run.wave;
+      const run = this.run; if (run.phase !== 'build' || this.modalName || this.placing) return;
+      if (Run.wealth(run) && !run.told) { run.told = true; this.save(); this.card('boss', 'Your wealth has woken them', `Every enemy now has ${OMW.WEALTH.hp} times the health`); Audio.play('horn'); return; }
+      if (run.omen === run.wave || $('#card').className) return; run.omen = run.wave;
       for (const n of [0, 1]) { const l = OMW.wavePlan(run.seed, run.wave + n, 'normal').filter(g => g.boss), b = l[l.length - 1]; if (b) { this.card('boss', (n ? 'In two waves: ' : 'Next: ') + l.map(g => ENEMIES[g.type].name).join(' and '), COUNSEL[b.type]); Audio.play('horn'); return; } }
     },
     /* the first of a new kind of enemy is announced */

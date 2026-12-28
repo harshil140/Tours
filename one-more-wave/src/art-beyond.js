@@ -4,7 +4,7 @@
    its rim melts into the sharp picture, where both show the same trees. Drawing only. */
 (function () {
   const OMW = globalThis.OMW, R = OMW.Renderer.prototype, { MAP } = OMW, V = R.mapView, FILES = globalThis.OMW_FILES || { hd: [], base: '' }, have = new Set(FILES.hd);
-  const SMALL = [[-20.55, -12, 27.45, 27], [-20.55, -12, 27.45, 27]], BIG = [-9, -33, 40, 48], AREA = { blossom: [-18.1, -12, 29.9, 27], lagoon: SMALL[0], monsoon: SMALL[1], desert: SMALL[1], autumn: SMALL[1], ruins: SMALL[1], winter: SMALL[1] }, CUT = 512;
+  const SMALL = [[-20.55, -12, 27.45, 27], [-20.55, -12, 27.45, 27]], BIG = [-9, -33, 40, 48], AREA = { blossom: [-18.1, -12, 29.9, 27], lagoon: SMALL[0], monsoon: SMALL[1], desert: SMALL[1], autumn: SMALL[1], ruins: SMALL[1], winter: SMALL[1], sky: [-21.6, -14.4, 45.6, 22.4] }, CUT = 512;
   const rim = () => (/lagoon|monsoon/.test(MAP.id) ? 4.2 : 1.4); /* tiles over which the two pictures melt: long at sea, where the water of the inner one moves */
   const smooth = q => (q = Math.max(0, Math.min(1, q))) * q * (3 - 2 * q);
   let land = '', bits = null;

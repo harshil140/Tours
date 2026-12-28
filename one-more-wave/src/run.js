@@ -200,6 +200,9 @@
     },
 
     /* ---------- waves & rewards ---------- */
+    /* is this run rich enough to wake them? Remembered in run.rich, for good. run.gift: purse gold not spent yet; whatever is spent is the player's own first */
+    wealth(run) { const W = OMW.WEALTH; run.gift = Math.min(run.gift || 0, run.gold); if (!run.rich && (run.gold - run.gift >= W.held || Run.earned(run) >= W.earned)) run.rich = true; return !!run.rich; },
+    earned(run) { return run.earned === undefined ? (run.earned = run.totals && run.totals.gold || 0) : run.earned; },
     rnd(run) { const r = new OMW.Rng(run.rng); const v = r.next(); run.rng = r.s; return v; },
     finishWave(run, sim) {
       const s = sim.stats, T = run.totals;

@@ -6,7 +6,7 @@
   /* the picture's edges in tile-centre coordinates: VIEW in tools/world/scene.py */
   const FULL = [-3.7, -3.1, 34.7, 17.9], view = def => def.view || FULL; /* a smaller land names its own window in core.js */
   const V = { get x0() { return view(MAP.def)[0]; }, get y0() { return view(MAP.def)[1]; }, get x1() { return view(MAP.def)[2]; }, get y1() { return view(MAP.def)[3]; }, get w() { return this.x1 - this.x0; }, get h() { return this.y1 - this.y0; } };
-  const LIVE = { gorge: { fires: [[12.2, 15.9], [29.6, 9.7], [1.2, 4.9]] }, citadel: { fires: [[11.15, 16.25], [3.6, 1.05], [29.15, 12.75]], fall: { x: 14.42, y: -.62, w: .74, h: 3.4 } }, temple: { fires: [] }, blossom: { fires: [] }, lagoon: { fires: [] }, monsoon: { fires: [] }, desert: { fires: [] }, autumn: { fires: [] }, ruins: { fires: [] }, winter: { fires: [] } };
+  const LIVE = { gorge: { fires: [[12.2, 15.9], [29.6, 9.7], [1.2, 4.9]] }, citadel: { fires: [[11.15, 16.25], [3.6, 1.05], [29.15, 12.75]], fall: { x: 14.42, y: -.62, w: .74, h: 3.4 } }, temple: { fires: [] }, blossom: { fires: [] }, lagoon: { fires: [] }, monsoon: { fires: [] }, desert: { fires: [] }, autumn: { fires: [] }, ruins: { fires: [] }, winter: { fires: [] }, sky: { fires: [] } };
   const pic = () => MAP.big && Art.img('world_' + MAP.id);
   const clamp = (v, a, b) => (a > b ? (a + b) / 2 : Math.max(a, Math.min(b, v)));
 
@@ -20,7 +20,7 @@
     const a = r.outland && r.outland(); if (a) { q.x = clamp(q.x, a[0] + w, a[2] - w); q.y = clamp(q.y, a[1] + h, a[3] - h); } };
   /* ---------- camera ---------- cam: the tile in the middle of the screen */
   R.zoomRange = function () {
-    const full = Math.max(this.W / V.w, this.H / V.h), mid = MAP.def.fit && this.H > this.W ? full : /* upright, this land fills the screen */ Math.max(full, clamp(Math.sqrt(this.W * this.H) / 14.5, 38, 58)), a = this.outland && this.outland();
+    const full = Math.max(this.W / V.w, this.H / V.h), mid = MAP.def.wide && this.W > this.H ? Math.max(full, Math.min(58, this.W / 25.4, (this.H - bars(this)[0] - bars(this)[1]) / 8.5)) : /* a land for a phone held sideways lies there whole */ MAP.def.fit && this.H > this.W ? full : /* upright, this land fills the screen */ Math.max(full, clamp(Math.sqrt(this.W * this.H) / 14.5, 38, 58)), a = this.outland && this.outland();
     /* as far as the whole road, its portal and its castle are in sight, between the bars; the land beyond the picture comes from art-beyond.js */
     const q = course(), [top, low] = bars(this), min = a ? Math.max(this.W / (a[2] - a[0]), this.H / (a[3] - a[1]), Math.min(this.W / (q[2] - q[0]), (this.H - top - low) / (q[3] - q[1]), full * .8)) : full;
     return { min, mid, max: Math.max(min, mid * 1.7) };
@@ -46,7 +46,7 @@
     if (now) { this.glide = null; this.scale = to.scale; this.cam = { x: to.x, y: to.y }; this.placeCam(); this.settle(); } else { steer(this, to.scale, to); this.glide = to; }
   };
   R.afar = function () { return !!MAP.big && this.scale < 15; }; /* too small to build by finger */
-  R.wholeMap = function () { const z = this.zoomRange(), far = this.scale > z.min * 1.12, h = this.hero || { x: MAP.cols / 2, y: 7 }; this.look(far ? (course()[0] + course()[2]) / 2 : h.x, far ? 6.9 : h.y, far ? z.min : z.mid); return far; };
+  R.wholeMap = function () { const z = this.zoomRange(), far = this.scale > z.min * 1.12, h = this.hero || { x: MAP.cols / 2, y: 7 }; this.look(far ? (course()[0] + course()[2]) / 2 : h.x, far ? (MAP.def.wide ? 3.6 : 6.9) : h.y, far ? z.min : z.mid); return far; };
 
   const resize = R.resize;
   R.resize = function () {
@@ -54,8 +54,8 @@
     const box = this.cv.parentElement.getBoundingClientRect(), W = Math.max(50, box.width), H = Math.max(50, box.height), was = this.scale && this._mid ? this.scale / this._mid : 1;
     this.dpr = Math.min(this.cap || OMW.SHARP, window.devicePixelRatio || 1); this.cv.width = Math.round(W * this.dpr); this.cv.height = Math.round(H * this.dpr); this.cv.style.width = W + 'px'; this.cv.style.height = H + 'px';
     this.W = W; this.H = H; this.portrait = false; this.pan.x = this.pan.y = 0;
-    const z = this.zoomRange(), fresh = !this.cam || this.camOf !== MAP.id; this._mid = z.mid;
-    this.scale = fresh ? z.mid : clamp(z.mid * was, z.min, z.max); if (fresh) { this.cam = { x: 8, y: 6 }; this.camOf = MAP.id; }
+    const z = this.zoomRange(), flat = W > H, fresh = !this.cam || this.camOf !== MAP.id || MAP.def.wide && flat !== this._flat; this._flat = flat; this._mid = z.mid;
+    this.scale = fresh ? z.mid : clamp(z.mid * was, z.min, z.max); if (fresh) { this.cam = MAP.def.wide ? { x: 12, y: 3.6 } : { x: 8, y: 6 }; this.camOf = MAP.id; }
     this.glide = null; this.sprites.clear(); this._sharp = this.scale; this.placeCam(); this.paintBackground();
   };
   const paint = R.paintBackground;
@@ -188,8 +188,8 @@
   const thumb = Art.mapThumb, thumbs = {};
   Art.mapThumb = function (id) {
     const p = OMW.mapDef(id).big && Art.img('world_' + id); if (!p) return thumb(id); if (thumbs[id]) return thumbs[id];
-    const v = document.createElement('canvas'); v.width = 402; v.height = 234; const c = v.getContext('2d'), E = view(OMW.mapDef(id)), z = 402 / (E[2] - E[0]), top = { blossom: 5.6, lagoon: 6.4, monsoon: 6.4, desert: 6.4, autumn: 2.2, ruins: 1.7, winter: 1.6 }[id] || 0, w = p.naturalWidth, k = w / 402, H = v.height = Math.min(234, Math.floor(p.naturalHeight / k - top * z)); c.imageSmoothingQuality = 'high'; c.drawImage(p, 0, top * z * k, w, H * k, 0, 0, 402, H); /* top: how many tiles of the picture's upper edge the card leaves out */
-    { const g = Art.img('gate_' + id), e = { citadel: [31.75, 7.65], gorge: [31.7, 10.35], temple: [31.6, 10.1], blossom: [12.6, 11.6], lagoon: [6.6, 13.7], monsoon: [6.6, 13.8], desert: [4.2, 10.0], autumn: [7.3, 1.8], ruins: [7.3, 2.1], winter: [4.0, 1.9] }[id]; if (g && e) for (const [ex, ey] of id === 'ruins' ? [e, [.7, 2.1]] : [e]) { const gw = 2.9 * z, gh = gw * g.naturalHeight / g.naturalWidth; c.drawImage(g, (ex - E[0]) * z - gw / 2, (ey - E[1] - top + 1.1) * z - gh, gw, gh); } } /* the castle, which the game draws over the land */
+    const v = document.createElement('canvas'); v.width = 402; v.height = 234; const c = v.getContext('2d'), E = view(OMW.mapDef(id)), z = 402 / (E[2] - E[0]), top = { blossom: 5.6, lagoon: 6.4, monsoon: 6.4, desert: 6.4, autumn: 2.2, ruins: 1.7, winter: 1.6, sky: .1 }[id] || 0, w = p.naturalWidth, k = w / 402, H = v.height = Math.min(234, Math.floor(p.naturalHeight / k - top * z)); c.imageSmoothingQuality = 'high'; c.drawImage(p, 0, top * z * k, w, H * k, 0, 0, 402, H); /* top: how many tiles of the picture's upper edge the card leaves out */
+    { const g = Art.img('gate_' + id), e = { citadel: [31.75, 7.65], gorge: [31.7, 10.35], temple: [31.6, 10.1], blossom: [12.6, 11.6], lagoon: [6.6, 13.7], monsoon: [6.6, 13.8], desert: [4.2, 10.0], autumn: [7.3, 1.8], ruins: [7.3, 2.1], winter: [4.0, 1.9], sky: [23.5, 5.7] }[id]; if (g && e) for (const [ex, ey] of id === 'ruins' ? [e, [.7, 2.1]] : [e]) { const gw = 2.9 * z, gh = gw * g.naturalHeight / g.naturalWidth; c.drawImage(g, (ex - E[0]) * z - gw / 2, (ey - E[1] - top + 1.1) * z - gh, gw, gh); } } /* the castle, which the game draws over the land */
     return (thumbs[id] = v.toDataURL('image/jpeg', .88));
   };
 })();

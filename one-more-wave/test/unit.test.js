@@ -575,6 +575,15 @@ test('the building grid: every tower keeps its own ground, and links with all th
   for (const m of ['blossom', 'lagoon', 'monsoon', 'desert']) { const r = Run.create('marshal', 1, m), n = Run.nearest(r, r.towers[0].x, r.towers[0].y); assert.ok(n && Math.hypot(n.x - r.towers[0].x, n.y - r.towers[0].y) >= 1); }
 });
 
+test('a day can be tried again: everything stands as it began, and a boss pays its gems once', () => {
+  const run = Run.create('marshal', 9, 'lagoon'), acc = OMW.Perks.account ? OMW.Perks.account({}) : { gems: 0, lv: {}, won: {} }; OMW.Perks.equip(run, 'normal', {}); run.wave = 5; run.gold = 900;
+  const text = Run.serialize(run), fight = r => { const s = new Sim(r); s.startWave('normal'); s.resolve(); return [s.stats.kills, r.hp, r.gold].join(); };
+  const spot = Run.nearest(run, 4, 8); assert.ok(Run.buy(run, 'frost', spot.x, spot.y)); fight(run); run.report = { wave: 5, diff: 'normal' }; const first = OMW.Perks.earn(acc, run); assert.ok(first > 0);
+  const again = Run.retry(text, run); assert.strictEqual(again.gold, 900); assert.strictEqual(again.towers.length, JSON.parse(text).towers.length); assert.strictEqual(again.wave, 5); assert.strictEqual(again.phase, 'build');
+  again.report = { wave: 5, diff: 'normal' }; assert.strictEqual(OMW.Perks.earn(acc, again), 0); assert.strictEqual(acc.gems, first); assert.strictEqual(again.gems, first);
+  assert.strictEqual(fight(Run.deserialize(text)), fight(Run.deserialize(text)), 'the same towers meet the same wave');
+});
+
 test('the hours only colour the picture: a day comes round, and no rule reads the clock', () => {
   const a = Run.create('engineer', 5), b = Run.create('engineer', 5); b.clock = 270; const s = [a, b].map(r => { const q = new Sim(r); q.startWave('normal'); q.resolve(); return [q.stats.kills, r.hp, r.gold].join(); }); assert.strictEqual(s[0], s[1]);
 });

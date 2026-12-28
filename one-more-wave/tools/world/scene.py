@@ -720,7 +720,7 @@ for _ in range(9000 if not WIDE else int(9000 * SIZE)):
     if WIDE:
         if within(x, y - at(H, x, y)[0], .3) or (at(glade, x, y)[0] > (.75 if SNOW else 1.15) and rng.random() < .93): continue
         out = True
-    if DUNE and at(glade, x, y)[0] < 1.75 and rng.random() < .99: continue      # palms keep together, the rest is open sand
+    if DUNE and at(glade, x, y)[0] < 1.75 and rng.random() < (.9985 if WIDE else .99): continue      # palms keep together, the rest is open sand
     kind_ = ('palm' if WILD or SEA or DUNE else 'pine') if (pines and rng.random() < (.45 if WILD else .3 if BLOOM else .75)) else TREES[rng.integers(6)]; s_ = rng.uniform(.8, 1.12) if kind_ != 'pine' else rng.uniform(.75, 1.15); R_ = (1.0 if kind_ not in ('pine', 'palm') else .55 if kind_ == 'pine' else .75) * s_; s_ *= 1 if out else .82; R_ *= 1 if out else .82; tall = (2.3 if not (WILD or SEA) else 2.95) * s_ * CE + R_ * SE * .6
     r = R_ * (.62 if out else .8); near = any((a - x) ** 2 + ((b - y) * 1.25) ** 2 < (r + c * .85) ** 2 for a, b, c in spots)
     if not near and (out or (DRAFT and rng.random() < .07)) and free(x, y, r * .45) and not hides(x, y, tall, R_ * 2): tree(kind_, x, y, s_); spots.append((x, y, r)); continue

@@ -316,6 +316,8 @@
     goEndless(run) { if (run.phase !== 'won') return; run.endless = true; run.diff = run.report.diff; Run.nextWave(run); },
 
     /* ---------- persistence ---------- */
+    /* the same day once more: `text` is the run as it stood when the day began. Only the gems stay as they are, for they are in the account already */
+    retry(text, run) { const old = text && Run.deserialize(text); if (old && run && run.seed === old.seed) { old.gems = run.gems; if (run.gemWave) old.gemWave = run.gemWave; } return old; },
     serialize(run) { return JSON.stringify(run, (k, v) => (k[0] === '_' ? undefined : v)); },
     deserialize(text) {
       try {

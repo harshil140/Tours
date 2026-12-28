@@ -7,6 +7,7 @@
   const RIVER = {
     citadel: { box: [[13.62, .45, 15.25, 2.2], [13.1, 3.31, 15.41, 6.55], [12.98, 7.25, 14.93, 11.35], [11.54, 12.16, 13.87, 17.9]], run: [-.12, .62], fall: [13.93, .87, -3.1, -.4] },
     gorge: { box: [[28.17, 5.47, 33.89, 7.2], [7.52, 5.58, 16.41, 7.85], [-3.7, 5.77, 6, 7.74], [18.19, 5.77, 27.12, 7.3]], run: [.5, .05] },
+    desert: { box: [[3.28, 5.0, 5.42, 6.41]], run: [.03, .05], slow: true },
     blossom: { box: [[5.42, 8.2, 11.62, 11.43], [5.1, 12.58, 6.85, 14.87], [4.88, 15.08, 6.35, 17.95]], run: [-.05, .16], slow: true }, /* a pond: hardly any current */
     /* open sea on every side. fine: how sharp the moving light is painted; so much water at full sharpness would be too much for a phone. The picture holds its own depths */
     lagoon: { box: [[-6.15, -3.1, 13.05, 17.9]], run: [.05, .09], fine: 20, plain: true, slow: true },

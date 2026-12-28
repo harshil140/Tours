@@ -7,7 +7,7 @@
   const once = links => [...links.filter(l => l.text).reduce((m, l) => m.set(l.text, { kind: l.kind, text: l.text, n: (m.get(l.text) || { n: 0 }).n + 1 }), new Map()).values()].map(l => ({ kind: l.kind, text: l.text + (l.n > 1 ? ' ×' + l.n : '') }));
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const QUALITY = { best: 'Best', auto: 'Auto', smooth: 'Smooth' };
-  const KEY = { run: 'omw.run', settings: 'omw.settings', stats: 'omw.stats', perks: 'omw.perks' };
+  const KEY = { run: 'omw.run', settings: 'omw.settings', stats: 'omw.stats', perks: 'omw.perks', day: 'omw.day' };
   const store = {
     get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } },
@@ -217,6 +217,19 @@
     },
     savedRun() { const s = store.get(KEY.run); return s ? Run.deserialize(s) : null; },
     save() { if (this.run && this.run.phase !== 'combat' && this.run.phase !== 'over') store.set(KEY.run, Run.serialize(this.run)); },
+    /* the run as it stood when this day began, and the day before: what Retry goes back to */
+    markDay() { const now = Run.serialize(this.run), d = this.day; this.day = { now, last: d ? d.now : null }; store.set(KEY.day, JSON.stringify(this.day)); },
+    findDay() {
+      let d = null; try { d = JSON.parse(store.get(KEY.day)); } catch (e) { /* none */ }
+      const of = t => { try { const o = JSON.parse(t); return o && o.seed === this.run.seed && o.commander === this.run.commander && o.map === this.run.map ? o.wave : 0; } catch (e) { return 0; } };
+      this.day = d && of(d.now) === this.run.wave ? { now: d.now, last: of(d.last) ? d.last : null } : { now: Run.serialize(this.run), last: null };
+    },
+    retryDay(last) {
+      const text = this.day && (last ? this.day.last : this.day.now), run = text && Run.retry(text, this.run); if (!run) return;
+      const cam = this.r.cam && { ...this.r.cam }, scale = this.r.scale; this.run = run; this.day = { now: text, last: null }; store.set(KEY.day, JSON.stringify(this.day));
+      this.enterGame(); if (cam) this.r.look(cam.x, cam.y + OMW.MAP.lift(cam.x, cam.y), scale, true);
+      this.save(); this.banner('Wave ' + run.wave + ' once more');
+    },
     showMenu() {
       this.closeModal(); this.sim = null; this.run = null;
       const s = this.savedRun();
@@ -303,7 +316,7 @@
       this.stats.byCommander[commander] = (this.stats.byCommander[commander] || 0) + 1;
       store.set(KEY.stats, JSON.stringify(this.stats));
       this.enterGame();
-      this.save();
+      this.save(); this.day = null; this.markDay();
       this.banner((daily ? 'Daily · ' : '') + OMW.mapDef(this.run.map).name + (mode === 'normal' ? '' : ' · ' + MODES[mode].name));
     },
     enterGame() {
@@ -642,7 +655,7 @@
       this.sel = this.placing = this.ghost = this.moving = this.cmd = null; this.paused = false; this.dockOpen = false;
       this.dockHtml = null; this.renderDock();
       const lost = run.phase === 'over';
-      if (lost) store.del(KEY.run); else this.save();
+      if (lost) store.del(KEY.run); else { this.save(); if (run.phase === 'build') this.markDay(); }
       let shown = false; const show = () => { if (shown || this.run !== run || this.sim !== sim) return; shown = true; if (lost) this.openEnd(false); else { Audio.play('reward'); this.openReport(); } };
       /* let a falling boss finish its moment before the report slides in */
       if (lost) { show(); return; }
@@ -696,7 +709,7 @@
     openReport() {
       const p = this.run.report;
       this.modal('report', `<header><h2>Wave ${p.wave} cleared</h2><span class="spoils">${p.gems && this.run.phase !== 'won' ? `<b>${UIG.gem}+${p.gems}</b>` : ''}<b>${UIG.coin}+${p.bonus}</b></span></header><div class="scroll">${this.reportHtml()}</div>
-        <footer class="pair">${this.run.phase === 'won' ? '<button class="btn primary wide" data-a="end-win">Claim Victory</button>' : '<button class="btn primary" data-a="shop">Visit the shop</button><button class="btn" data-a="close">To the map</button>'}</footer>`);
+        <footer class="pair">${this.run.phase === 'won' ? '<button class="btn primary wide" data-a="end-win">Claim Victory</button>' : '<button class="btn primary" data-a="shop">Shop</button><button class="btn" data-a="close">To the map</button>' + (this.day && this.day.last ? '<button class="btn" data-a="retry" data-v="last">Retry</button>' : '')}</footer>`);
     },
     /* ---------- the merchant's stall ---------- cards for gold, a new choice after every wave */
     wareText(r) {
@@ -746,6 +759,7 @@
       if (this.modalName) return;
       this.modal('pause', `<header><h2>Paused</h2></header><div class="scroll menuCol">
         <button class="btn primary" data-a="close"><span class="lbl">${Art.ui('play')}Resume</span></button>
+        <button class="btn" data-a="retry"><span class="lbl">${Art.ui('again')}Retry This Wave</span><small>Your gold and towers as this day began</small></button>
         <button class="btn" data-a="build-info"><span class="lbl">${Art.ui('swords')}Your Build</span></button>
         <button class="btn" data-a="settings"><span class="lbl">${Art.ui('gear')}Settings</span></button>
         <button class="btn" data-a="help"><span class="lbl">${Art.ui('help')}How to Play</span></button>
@@ -769,7 +783,8 @@
         <p><b>Use the land.</b> Enemies hurry where nothing guards the road. Enemies fresh out of a rift are wrapped in purple haze and take half damage, so fight them further along. If one damage type does about half the work, the rift learns it: that damage is much weaker next wave, and weaker again each time it leads. The harder the mode, the sooner and the more, so mix your towers. After waves 6, 9, 12, 15 and 18 the crown pays for a tower.</p>
         <p><b>Bosses.</b> One comes at wave 5; at waves 10, 15 and 20 there are two, one in the middle and one at the end. A wave called on Nightmare always brings one more. You are warned a wave ahead. The more you wear it down, the less it costs if it reaches the citadel. The Hollow Shade stops to gather power before it shrugs off your fire and poison: freeze it in that moment to break the spell.</p>
         <p><b>Fused towers</b> inspire the plain towers inside their circle, which then hit much harder. Build around them.</p>
-        <p><b>Battlefields.</b> Three lands, each with its own road. The Daily Challenge gives everyone the same map, commander and seed for the day.</p>
+        <p><b>Retry a wave.</b> Lost, or not happy with how it went? Retry brings the day back as it began, with the same gold, towers, cards, items and hearts, so you can build differently. It is in the pause menu, on the report after a wave and on the screen after a defeat. The wave itself stays the same, and a boss pays its gems only once.</p>
+        <p><b>Battlefields.</b> Four lands, each with its own road. The Daily Challenge gives everyone the same map, commander and seed for the day.</p>
         <p><b>Your commander.</b> Fights beside your towers and blocks the road. Tap the commander, then tap anywhere to send them there: they walk straight across country and use the bridges. During a wave the buttons at the bottom left use two powers: tap one, then tap or drag to aim if it asks for a target. Enemies that fall nearby raise the commander's level; each level gives a skill point to spend between waves. A fallen commander returns after a short rest.</p>
         <p><b>Four modes.</b> Normal, Reinforced, Elite and Nightmare toughen the whole battle; you choose one with the map. The risk you may take on each wave comes on top.</p>
         <p><b>Gems and perks.</b> Bosses pay a few gems, a victory pays many: more in a harder mode, double the first time you win a map in that mode, and up to double again for calling its waves at a risk. Spend them under Perks in the main menu. Perks stay for good, count from your next battle, and can be taken back at any time for all their gems.</p>
@@ -814,7 +829,7 @@
         ${towers ? `<h4 class="sub">Your towers · damage dealt</h4><div class="roster">${towers}</div>` : ''}
         <div class="chips">${Object.keys(run.muts).map(id => `<span style="border-color:${RARITY[MUT[id].rarity].color}">${MUT[id].name}</span>`).join('')}</div>
         ${!win && run.report ? '<h4>Final wave</h4>' + this.reportHtml() : ''}</div>
-        <footer>${win ? '<button class="btn primary" data-a="endless">Continue · Endless</button>' : '<button class="btn primary" data-a="restart">Try Again</button>'}<button class="btn" data-a="new">New Run</button><button class="btn" data-a="quit-end">Menu</button></footer>`, win ? 'end won' : 'end lost');
+        <footer>${win ? '<button class="btn primary" data-a="endless">Continue · Endless</button>' : `<button class="btn primary" data-a="retry">Retry Wave ${run.wave}</button><button class="btn" data-a="restart">Restart</button>`}<button class="btn" data-a="new">New Run</button><button class="btn" data-a="quit-end">Menu</button></footer>`, win ? 'end won' : 'end lost');
       $('#overlay').style.setProperty('--end', `url(${Art.endScene(win)})`);
     },
 
@@ -825,7 +840,7 @@
       const a = b.dataset.a, v = b.dataset.v, run = this.run;
       if (a !== 'go') Audio.play('tap');
       switch (a) {
-        case 'continue': this.run = this.savedRun(); if (this.run) this.enterGame(); else this.showMenu(); break;
+        case 'continue': this.run = this.savedRun(); if (this.run) { this.findDay(); this.enterGame(); } else this.showMenu(); break;
         case 'new': if (this.savedRun() && !this.armed && !(run && (run.phase === 'won' || run.phase === 'over'))) { this.armed = true; b.innerHTML = 'Abandon saved run?<small>Tap again to confirm</small>'; setTimeout(() => (this.armed = false), 3000); return; } this.armed = false; this.showCommanders(); break;
         case 'start': { const ids = Object.keys(COMMANDERS); this.showMaps(v === 'random' ? ids[Math.floor(Math.random() * ids.length)] : v); break; }
         case 'crest': Audio.play('tap'); this.showCommanders(v); break;
@@ -897,8 +912,9 @@
         case 'build-info': this.modalWas = this.modalName; this.closeModal(); this.openBuild(); break;
         case 'sellcard': if (Run.sellCard(run, v)) { Audio.play('buy'); this.changed(); this.openBuild(); } break;
         case 'reroll': if (Run.reroll(run)) { Audio.play('reward'); this.save(); this.openShop(); } break;
+        case 'retry': this.retryDay(v === 'last'); break;
         case 'end-win': this.openEnd(true); break;
-        case 'endless': Run.goEndless(run); this.changed(); this.openShop(); break;
+        case 'endless': Run.goEndless(run); this.changed(); this.markDay(); this.openShop(); break;
         case 'restart': {
           if (run.phase !== 'over' && !this.armed) { this.armed = true; b.textContent = 'Tap again to restart'; setTimeout(() => (this.armed = false), 3000); return; }
           this.armed = false; this.startRun(run.commander, run.map, run.daily, run.mode); break;

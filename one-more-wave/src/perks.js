@@ -89,7 +89,7 @@
       let g = 0; if (run.phase === 'won') {
         const key = run.map + ':' + (run.mode || 'normal'), risk = Math.round(m.win * Math.min(1, run.dare / (3 * OMW.WIN_WAVE))), first = a.won[key] ? 0 : m.win;
         a.won[key] = (a.won[key] || 0) + 1; g = m.win + risk + first; run.prize = { win: m.win, risk, first, bosses: run.gems || 0 };
-      } else if (rep.wave % 5 === 0) g = m.boss;
+      } else if (rep.wave % 5 === 0 && rep.wave > (run.gemWave || 0)) { g = m.boss; run.gemWave = rep.wave; } /* once per wave, however often it is retried */
       run.gems = (run.gems || 0) + g; a.gems += g; return g;
     }
   };

@@ -1074,7 +1074,7 @@ footer.pair{flex-wrap:nowrap!important;gap:8px}@media (orientation:portrait){foo
 <div id="overlay"></div>
 <noscript>One More Wave needs JavaScript.</noscript>
 <script>
-globalThis.OMW_FILES = {"base":"","packs":[["art/pack-0.json",3317210],["art/pack-1.json",3386041],["art/pack-2.json",3466616],["art/pack-3.json",3437579],["art/pack-4.json",3187974],["art/pack-5.json",3196000],["art/pack-6.json",2870685],["art/pack-7.json",3361543],["art/pack-8.json",3318327],["art/pack-9.json",3420529],["art/pack-10.json",3401237],["art/pack-11.json",3466704],["art/pack-12.json",3361104],["art/pack-13.json",2822763],["art/pack-14.json",3169379],["art/pack-15.json",3185212],["art/pack-16.json",3311875],["art/pack-17.json",3157639],["art/sound.json",959235]],"files":[["world_blossom",1798312],["world_citadel",3138438],["world_desert",465214],["world_gorge",2488164],["world_lagoon",770574],["world_monsoon",1005332],["world_temple",3092024]],"hd":["blossom_0_0","blossom_0_1","blossom_0_2","blossom_0_3","blossom_0_4","blossom_1_0","blossom_1_1","blossom_1_2","blossom_1_3","blossom_1_4","blossom_2_0","blossom_2_1","blossom_2_2","blossom_2_3","blossom_2_4","blossom_3_0","blossom_3_1","blossom_3_2","blossom_3_3","blossom_3_4","lagoon_0_0","lagoon_0_1","lagoon_0_2","lagoon_0_3","lagoon_0_4","lagoon_1_0","lagoon_1_1","lagoon_1_2","lagoon_1_3","lagoon_1_4","lagoon_2_0","lagoon_2_1","lagoon_2_2","lagoon_2_3","lagoon_2_4","lagoon_3_0","lagoon_3_1","lagoon_3_2","lagoon_3_3","lagoon_3_4","monsoon_0_0","monsoon_0_1","monsoon_0_2","monsoon_0_3","monsoon_0_4","monsoon_1_0","monsoon_1_1","monsoon_1_2","monsoon_1_3","monsoon_1_4","monsoon_2_0","monsoon_2_1","monsoon_2_2","monsoon_2_3","monsoon_2_4","monsoon_3_0","monsoon_3_1","monsoon_3_2","monsoon_3_3","monsoon_3_4","wide_blossom","wide_lagoon","wide_monsoon"]};
+globalThis.OMW_FILES = {"base":"","packs":[["art/pack-0.json",3317210],["art/pack-1.json",3386041],["art/pack-2.json",3466616],["art/pack-3.json",3437579],["art/pack-4.json",3187974],["art/pack-5.json",3196000],["art/pack-6.json",2870685],["art/pack-7.json",3361543],["art/pack-8.json",3318327],["art/pack-9.json",3420529],["art/pack-10.json",3401237],["art/pack-11.json",3466704],["art/pack-12.json",3361104],["art/pack-13.json",2822763],["art/pack-14.json",3169375],["art/pack-15.json",3185212],["art/pack-16.json",3311875],["art/pack-17.json",3157639],["art/sound.json",959235]],"files":[["world_blossom",1798312],["world_citadel",3138438],["world_desert",1031298],["world_gorge",2488164],["world_lagoon",770574],["world_monsoon",1005332],["world_temple",3092024]],"hd":["blossom_0_0","blossom_0_1","blossom_0_2","blossom_0_3","blossom_0_4","blossom_1_0","blossom_1_1","blossom_1_2","blossom_1_3","blossom_1_4","blossom_2_0","blossom_2_1","blossom_2_2","blossom_2_3","blossom_2_4","blossom_3_0","blossom_3_1","blossom_3_2","blossom_3_3","blossom_3_4","desert_0_0","desert_0_1","desert_0_2","desert_0_3","desert_0_4","desert_1_0","desert_1_1","desert_1_2","desert_1_3","desert_1_4","desert_2_0","desert_2_1","desert_2_2","desert_2_3","desert_2_4","desert_3_0","desert_3_1","desert_3_2","desert_3_3","desert_3_4","lagoon_0_0","lagoon_0_1","lagoon_0_2","lagoon_0_3","lagoon_0_4","lagoon_1_0","lagoon_1_1","lagoon_1_2","lagoon_1_3","lagoon_1_4","lagoon_2_0","lagoon_2_1","lagoon_2_2","lagoon_2_3","lagoon_2_4","lagoon_3_0","lagoon_3_1","lagoon_3_2","lagoon_3_3","lagoon_3_4","monsoon_0_0","monsoon_0_1","monsoon_0_2","monsoon_0_3","monsoon_0_4","monsoon_1_0","monsoon_1_1","monsoon_1_2","monsoon_1_3","monsoon_1_4","monsoon_2_0","monsoon_2_1","monsoon_2_2","monsoon_2_3","monsoon_2_4","monsoon_3_0","monsoon_3_1","monsoon_3_2","monsoon_3_3","monsoon_3_4","wide_blossom","wide_desert","wide_lagoon","wide_monsoon"]};
 function OMW_START() {
 /* === relief.js === */
 (function(){
@@ -2038,7 +2038,7 @@ OMW.useMap('citadel');
       let g = 0; if (run.phase === 'won') {
         const key = run.map + ':' + (run.mode || 'normal'), risk = Math.round(m.win * Math.min(1, run.dare / (3 * OMW.WIN_WAVE))), first = a.won[key] ? 0 : m.win;
         a.won[key] = (a.won[key] || 0) + 1; g = m.win + risk + first; run.prize = { win: m.win, risk, first, bosses: run.gems || 0 };
-      } else if (rep.wave % 5 === 0) g = m.boss;
+      } else if (rep.wave % 5 === 0 && rep.wave > (run.gemWave || 0)) { g = m.boss; run.gemWave = rep.wave; } /* once per wave, however often it is retried */
       run.gems = (run.gems || 0) + g; a.gems += g; return g;
     }
   };
@@ -3611,6 +3611,8 @@ OMW.useMap('citadel');
     goEndless(run) { if (run.phase !== 'won') return; run.endless = true; run.diff = run.report.diff; Run.nextWave(run); },
 
     /* ---------- persistence ---------- */
+    /* the same day once more: `text` is the run as it stood when the day began. Only the gems stay as they are, for they are in the account already */
+    retry(text, run) { const old = text && Run.deserialize(text); if (old && run && run.seed === old.seed) { old.gems = run.gems; if (run.gemWave) old.gemWave = run.gemWave; } return old; },
     serialize(run) { return JSON.stringify(run, (k, v) => (k[0] === '_' ? undefined : v)); },
     deserialize(text) {
       try {
@@ -6398,6 +6400,7 @@ Art.endScene = function (win) {
     if (MAP.id === 'monsoon') return Art.stormAir(this, X(0, 0), Y(0, 0), T);
     if (MAP.id === 'lagoon') return Art.seaAir(this, X(0, 0), Y(0, 0), T);
     if (MAP.id === 'blossom') return Art.petalAir(this, X(0, 0), Y(0, 0), T);
+    if (MAP.id === 'desert') return; /* clear, still air: no leaves over the sand */
     for (let i = 0; i < a.n; i++) {
       const h = i * 0.6180339887 % 1, h2 = i * 0.7548776662 % 1, speed = .6 + h2 * .8;
       const x = wrap(h * this.W + T * a.vx * speed * k + Math.sin(T * .9 + i) * 14 * k, this.W), y = wrap(h2 * this.H + T * a.vy * speed * k, this.H);
@@ -8593,6 +8596,7 @@ Art.endScene = function (win) {
   const RIVER = {
     citadel: { box: [[13.62, .45, 15.25, 2.2], [13.1, 3.31, 15.41, 6.55], [12.98, 7.25, 14.93, 11.35], [11.54, 12.16, 13.87, 17.9]], run: [-.12, .62], fall: [13.93, .87, -3.1, -.4] },
     gorge: { box: [[28.17, 5.47, 33.89, 7.2], [7.52, 5.58, 16.41, 7.85], [-3.7, 5.77, 6, 7.74], [18.19, 5.77, 27.12, 7.3]], run: [.5, .05] },
+    desert: { box: [[3.28, 5.0, 5.42, 6.41]], run: [.03, .05], slow: true },
     blossom: { box: [[5.42, 8.2, 11.62, 11.43], [5.1, 12.58, 6.85, 14.87], [4.88, 15.08, 6.35, 17.95]], run: [-.05, .16], slow: true }, /* a pond: hardly any current */
     /* open sea on every side. fine: how sharp the moving light is painted; so much water at full sharpness would be too much for a phone. The picture holds its own depths */
     lagoon: { box: [[-6.15, -3.1, 13.05, 17.9]], run: [.05, .09], fine: 20, plain: true, slow: true },
@@ -10112,7 +10116,7 @@ Art.endScene = function (win) {
   const once = links => [...links.filter(l => l.text).reduce((m, l) => m.set(l.text, { kind: l.kind, text: l.text, n: (m.get(l.text) || { n: 0 }).n + 1 }), new Map()).values()].map(l => ({ kind: l.kind, text: l.text + (l.n > 1 ? ' ×' + l.n : '') }));
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const QUALITY = { best: 'Best', auto: 'Auto', smooth: 'Smooth' };
-  const KEY = { run: 'omw.run', settings: 'omw.settings', stats: 'omw.stats', perks: 'omw.perks' };
+  const KEY = { run: 'omw.run', settings: 'omw.settings', stats: 'omw.stats', perks: 'omw.perks', day: 'omw.day' };
   const store = {
     get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } },
@@ -10322,6 +10326,19 @@ Art.endScene = function (win) {
     },
     savedRun() { const s = store.get(KEY.run); return s ? Run.deserialize(s) : null; },
     save() { if (this.run && this.run.phase !== 'combat' && this.run.phase !== 'over') store.set(KEY.run, Run.serialize(this.run)); },
+    /* the run as it stood when this day began, and the day before: what Retry goes back to */
+    markDay() { const now = Run.serialize(this.run), d = this.day; this.day = { now, last: d ? d.now : null }; store.set(KEY.day, JSON.stringify(this.day)); },
+    findDay() {
+      let d = null; try { d = JSON.parse(store.get(KEY.day)); } catch (e) { /* none */ }
+      const of = t => { try { const o = JSON.parse(t); return o && o.seed === this.run.seed && o.commander === this.run.commander && o.map === this.run.map ? o.wave : 0; } catch (e) { return 0; } };
+      this.day = d && of(d.now) === this.run.wave ? { now: d.now, last: of(d.last) ? d.last : null } : { now: Run.serialize(this.run), last: null };
+    },
+    retryDay(last) {
+      const text = this.day && (last ? this.day.last : this.day.now), run = text && Run.retry(text, this.run); if (!run) return;
+      const cam = this.r.cam && { ...this.r.cam }, scale = this.r.scale; this.run = run; this.day = { now: text, last: null }; store.set(KEY.day, JSON.stringify(this.day));
+      this.enterGame(); if (cam) this.r.look(cam.x, cam.y + OMW.MAP.lift(cam.x, cam.y), scale, true);
+      this.save(); this.banner('Wave ' + run.wave + ' once more');
+    },
     showMenu() {
       this.closeModal(); this.sim = null; this.run = null;
       const s = this.savedRun();
@@ -10408,7 +10425,7 @@ Art.endScene = function (win) {
       this.stats.byCommander[commander] = (this.stats.byCommander[commander] || 0) + 1;
       store.set(KEY.stats, JSON.stringify(this.stats));
       this.enterGame();
-      this.save();
+      this.save(); this.day = null; this.markDay();
       this.banner((daily ? 'Daily · ' : '') + OMW.mapDef(this.run.map).name + (mode === 'normal' ? '' : ' · ' + MODES[mode].name));
     },
     enterGame() {
@@ -10747,7 +10764,7 @@ Art.endScene = function (win) {
       this.sel = this.placing = this.ghost = this.moving = this.cmd = null; this.paused = false; this.dockOpen = false;
       this.dockHtml = null; this.renderDock();
       const lost = run.phase === 'over';
-      if (lost) store.del(KEY.run); else this.save();
+      if (lost) store.del(KEY.run); else { this.save(); if (run.phase === 'build') this.markDay(); }
       let shown = false; const show = () => { if (shown || this.run !== run || this.sim !== sim) return; shown = true; if (lost) this.openEnd(false); else { Audio.play('reward'); this.openReport(); } };
       /* let a falling boss finish its moment before the report slides in */
       if (lost) { show(); return; }
@@ -10801,7 +10818,7 @@ Art.endScene = function (win) {
     openReport() {
       const p = this.run.report;
       this.modal('report', `<header><h2>Wave ${p.wave} cleared</h2><span class="spoils">${p.gems && this.run.phase !== 'won' ? `<b>${UIG.gem}+${p.gems}</b>` : ''}<b>${UIG.coin}+${p.bonus}</b></span></header><div class="scroll">${this.reportHtml()}</div>
-        <footer class="pair">${this.run.phase === 'won' ? '<button class="btn primary wide" data-a="end-win">Claim Victory</button>' : '<button class="btn primary" data-a="shop">Visit the shop</button><button class="btn" data-a="close">To the map</button>'}</footer>`);
+        <footer class="pair">${this.run.phase === 'won' ? '<button class="btn primary wide" data-a="end-win">Claim Victory</button>' : '<button class="btn primary" data-a="shop">Shop</button><button class="btn" data-a="close">To the map</button>' + (this.day && this.day.last ? '<button class="btn" data-a="retry" data-v="last">Retry</button>' : '')}</footer>`);
     },
     /* ---------- the merchant's stall ---------- cards for gold, a new choice after every wave */
     wareText(r) {
@@ -10851,6 +10868,7 @@ Art.endScene = function (win) {
       if (this.modalName) return;
       this.modal('pause', `<header><h2>Paused</h2></header><div class="scroll menuCol">
         <button class="btn primary" data-a="close"><span class="lbl">${Art.ui('play')}Resume</span></button>
+        <button class="btn" data-a="retry"><span class="lbl">${Art.ui('again')}Retry This Wave</span><small>Your gold and towers as this day began</small></button>
         <button class="btn" data-a="build-info"><span class="lbl">${Art.ui('swords')}Your Build</span></button>
         <button class="btn" data-a="settings"><span class="lbl">${Art.ui('gear')}Settings</span></button>
         <button class="btn" data-a="help"><span class="lbl">${Art.ui('help')}How to Play</span></button>
@@ -10874,7 +10892,8 @@ Art.endScene = function (win) {
         <p><b>Use the land.</b> Enemies hurry where nothing guards the road. Enemies fresh out of a rift are wrapped in purple haze and take half damage, so fight them further along. If one damage type does about half the work, the rift learns it: that damage is much weaker next wave, and weaker again each time it leads. The harder the mode, the sooner and the more, so mix your towers. After waves 6, 9, 12, 15 and 18 the crown pays for a tower.</p>
         <p><b>Bosses.</b> One comes at wave 5; at waves 10, 15 and 20 there are two, one in the middle and one at the end. A wave called on Nightmare always brings one more. You are warned a wave ahead. The more you wear it down, the less it costs if it reaches the citadel. The Hollow Shade stops to gather power before it shrugs off your fire and poison: freeze it in that moment to break the spell.</p>
         <p><b>Fused towers</b> inspire the plain towers inside their circle, which then hit much harder. Build around them.</p>
-        <p><b>Battlefields.</b> Three lands, each with its own road. The Daily Challenge gives everyone the same map, commander and seed for the day.</p>
+        <p><b>Retry a wave.</b> Lost, or not happy with how it went? Retry brings the day back as it began, with the same gold, towers, cards, items and hearts, so you can build differently. It is in the pause menu, on the report after a wave and on the screen after a defeat. The wave itself stays the same, and a boss pays its gems only once.</p>
+        <p><b>Battlefields.</b> Four lands, each with its own road. The Daily Challenge gives everyone the same map, commander and seed for the day.</p>
         <p><b>Your commander.</b> Fights beside your towers and blocks the road. Tap the commander, then tap anywhere to send them there: they walk straight across country and use the bridges. During a wave the buttons at the bottom left use two powers: tap one, then tap or drag to aim if it asks for a target. Enemies that fall nearby raise the commander's level; each level gives a skill point to spend between waves. A fallen commander returns after a short rest.</p>
         <p><b>Four modes.</b> Normal, Reinforced, Elite and Nightmare toughen the whole battle; you choose one with the map. The risk you may take on each wave comes on top.</p>
         <p><b>Gems and perks.</b> Bosses pay a few gems, a victory pays many: more in a harder mode, double the first time you win a map in that mode, and up to double again for calling its waves at a risk. Spend them under Perks in the main menu. Perks stay for good, count from your next battle, and can be taken back at any time for all their gems.</p>
@@ -10919,7 +10938,7 @@ Art.endScene = function (win) {
         ${towers ? `<h4 class="sub">Your towers · damage dealt</h4><div class="roster">${towers}</div>` : ''}
         <div class="chips">${Object.keys(run.muts).map(id => `<span style="border-color:${RARITY[MUT[id].rarity].color}">${MUT[id].name}</span>`).join('')}</div>
         ${!win && run.report ? '<h4>Final wave</h4>' + this.reportHtml() : ''}</div>
-        <footer>${win ? '<button class="btn primary" data-a="endless">Continue · Endless</button>' : '<button class="btn primary" data-a="restart">Try Again</button>'}<button class="btn" data-a="new">New Run</button><button class="btn" data-a="quit-end">Menu</button></footer>`, win ? 'end won' : 'end lost');
+        <footer>${win ? '<button class="btn primary" data-a="endless">Continue · Endless</button>' : `<button class="btn primary" data-a="retry">Retry Wave ${run.wave}</button><button class="btn" data-a="restart">Restart</button>`}<button class="btn" data-a="new">New Run</button><button class="btn" data-a="quit-end">Menu</button></footer>`, win ? 'end won' : 'end lost');
       $('#overlay').style.setProperty('--end', `url(${Art.endScene(win)})`);
     },
 
@@ -10930,7 +10949,7 @@ Art.endScene = function (win) {
       const a = b.dataset.a, v = b.dataset.v, run = this.run;
       if (a !== 'go') Audio.play('tap');
       switch (a) {
-        case 'continue': this.run = this.savedRun(); if (this.run) this.enterGame(); else this.showMenu(); break;
+        case 'continue': this.run = this.savedRun(); if (this.run) { this.findDay(); this.enterGame(); } else this.showMenu(); break;
         case 'new': if (this.savedRun() && !this.armed && !(run && (run.phase === 'won' || run.phase === 'over'))) { this.armed = true; b.innerHTML = 'Abandon saved run?<small>Tap again to confirm</small>'; setTimeout(() => (this.armed = false), 3000); return; } this.armed = false; this.showCommanders(); break;
         case 'start': { const ids = Object.keys(COMMANDERS); this.showMaps(v === 'random' ? ids[Math.floor(Math.random() * ids.length)] : v); break; }
         case 'crest': Audio.play('tap'); this.showCommanders(v); break;
@@ -11002,8 +11021,9 @@ Art.endScene = function (win) {
         case 'build-info': this.modalWas = this.modalName; this.closeModal(); this.openBuild(); break;
         case 'sellcard': if (Run.sellCard(run, v)) { Audio.play('buy'); this.changed(); this.openBuild(); } break;
         case 'reroll': if (Run.reroll(run)) { Audio.play('reward'); this.save(); this.openShop(); } break;
+        case 'retry': this.retryDay(v === 'last'); break;
         case 'end-win': this.openEnd(true); break;
-        case 'endless': Run.goEndless(run); this.changed(); this.openShop(); break;
+        case 'endless': Run.goEndless(run); this.changed(); this.markDay(); this.openShop(); break;
         case 'restart': {
           if (run.phase !== 'over' && !this.armed) { this.armed = true; b.textContent = 'Tap again to restart'; setTimeout(() => (this.armed = false), 3000); return; }
           this.armed = false; this.startRun(run.commander, run.map, run.daily, run.mode); break;

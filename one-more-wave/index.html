@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#13121a">
 <meta name="mobile-web-app-capable" content="yes">
-<title>One More Wave</title>
-<meta name="claude:search" content="One More Wave is a mobile-first tower defence roguelike. Pick a commander, place and fuse elemental towers, collect mutations that chain together, and survive twenty waves of a dark fantasy siege, then continue in endless mode.">
+<title>Fernhold</title>
+<meta name="claude:search" content="Fernhold is a mobile-first tower defence roguelike. Pick a commander, place and fuse elemental towers, collect mutations that chain together, and survive twenty waves of a dark fantasy siege, then continue in endless mode.">
 <style>
 /*
 Fonts embedded in index.html (latin subsets from Google Fonts), each under the SIL Open Font License 1.1.
@@ -731,7 +731,7 @@ header.win h2,header.loss h2{color:#fff0c8;text-shadow:0 1px 2px #4a0a08}
 #menu .record{position:absolute;right:calc(10px + var(--sar));top:calc(10px + var(--sat));margin:0;gap:0;background:#1c0d08a8;border:1px solid #c99a4e90;border-radius:12px;padding:2px 4px}
 #menu .record span{background:none;border:0;padding:1px 8px;font-size:8.5px;letter-spacing:.04em;text-align:center;color:#e8d4ac}#menu .record b{font-size:12.5px;line-height:1.15}
 #menu .record span+span{border-left:1px solid #c99a4e50;border-radius:0}
-@media (orientation:portrait){#menu,#menu.screen{padding-top:calc(9vh + var(--sat));padding-bottom:110px}.title .logo,#menu .title .logo{width:min(80vw,420px)}#menu nav{margin-top:auto;margin-bottom:5vh;gap:12px}.orbs{gap:16px}#menu .record{right:auto;left:50%;transform:translateX(-50%);white-space:nowrap}}
+@media (orientation:portrait){#menu,#menu.screen{padding-top:calc(9vh + var(--sat));padding-bottom:110px}.title .logo,#menu .title .logo{width:min(92vw,470px)}#menu nav{margin-top:auto;margin-bottom:5vh;gap:12px}.orbs{gap:16px}#menu .record{right:auto;left:50%;transform:translateX(-50%);white-space:nowrap}}
 @media (min-width:1000px) and (min-height:560px){.title .logo,#menu .title .logo{width:min(44vw,520px)}#menu .play{min-height:62px;min-width:260px;font-size:23px}#menu .row .btn{font-size:14px;min-width:160px;min-height:46px}#menu .row .btn small{font-size:12px}#menu nav{gap:14px}.orb{width:66px}.orb i{width:56px;height:56px}.orb .bicon{width:23px;height:23px}.orb span{font-size:11.5px;line-height:17px}#menu .resume b{font-size:18px}#menu .resume small{font-size:13px}}
 #commanders{background:linear-gradient(#1a0c14d8,#1a0c14b8)}
 
@@ -1049,7 +1049,7 @@ footer.pair{flex-wrap:nowrap!important;gap:8px}@media (orientation:portrait){foo
 </style>
 </head>
 <body>
-<div id="loading"><div><h1>One More Wave</h1><b><i></i></b><p>Preparing the citadel…</p></div></div>
+<div id="loading"><div><h1>Fernhold</h1><b><i></i></b><p>Preparing the citadel…</p></div></div>
 <canvas id="menuBg"></canvas>
 <section id="menu" class="screen"></section>
 <section id="commanders" class="screen"></section>
@@ -1074,9 +1074,9 @@ footer.pair{flex-wrap:nowrap!important;gap:8px}@media (orientation:portrait){foo
   <aside id="dock"></aside>
 </section>
 <div id="overlay"></div>
-<noscript>One More Wave needs JavaScript.</noscript>
+<noscript>Fernhold needs JavaScript.</noscript>
 <script>
-globalThis.OMW_FILES = {"base":"","packs":[["art/pack-0.json",3317210],["art/pack-1.json",3386041],["art/pack-2.json",3466616],["art/pack-3.json",3437579],["art/pack-4.json",3223775],["art/pack-5.json",3150337],["art/pack-6.json",3445697],["art/pack-7.json",3361543],["art/pack-8.json",3318327],["art/pack-9.json",3423353],["art/pack-10.json",3401237],["art/pack-11.json",3466704],["art/pack-12.json",3361104],["art/pack-13.json",2822763],["art/pack-14.json",3376660],["art/pack-15.json",3185212],["art/pack-16.json",3311875],["art/pack-17.json",3157639],["art/sound.json",959235]],"files":[["world_autumn",1885438],["world_blossom",1798312],["world_citadel",3138438],["world_desert",1031298],["world_gorge",2488164],["world_lagoon",770574],["world_monsoon",1005332],["world_ruins",1805408],["world_temple",3092024]],"hd":["autumn_0_0","autumn_0_1","autumn_0_2","autumn_0_3","autumn_0_4","autumn_1_0","autumn_1_1","autumn_1_2","autumn_1_3","autumn_1_4","autumn_2_0","autumn_2_1","autumn_2_2","autumn_2_3","autumn_2_4","autumn_3_0","autumn_3_1","autumn_3_2","autumn_3_3","autumn_3_4","blossom_0_0","blossom_0_1","blossom_0_2","blossom_0_3","blossom_0_4","blossom_1_0","blossom_1_1","blossom_1_2","blossom_1_3","blossom_1_4","blossom_2_0","blossom_2_1","blossom_2_2","blossom_2_3","blossom_2_4","blossom_3_0","blossom_3_1","blossom_3_2","blossom_3_3","blossom_3_4","desert_0_0","desert_0_1","desert_0_2","desert_0_3","desert_0_4","desert_1_0","desert_1_1","desert_1_2","desert_1_3","desert_1_4","desert_2_0","desert_2_1","desert_2_2","desert_2_3","desert_2_4","desert_3_0","desert_3_1","desert_3_2","desert_3_3","desert_3_4","lagoon_0_0","lagoon_0_1","lagoon_0_2","lagoon_0_3","lagoon_0_4","lagoon_1_0","lagoon_1_1","lagoon_1_2","lagoon_1_3","lagoon_1_4","lagoon_2_0","lagoon_2_1","lagoon_2_2","lagoon_2_3","lagoon_2_4","lagoon_3_0","lagoon_3_1","lagoon_3_2","lagoon_3_3","lagoon_3_4","monsoon_0_0","monsoon_0_1","monsoon_0_2","monsoon_0_3","monsoon_0_4","monsoon_1_0","monsoon_1_1","monsoon_1_2","monsoon_1_3","monsoon_1_4","monsoon_2_0","monsoon_2_1","monsoon_2_2","monsoon_2_3","monsoon_2_4","monsoon_3_0","monsoon_3_1","monsoon_3_2","monsoon_3_3","monsoon_3_4","ruins_0_0","ruins_0_1","ruins_0_2","ruins_0_3","ruins_0_4","ruins_1_0","ruins_1_1","ruins_1_2","ruins_1_3","ruins_1_4","ruins_2_0","ruins_2_1","ruins_2_2","ruins_2_3","ruins_2_4","ruins_3_0","ruins_3_1","ruins_3_2","ruins_3_3","ruins_3_4","wide_autumn","wide_blossom","wide_desert","wide_lagoon","wide_monsoon","wide_ruins"]};
+globalThis.OMW_FILES = {"base":"","packs":[["art/pack-0.json",3317210],["art/pack-1.json",3386041],["art/pack-2.json",3466616],["art/pack-3.json",3437579],["art/pack-4.json",3223775],["art/pack-5.json",3150337],["art/pack-6.json",3445697],["art/pack-7.json",3361543],["art/pack-8.json",3318327],["art/pack-9.json",3423353],["art/pack-10.json",3394769],["art/pack-11.json",3466704],["art/pack-12.json",3361104],["art/pack-13.json",2822763],["art/pack-14.json",3376660],["art/pack-15.json",3185212],["art/pack-16.json",3311875],["art/pack-17.json",3157639],["art/sound.json",959235]],"files":[["world_autumn",1885438],["world_blossom",1798312],["world_citadel",3138438],["world_desert",1031298],["world_gorge",2488164],["world_lagoon",770574],["world_monsoon",1005332],["world_ruins",1805408],["world_temple",3092024]],"hd":["autumn_0_0","autumn_0_1","autumn_0_2","autumn_0_3","autumn_0_4","autumn_1_0","autumn_1_1","autumn_1_2","autumn_1_3","autumn_1_4","autumn_2_0","autumn_2_1","autumn_2_2","autumn_2_3","autumn_2_4","autumn_3_0","autumn_3_1","autumn_3_2","autumn_3_3","autumn_3_4","blossom_0_0","blossom_0_1","blossom_0_2","blossom_0_3","blossom_0_4","blossom_1_0","blossom_1_1","blossom_1_2","blossom_1_3","blossom_1_4","blossom_2_0","blossom_2_1","blossom_2_2","blossom_2_3","blossom_2_4","blossom_3_0","blossom_3_1","blossom_3_2","blossom_3_3","blossom_3_4","desert_0_0","desert_0_1","desert_0_2","desert_0_3","desert_0_4","desert_1_0","desert_1_1","desert_1_2","desert_1_3","desert_1_4","desert_2_0","desert_2_1","desert_2_2","desert_2_3","desert_2_4","desert_3_0","desert_3_1","desert_3_2","desert_3_3","desert_3_4","lagoon_0_0","lagoon_0_1","lagoon_0_2","lagoon_0_3","lagoon_0_4","lagoon_1_0","lagoon_1_1","lagoon_1_2","lagoon_1_3","lagoon_1_4","lagoon_2_0","lagoon_2_1","lagoon_2_2","lagoon_2_3","lagoon_2_4","lagoon_3_0","lagoon_3_1","lagoon_3_2","lagoon_3_3","lagoon_3_4","monsoon_0_0","monsoon_0_1","monsoon_0_2","monsoon_0_3","monsoon_0_4","monsoon_1_0","monsoon_1_1","monsoon_1_2","monsoon_1_3","monsoon_1_4","monsoon_2_0","monsoon_2_1","monsoon_2_2","monsoon_2_3","monsoon_2_4","monsoon_3_0","monsoon_3_1","monsoon_3_2","monsoon_3_3","monsoon_3_4","ruins_0_0","ruins_0_1","ruins_0_2","ruins_0_3","ruins_0_4","ruins_1_0","ruins_1_1","ruins_1_2","ruins_1_3","ruins_1_4","ruins_2_0","ruins_2_1","ruins_2_2","ruins_2_3","ruins_2_4","ruins_3_0","ruins_3_1","ruins_3_2","ruins_3_3","ruins_3_4","wide_autumn","wide_blossom","wide_desert","wide_lagoon","wide_monsoon","wide_ruins"]};
 function OMW_START() {
 /* === relief.js === */
 (function(){
@@ -1097,7 +1097,7 @@ OMW_RELIEF.temple = { x: -2, y: -2, w: 141, h: 77, g: 4, lift: "kjiedhnu|}}}}}}}
 /* === core.js === */
 (function(){
 'use strict';
-/* ONE MORE WAVE — core: namespace, seeded RNG, math, battlefield map. */
+/* FERNHOLD (called One More Wave until 3.28) — core: namespace, seeded RNG, math, battlefield map. */
 var OMW = (typeof globalThis !== 'undefined' ? globalThis : this).OMW = {};
 
 OMW.VERSION = 6;
@@ -10566,7 +10566,7 @@ Art.endScene = function (win) {
       const st = this.stats, label = (icon, text) => `<span class="lbl">${Art.ui(icon)}${text}</span>`;
       const record = st.runs ? `<div class="record"><span><b>${st.bestWave}</b>Best wave</span><span><b>${st.wins}</b>Victories</span><span><b>${fmt(st.kills)}</b>Defeated</span></div>` : '';
       const round = (a, icon, text) => `<button class="orb" data-a="${a}"><i>${Art.ui(icon)}</i><span>${text}</span></button>`;
-      $('#menu').innerHTML = `<div class="title">${(globalThis.OMW_PAINT || {}).logo ? `<h1><img class="logo" alt="One More Wave" src="${globalThis.OMW_PAINT.logo}"></h1>` : '<h1><span>ONE MORE</span><b>WAVE</b></h1>'}</div>
+      $('#menu').innerHTML = `<div class="title">${(globalThis.OMW_PAINT || {}).logo ? `<h1><img class="logo" alt="Fernhold" src="${globalThis.OMW_PAINT.logo}"></h1>` : '<h1><b>FERNHOLD</b></h1>'}</div>
         <nav>${s ? `<button class="btn primary resume play" data-a="continue">${emblem(s.commander, true)}<div><b>Continue</b><small>${esc(COMMANDERS[s.commander].name)} · Wave ${s.wave}${s.endless ? ' · Endless' : ''}${s.mode && s.mode !== 'normal' ? ' · ' + MODES[s.mode].name : ''}</small><s><u style="width:${Math.min(100, s.wave / OMW.WIN_WAVE * 100)}%"></u></s></div>${Art.ui('play')}</button>` : `<button class="btn primary play" data-a="new">${label('play', 'Play')}</button>`}
         <div class="row">${s ? `<button class="btn small" data-a="new">${label('swords', 'New Run')}</button>` : ''}<button class="btn small" data-a="daily">${label('sun', 'Daily Battle')}<small>${this.dailyNote()}</small></button></div>
         <div class="orbs"><button class="orb gems${Object.keys(PERKS).some(k => Perks.can(this.perks, k)) ? ' new' : ''}" data-a="perks"><i>${UIG.gem}<em>${this.perks.gems}</em></i><span>Perks</span></button>${round('codex', 'book', 'Codex')}${round('stats', 'cup', 'Records')}${round('help', 'help', 'Guide')}${round('settings', 'gear', 'Settings')}</div></nav>${record}`;

@@ -89,6 +89,8 @@ H = H - .05 * smooth(1 - dRoad / .5)                                            
 bed = smooth(1 - (dRiver - .42) / .42) * keep if not SEA else smooth((1.0 - dRiver) / 1.05); H = H * (1 - bed) + (-.62) * bed
 if SKY: bed = smooth((.62 - dRiver) / .26); H = (H + .62 * smooth((1.0 - dRiver) / 1.05)) * 0 + noise(5, 3, 2) * .05 + noise(1.1, 41) * .02; H = H * (1 - cut) + rh[iRoad] * cut - .05 * smooth(1 - dRoad / .5); H = H * (1 - bed) - 3.7 * bed
 elif D.get('theme') == 'latium': H = H * 0 + .1 - .03 * smooth(1 - dRoad / .5)
+if D.get('coast'):      # the sea in the west: a sandy shore, shallow at first
+    c_ = np.array(D['coast'], float); dRiver = .64 + (XX - np.interp(YY, c_[:, 1], nd.gaussian_filter1d(np.interp(np.linspace(c_[0, 1], c_[-1, 1], 400), c_[:, 1], c_[:, 0]), 9)[np.clip(((np.linspace(c_[0, 1], c_[-1, 1], len(c_)) - c_[0, 1]) / (c_[-1, 1] - c_[0, 1]) * 399).astype(int), 0, 399)] * 0 + c_[:, 0]) + noise(1.1, 77) * .1) * .8; dRiver = nd.gaussian_filter(dRiver, 6); H = H - .34 * smooth((1.15 - dRiver) / .8) - .75 * smooth((.5 - dRiver) / 2.6)
 elif D.get('theme') == 'garden': bed = smooth((.64 - dRiver) / .16); H = H * 0 + .1 - .025 * smooth(1 - dRoad / .5); H = H * (1 - bed) - .75 * bed
 elif D.get('quays'): bed = smooth((.64 - dRiver) / .14); H = noise(5, 3, 2) * .02 * 0 + .12; H = H - .03 * smooth(1 - dRoad / .5); H = H * (1 - bed) - (1.0 + .5 * smooth(-dRiver / 2.5)) * bed
 elif SEA: H = H - 1.1 * smooth((-.1 - dRiver) / 2.4) + noise(1.3, 9) * .07 * smooth((.4 - dRiver) / .6)

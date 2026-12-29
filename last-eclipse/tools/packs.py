@@ -1,4 +1,4 @@
-"""Turns the player's generated art packs into game pictures: python tools/packs.py <folder with the packs> <part ...>. parts: fx ui. The packs themselves are not in this repository; what the game needs of them is."""
+"""Turns the player's generated art packs into game pictures: python tools/packs.py <folder with the packs> <part ...>. parts: fx ui, big (weapons in full size into VR_WORK, for the portraits of heroes.py). The packs themselves are not in this repository; what the game needs of them is."""
 import os, sys, json, glob, math
 import numpy as np
 from PIL import Image
@@ -61,3 +61,10 @@ if 'ui' in PARTS:           # icons, frames, loot, title and backgrounds
         if x + im.width > 2000: x = 0; y += h; h = 0
         o.paste(im, (x, y), im); x += im.width + 4; h = max(h, im.height)
     os.environ.get('SHOW') and o.save(os.environ['SHOW'])
+if 'big' in PARTS:
+    def only(q): a = F(q); lab, k = nd.label(a[..., 3] > .12); b_ = 1 + np.argmax(nd.sum(np.ones_like(lab), lab, range(1, k + 1))); a[..., 3] *= nd.binary_dilation(lab == b_, iterations=10); return I(a)
+    L_ = {k: clean(cells(find(n), 3, r)[0]) for k, (n, r) in ATLAS.items()}
+    for n, im in zip(['lantern', 'rod', 'crescent', 'maul', 'bow', 'flask'], cells(grey(find('06')), 3, 2)):
+        if n == 'bow': a = F(im); s_ = a[..., :3].max(-1) - a[..., :3].min(-1); a[..., 3] *= 1 - (1 - sm(.03, .1, s_)) * (np.abs(a[..., :3].mean(-1) - .55) < .13); im = I(a)
+        L_[n] = only(trim(im, 30)[0])
+    for k, im in L_.items(): fit(im, 690 if k in ATLAS else 600).save(os.path.join(os.environ['VR_WORK'], 'arm_%s.png' % k)); print(k, im.size)

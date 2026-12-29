@@ -5,25 +5,11 @@
   LE.RARITY = ['common', 'rare', 'epic', 'legendary'];
   LE.ELEMENT = { fire: '#ff9a3c', ice: '#7fdcff', storm: '#a9b8ff', star: '#ffe08a', moon: '#d9c8ff', poison: '#8ee05a', shadow: '#c07aff', wind: '#a8f0dc' };
   /* one weapon in the hand. text: what it does. levels: what each step of it brings */
-  LE.HEROES = {
-    ember: { name: 'Sela', title: 'Keeper of the Last Lantern', price: 0, weapon: 'Ember Lantern', el: 'fire', cd: 0.6, dmg: 17, range: 6.6, hp: 110, speed: 2.75, crit: 5,
-      text: 'Throws sparks that burst and set foes on fire.', trait: 'Burning foes take 15% more damage.', ultAt: .92, ult: 'Sunburst', uicon: 'r_sunflare', ultText: 'A ring of fire bursts out all around.',
-      levels: ['', 'One more spark', 'Bursts are 35% wider', 'Throws 25% faster', 'Every burst sends out three small sparks'] },
-    storm: { name: 'Tovin', title: 'Who Listens to Thunder', price: 250, weapon: 'Thunder Rod', el: 'storm', cd: 0.72, dmg: 12, range: 5.4, hp: 90, speed: 2.75, crit: 13,
-      text: 'Lightning that leaps from foe to foe.', trait: '13% chance of critical hits from the start.', ultAt: 1.1, ult: 'Tempest', uicon: 'r_superconductor', ultText: 'Lightning strikes all over the field.',
-      levels: ['', 'Leaps to one more foe', 'Strikes 20% harder', 'Leaps to one more foe', 'Every bolt strikes twice'] },
-    moon: { name: 'Maelis', title: 'Dancer of the Pale Moon', price: 600, weapon: 'Moon Glaive', el: 'moon', cd: 0.8, dmg: 19, range: 4.4, hp: 95, speed: 3.0, crit: 9,
-      text: 'Wide crescents that cut through every foe in their way.', trait: 'Runs faster than the others.', ultAt: 1.12, ult: 'Moonfall', uicon: 'i_moonfall', ultText: 'Everything stands still in moonlight for a while.',
-      levels: ['', 'Crescents are 25% wider', 'One more crescent, to the back', 'Cuts 25% faster', 'Crescents return to your hand'] },
-    dawn: { name: 'Bram', title: 'Hammer of the First Light', price: 400, weapon: 'Dawn Hammer', el: 'star', cd: .95, dmg: 38, range: 2.7, hp: 165, speed: 2.55, crit: 6, armor: 2,
-      text: 'A mighty blow that hits everything around the spot.', trait: 'Tough: every blow hurts 2 less.', ultAt: .8, ult: 'Wall of Light', uicon: 'r_polished', ultText: 'Light pushes out, hurts foes and heals you.',
-      levels: ['', 'The blow reaches 25% farther', 'Stuns whoever it hits', 'Strikes 25% faster', 'Every blow sends a wave of light forward'] },
-    wood: { name: 'Fenna', title: 'Eyes of the Old Wood', price: 500, weapon: 'Yew Bow', el: 'wind', cd: 0.7, dmg: 24, range: 7.6, hp: 90, speed: 2.9, crit: 16,
-      text: 'Arrows that fly far and go through two foes.', trait: '16% chance of critical hits, and sees the farthest.', ultAt: 1, ult: 'Rain of Arrows', uicon: 'r_golden_ammo', ultText: 'Arrows rain down on the thickest crowd.',
-      levels: ['', 'One more arrow', 'Goes through two more foes', 'Shoots 25% faster', 'A critical arrow splits into three'] },
-    marsh: { name: 'Nim', title: 'Brewer of the Marsh', price: 750, weapon: 'Bubbling Flask', el: 'poison', cd: 1.0, dmg: 20, range: 5.4, hp: 95, speed: 2.75, crit: 5,
-      text: 'Throws flasks that burst and leave a poisonous puddle.', trait: 'Poisoned foes run 15% slower.', ultAt: 1, ult: 'The Big Brew', uicon: 'r_contagion', ultText: 'Eight flasks fly in all directions.',
-      levels: ['', 'Puddles are 30% wider', 'One more flask', 'Throws 25% faster', 'Puddles burst when they end'] }
+  LE.HERO = { name: 'Sela', title: 'Keeper of the Last Lantern', hp: 110, speed: 2.85, crit: 6 };
+  /* the great skills: one for every class; the mage has two, as the weapon wants it. at: how many foes it needs, compared */
+  LE.ULTS = {
+    ember: { name: 'Sunburst', icon: 'r_sunflare', at: .92, text: 'A ring of fire bursts out all around.' }, storm: { name: 'Tempest', icon: 'r_superconductor', at: 1.1, text: 'Lightning strikes all over the field.' }, moon: { name: 'Moonfall', icon: 'i_moonfall', at: 1.12, text: 'Everything stands still in moonlight, crescents fly out all around.' },
+    dawn: { name: 'Wall of Light', icon: 'r_polished', at: .8, text: 'Light pushes out, hurts foes and heals you.' }, wood: { name: 'Rain of Arrows', icon: 'r_golden_ammo', at: 1, text: 'Arrows rain down on the thickest crowd.' }, marsh: { name: 'The Big Brew', icon: 'r_contagion', at: 1, text: 'Eight flasks fly in all directions.' }, knives: { name: 'Night of Knives', icon: 'chain', at: 1, text: 'Shadows cut down one foe after the other, all over the field.' }
   };
   /* Powers: five steps each. `n(l)` gives the numbers of step l, 1 to 5 */
   /* magic colours: dark edge, rich colour, glowing core */
@@ -49,6 +35,12 @@
     whirl: { name: 'Whirlwind', el: 'wind', text: 'A whirlwind wanders through the crowd.', step: 'Lasts longer, blows harder', n: l => ({ cd: 6.8 - l * .35, t: 2.8 + l * .35, dmg: 5 + l * 2.8, r: .85 + l * .05 }) }
   };
   /* two powers of step 3 or more become one, and a place is free again. Steps 1 to 3 */
+  /* step 5 of a skill wakes its ultimate: it comes by itself, again and again. every: seconds */
+  LE.LAST = 5; LE.SUPERS = {
+    breath: { name: 'Dragonfire', text: 'a sea of fire bursts out all around you' }, frost: { name: 'Ice Age', text: 'ice covers the whole field and freezes nearly everyone' }, chain: { name: 'Wrath of the Sky', text: 'lightning leaps through the whole crowd' }, blades: { name: 'Shattered Moon', text: '14 great crescents fly out and come back' },
+    stars: { name: 'Meteor Night', text: '18 stars hunt the foes at once' }, sword: { name: 'Heaven’s Armoury', text: 'seven giant swords fall' }, mist: { name: 'The Black Marsh', text: 'poison floods the field' }, rift: { name: 'Black Sun', text: 'a huge black hole swallows the crowd' }, comet: { name: 'End of the World', text: 'eight comets crash down' },
+    dragon: { name: 'Dragon Kings', text: 'three dragons cross the field' }, quake: { name: 'World Breaker', text: 'the ground tears open in every direction' }, roots: { name: 'Prison of Thorns', text: 'a wide ring of roots holds everyone' }, thunder: { name: 'Mother of Storms', text: 'three thunderclouds at once' },
+    twin: { name: 'Hall of Mirrors', text: 'four reflections fight beside you' }, dome: { name: 'Sunrise', text: 'light bursts out, heals you, and the shield is back at once' }, foxes: { name: 'The Wild Hunt', text: 'six more foxes hunt for 5 seconds' }, whirl: { name: 'Hurricane', text: 'five whirlwinds rage' } };
   LE.FUSIONS = {
     fallingsky: { name: 'Falling Sky', from: ['comet', 'quake'], el: 'shadow', text: 'Comets rain down, and the ground tears open wherever they strike.', step: 'More comets', n: l => ({ cd: 5.2 - l * .3, k: 2 + l, dmg: 58 + l * 30, r: 1.35 }) },
     stormdragon: { name: 'Storm Dragon', from: ['dragon', 'thunder'], el: 'storm', text: 'A dragon of storm that hurls lightning as it flies.', step: 'Stronger, comes sooner', n: l => ({ cd: 7.2 - l * .6, k: 1 + (l > 2), dmg: 40 + l * 21, len: 18 + l * 3, w: .82, bolt: 24 + l * 13 }) },
@@ -60,6 +52,18 @@
     constellation: { name: 'Constellation', from: ['blades', 'stars'], el: 'star', text: 'The circling blades send out stars, on and on.', step: 'More blades, more stars', n: l => ({ k: 5 + l, dmg: 27 + l * 11, r: 1.9, st: 24 + l * 13 }) },
     marshpack: { name: 'Marsh Pack', from: ['mist', 'foxes'], el: 'poison', text: 'A pack of green foxes. Every bite leaves poisonous mist.', step: 'One more fox', n: l => ({ k: 3 + l, dmg: 38 + l * 18, cd: .42, r: 1.15, md: 17 + l * 8 }) }
   };
+  /* any two skills of level 3 can fuse. A perfect pair makes one of the FUSIONS; every other pair a wild one, '~a+b': both go on in one place, and each takes the element of the other along.
+     Two of level 5, at least one of them fused, make an Eclipse, '*a|b': everything both could do. MAXPARTS: how many plain skills one place can hold */
+  const WORD = { breath: ['Burning', 'Breath'], frost: ['Frozen', 'Winter'], chain: ['Crackling', 'Lightning'], blades: ['Moonlit', 'Blades'], stars: ['Starlit', 'Stars'], sword: ['Heavenly', 'Sword'], mist: ['Poisoned', 'Mist'], rift: ['Devouring', 'Rift'], comet: ['Falling', 'Comet'], dragon: ['Dragon’s', 'Dragon'], quake: ['Shattering', 'Earthquake'], roots: ['Thorned', 'Roots'], thunder: ['Thundering', 'Storm'], twin: ['Mirrored', 'Twin'], dome: ['Radiant', 'Shield'], foxes: ['Hunting', 'Foxes'], whirl: ['Raging', 'Whirlwind'] };
+  LE.GIFT = { fire: 'sets foes on fire', ice: 'chills and freezes', storm: 'shocks', poison: 'poisons', star: 'stuns', moon: 'hits critically far more often', shadow: 'weakens foes', wind: 'slows foes down' }; LE.MAXPARTS = 4;
+  const ordered = Object.keys(LE.POWERS), known = {};
+  LE.partsOf = id => LE.POWERS[id] ? [id] : LE.FUSIONS[id] ? LE.FUSIONS[id].from : id[0] === '~' ? id.slice(1).split('+') : id.slice(1).split('|').flatMap(LE.partsOf);
+  LE.fuseId = (a, b, big) => { if (big) return '*' + [a, b].flatMap(k => k[0] === '*' ? k.slice(1).split('|') : [k]).join('|'); const f = Object.keys(LE.FUSIONS).find(k => LE.FUSIONS[k].from.includes(a) && LE.FUSIONS[k].from.includes(b)); return f || '~' + [a, b].sort((x, y) => ordered.indexOf(x) - ordered.indexOf(y)).join('+'); };
+  /* everything there is to say about a skill, plain or fused */
+  LE.skill = id => { if (LE.POWERS[id] || LE.FUSIONS[id]) return LE.POWERS[id] || LE.FUSIONS[id]; if (known[id]) return known[id]; const P = LE.partsOf(id), [A, B] = P.map(k => LE.POWERS[k]);
+    if (id[0] === '~') return known[id] = { name: WORD[P[0]][0] + ' ' + WORD[P[1]][1], el: A.el, wild: P, step: 'Both become stronger', text: A.el === B.el ? `${A.name} and ${B.name} strike as one, and both hit 30% harder.` : `${A.name} now also ${LE.GIFT[B.el]}, ${B.name} also ${LE.GIFT[A.el]}.` };
+    const L = id.slice(1).split('|').map(LE.skill); return known[id] = { name: 'Eclipse of ' + WORD[P[0]][1] + ' and ' + WORD[P[P.length - 1]][1], el: L[0].el, eclipse: P, step: '', text: `${L.slice(0, -1).map(x => x.name).join(', ')} and ${L[L.length - 1].name} become one, and hit 25% harder.` }; };
+  LE.superOf = id => { const l = LE.partsOf(id).map(k => LE.SUPERS[k]), n = l.length; return { name: n < 3 ? l.map(u => u.name).join(' + ') : 'Total Eclipse', every: [12, 10, 9, 9][n - 1] || 9, m: n > 1 ? 1.5 : 1, long: n === 1 ? 'Every 12 seconds ' + l[0].text : n === 2 ? `Every 10 seconds both at once, +50% power: ${l[0].text}, and ${l[1].text}` : `Every 9 seconds ${n} ultimates at once: ${l.map(u => u.name).join(', ')}` }; };
   /* Traits. add: plain bonuses per copy. Everything else is wired by its id in sim.js */
   LE.TRAITS = {
     edge: { name: 'Honed Edge', icon: 'p_edge', rar: 0, max: 8, add: { dmg: 10 }, text: '+10% damage' },
@@ -93,7 +97,32 @@
     crown: { name: 'Crown of Many', icon: 'r_apex', rar: 3, max: 1, add: { count: 1 }, text: 'One more of everything: spark, leap, crescent, blade, star, fox' },
     overkill: { name: 'Too Much', icon: 'r_overkill', rar: 3, max: 1, text: 'Damage beyond what a foe could take jumps to the next one' },
     stone: { name: 'Philosopher’s Stone', icon: 'r_philosopher', rar: 3, max: 1, text: 'When two elements meet, the burst is twice as strong and wider' },
-    dawn: { name: 'Second Dawn', icon: 'i_rebirth', rar: 3, max: 1, text: 'Once, when you would fall, you rise again with half your health' }
+    dawn: { name: 'Second Dawn', icon: 'i_rebirth', rar: 3, max: 1, text: 'Once, when you would fall, you rise again with half your health' },
+    /* class cards: they come only to who carries a weapon or a card of the class. add: numbers, c: rules of Run.C */
+    b1: { name: 'Whetstone', icon: 'p_edge', rar: 0, max: 4, cls: 'blade', c: { wdmg: 18 }, text: '+18% weapon damage' },
+    b2: { name: 'Wide Stance', icon: 'p_reach', rar: 1, max: 3, cls: 'blade', add: { area: 14 }, text: '+14% size of every attack' },
+    b3: { name: 'No Mercy', icon: 'u_swords', rar: 2, max: 2, cls: 'blade', c: { exec: 7 }, text: 'Your weapon fells foes with less than 7% health at once' },
+    b4: { name: 'Storm of Blades', icon: 'a_greatsword', rar: 3, max: 2, cls: 'blade', c: { twice: 18 }, text: '18% of your strikes come twice' },
+    h1: { name: 'Dead Weight', icon: 'a_maul', rar: 0, max: 4, cls: 'hammer', c: { wdmg: 22 }, text: '+22% weapon damage' },
+    h2: { name: 'Stubborn', icon: 'u_shield', rar: 1, max: 3, cls: 'hammer', add: { hp: 28, armor: 1 }, text: '+28 health, every blow hurts 1 less' },
+    h3: { name: 'Thunderclap', icon: 'r_superconductor', rar: 1, max: 2, cls: 'hammer', c: { daze: 15 }, text: '15% of your weapon hits stun' },
+    h4: { name: 'Titan', icon: 'a_hammer', rar: 3, max: 2, cls: 'hammer', c: { heavy: 90 }, text: 'Every 5th strike hits 90% harder' },
+    s1: { name: 'Cool Head', icon: 'p_keen', rar: 0, max: 4, cls: 'assassin', add: { crit: 7, critdmg: 12 }, text: '+7% critical chance, +12% critical damage' },
+    s2: { name: 'Poisoned Edge', icon: 'r_contagion', rar: 1, max: 2, cls: 'assassin', c: { pois: 25 }, text: '25% of your weapon hits poison' },
+    s3: { name: 'Vanish', icon: 'r_jetstream', rar: 2, max: 2, cls: 'assassin', c: { dodge: 9 }, text: '9% of all blows miss you' },
+    s4: { name: 'Dance of Shadows', icon: 'a_daggers', rar: 3, max: 2, cls: 'assassin', c: { dance: 2 }, text: 'Every fallen foe: +2% attack speed for 4 seconds, up to 15 times' },
+    r1: { name: 'Long Aim', icon: 'r_lens', rar: 0, max: 4, cls: 'ranger', c: { far: 18 }, text: '+18% damage to foes who are far away' },
+    r2: { name: 'Nimble Fingers', icon: 'p_swift', rar: 1, max: 3, cls: 'ranger', add: { rate: 13 }, text: '+13% attack speed' },
+    r3: { name: 'Opening Shot', icon: 'p_focus', rar: 2, max: 2, cls: 'ranger', c: { first: 35 }, text: '+35% damage to unhurt foes' },
+    r4: { name: 'Twin String', icon: 'a_starbow', rar: 3, max: 1, cls: 'ranger', add: { count: 1 }, text: 'One more of everything: arrow, spark, star, fox' },
+    m1: { name: 'Old Books', icon: 'r_portfolio', rar: 0, max: 4, cls: 'mage', c: { magic: 14 }, text: 'Your skills hurt 14% more' },
+    m2: { name: 'Clear Mind', icon: 'u_clock', rar: 1, max: 3, cls: 'mage', c: { flow: 9 }, text: 'Your skills come back 9% faster' },
+    m3: { name: 'Mixed Elements', icon: 'r_philosopher', rar: 2, max: 2, cls: 'mage', c: { react: 45 }, text: 'When two elements meet, it hurts 45% more' },
+    m4: { name: 'The Great Spell', icon: 'a_stormstaff', rar: 3, max: 2, cls: 'mage', c: { ult: 35 }, text: 'Your great skill charges 35% faster' },
+    w1: { name: 'Slow Rot', icon: 'r_septic', rar: 0, max: 4, cls: 'warlock', c: { frail: 12 }, text: '+12% damage to foes who burn, freeze or are poisoned' },
+    w2: { name: 'Little Souls', icon: 'u_heart', rar: 1, max: 3, cls: 'warlock', c: { sip: 4 }, text: '4% chance that a fallen foe heals you by 1' },
+    w3: { name: 'Creeping Blight', icon: 'a_flask', rar: 1, max: 2, cls: 'warlock', c: { pois: 25 }, text: '25% of your weapon hits poison' },
+    w4: { name: 'Debt of the Fallen', icon: 'a_voidorb', rar: 3, max: 2, cls: 'warlock', c: { harvest: 2 }, text: 'Every 100 fallen foes: +2% damage, for the whole night' }
   };
   /* r: how wide it is. from: the second it first appears */
   LE.FOES = {

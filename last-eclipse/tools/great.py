@@ -173,6 +173,9 @@ if __name__ == '__main__':
     else:
         for n in ARGS_ or GREAT:
             fn, cw, ch, fy, ppt, ex = GREAT[n]; cols = 8 + ex
-            cells = [(fn if c < 8 else (lambda k, f=fn: f(k, 'atk')), c / 8 if c < 8 else (c - 7) / ex, r) for r in range(5) for c in range(cols)]
-            im = outline(photo(cells, cw, ch, fy, ppt, cols, os.path.join(WORK_, 'c_%s.png' % n), 16))
+            import gc; full = None      # one direction after the other: all of them in one scene do not fit into the memory
+            for r in range(5):
+                cells = [(fn if c < 8 else (lambda k, f=fn: f(k, 'atk')), c / 8 if c < 8 else (c - 7) / ex, r) for c in range(cols)]
+                row = photo(cells, cw, ch, fy, ppt, cols, os.path.join(WORK_, 'c_%s_row.png' % n), 14); full = full or Image.new('RGBA', (row.width, round(5 * ch * ppt))); full.paste(row, (0, round(r * ch * ppt))); gc.collect(); print('row', n, r, flush=True)
+            im = outline(full)
             im.save(os.path.join(OUTD, 'c_%s.webp' % n), quality=92, method=5); p = os.path.join(OUTD, '..', 'cast.json'); d = json.load(open(p)); d[n] = dict(cols=cols, walk=8, w=cw, h=ch, fy=fy, ppt=ppt, rows=5); json.dump(d, open(p, 'w'), sort_keys=True); print('figure', n, im.size, flush=True)

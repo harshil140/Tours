@@ -54,7 +54,7 @@ export class Game {
   say(text: string) { this.toast = { text, k: Date.now() }; this.emit() }
   async load() {
     const [s, p, sv, rp] = await Promise.all([get<Settings>('settings'), get<Profile>('profile'), get<Save>('save'), get<Replay[]>('replays')])
-    this.settings = { ...this.settings, ...s }; this.profile = { ...this.profile, ...p }; this.replays = rp ?? []
+    this.settings = { ...this.settings, ...s }; this.profile = { ...this.profile, ...p }; this.replays = (rp ?? []).filter(x => x.a.round) // Older recordings used shorter wards and would play out differently.
     if (sv?.run?.v === 1) { this.run = sv.run; this.lobby = sv.lobby }
     volume(this.settings.sfx, this.settings.music); this.loaded = true; this.emit()
   }

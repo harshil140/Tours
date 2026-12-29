@@ -15,5 +15,5 @@ export function sanitizeSide(o: any): SideInput {
   const slots = Math.round(num(o.slots, 1, 14, 10))
   if (!legalLayout(items, slots)) throw new Error('The board layout is not legal')
   const auras = (Array.isArray(o.auras) ? o.auras.slice(0, 12) : []).map((a: any) => { if (!Array.isArray(a.abilities) || a.abilities.length > 6) throw new Error('A law is invalid'); for (const x of a.abilities) { const e = checkAbility(x); if (e) throw new Error('A law is invalid: ' + e) } return { id: String(a.id).slice(0, 60), name: String(a.name).slice(0, 60), abilities: a.abilities } })
-  return { name: String(o.name ?? 'Stranger').slice(0, 40), hp: num(o.hp, 1, 1e7, 500), gold: num(o.gold, 0, 9999, 0), slots, wins: num(o.wins, 0, 200, 0), items, auras }
+  return { name: String(o.name ?? 'Stranger').slice(0, 40), hp: num(o.hp, 1, 1e7, 500), gold: num(o.gold, 0, 9999, 0), slots, wins: num(o.wins, 0, 200, 0), round: Math.round(num(o.round, 1, 200, 1)), items, auras }
 }

@@ -29,7 +29,7 @@ export class Fx {
   flash(p: Pt, el: Element) { if (this.stars.length < 14) this.stars.push({ x: p.x, y: p.y, t: 0, c: EL[el].glow, r: Math.random() * 6 }) }
   slash(p: Pt, c: string, big: number) { this.rings.push({ x: p.x, y: p.y, t: 0, d: .24, r: -(22 + big * 16), c, w: 5 + big * 3 }) }
   ring(p: Pt, c: string, r = 34) { this.rings.push({ x: p.x, y: p.y, t: 0, d: .4, r, c, w: 3 }) }
-  num(p: Pt, s: string, c: string, size = 17) { if (this.nums.length > 26) this.nums.shift(); this.nums.push({ x: p.x + (Math.random() - .5) * 76, y: p.y + (Math.random() - .5) * 20, vy: -34, t: 0, s, c, size }) }
+  num(p: Pt, s: string, c: string, size = 17) { if (/^(CRIT )?[-+]0(\.|!|$)/.test(s)) return; if (this.nums.length > 26) this.nums.shift(); this.nums.push({ x: p.x + (Math.random() - .5) * 76, y: p.y + (Math.random() - .5) * 20, vy: -34, t: 0, s, c, size }) }
   frame(dt: number) {
     const g = this.g
     g.clearRect(0, 0, this.w, this.h); g.save()

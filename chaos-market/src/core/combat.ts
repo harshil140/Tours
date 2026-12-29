@@ -16,8 +16,14 @@ export const MIN_INTERVAL = 0.3
 export const CAP = 1e15
 export const MAX_SUMMONS = 6
 export const PURSE_GAIN_CAP = 10
-/** Arena wards: damage starts at 15% and reaches full strength after 12 seconds, so openings cannot decide a fight alone. */
-export const WARD_START = 0.15, WARD_SECS = 12
+/**
+ * Arena wards: damage starts at 2% and climbs to full, slowly at first. Builds compound faster every round,
+ * so the climb takes longer too: 12s in rounds 1 and 2, then 1.5s more per round, up to 26s.
+ */
+export const WARD_START = 0.02, WARD_MIN = 12, WARD_MAX = 26
+export const wardSecs = (round: number) => Math.min(WARD_MAX, WARD_MIN + 1.5 * Math.max(0, round - 2))
+/** Share of damage that gets through at a given time. */
+export const wardAt = (time: number, secs: number) => { const q = Math.min(1, time / secs); return WARD_START + (1 - WARD_START) * q * q }
 /** Everyone gets a trickle of energy so energy costs are never dead text. It raises no event. */
 export const ENERGY_PER_SEC = 1
 
@@ -151,10 +157,12 @@ export class Sim {
   time = 0; step = 0; sides: [Side, Side]; rng: Rng
   private q: any[] = []; private qh = 0
   private stepEvents = 0; private fired = 0
+  ward: number
   events = 0; maxChain = 0; saturated = false
   log: LogRow[] = []; snaps: Snap[] = []; links = new Map<string, Link>()
   constructor(a: SideInput, b: SideInput, seed: number, private rec: boolean) {
     this.rng = new Rng(hash('combat', seed))
+    this.ward = wardSecs(Math.max(a.round ?? 1, b.round ?? 1))
     this.sides = [new Side(this, 0, a), new Side(this, 1, b)]
     this.sides[0].foe = this.sides[1]; this.sides[1].foe = this.sides[0]
     for (const s of this.sides) {
@@ -323,7 +331,7 @@ export class Sim {
     if (crit) this.emit(EV.crit, s, it, v, d)
   }
   private damage(t: Side, v: number, it: Item | null, kind: LogKind, d: number, pierce: boolean) {
-    if (kind !== 'storm' && this.time < WARD_SECS) v *= WARD_START + (1 - WARD_START) * this.time / WARD_SECS
+    if (kind !== 'storm' && this.time < this.ward) v *= wardAt(this.time, this.ward)
     v = clamp(v)
     let left = v
     if (!pierce && t.shield > 0) {

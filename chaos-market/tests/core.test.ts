@@ -4,7 +4,7 @@ import { generateItem, fuseDefs, mutateDef, canFuse } from '../src/core/generato
 import { checkItem, itemId, MAX_ABILITIES } from '../src/core/validate'
 import { CATS, ItemDef, n, Placed, RUN_EVENTS, SideInput, Ability } from '../src/core/types'
 import { ability, describe as text } from '../src/core/describe'
-import { MAX_DEPTH, MAX_EVENTS_PER_STEP, MAX_FIRES_PER_SEC, PURSE_GAIN_CAP, simulate, TIME_LIMIT } from '../src/core/combat'
+import { MAX_DEPTH, MAX_EVENTS_PER_STEP, MAX_FIRES_PER_SEC, PURSE_GAIN_CAP, simulate, TIME_LIMIT, wardAt, wardSecs, WARD_MAX, WARD_START } from '../src/core/combat'
 import { generateLaws, LAW_IDS, makeLaw } from '../src/core/laws'
 import { sanitizeSide } from '../src/core/share'
 import { usedSlots } from '../src/core/run'
@@ -42,6 +42,7 @@ describe('effect language', () => {
 })
 describe('combat', () => {
   it('is deterministic, with or without recording', () => { for (let i = 0; i < 60; i++) { const a = randomSide(i), b = randomSide(i + 500), x = simulate(a, b, i), y = simulate(structuredClone(a), structuredClone(b), i), z = simulate(a, b, i, true); expect(y.items).toEqual(x.items); expect([z.winner, z.time, z.hp, z.dealt, z.gold]).toEqual([x.winner, x.time, x.hp, x.dealt, x.gold]) } })
+  it('holds the ward longer in later rounds', () => { const d = (round: number) => simulate(side(put([item([hit(10)])]), { round }), dummy(), 1, false, 20).dealt[0]; expect(d(10)).toBeLessThan(d(1) * .8); expect(wardAt(0, 12)).toBeCloseTo(WARD_START); expect(wardAt(99, 12)).toBe(1); expect(wardSecs(40)).toBe(WARD_MAX) })
   it('never mutates its inputs', () => { const a = randomSide(3), b = randomSide(4), s = JSON.stringify([a, b]); simulate(a, b, 1, true); expect(JSON.stringify([a, b])).toBe(s) })
   it('fires on cooldown and scales with level', () => {
     const w = (level: number) => simulate(side(put([item([hit(10)])]).map(p => ({ ...p, level }))), dummy(), 1, false, 20).dealt[0]

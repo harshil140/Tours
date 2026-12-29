@@ -6,7 +6,7 @@ import { chestSvg, purseSvg } from './art'
 import { CHARACTERS } from '../core/characters'
 import { sideOf } from '../core/run'
 import { fmt } from '../core/describe'
-import { CombatResult, ItemReport, LogRow } from '../core/combat'
+import { CombatResult, ItemReport, LogRow, wardAt, wardSecs } from '../core/combat'
 import { analyse, itemName } from '../ai/analysis'
 import { summarize } from '../ai/graph'
 import { Element, SideInput } from '../core/types'
@@ -39,7 +39,7 @@ export function FightView() {
     const el = root.current!, fx = new Fx(cv.current!, g.settings.effects === 'light' || matchMedia('(prefers-reduced-motion: reduce)').matches), q = (s: string) => el.querySelector<HTMLElement>(s)
     const items = [0, 1].map(s => new Map([...el.querySelectorAll<HTMLElement>(`[data-s="${s}"]`)].map(e => [+e.dataset.i!, { e, cd: e.querySelector<HTMLElement>('.cool')!, tm: e.querySelector<HTMLElement>('.left')!, until: 0, x: 0, y: 0, last: -9, st: '' }])))
     const faces = [0, 1].map(s => ({ e: q(`.face.hud${s}`)!, x: 0, y: 0 })), bars = [0, 1].map(s => ({ hp: q(`.plaque.hud${s} .hp i`)!, lag: q(`.hud${s} .hp u`)!, sh: q(`.hud${s} .hp b`)!, tx: q(`.hud${s} .hp span`)!, rs: q(`.hud${s} .res`)!, was: '' }))
-    const clock = q('.clock')!, prog = q('.scrub') as HTMLInputElement
+    const ward = wardSecs(Math.max(f.a.round ?? 1, f.b.round ?? 1)), wtx = q('.wardt')!, clock = q('.clock')!, prog = q('.scrub') as HTMLInputElement
     const measure = () => { fx.size(); const o = cv.current!.getBoundingClientRect(); for (const m of items) for (const v of m.values()) { const b = v.e.getBoundingClientRect(); v.x = b.left + b.width / 2 - o.left; v.y = b.top + b.height / 2 - o.top } for (const v of faces) { const b = v.e.getBoundingClientRect(); v.x = b.left + b.width / 2 - o.left; v.y = b.top + b.height / 2 - o.top } }
     measure(); const ro = new ResizeObserver(measure); ro.observe(el)
     const elem = (s: number, i: number): Element => R.items[s].find(x => x.idx === i)?.def.element ?? 'arcane'
@@ -77,7 +77,7 @@ export function FightView() {
         for (const [i, v] of items[s]) { const c = a.p[s][i], c2 = b.p[s][i]; const st = c === undefined || c < 0 ? 'dead' : c >= 4 ? 'off' : c >= 2 ? 'ice' : ''; if (st !== v.st) { v.st = st; v.e.dataset.st = st } if (st !== 'dead') { const p = c % 2, p2 = c2 === undefined || c2 < 0 ? p : c2 % 2, z = p2 >= p ? p + (p2 - p) * m : p + (1 - p) * m; v.cd.style.transform = `translateY(${-z * 100}%)` }
           if (st === 'ice' || st === 'off') { const q = Math.max(0, v.until - t).toFixed(1); if (v.tm.textContent !== q) v.tm.textContent = q } }
       }
-      clock.textContent = t.toFixed(1); clock.classList.toggle('storm', t > 30); prog.value = String(Math.round(t * 10))
+      clock.textContent = t.toFixed(1); clock.classList.toggle('storm', t > 30); const wt = t > 30 ? 'closing' : t >= ward ? 'full damage' : `${Math.round(wardAt(t, ward) * 100)}% damage`; if (wtx.textContent !== wt) wtx.textContent = wt; prog.value = String(Math.round(t * 10))
     }
     const loop = (now: number) => {
       const dt = Math.min(.05, (now - prev) / 1000), c = ctl.current; prev = now
@@ -99,7 +99,7 @@ export function FightView() {
   const panel = (s: number, side: SideInput, char: string) => <><div class="pod"><Svg html={chestSvg(s ? '#7a2433' : '#2f4f86')} box="0 0 100 100" /></div><Medals half={0} char={char} auras={lawsOf(side)} /><div class={`face hud${s}`}><Portrait char={char} /></div><Medals half={1} char={char} auras={lawsOf(side)} /><div class="pod"><Svg html={purseSvg()} box="0 0 100 100" /></div></>
   const row = (s: 0 | 1, side: SideInput) => { const sorted = [...side.items].sort((a, b) => a.pos - b.pos); return <><Board items={sorted} slots={side.slots} render={(b, st) => <div class="cell" style={st} key={b.uid} data-s={s} data-i={sorted.indexOf(b)} onClick={() => setSee({ d: b.def, i: b })}><Tile d={b.def} i={b} /><span class="clip"><span class="cool" /></span><span class="left" /></div>} /><div class="temps">{temps[s].map(t => <div class="cell" key={t.idx} data-s={s} data-i={t.idx} data-st="dead"><Tile d={t.def} /><span class="clip"><span class="cool" /></span><span class="left" /></div>)}</div></> }
   const verdict = R.winner === -1 ? 'Draw' : f.replay && f.a.name !== 'You' ? `${R.winner ? f.b.name : f.a.name} wins` : R.winner === 0 ? 'Victory' : 'Defeat'
-  return <div ref={root} class="fightroot"><Table cls="fight" seed={game.run?.seed ?? 3} left={<div class="clockface"><span class="clock">0.0</span><small>{f.replay ? 'replay' : `round ${f.round}`}</small></div>}
+  return <div ref={root} class="fightroot"><Table cls="fight" seed={game.run?.seed ?? 3} left={<div class="clockface"><span class="clock">0.0</span><small class="wardt" /></div>}
     right={<><button onClick={() => { const n = SPEEDS[(SPEEDS.indexOf(speed) + 1) % 4]; setSpeed(n); g.set({ speed: n }) }} aria-label={`Speed ${speed} times`}>{speed}×</button><button onClick={() => setPaused(!paused)}>{paused ? 'Play' : 'Pause'}</button><button onClick={() => { ctl.current.skip = true; setPaused(false) }}>Skip</button></>}
     top={<>{panel(1, f.b, charOf(f.b, f.foeChar ?? 'gambler'))}{bar(1)}</>} upper={row(1, f.b)} lower={row(0, f.a)} bottom={<>{bar(0)}{panel(0, f.a, charOf(f.a, RUN_CHAR()))}</>} middle={<div class="mid gap" />}>
     <canvas ref={cv} class="fx" /><input class="scrub" type="range" min="0" max={Math.round(R.time * 10)} aria-label="Time" onInput={e => { ctl.current.skip = false; ctl.current.seek = +(e.target as HTMLInputElement).value / 10 }} />

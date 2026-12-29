@@ -28,7 +28,7 @@ Loops are allowed but bounded:
 | Trigger chain depth | 12 |
 | Events per step | 600 |
 | Value ceiling | 10^15 |
-| Damage at the start of a fight | 15%, rising to 100% at 12s |
+| Opening ward | damage rises from 2% to 100% on a squared curve, over 12s in rounds 1 and 2 and up to 26s later |
 | Arena damage | from 30s |
 | Hard stop | 60s, decided on health percentage |
 

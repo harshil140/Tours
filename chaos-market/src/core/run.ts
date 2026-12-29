@@ -280,7 +280,7 @@ function openShop(r: Run) { r.phase = 'shop'; r.rolls = 0; r.bought = 0; fillSho
 
 /** Everything a fight needs, and nothing about the future. */
 export function sideOf(r: Run, name: string): SideInput {
-  return { name, hp: maxHp(r), gold: r.gold, slots: r.slots, wins: r.wins, items: r.bag, auras: [character(r.char), ...r.laws, ...r.boons].filter(a => a.abilities.length).map(auraOf) }
+  return { name, hp: maxHp(r), gold: r.gold, slots: r.slots, wins: r.wins, round: r.round, items: r.bag, auras: [character(r.char), ...r.laws, ...r.boons].filter(a => a.abilities.length).map(auraOf) }
 }
 const auraMemo = new WeakMap<object, Aura>()
 function auraOf(a: Aura): Aura { let x = auraMemo.get(a); if (!x) { x = { id: a.id, name: a.name, abilities: a.abilities }; auraMemo.set(a, x) } return x }

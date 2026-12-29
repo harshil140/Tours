@@ -123,6 +123,8 @@ export interface SideInput {
   gold: number
   slots: number
   wins: number
+  /** Sets the length of the opening ward. Older replays have none and use round 1. */
+  round?: number
   items: Placed[]
   /** Character passive and world laws, as pseudo-items made of the same abilities. */
   auras: Aura[]

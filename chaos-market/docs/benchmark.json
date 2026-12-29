@@ -1,1 +1,194 @@
-{}
+{
+ "lobbies": 60,
+ "seed0": 900000,
+ "budget": "nightmare",
+ "rounds": 14,
+ "agents": [
+  "random",
+  "greedy",
+  "utility",
+  "search",
+  "evo",
+  "rl",
+  "hybrid"
+ ],
+ "wins": [
+  [
+   0,
+   138.5,
+   9,
+   5,
+   15,
+   17.5,
+   10.5
+  ],
+  [
+   701.5,
+   0,
+   82.5,
+   35.5,
+   74.5,
+   51,
+   34
+  ],
+  [
+   831,
+   757.5,
+   0,
+   200.5,
+   307,
+   370,
+   208.5
+  ],
+  [
+   835,
+   804.5,
+   639.5,
+   0,
+   529.5,
+   545.5,
+   376.5
+  ],
+  [
+   825,
+   765.5,
+   533,
+   310.5,
+   0,
+   451.5,
+   264.5
+  ],
+  [
+   822.5,
+   789,
+   470,
+   294.5,
+   388.5,
+   0,
+   254.5
+  ],
+  [
+   829.5,
+   806,
+   631.5,
+   463.5,
+   575.5,
+   585.5,
+   0
+  ]
+ ],
+ "table": [
+  {
+   "agent": "hybrid",
+   "elo": 1776,
+   "eloLo": 1745,
+   "eloHi": 1809,
+   "winRate": 0.772,
+   "fights": 5040,
+   "runs": 60,
+   "completed": 0.783,
+   "completedLo": 0.664,
+   "completedHi": 0.869,
+   "runWins": 8.95,
+   "msPerRound": 598.7,
+   "gold": 228.8,
+   "categories": 26
+  },
+  {
+   "agent": "search",
+   "elo": 1748,
+   "eloLo": 1725,
+   "eloHi": 1772,
+   "winRate": 0.74,
+   "fights": 5040,
+   "runs": 60,
+   "completed": 0.817,
+   "completedLo": 0.701,
+   "completedHi": 0.894,
+   "runWins": 9.35,
+   "msPerRound": 432.5,
+   "gold": 232.7,
+   "categories": 26
+  },
+  {
+   "agent": "evo",
+   "elo": 1652,
+   "eloLo": 1611,
+   "eloHi": 1697,
+   "winRate": 0.625,
+   "fights": 5040,
+   "runs": 60,
+   "completed": 0.367,
+   "completedLo": 0.256,
+   "completedHi": 0.493,
+   "runWins": 6.92,
+   "msPerRound": 431.7,
+   "gold": 219.1,
+   "categories": 26
+  },
+  {
+   "agent": "rl",
+   "elo": 1630,
+   "eloLo": 1588,
+   "eloHi": 1672,
+   "winRate": 0.599,
+   "fights": 5040,
+   "runs": 60,
+   "completed": 0.433,
+   "completedLo": 0.316,
+   "completedHi": 0.559,
+   "runWins": 6.67,
+   "msPerRound": 29.5,
+   "gold": 242.8,
+   "categories": 26
+  },
+  {
+   "agent": "utility",
+   "elo": 1573,
+   "eloLo": 1540,
+   "eloHi": 1618,
+   "winRate": 0.531,
+   "fights": 5040,
+   "runs": 60,
+   "completed": 0.2,
+   "completedLo": 0.118,
+   "completedHi": 0.318,
+   "runWins": 5.67,
+   "msPerRound": 26.7,
+   "gold": 219.2,
+   "categories": 26
+  },
+  {
+   "agent": "greedy",
+   "elo": 1202,
+   "eloLo": 1148,
+   "eloHi": 1247,
+   "winRate": 0.194,
+   "fights": 5040,
+   "runs": 60,
+   "completed": 0,
+   "completedLo": 0,
+   "completedHi": 0.06,
+   "runWins": 1.38,
+   "msPerRound": 0.6,
+   "gold": 207.7,
+   "categories": 26
+  },
+  {
+   "agent": "random",
+   "elo": 919,
+   "eloLo": 855,
+   "eloHi": 959,
+   "winRate": 0.039,
+   "fights": 5040,
+   "runs": 60,
+   "completed": 0,
+   "completedLo": 0,
+   "completedHi": 0.06,
+   "runWins": 0.25,
+   "msPerRound": 0.4,
+   "gold": 292.7,
+   "categories": 26
+  }
+ ]
+}

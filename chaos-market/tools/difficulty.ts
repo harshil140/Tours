@@ -11,7 +11,7 @@ import { CHARACTERS } from '../src/core/characters'
 const net = loadNet(arg('weights', 'src/ai/weights.json')), N = +arg('n', '8')
 interface J { d: Difficulty; k: AgentKind; s: number }
 const work = (j: J) => {
-  const r = newRun(j.s, CHARACTERS[j.s % 4].id), l = newLobby(j.s, r.laws, 'standard', j.d), ar = new Arena(r.laws, 6, 1), mine = brain(j.k, { arena: new Arena(r.laws, 6, 2), net: null, budget: BUDGETS.normal })
+  const r = newRun(j.s, CHARACTERS[j.s % 4].id), l = newLobby(j.s, r.laws, 'standard', j.d), ar = new Arena(r.laws, 6, 1), mine = brain(j.k, { arena: new Arena(r.laws, 6, 2), net: null, budget: { ...BUDGETS.hard, netWeight: 0, slip: 0, rerollSamples: 2 } })
   while (r.phase !== 'over' && r.round < 18) {
     playShop(r, mine, j.s)
     const round = r.round, i = opponentIndex(l, round, r.wins)
@@ -21,6 +21,7 @@ const work = (j: J) => {
   }
   return { ...j, won: r.won, wins: r.wins }
 }
-const jobs = (['easy', 'normal', 'hard', 'nightmare'] as Difficulty[]).flatMap(d => (['greedy', 'utility', 'search'] as AgentKind[]).flatMap(k => Array.from({ length: N }, (_, s) => ({ d, k, s: 77000 + s }))))
+const DS = arg('d', 'easy,normal,hard,nightmare').split(',') as Difficulty[]
+const jobs = DS.flatMap(d => (['greedy', 'utility', 'search'] as AgentKind[]).flatMap(k => Array.from({ length: N }, (_, s) => ({ d, k, s: +arg("seed", "77000") + s }))))
 const out = await parallel(fileURLToPath(import.meta.url), jobs, work)
-if (isMainThread) { console.table(Object.fromEntries((['easy', 'normal', 'hard', 'nightmare'] as Difficulty[]).map(d => [d, Object.fromEntries((['greedy', 'utility', 'search'] as const).map(k => { const x = out.filter(o => o.d === d && o.k === k); return [k, `${x.filter(o => o.won).length}/${x.length} cleared, ${(x.reduce((a, o) => a + o.wins, 0) / x.length).toFixed(1)} wins`] }))]))); process.exit(0) }
+if (isMainThread) { console.table(Object.fromEntries(DS.map(d => [d, Object.fromEntries((['greedy', 'utility', 'search'] as const).map(k => { const x = out.filter(o => o.d === d && o.k === k); return [k, `${x.filter(o => o.won).length}/${x.length} cleared, ${(x.reduce((a, o) => a + o.wins, 0) / x.length).toFixed(1)} wins`] }))]))); process.exit(0) }

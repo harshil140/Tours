@@ -289,7 +289,8 @@ function auraOf(a: Aura): Aura { let x = auraMemo.get(a); if (!x) { x = { id: a.
 export function resolveFight(r: Run, res: CombatResult, side: 0 | 1, foe: string): Run {
   if (r.phase !== 'fight') throw new Error('Not in a fight')
   const win = res.winner === side, draw = res.winner === -1
-  r.gold = res.gold[side]
+  const purse = res.gold[side] - r.gold
+  if (purse >= 0) earn(r, purse); else spend(r, -purse)
   for (const rep of res.items[side]) {
     if (rep.temp || rep.aura) continue
     const it = r.bag.find(b => b.uid === rep.uid)
@@ -309,7 +310,7 @@ export function resolveFight(r: Run, res: CombatResult, side: 0 | 1, foe: string
   for (const b of r.bonds) b.rounds--
   for (const b of r.bonds.filter(b => b.rounds <= 0)) earn(r, b.amt)
   r.bonds = r.bonds.filter(b => b.rounds > 0)
-  if (r.loan) { r.gold = Math.max(0, r.gold - r.loan.due); if (--r.loan.rounds <= 0) r.loan = null }
+  if (r.loan) { spend(r, Math.min(r.gold, r.loan.due)); if (--r.loan.rounds <= 0) r.loan = null }
   const m = mods(r)
   if (m.mutateEvery && r.round % m.mutateEvery === 0 && r.bag.length) { const it = stream(r.seed, 'lawmut', r.round).pick(r.bag); it.def = mutateDef(it.def, hash(r.seed, 'lawmut', r.round)); r.totals.mutations++; fixLayout(r) }
   fire(r, 'round')

@@ -15,16 +15,20 @@ const kinds = arg('agents', AGENT_KINDS.join()).split(',') as AgentKind[]
 const diff = arg('budget', 'hard') as Difficulty
 const lobbies = +arg('lobbies', '40'), seed0 = +arg('seed', '900000'), out = arg('out', '')
 const net = loadNet(arg('weights', 'src/ai/weights.json'))
+/** `hybrid~netWeight=1.5` overrides one budget field for that seat. */
+const spec = (k: string) => { const [kind, ...o] = k.split('~'); return { kind: kind as AgentKind, over: Object.fromEntries(o.map(x => x.split('=')).map(([a, b]) => [a, +b])) } }
 const use = kinds.filter(k => k !== 'rl' || net)
 interface Row { w: number[][]; stat: { wins: number; losses: number; done: number; ms: number; gold: number; lives: number; steps: number }[]; builds: string[][]; laws: string; dealt: number[] }
 
 function lobby(seed: number): Row {
   const laws = generateLaws(seed), k = use.length
+  // Panels are shared by several seats, so build them first and keep them out of everyone's timing.
   const arena = new Arena(laws, 6, hash('tour', seed) % 1000)
   // Everybody gets the same character, so results reflect decisions.
   const char = CHARACTERS[seed % CHARACTERS.length].id
   const runs: Run[] = use.map((_, i) => newRun(hash('seat', seed, i), char, 'standard', laws))
-  const brains = use.map(x => brain(x, { arena, net, budget: BUDGETS[diff] }))
+  arena.panel(16)
+  const brains = use.map(x => brain(spec(x).kind, { arena, net: spec(x).kind === 'search' || spec(x).kind === 'evo' ? null : net, budget: { ...BUDGETS[diff], ...spec(x).over } }))
   const w = use.map(() => use.map(() => 0)), ms = use.map(() => 0), steps = use.map(() => 0), dealt = use.map(() => 0), end: (Run | null)[] = use.map(() => null)
   for (let round = 1; round <= 14; round++) {
     runs.forEach((r, i) => { const t = performance.now(); steps[i] += playShop(r, brains[i], hash(seed, i)).steps; ms[i] += performance.now() - t; if (r.phase === 'shop') applyAction(r, { t: 'ready' }) })

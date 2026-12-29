@@ -13,13 +13,13 @@ import { makeOffer } from '../core/run'
 export type AgentKind = 'random' | 'greedy' | 'utility' | 'search' | 'evo' | 'rl' | 'hybrid'
 export const AGENT_KINDS: AgentKind[] = ['random', 'greedy', 'utility', 'search', 'evo', 'rl', 'hybrid']
 
-/** Computation, not statistics: the only thing difficulty changes. */
-export interface Budget { width: number; depth: number; topK: number; foes: number; future: number; rerollSamples: number; evoPop: number; evoGens: number; layout: number; netWeight: number; temperature: number }
+/** Computation and judgement, never statistics: the only things difficulty changes. `slip` is the chance of playing a whole round carelessly. */
+export interface Budget { width: number; depth: number; topK: number; foes: number; future: number; rerollSamples: number; evoPop: number; evoGens: number; layout: number; netWeight: number; temperature: number; slip: number }
 export const BUDGETS = {
-  easy: { width: 1, depth: 1, topK: 3, foes: 2, future: 0, rerollSamples: 0, evoPop: 0, evoGens: 0, layout: 0, netWeight: 0, temperature: .12 },
-  normal: { width: 1, depth: 2, topK: 5, foes: 3, future: 0, rerollSamples: 1, evoPop: 0, evoGens: 0, layout: 6, netWeight: 0, temperature: .03 },
-  hard: { width: 2, depth: 3, topK: 7, foes: 4, future: 2, rerollSamples: 2, evoPop: 0, evoGens: 0, layout: 14, netWeight: .5, temperature: 0 },
-  nightmare: { width: 3, depth: 4, topK: 9, foes: 6, future: 2, rerollSamples: 4, evoPop: 14, evoGens: 3, layout: 30, netWeight: .5, temperature: 0 },
+  easy: { width: 1, depth: 1, topK: 3, foes: 2, future: 0, rerollSamples: 0, evoPop: 0, evoGens: 0, layout: 0, netWeight: 0, temperature: .12, slip: .85 },
+  normal: { width: 1, depth: 2, topK: 4, foes: 3, future: 0, rerollSamples: 0, evoPop: 0, evoGens: 0, layout: 4, netWeight: 0, temperature: .05, slip: .35 },
+  hard: { width: 1, depth: 2, topK: 6, foes: 4, future: 2, rerollSamples: 1, evoPop: 0, evoGens: 0, layout: 12, netWeight: 4, temperature: 0, slip: .3 },
+  nightmare: { width: 3, depth: 4, topK: 9, foes: 6, future: 2, rerollSamples: 4, evoPop: 14, evoGens: 3, layout: 30, netWeight: 4, temperature: 0, slip: 0 },
 } satisfies Record<string, Budget>
 export type Difficulty = keyof typeof BUDGETS
 
@@ -81,6 +81,12 @@ export function evaluate(r: Run, b: Brain): number {
 interface Node { r: Run; v: number; path: Action[] }
 function searchShop(run: Run, b: Brain, rng: Rng, act: (a: Action) => void, salt: () => number) {
   const B = b.budget
+  if (B.slip && run.phase === 'event') act(rng.chance(B.slip) ? rng.pick(legalActions(run)) : bestEvent(observe(run, salt()), b, rng))
+  if (rng.chance(B.slip)) {
+    // A careless round: whatever looks expensive, wherever it fits, no second thoughts.
+    for (let k = 0; k < 6; k++) { const l = legalActions(run).filter(a => a.t === 'buy' || a.t === 'upgrade'); if (!l.length) break; act(rng.pick(l)) }
+    return
+  }
   for (let cycle = 0; cycle < 8; cycle++) {
     if (run.phase === 'event') { act(bestEvent(observe(run, salt()), b, rng)); continue }
     const root = observe(run, salt())

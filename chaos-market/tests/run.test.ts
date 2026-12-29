@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { Rng } from '../src/core/rng'
 import { simulate } from '../src/core/combat'
 import { Action, applyAction, check, cloneRun, CONFIG, income, interest, legalActions, legalLayout, maxHp, newRun, place, priceOf, resolveFight, Run, sellValue, sideOf, upgradeCost, usedSlots } from '../src/core/run'
-import { CHARACTERS } from '../src/core/characters'
+import { character, CHARACTERS } from '../src/core/characters'
 import { makeLaw, LAW_IDS } from '../src/core/laws'
 import { Arena, observe } from '../src/ai/arena'
 import { brain, BUDGETS, playShop, policyAct, candidates } from '../src/ai/agents'
@@ -25,7 +25,7 @@ describe('economy', () => {
       const rng = new Rng(g), r = newRun(g, CHARACTERS[g % 8].id, g % 5 === 0 ? 'hardcore' : 'standard', [makeLaw(LAW_IDS[g % LAW_IDS.length], g), makeLaw(LAW_IDS[(g * 7 + 3) % LAW_IDS.length], g + 1)])
       for (let k = 0; k < 900 && r.phase !== 'over'; k++) {
         const l = legalActions(r); expect(l.length).toBeGreaterThan(0)
-        const a = rng.pick(l); applyAction(r, a); steps++; sane(r)
+        const a = rng.pick(l); applyAction(r, a); steps++; sane(r); expect(r.gold).toBe(CONFIG.startGold + character(r.char).gold + r.totals.goldEarned - r.totals.goldSpent)
         if (r.phase === 'fight') { const foe = newRun(g * 31 + r.round, 'merchant'); foe.round = r.round; resolveFight(r, simulate(sideOf(r, 'a'), sideOf(foe, 'b'), k), 0, 'b'); sane(r) }
       }
       if (r.phase === 'over') { ended++; expect(r.won ? r.wins : r.lives).toBe(r.won ? CONFIG.goal : 0) }
@@ -59,7 +59,7 @@ describe('AI', () => {
   it('runs a full lobby with rivals who pay like the player', () => {
     const r = newRun(55, 'merchant'), l = newLobby(55, r.laws, 'standard', 'easy'), ar = new Arena(r.laws, 3, 1)
     for (let round = 1; round <= 5 && r.phase !== 'over'; round++) {
-      l.rivals.forEach((_, i) => shopRival(l, i, ar, null)); for (const v of l.rivals) { sane(v.run); expect(v.run.totals.goldSpent).toBeLessThanOrEqual(CONFIG.startGold + 3 + v.run.totals.goldEarned); expect(v.board!.hp).toBe(maxHp(v.run)); expect(v.run.round).toBe(round) }
+      l.rivals.forEach((_, i) => shopRival(l, i, ar, null)); for (const v of l.rivals) { sane(v.run); expect(v.run.gold).toBe(CONFIG.startGold + character(v.run.char).gold + v.run.totals.goldEarned - v.run.totals.goldSpent); expect(v.board!.hp).toBe(maxHp(v.run)); expect(v.run.round).toBe(round) }
       if (r.phase === 'event') applyAction(r, legalActions(r)[0]); const i = opponentIndex(l, round, r.wins), a = sideOf(r, 'You'), res = simulate(a, l.rivals[i].board!, 9, true); const t = analyse(res, 0, ['You', 'Foe']); expect(t.lines.length).toBeGreaterThan(0); expect(t.lines.join()).not.toMatch(/undefined|NaN/); applyAction(r, { t: 'ready' }); settleRound(l, i, res, a, round); resolveFight(r, res, 0, 'x')
     }
     expect(l.rivals.every(v => v.run.history.length >= 4)).toBe(true)

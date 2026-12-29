@@ -26,7 +26,7 @@
     maul: W('Dawn Hammer', 'star', 'blow', .95, 32, 2.5, 'Blows that shake the ground.', ['Judgement', 'strike', [6, 5, 4, 3], 'sword'], ['Oath', 'low', [30, 30, 24, 14], 'guard'], { icon: 'a_maul' }),
     bow: W('Wind Bow', 'wind', 'arrow', .5, 15, 7, 'Fast arrows that pierce.', ['Gale', 'strike', [14, 12, 10, 7], 'whirl'], ['Falling Leaves', 'crit', [18, 18, 24, 36], 'star'], { icon: 'a_bow' }),
     flask: W('Marsh Flask', 'poison', 'lob', .95, 20, 5.6, 'Flasks that burst into poison.', ['Plague', 'strike', [7, 6, 5, 4], 'mist'], ['Sweet Rot', 'kill', [35, 35, 28, 18], 'heal'], { icon: 'a_flask' }),
-    greatsword: W('Eclipse Greatsword', 'shadow', 'sweep', .95, 34, 2.7, 'One wide, heavy sweep of violet light.', ['Night’s Edge', 'strike', [5, 4, 4, 3], 'wave'], ['Swallowed Sun', 'kill', [45, 45, 34, 20], 'rift'], { fx: {} }),
+    greatsword: W('Eclipse Greatsword', 'shadow', 'sweep', .95, 34, 2.7, 'One wide, heavy sweep of snow-blue light.', ['Night’s Edge', 'strike', [5, 4, 4, 3], 'wave'], ['Swallowed Sun', 'kill', [45, 45, 34, 20], 'rift'], { fx: {} }),
     scythe: W('Glacial Scythe', 'ice', 'spin', 1.0, 26, 2.3, 'A full circle of ice around you. It chills.', ['Deep Winter', 'strike', [6, 5, 4, 3], 'frost'], ['Reaper’s Cold', 'timer', [9, 9, 7, 4], 'reap'], { fx: { chill: 1, freeze: .05 } }),
     daggers: W('Twin Fangs', 'shadow', 'cross', .4, 13, 2.0, 'Two quick cuts. Often critical.', ['Red Moon', 'crit', [16, 20, 26, 40], 'reap'], ['Thirst', 'kill', [25, 25, 18, 10], 'heal'], { crit: 14 }),
     glaive: W('Phoenix Glaive', 'fire', 'sweep', .8, 25, 2.5, 'Wide, flat sweeps of fire.', ['Rebirth in Fire', 'strike', [6, 5, 4, 3], 'sun'], ['Phoenix Heart', 'low', [40, 40, 30, 16], 'heal', 3], { fx: { burn: .5 } }),

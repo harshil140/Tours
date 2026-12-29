@@ -10,7 +10,7 @@
     maul: W('Aftershock', 'The ground remembers: every blow strikes the same place again.', 'Dawnbreaker', 'Every blow tears the ground open in 4 directions.'),
     bow: W('Tailwind', 'You shoot 45% faster while you run.', 'Hurricane', 'Every 3rd shot sends 12 arrows out all around.'),
     flask: W('Bubbling Brew', 'A flask thrown into a puddle makes it larger and far stronger.', 'Witch’s Cauldron', 'Every 4th flask is a cauldron: a lake of poison for 6 seconds.'),
-    greatsword: W('Gathering Night', 'Every foe you hit fills the blade. Then giant slashes fly forward.', 'Black Sun', 'A blade of shadow follows every sweep, all around you.', 1),
+    greatsword: W('Gathering Night', 'Every foe you hit fills the blade. Then giant slashes fly forward.', 'Black Sun', 'A second, pale blade follows every sweep, all around you.', 1),
     scythe: W('Harvest', 'Fallen foes feed the scythe: its circle grows by up to half.', 'Winter’s Reaper', 'A second scythe of ice circles far around you, always.', 1),
     daggers: W('In the Thick of It', 'Each foe close to you: 8% faster cuts, up to 80%.', 'Red Dance', 'Every 3rd strike also cuts 6 foes all over the field.', 1),
     glaive: W('Burning Path', 'You leave a trail of fire wherever you run.', 'Wings of the Phoenix', 'Every 3rd sweep sends out two great wings of fire.'),

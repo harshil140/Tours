@@ -17,6 +17,7 @@
   /* on: strike and kill count, crit is a chance in percent, timer, low and hurt are seconds. every: by strength 0 to 3 */
   const WHEN = { strike: n => `Every ${nth(n)} strike: `, kill: n => `Every ${n} fallen foes: `, crit: n => `${n}% of critical hits: `, timer: n => `Every ${n} seconds: `, low: n => `Below 40% health (every ${n} seconds): `, hurt: n => `When you are hurt (every ${n} seconds): `, run: n => `Every ${n} steps you run: ` }, nth = n => n + (n === 2 ? 'nd' : n === 3 ? 'rd' : 'th');
   const P = (on, every, act, k) => ({ on, every, act, k: k || 1 }), W = (name, el, form, cd, dmg, range, text, a, b, o) => Object.assign({ name, el, form, cd, dmg, range, text, a: { name: a[0], ...P(...a.slice(1)) }, b: { name: b[0], ...P(...b.slice(1)) } }, o);
+  const N = (name, el, form, cd, dmg, range, text, o) => Object.assign({ name, el, form, cd, dmg, range, text }, o);      /* what they can do is written in arms.js (way, final form) and signs.js */
   /* a: the ability from Mythic on; b: the second one, from S-Legendary on. fx: what a blow brings along */
   const ARMS = LE.ARMS = {
     lantern: W('Ember Lantern', 'fire', 'spark', .6, 17, 6.6, 'Sparks that burst and set foes on fire.', ['Sunfall', 'strike', [9, 8, 7, 5], 'sun'], ['Endless Wick', 'kill', [40, 40, 30, 20], 'firewhirl'], { icon: 'a_lantern' }),
@@ -39,7 +40,19 @@
     tonfa: W('Starlight Tonfa', 'storm', 'cross', .46, 16, 2.1, 'A flurry of blue blows.', ['Combo', 'strike', [6, 5, 4, 3], 'echo'], ['Flash Step', 'run', [30, 30, 22, 12], 'bolt'], { crit: 6 }),
     kusari: W('Tempest Chain', 'storm', 'spin', .9, 21, 2.7, 'The chain whirls far around you.', ['Cyclone', 'strike', [7, 6, 5, 3], 'whirl'], ['Anchor', 'timer', [10, 10, 8, 5], 'still'], { fx: { shock: 1 } }),
     naginata: W('Jade Naginata', 'wind', 'sweep', .7, 22, 3.0, 'Long green sweeps, quick as wind.', ['Dragon’s Coil', 'strike', [6, 5, 4, 3], 'whirl'], ['Jade Oath', 'kill', [30, 30, 22, 14], 'ult'], {}),
-    chakram: W('Violet Chakrams', 'moon', 'wave', .75, 17, 5, 'Discs that fly out and come back.', ['Orbit', 'strike', [7, 6, 5, 4], 'star'], ['Moonrise', 'crit', [12, 12, 18, 28], 'wave'], { back: true })
+    chakram: W('Violet Chakrams', 'moon', 'wave', .75, 17, 5, 'Discs that fly out and come back.', ['Orbit', 'strike', [7, 6, 5, 4], 'star'], ['Moonrise', 'crit', [12, 12, 18, 28], 'wave'], { back: true }),
+    sabre: N('Thornrose Sabre', 'shadow', 'sweep', .62, 20, 2.6, 'Quick, wide cuts in a storm of rose petals.', { look: 'rose' }),
+    dragonsword: N('Dragonspine Blade', 'fire', 'sweep', 1.0, 33, 2.7, 'A heavy blade with a golden dragon asleep around it.', { fx: { burn: .35 } }),
+    axe: N('Earthsplitter', 'star', 'blow', 1.0, 38, 2.6, 'Every blow splits the ground in front of you.', {}),
+    bell: N('Temple Bell', 'star', 'blow', 1.05, 34, 2.5, 'Each blow rings, and the sound alone stuns.', {}),
+    shadowchain: N('Nightchain', 'shadow', 'spin', .85, 20, 2.8, 'A black chain that drags foes into its circle.', {}),
+    mirrors: N('Mirror Blades', 'ice', 'cross', .42, 14, 2.1, 'Silver cuts, and a reflection for every critical hit.', { crit: 12, look: 'mirror' }),
+    dragonbow: N('Dragonfrost Bow', 'ice', 'arrow', .72, 19, 7.4, 'Its arrows grow stronger with every foe they go through.', { fx: { chill: 1, freeze: .04 } }),
+    foxbow: N('Bow of the White Fox', 'moon', 'arrow', .52, 15, 7.2, 'Whoever it hits becomes the prey.', {}),
+    runes: N('Rune Stones', 'wind', 'wave', .8, 18, 4.9, 'Two stones that fly out cold and come back burning.', { back: true }),
+    book: N('Book of Storms', 'storm', 'chain', .75, 13, 5.8, 'Lightning leaps from its pages, and some of it falls from the sky.', {}),
+    vines: N('Eye of Thorns', 'shadow', 'hole', 1.2, 14, 5.4, 'It opens dark eyes in the ground that hold on to foes.', {}),
+    soul: N('Soul Lantern', 'poison', 'spark', .66, 17, 6.6, 'Green ghost lights that burst. It gathers the fallen.', {})
   };
   for (const k in ARMS) ARMS[k].icon = ARMS[k].icon || 'a_' + k;
   LE.FORMS = { spark: ['', 'One more spark', 'Bursts are 35% wider', 'Throws 25% faster', 'Every burst sends out three small sparks'], chain: ['', 'Leaps to one more foe', 'Strikes 20% harder', 'Leaps to one more foe', 'Every bolt strikes twice'], wave: ['', 'Crescents are 25% wider', 'One more crescent, to the back', 'Cuts 25% faster', 'Crescents return to your hand'],
@@ -48,22 +61,22 @@
   /* six classes. arms: their weapons; base: what such a weapon gives its bearer; likes: skills that come more often with their card; perks: one for every rank, Normal to Eclipse.
      add: adds to a number of the hero; c: a rule of its own (Run.C); p: something that happens by itself. A perk grows with every rank the card has beyond the one that woke it */
   const CLASSES = LE.CLASSES = {
-    blade: { name: 'Blade Class', c: '#b98aff', arms: ['greatsword', 'glaive', 'naginata', 'crescent'], base: { hp: 25, armor: 1 }, ult: 'moon', likes: ['blades', 'whirl', 'sword', 'twin'], text: 'Wide cuts that never stop.', perks: [
+    blade: { name: 'Blade Class', c: '#b98aff', arms: ['greatsword', 'glaive', 'naginata', 'crescent', 'sabre', 'dragonsword'], base: { hp: 25, armor: 1 }, ult: 'moon', likes: ['blades', 'whirl', 'sword', 'twin'], text: 'Wide cuts that never stop.', perks: [
       { name: 'Sharp Edge', c: 'wdmg', v: 10, t: n => `+${n}% weapon damage` }, { name: 'Long Reach', add: 'area', v: 7, t: n => `+${n}% size of every attack` }, { name: 'Open Guard', c: 'open', v: 9, t: n => `Whoever your weapon hits takes ${n}% more damage for 3 seconds` }, { name: 'Flying Cut', p: P('strike', [8, 7, 6, 5], 'wave') },
       { name: 'Executioner', c: 'exec', v: 9, t: n => `Your weapon fells foes with less than ${n}% health at once` }, { name: 'Blade Dance', c: 'dance', v: 2, t: n => `Every fallen foe: +${n}% attack speed for 4 seconds, up to 15 times` }, { name: 'Thousand Cuts', c: 'twice', v: 25, t: n => `${n}% of your strikes come twice` }] },
-    hammer: { name: 'Hammer Class', c: '#ffb93a', arms: ['maul', 'hammer', 'kusari'], base: { hp: 50, armor: 2, speed: -.12 }, ult: 'dawn', likes: ['quake', 'dome', 'comet', 'thunder'], text: 'Slow, heavy, hard to bring down.', perks: [
+    hammer: { name: 'Hammer Class', c: '#ffb93a', arms: ['maul', 'hammer', 'kusari', 'axe', 'bell'], base: { hp: 50, armor: 2, speed: -.12 }, ult: 'dawn', likes: ['quake', 'dome', 'comet', 'thunder'], text: 'Slow, heavy, hard to bring down.', perks: [
       { name: 'Heavy Hand', c: 'wdmg', v: 12, t: n => `+${n}% weapon damage` }, { name: 'Thick Skin', add: 'hp', v: 14, t: n => `+${n} health` }, { name: 'Ringing Ears', c: 'daze', v: 12, t: n => `${n}% of your weapon hits stun` }, { name: 'Aftershock', p: P('strike', [6, 5, 4, 3], 'quake') },
       { name: 'Fury', c: 'fury', v: 35, t: n => `The less health you have, the harder you hit: up to +${n}%` }, { name: 'Fifth Blow', c: 'heavy', v: 90, t: n => `Every 5th strike hits ${n}% harder` }, { name: 'Unbreakable', p: P('hurt', [9, 8, 7, 5], 'guard') }] },
-    assassin: { name: 'Assassin Class', c: '#ff5a7a', arms: ['daggers', 'tonfa', 'chakram'], base: { speed: .22, crit: 4, hp: 30, armor: 1 }, ult: 'knives', likes: ['chain', 'twin', 'blades', 'stars'], text: 'Fast, deadly, gone.', perks: [
+    assassin: { name: 'Assassin Class', c: '#ff5a7a', arms: ['daggers', 'tonfa', 'chakram', 'shadowchain', 'mirrors'], base: { speed: .22, crit: 4, hp: 30, armor: 1 }, ult: 'knives', likes: ['chain', 'twin', 'blades', 'stars'], text: 'Fast, deadly, gone.', perks: [
       { name: 'A Gap in the Armour', add: 'crit', v: 6, t: n => `+${n}% critical chance` }, { name: 'Light Feet', add: 'speed', v: 5, t: n => `+${n}% running speed` }, { name: 'Deadly', add: 'critdmg', v: 22, t: n => `+${n}% critical damage` }, { name: 'Shadow Step', c: 'dodge', v: 10, t: n => `${n}% of all blows miss you` },
       { name: 'Hidden Knives', p: P('crit', [12, 14, 18, 24], 'star') }, { name: 'One After the Other', c: 'sure', v: 30, t: n => `${n}% chance after a fallen foe that your next hit is critical` }, { name: 'Death Mark', p: P('timer', [6, 6, 5, 4], 'reap') }] },
-    ranger: { name: 'Ranger Class', c: '#7fe08a', arms: ['bow', 'starbow', 'firebow', 'icebow', 'venombow'], base: { crit: 6 }, ult: 'wood', likes: ['foxes', 'dragon', 'stars', 'whirl'], text: 'Strikes first, from far away.', perks: [
+    ranger: { name: 'Ranger Class', c: '#7fe08a', arms: ['bow', 'starbow', 'firebow', 'icebow', 'venombow', 'dragonbow', 'foxbow'], base: { crit: 6 }, ult: 'wood', likes: ['foxes', 'dragon', 'stars', 'whirl'], text: 'Strikes first, from far away.', perks: [
       { name: 'Steady Hand', c: 'far', v: 12, t: n => `+${n}% damage to foes who are far away` }, { name: 'Quick Draw', add: 'rate', v: 7, t: n => `+${n}% attack speed` }, { name: 'Hunter’s Eye', c: 'range', v: 10, t: n => `Your weapon reaches ${n}% farther` }, { name: 'Second Arrow', p: P('strike', [6, 5, 4, 3], 'echo') },
       { name: 'First Strike', c: 'first', v: 45, t: n => `+${n}% damage to unhurt foes` }, { name: 'Split Shaft', add: 'count', v: 1, whole: 1, t: n => `+${n} of everything: arrow, spark, crescent, star, fox` }, { name: 'Storm of Arrows', p: P('timer', [8, 8, 7, 6], 'arrows') }] },
-    mage: { name: 'Mage Class', c: '#5ab4ff', arms: ['lantern', 'rod', 'stormstaff'], base: { hp: 15, crit: 5 }, ult: 'ember', likes: ['frost', 'breath', 'chain', 'thunder', 'dragon'], text: 'Skills grow, elements meet.', perks: [
+    mage: { name: 'Mage Class', c: '#5ab4ff', arms: ['lantern', 'rod', 'stormstaff', 'runes', 'book'], base: { hp: 15, crit: 5 }, ult: 'ember', likes: ['frost', 'breath', 'chain', 'thunder', 'dragon'], text: 'Skills grow, elements meet.', perks: [
       { name: 'Spellcraft', c: 'magic', v: 14, t: n => `Your skills hurt ${n}% more` }, { name: 'Quick Study', add: 'xp', v: 7, t: n => `+${n}% experience` }, { name: 'Flow', c: 'flow', v: 9, t: n => `Your skills come back ${n}% faster` }, { name: 'Spark Leap', p: P('strike', [8, 7, 6, 4], 'bolt') },
       { name: 'Great Charge', c: 'ult', v: 18, t: n => `Your great skill charges ${n}% faster` }, { name: 'Master of Elements', c: 'react', v: 60, t: n => `When two elements meet, it hurts ${n}% more` }, { name: 'Out of Time', p: P('timer', [11, 11, 10, 8], 'still') }] },
-    warlock: { name: 'Warlock Class', c: '#4fd06a', arms: ['voidorb', 'flask', 'scythe'], base: { hp: 15 }, ult: 'marsh', likes: ['mist', 'rift', 'roots', 'comet'], text: 'Poison, black holes and the strength of the fallen.', perks: [
+    warlock: { name: 'Warlock Class', c: '#4fd06a', arms: ['voidorb', 'flask', 'scythe', 'vines', 'soul'], base: { hp: 15 }, ult: 'marsh', likes: ['mist', 'rift', 'roots', 'comet'], text: 'Poison, black holes and the strength of the fallen.', perks: [
       { name: 'Blight', c: 'pois', v: 25, t: n => `${n}% of your weapon hits poison` }, { name: 'Soul Sip', c: 'sip', v: 5, t: n => `${n}% chance that a fallen foe heals you by 1` }, { name: 'Frailty', c: 'frail', v: 11, t: n => `+${n}% damage to foes who burn, freeze or are poisoned` }, { name: 'Plague', p: P('kill', [22, 20, 16, 12], 'mist') },
       { name: 'Harvest of Souls', c: 'harvest', v: 2, t: n => `Every 100 fallen foes: +${n}% damage, for the whole night` }, { name: 'Hungry Dark', p: P('kill', [45, 40, 34, 26], 'rift') }, { name: 'Falling Stars', p: P('timer', [9, 9, 8, 6], 'comet') }] },
     /* general cards: they go with every weapon, no bond, but no wrong hand either. The great skill is that of the weapon */

@@ -29,11 +29,11 @@ def head(who, H_, a, look=0.):
     hd = M(H_['cape'], .85); ball(h + V(-.035, 0, .045), (.215, .218, .19), hm); [L([(.1, y * .8, .15), (.168, y, .115), (.188 - abs(y) * .25, y * 1.35, .05)], .042, .012, hm) for y in (-.13, -.07, -.01, .05, .11)]; ball(h + V(-.055, 0, .03), (.235, .25, .24), hd); L([(-.16, 0, .14), (-.27, .01, .2 + fl), (-.4, fl, .14 + fl)], .15, .025, hd)
     tufts(h + V(.05, 0, .0), (.09, .225, .235), M('#e8dcc8', 1, .1, 0, 'fur'), 120, 8, .045, (1, 0, 0), (1, 0, 0), .018) if 0 else None; P = [h + V(.075 - .06 * math.cos(b), math.sin(b) * .215, .005 + math.cos(b) * .225) for b in np.linspace(0, TAU, 25)]; [lim(P[q], P[q + 1], .03, .03, M('#e8dcc8', 1, .1, 0, 'fur')) for q in range(24)]; [tufts(P[q], .03, M('#e8dcc8', 1, .1, 0, 'fur'), 14, 20 + q, .026, tuple((P[q] - h) * .6 + V(.05, 0, 0)), None, .011) for q in range(24)]; [L([(.12, s * .165, -.02), (.11, s * .19, -.14), (.13, s * .15, -.22)], .04, .014, hm) for s in (-1, 1)]
 SETS = {   # how it is held; the moment of the blow (0 to 1); the weapons: length in the world, grip (0 the end, 1 the head)
- 'pole': (.36, dict(greatsword=(1.2, .13), glaive=(1.45, .38), naginata=(1.5, .38), crescent=(1.2, .36), scythe=(1.25, .4), kusari=(.72, .22))),
- 'heavy': (.66, dict(maul=(.98, .22), hammer=(1.08, .24))),
- 'dual': (.26, dict(daggers=(.66, .17), tonfa=(.68, .36), chakram=(.5, .12))),
- 'bow': (.4, dict(bow=(1.26, .5), starbow=(1.26, .5), firebow=(1.26, .5), icebow=(1.26, .5), venombow=(1.26, .5))),
- 'staff': (.46, dict(lantern=(1.15, .36), rod=(1.15, .36), stormstaff=(1.3, .4), voidorb=(1.2, .36))),
+ 'pole': (.36, dict(greatsword=(1.2, .13), glaive=(1.45, .38), naginata=(1.5, .38), crescent=(1.2, .36), scythe=(1.25, .4), kusari=(.72, .22), sabre=(1.12, .15), dragonsword=(1.24, .15), shadowchain=(1.05, .2))),
+ 'heavy': (.66, dict(maul=(.98, .22), hammer=(1.08, .24), axe=(1.12, .24), bell=(1.06, .22))),
+ 'dual': (.26, dict(daggers=(.66, .17), tonfa=(.68, .36), chakram=(.5, .12), mirrors=(.7, .17), runes=(.44, .3))),
+ 'bow': (.4, dict(bow=(1.26, .5), starbow=(1.26, .5), firebow=(1.26, .5), icebow=(1.26, .5), venombow=(1.26, .5), dragonbow=(1.36, .5), foxbow=(1.32, .5))),
+ 'staff': (.46, dict(lantern=(1.15, .36), rod=(1.15, .36), stormstaff=(1.3, .4), voidorb=(1.2, .36), vines=(1.28, .36), soul=(1.14, .3), book=(.66, .3))),
  'throw': (.42, dict(flask=(.36, .5)))}
 nrm = lambda v: np.asarray(v, float) / max(1e-6, np.linalg.norm(v))
 def pose(st, mode, k):     # hands (right, left), where the weapons point, the way the blade looks, turn and lean of the body
@@ -125,9 +125,9 @@ def arms(st, big=0):           # big: from the full pictures (packs.py big), so 
         if n == 'kusari': a[128 * z:, :, 3] = 0; a[92 * z:, 100 * z:150 * z, 3] = 0
         if n == 'flask': a[:, 141 * z:, 3] = 0
         from scipy import ndimage; lab, m = ndimage.label(a[..., 3] > 40)
-        if m > 1 and n not in ('voidorb', 'starbow', 'venombow', 'stormstaff'): sz = ndimage.sum(np.ones_like(lab), lab, range(1, m + 1)); a[..., 3][lab != 1 + int(np.argmax(sz))] = 0
+        if m > 1 and n not in ('voidorb', 'starbow', 'venombow', 'stormstaff', 'shadowchain', 'vines', 'soul', 'book', 'dragonbow', 'foxbow', 'sabre'): sz = ndimage.sum(np.ones_like(lab), lab, range(1, m + 1)); a[..., 3][lab != 1 + int(np.argmax(sz))] = 0
         im = Image.fromarray(a.clip(0, 255).astype('uint8')); yy, xx = np.nonzero(a[..., 3] > 60); P = np.stack([xx, yy], 1).astype(float); c = P.mean(0); u = np.linalg.svd(P - c, full_matrices=False)[2][0]
-        ang = {'greatsword': 128, 'daggers': 140, 'flask': -90, 'maul': -59, 'hammer': -52, 'crescent': -59, 'scythe': -55, 'kusari': -58, 'tonfa': 113, 'chakram': -45, 'voidorb': -55, 'bow': 28, 'starbow': 0, 'firebow': 180, 'icebow': 200, 'venombow': 203}.get(n)
+        ang = {'greatsword': 128, 'daggers': 140, 'flask': -90, 'maul': -59, 'hammer': -52, 'crescent': -59, 'scythe': -55, 'kusari': -58, 'tonfa': 113, 'chakram': -45, 'voidorb': -55, 'bow': 28, 'starbow': 0, 'firebow': 180, 'icebow': 200, 'venombow': 203, 'sabre': -48, 'dragonsword': -45, 'shadowchain': -45, 'axe': -48, 'bell': -45, 'mirrors': -45, 'runes': -62, 'dragonbow': 45, 'foxbow': 45, 'vines': -46, 'soul': -48, 'book': -90}.get(n)
         if ang is None: ang = math.degrees(math.atan2(u[1], u[0])); ang = ang if u[1] < 0 else ang + 180
         im = im.rotate(ang, Image.BICUBIC, expand=True); im = im.crop(im.getchannel('A').point(lambda v: 255 if v > 30 else 0).getbbox()); long_ = im.height if st == 'bow' else im.width; k = ln * (big or PPT) / long_; im = im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))), Image.LANCZOS); im = outline(im, 2.4) if big else outline(im)
         al = np.asarray(im.getchannel('A')); W_, H__ = im.size

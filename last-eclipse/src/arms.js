@@ -24,11 +24,23 @@
     tonfa: W('Combo', 'Strike without a pause: up to 60% faster. A blow against you ends it.', 'Hundred Blows', 'At full combo every blow hits all around and throws lightning.', 1),
     kusari: W('Swing', 'Keep running and the chain flies up to 45% farther.', 'Typhoon', 'The chain never stops: it whirls between your strikes too.', 1),
     naginata: W('The Tip of the Blade', 'Foes at the edge of the sweep take double damage. Keep your distance.', 'Jade Tempest', 'Every 3rd sweep sends out 3 great blades of wind.'),
-    chakram: W('Catch', 'Every disc that returns to you makes the next ones stronger, up to 90%.', 'Orbit', 'Four discs circle around you, always.', 1)
+    chakram: W('Catch', 'Every disc that returns to you makes the next ones stronger, up to 90%.', 'Orbit', 'Four discs circle around you, always.', 1),
+    sabre: W('Bleeding Rose', 'Every hit makes the next one on the same foe 8% stronger, up to 80%.', 'Rose Garden', 'Every 3rd sweep makes roses bloom and burst under 5 foes.'),
+    dragonsword: W('Hungry Dragon', 'Fallen foes feed the dragon. When it is full, the next sweep breathes fire far ahead.', 'The Dragon Wakes', 'A dragon of embers circles around you, always.', 1),
+    axe: W('Split the Earth', 'A crack runs forward from every blow and hits all on its way.', 'Broken World', 'Three cracks at once, and fire stays in them.'),
+    bell: W('Ringing', 'Every blow sends out a ring of sound that hurts and stuns all around you.', 'The Great Bell', 'Every 4th blow rings across the whole field.'),
+    shadowchain: W('Undertow', 'Whoever the chain hits is dragged towards you.', 'Shackles of Night', 'Every strike also chains 3 foes farther away.'),
+    mirrors: W('Reflection', 'Every critical hit also strikes another foe.', 'Hall of Mirrors', 'Two reflections of you fight at your side, always.'),
+    dragonbow: W('Piercing Cold', 'Arrows go through 2 more foes and hit 20% harder with each one.', 'Fangs of Winter', 'Every 4th shot raises a row of ice fangs from the ground.'),
+    foxbow: W('The Hunt', 'Whoever you hit is prey for 4 seconds: +30% damage from your arrows.', 'White Foxes', 'Every 3rd shot a spirit fox runs along and bites 5 times.'),
+    runes: W('Two Signs', 'The stones chill on their way out and burn on their way back. Where both meet, steam bursts.', 'Living Signs', 'Three stones circle around you, always.'),
+    book: W('Turning Pages', 'Every 3rd bolt also falls from the sky.', 'The Open Book', 'Every strike brings down lightning on 2 more foes.'),
+    vines: W('Holding On', 'Foes in the dark eyes cannot move.', 'Black Garden', 'Every eye ends in a burst of thorns that holds on for longer.'),
+    soul: W('Gathering', 'Every 8 fallen foes: you heal 1%, and your next throw is twice as strong.', 'Lost Souls', 'Four souls circle around you, always.', 1)
   };
   /* what a weapon is worth at each of its steps; the sixth is the final form */
   /* how hard its blows are beside the others, so that all of them carry about the same */
-  LE.HEFT = { lantern: 1.4, rod: 1.75, crescent: 1.05, maul: 0.9, bow: 1.45, flask: 0.95, greatsword: 0.48, scythe: 0.8, daggers: 1.1, glaive: 1.1, stormstaff: 0.95, voidorb: 0.75, starbow: 1.4, hammer: 0.95, firebow: 1.25, icebow: 1.5, venombow: 1.15, tonfa: 1.1, kusari: 0.82, naginata: .72, chakram: 2 };
+  LE.HEFT = { lantern: 1.4, rod: 1.75, crescent: 1.05, maul: 0.9, bow: 1.45, flask: 0.95, greatsword: 0.48, scythe: 0.8, daggers: 1.1, glaive: 1.1, stormstaff: 0.95, voidorb: 0.75, starbow: 1.4, hammer: 0.95, firebow: 1.25, icebow: 1.5, venombow: 1.15, tonfa: 1.1, kusari: 0.82, naginata: .72, chakram: 2, sabre: 1, dragonsword: .7, axe: .85, bell: .8, shadowchain: .9, mirrors: 1.1, dragonbow: 1.4, foxbow: 1.3, runes: 1.4, book: 1.2, vines: .9, soul: 1.2 };
   LE.GROW = [1, 1.32, 1.75, 2.3, 3, 4.1]; LE.PRIME = 6;
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
   Object.defineProperties(LE.Run.prototype, Object.getOwnPropertyDescriptors({
@@ -48,6 +60,10 @@
         case 'tonfa': if (this.idle > 1.5) this.fill(-dt * .6); this.swift = 60 * this.fuel; break;
         case 'chakram': if (this.idle > 3) this.fill(-dt * .5); if (P) this.orbit(dt, 4, 2.05, .42, base * .6, 3.4, { el: 'moon' }); break;
         case 'glaive': if (go && (this.trod += this.H.speed * dt) > .55) { this.trod = 0; this.scorch(this.x, this.y, .62, 2.4, base * .26); } break;
+        case 'dragonsword': if (P) this.orbit(dt, 1, 2.5, .8, base * .85, 3.3, { el: 'fire', burn: .35 }); break;
+        case 'runes': if (P) this.orbit(dt, 3, 2, .45, base * .6, 2.9, { el: 'wind' }); break;
+        case 'soul': if (P) this.orbit(dt, 4, 1.95, .42, base * .5, -2.7, { el: 'poison', poison: 1, pd: base * .08 }); break;
+        case 'mirrors': if (P) { while (this.twins.length < 2) this.call(.4, 2); for (let i = 0; i < 2; i++) { const w = this.twins[i]; w.life = w.t + 2; w.mul = Math.max(w.mul, .4); } } break;
         case 'stormstaff': if (P && (this.crownT -= dt * Math.min(2, this.rate)) <= 0) { this.crownT = .34; const f = this.any(5); if (f) this.smite(f, base * 1.15, .95); } break;
       }
     },
@@ -70,13 +86,27 @@
         case 'crescent': { const i = (c - 1) % 6; N.full = i === 5; N.a = N.full ? 2 : 1 + .12 * i; N.d = N.full ? 2.2 : 1 + .1 * i; this.fuel = N.full ? 0 : (i + 1) / 5; break; }
         case 'greatsword': if (this.fuel >= 1) { N.full = true; N.a = 1.5; N.d = 2.1; this.fuel = 0; } break;
         case 'scythe': N.a = 1 + .5 * this.fuel; break; case 'hammer': N.d = 1 + this.fuel; N.a = 1 + .4 * this.fuel; N.full = this.fuel >= 1; break;
+        case 'dragonsword': if (this.fuel >= 1) { N.breath = true; this.fuel = 0; } break; case 'soul': if (this.fuel >= 1) { N.d = 2; N.a = 1.45; N.full = true; this.fuel = 0; this.heal(this.max * .01); } break;
         case 'tonfa': this.fill(.07); break; case 'kusari': N.a = 1 + .45 * this.fuel; N.d = 1 + .3 * this.fuel; break; case 'chakram': N.d = 1 + .9 * this.fuel; N.a = 1 + .25 * this.fuel; break;
       } return N;
     },
     /* asked after every strike: the final form */
     finale(f, a, dmg, N) {
-      if (!this.prime || this.asTwin) return; const c = this.beatN, src = 'weapon', x = this.x, y = this.y, A = this.area, S = Math.sqrt(A), fly = (q, o) => this.shoot({ k: 'slash', x: x + Math.cos(q) * .4, y: y + Math.sin(q) * .4, a: q, v: 7, life: .85, r: 1.2 * A, dmg, pierce: 99, art: '', extra: 1, ...o });
+      if (this.asTwin) return; const P = this.prime, c = this.beatN, src = 'weapon', x = this.x, y = this.y, A = this.area, S = Math.sqrt(A), fly = (q, o) => this.shoot({ k: 'slash', x: x + Math.cos(q) * .4, y: y + Math.sin(q) * .4, a: q, v: 7, life: .85, r: 1.2 * A, dmg, pierce: 99, art: '', extra: 1, ...o });
+      /* what some weapons do with every strike, long before their final form */
       switch (this.H.art) {
+        case 'dragonsword': if (N.breath) for (const q of [-.4, 0, .4]) fly(a + q, { pal: 'fire', r: 1.15 * A, life: .75, dmg: dmg * 1.05, burn: .5 }); break;
+        case 'axe': for (const q of P ? [-.55, 0, .55] : [0]) { this.tear(x + Math.cos(a) * 1.2, y + Math.sin(a) * 1.1, a + q, 2.6 * S, dmg * .4, src); if (P) for (let d = 1; d < 4; d++) this.after(.2 + d * .1, () => this.scorch(x + Math.cos(a + q) * (1 + d * .8), y + Math.sin(a + q) * (1 + d * .74), .55, 2, dmg * .05)); } break;
+        case 'bell': this.after(.2, () => this.zones.push({ k: 'drum', pal: 'star', x: this.x, y: this.y, r: 0, R: (P && c % 4 === 0 ? 5.6 : 2.4) * S, t: 0, dmg: dmg * (P && c % 4 === 0 ? .8 : .3), stun: P && c % 4 === 0 ? .9 : .4, met: new Set() })); break;
+        case 'book': if (c % 3 === 0 && !f.dead) this.smite(f, dmg * 1.3, 1); break;
+      }
+      if (!P) return;
+      switch (this.H.art) {
+        case 'sabre': if (c % 3 === 0) this.bloom(5, dmg * .8, .9 * S, 'rose'); break;
+        case 'shadowchain': { const met = new Set(); this.near(x, y, this.reach, g => { met.add(g); }); for (let i = 0; i < 3; i++) { const g = this.closest(x, y, 5.4, met); if (!g) break; met.add(g); this.say('anchor', { x, y, x2: g.x, y2: g.y, pal: 'shadow' }); this.hit(g, dmg * .9, { el: 'shadow', stun: .5, src, d: 1 }); this.drag(g, 1); } break; }
+        case 'dragonbow': if (c % 4 === 0) this.fangs(a, 5, dmg * .7, .1); break;
+        case 'foxbow': if (c % 3 === 0) this.own_({ k: 'hunter', look: 'fox', i: 0, n: 1, r: .45, dmg: dmg * .8, left: 5, el: 'moon', life: 6, a }); break;
+        case 'book': for (let i = 0; i < 2; i++) this.after(.06 + i * .08, () => { const g = this.any(5.6); if (g) this.smite(g, dmg * .8, .95); }); break;
         case 'lantern': if (c % 4 === 0) { this.zones.push({ k: 'sunball', x, y, a, r: 1.25 * S, v: 3.1, t: 0, life: 2.1, dmg: dmg * .62 }); } break;
         case 'rod': if (N.full) { let n = 0; this.near(f.x, f.y, 3, g => { if (n < 6 && !g.dead) { n++; this.after(n * .05, () => { if (!g.dead) this.smite(g, dmg * .9, 1); }); } }); } break;
         case 'crescent': if (N.full) for (let i = 0; i < 8; i++) fly(a + i * TAU / 8, { v: 7.4, life: .6, r: .95 * A, dmg: dmg * .5, back: true }); break;
@@ -90,10 +120,18 @@
         case 'naginata': if (c % 3 === 0) for (const q of [-.6, 0, .6]) fly(a + q, { pal: 'wind', r: 1.25 * A, dmg: dmg * .8 }); break;
       }
     },
+    /* roses or thorns that burst under foes */
+    bloom(n, dmg, r, pal, o) { const met = new Set(); for (let i = 0; i < n * 2 && met.size < n; i++) { const g = this.any(5); if (!g || met.has(g)) continue; met.add(g); this.zones.push({ k: 'dusk_', pal, x: g.x, y: g.y, on: g, r, t: 0, wait: .22 + met.size * .05, dmg, ...o }); } },
+    /* a row of ice fangs from the ground */
+    fangs(a, n, dmg, gap) { const S = Math.sqrt(this.area), x = this.x, y = this.y; for (let d = 1; d <= n; d++) this.zones.push({ k: 'sword', ice: 1, soft: 1, x: x + Math.cos(a) * d * .95 * S, y: y + Math.sin(a) * d * .88 * S, r: .8 * S, t: 0, wait: .3 + d * gap, dmg, src: 'weapon' }); },
+    drag(g, far) { if (g.boss || g.elite) return; const d = Math.hypot(g.x - this.x, g.y - this.y), k = Math.min(far, Math.max(0, d - 1.3)) / Math.max(.1, d); g.x += (this.x - g.x) * k; g.y += (this.y - g.y) * k; },
     /* the weapon touches a foe. Gives how much harder */
     touch(f, o) {
       switch (this.H.art) {
         case 'greatsword': if (!o.d) this.fill(1 / 26); break;
+        case 'sabre': if (!o.d && !this.asTwin) { f.rose = Math.min(10, (f.rose || 0) + 1); return .92 + .08 * f.rose; } break;
+        case 'shadowchain': if (!o.d && !this.asTwin) this.drag(f, .35); break;
+        case 'foxbow': { const was = f.fox > this.t; if (!o.d) f.fox = this.t + 4; return was ? 1.3 : 1; }
         case 'naginata': if (!o.d && !this.asTwin && Math.hypot(f.x - this.x, f.y - this.y) > this.reach * .6) { this.say('edge', { x: f.x, y: f.y }); return 2; } break;
         case 'starbow': if (!o.d && (f.star = (f.star || 0) + 1) >= 3) { f.star = 0; const { x, y } = f; this.then(() => { this.say('starburst', { x, y, r: 1.25 * this.area }); this.burst(x, y, 1.25 * this.area, this.might * 1.5, { el: 'star', src: 'weapon', d: 1 }); }); } break;
         case 'icebow': if (!o.d) { if (f.frozen > 0) { const { x, y } = f, b = this.rnd(); this.then(() => { for (let i = 0; i < 4; i++) this.shoot({ k: 'shard', x, y, a: (i + b) * TAU / 4, v: 7, life: .55, r: .22, dmg: this.might * .5, pierce: 2, src: 'weapon' }); }); return 1.5; } if (f.chill > 0 && this.rnd() < .14) this.apply(f, 'freeze', o); } break;
@@ -103,7 +141,7 @@
     /* a foe has fallen, by whatever hand */
     fallen(f, o) {
       const mine = o.src === 'weapon', k = this.H.art, d = o.d || 0;
-      if (k === 'scythe' && mine) this.fill(.055);
+      if (k === 'scythe' && mine) this.fill(.055); else if (k === 'dragonsword') this.fill(1 / 14); else if (k === 'soul') this.fill(1 / 8);
       else if (k === 'stormstaff' && mine && d < 3) { const { x, y } = f; this.then(() => { const g = this.closest(x, y, 3.2); if (g) this.bolt(x, y - .35, g, this.might * .6, 1, { src: 'weapon', d: d + 1 }); }); }
       else if (k === 'venombow' && f.poison > 0 && d < 5) { const { x, y } = f, v = this.might * .22, met = new Set(); this.then(() => { for (let i = 0; i < 4; i++) { const g = this.closest(x, y, 2.4, met); if (!g) break; met.add(g); this.say('spread', { x, y, x2: g.x, y2: g.y }); this.hit(g, v, { el: 'poison', poison: 1, pd: v * .5, src: 'weapon', d: d + 1 }); } }); }
       else if (k === 'voidorb' && mine) for (const z of this.zones) if (z.k === 'rift' && z.src === 'weapon' && Math.hypot(f.x - z.x, f.y - z.y) < z.r + .4) { z.r0 = z.r0 || z.r; z.r = Math.min(z.r0 * 1.7, z.r * 1.05); z.life = Math.min(4, z.life + .12); break; }

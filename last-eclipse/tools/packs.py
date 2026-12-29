@@ -1,5 +1,5 @@
 """Turns the player's generated art packs into game pictures: python tools/packs.py <folder with the packs> <part ...>. parts: fx ui, big (weapons in full size into VR_WORK, for the portraits of heroes.py). The packs themselves are not in this repository; what the game needs of them is."""
-import os, sys, json, glob, math
+import os, sys, json, glob, math, io, base64
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 from scipy import ndimage as nd
@@ -10,7 +10,8 @@ RAMPS = {'fire': ([.35, .8, 1, 1, 1], [.02, .13, .36, .68, .93], [.02, .02, .04,
 def flames(im, ramp='fire'):             # a glowing violet stroke as fire: from deep red over orange to pale yellow, by its fine structure (the green in it)
     a = F(im); g, al = a[..., 1], a[..., 3]; q = im.width * .047; near = nd.gaussian_filter(g * al, q) / (nd.gaussian_filter(al, q) + .02); l = np.clip(.55 * g + .45 * np.clip((g - near) * 2.2 + .45, 0, 1), 0, 1); K = [0, .3, .5, .72, .95]
     return I(np.dstack([np.interp(l, K, v) for v in RAMPS[ramp]] + [al * np.interp(l, [0, .35, 1], [.42, .78, .94]) * np.clip(a[..., :3].max(-1) * 1.5, 0, 1)]))
-def cosy(k, n=630):          # stroke k of 8 of a warm, flat sweep of fire, in the manner of the ice scythe: a thin bright line, fine wisps along it, soft tongues of flame that lean back. No dark lines, no hard edge
+FIRE_ = ([1, 1, 1, 1, 1], [.3, .43, .57, .78, .96], [.12, .1, .14, .34, .76]); ROSE_ = ([.72, .93, 1, 1, 1], [.03, .1, .27, .62, .95], [.17, .27, .42, .7, .93]); NIGHT_ = ([.28, .46, .68, .88, 1], [.05, .14, .36, .68, .95], [.5, .82, 1, 1, 1])
+def cosy(k, n=630, RAMP=FIRE_):          # stroke k of 8 of a warm, flat sweep of fire, in the manner of the ice scythe: a thin bright line, fine wisps along it, soft tongues of flame that lean back. No dark lines, no hard edge
     N = np.random.default_rng(11).random((7, 128, 128)); y, x = (np.mgrid[:n, :n] - n / 2 + .5) / (n / 2); r = np.hypot(x, y); th = (np.arctan2(y, x) + 1.75) % (2 * np.pi)      # from the top, the way the blade goes
     def no(i, u, v): return nd.map_coordinates(N[i % 7], np.broadcast_arrays(v * 1. % 128, u * 1. % 128), order=3, mode='grid-wrap')
     def fb(i, u, v): return (no(i, u, v) * .62 + no(i + 1, u * 2.03, v * 2.03) * .28 + no(i + 2, u * 4.1, v * 4.1) * .1)
@@ -30,13 +31,13 @@ def cosy(k, n=630):          # stroke k of 8 of a warm, flat sweep of fire, in t
         a, z, s = rg.uniform(.7, 4.6), rg.uniform(.03, .16), rg.uniform(.006, .013); 
         if a > end - .3 or k < 3: continue
         rr = .64 + z + rise * rg.uniform(.5, 1.1); a += -.03 * k; cx, cy = rr * np.cos(a - 1.75), rr * np.sin(a - 1.75); b = np.exp(-(np.hypot(x - cx, y - cy) / s) ** 2) * (1 if k < 7 else .6); al = np.maximum(al, b * .9); heat = np.maximum(heat, b * .7)
-    K = [0, .25, .45, .7, 1]; im = np.dstack([np.interp(heat, K, v) for v in ([1, 1, 1, 1, 1], [.3, .43, .57, .78, .96], [.12, .1, .14, .34, .76])] + [al * sm(1, .93, r)]); im[..., 3] = nd.gaussian_filter(im[..., 3], 1.7); im[..., :3] = nd.gaussian_filter(im[..., :3], (1.7, 1.7, 0)); return I(im)
+    K = [0, .25, .45, .7, 1]; im = np.dstack([np.interp(heat, K, v) for v in RAMP] + [al * sm(1, .93, r)]); im[..., 3] = nd.gaussian_filter(im[..., 3], 1.7); im[..., :3] = nd.gaussian_filter(im[..., :3], (1.7, 1.7, 0)); return I(im)
 def arrow(kind):          # an arrow of light, flying to the right, 100 pixels are one tile: slim, faceted, each of its own make
     K, W, H_ = 6, 210, 64; im = Image.new('RGBA', (W * K, H_ * K)); m = H_ / 2; rnd = np.random.default_rng(3)
     def poly(p, c, a=255): t = Image.new('RGBA', im.size); ImageDraw.Draw(t).polygon([(x * K, (m + y) * K) for x, y in p], fill=(*c, a)); im.alpha_composite(t)
     def line(p, c, w, a=255): t = Image.new('RGBA', im.size); ImageDraw.Draw(t).line([(x * K, (m + y) * K) for x, y in p], fill=(*c, a), width=round(w * K), joint='curve'); im.alpha_composite(t)
     def both(p, c, d, a=255): poly(p, c, a); poly([(x, -y) for x, y in p], d, a)             # upper facet light, lower facet deep
-    P = {'bow': ((226, 255, 240), (92, 214, 168), (24, 120, 100), (255, 214, 120)), 'starbow': ((255, 250, 220), (255, 200, 80), (190, 110, 240), (255, 236, 170)), 'firebow': ((255, 236, 170), (255, 138, 40), (70, 30, 40), (255, 190, 80)), 'icebow': ((245, 254, 255), (128, 214, 255), (50, 120, 220), (226, 246, 255)), 'venombow': ((226, 255, 150), (110, 210, 60), (22, 84, 44), (190, 240, 90))}[kind]; hi, mid, deep, gold = P
+    P = {'bow': ((226, 255, 240), (92, 214, 168), (24, 120, 100), (255, 214, 120)), 'starbow': ((255, 250, 220), (255, 200, 80), (190, 110, 240), (255, 236, 170)), 'firebow': ((255, 236, 170), (255, 138, 40), (70, 30, 40), (255, 190, 80)), 'icebow': ((245, 254, 255), (128, 214, 255), (50, 120, 220), (226, 246, 255)), 'venombow': ((226, 255, 150), (110, 210, 60), (22, 84, 44), (190, 240, 90)), 'dragonbow': ((236, 250, 255), (96, 188, 255), (34, 84, 200), (200, 240, 255)), 'foxbow': ((255, 255, 255), (206, 214, 255), (120, 116, 214), (255, 246, 220))}[kind]; hi, mid, deep, gold = P; kind = {'dragonbow': 'icebow', 'foxbow': 'starbow'}.get(kind, kind)
     x0, x1 = 34, 158                                                     # shaft
     shaft = {'bow': (232, 246, 236), 'starbow': (214, 190, 255), 'firebow': (58, 34, 46), 'icebow': (206, 238, 255), 'venombow': (70, 122, 62)}[kind]; line([(x0, 0), (x1, 0)], tuple(int(v * .5) for v in shaft), 5.4); line([(x0, -.5), (x1, -.5)], shaft, 3.6); line([(x0, -1.3), (x1, -1.3)], (255, 255, 255), 1.1, 190)
     if kind == 'venombow': line([(x0 + 18 + i, 4.2 * math.sin(i * .21)) for i in range(0, 100, 2)], mid, 1.8); [both([(x0 + 40 + i * 26, -2), (x0 + 47 + i * 26, -8), (x0 + 50 + i * 26, -2)], hi, mid) for i in range(3)]
@@ -69,6 +70,9 @@ def clean(im):              # sheets with alpha: a milky veil of grey fog lies r
     a = F(im); s = a[..., :3].max(-1) - a[..., :3].min(-1); al = a[..., 3]; veil = (1 - sm(.1, .32, s)) * (1 - sm(.7, .97, al)); al = al * (1 - veil) ; al = np.where(al < .06, 0, al); return I(np.dstack([a[..., :3], al]))
 def grey(im, lo=.05, hi=.14):   # things on a plain grey ground: what differs from the ground stays; only grey that hangs together with the border goes
     a = F(im)[..., :3]; b = np.concatenate([a[:6].reshape(-1, 3), a[-6:].reshape(-1, 3), a[:, :6].reshape(-1, 3), a[:, -6:].reshape(-1, 3)]); y, x = np.mgrid[0:a.shape[0], 0:a.shape[1]]; Q = np.stack([np.ones(a.shape[:2]), x / a.shape[1], y / a.shape[0]], -1); e = np.zeros(a.shape[:2], bool); e[:8] = e[-8:] = True; e[:, :8] = e[:, -8:] = True; K = np.linalg.lstsq(Q[e], a[e], rcond=None)[0]; d = np.abs(a - Q @ K).max(-1); lab, n = nd.label(d < hi); edge = set(np.unique(np.r_[lab[0], lab[-1], lab[:, 0], lab[:, -1]])) - {0}; out = np.isin(lab, list(edge)); al = np.where(out, sm(lo, hi, d), 1); al = np.minimum(al, nd.uniform_filter((~out).astype(float) + out * al, 3)); bg = Q @ K; c = np.where(al[..., None] > .02, (a - bg * (1 - al[..., None])) / np.maximum(al[..., None], .02), a); return I(np.dstack([c, al]))
+NEW = os.environ.get('LE_NEW')      # the folder with the cut-out pictures of the newer weapons
+ARMS2 = 'sabre dragonsword axe bell shadowchain mirrors dragonbow foxbow runes book vines soul'.split()
+def one(im): a = np.asarray(im).copy(); lab, m = nd.label(a[..., 3] > 60); sz = nd.sum(np.ones_like(lab), lab, range(1, m + 1)); a[..., 3][lab != 1 + int(np.argmax(sz))] = 0; return Image.fromarray(a)      # the largest thing in a picture
 def trim(im, t=10): b = im.getchannel('A').point(lambda v: 255 if v > t else 0).getbbox() or (0, 0, 2, 2); return im.crop(b), b
 def fit(im, s): im, _ = trim(im); k = s / max(im.size); return im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))), Image.LANCZOS)
 ATLAS = {'greatsword': ('Eclipse Greatsword', 3), 'scythe': ('Glacial Scythe', 3), 'daggers': ('Bloodmoon Twin', 3), 'glaive': ('Phoenix fire', 3), 'stormstaff': ('Stormcaller Staff', 3), 'voidorb': ('Void orb', 3), 'starbow': ('Starpiercer', 3), 'hammer': ('Golden Warhammer', 2), 'firebow': ('Obsidian bow', 2), 'icebow': ('Crystalline Bow', 2), 'venombow': ('Emerald venom', 2), 'tonfa': ('Glowing Tonfa', 2), 'kusari': ('Tempest Kus', 2), 'naginata': ('Spectral jade', 2), 'chakram': ('Violet Chakram', 2)}
@@ -85,7 +89,16 @@ if 'fx' in PARTS:           # one big sheet of painted effects: b_<sheet><n> bur
             s = 210 / max(c.size); im = (c if k == 'glaive' and i else clean(c)).resize((round(c.width * s), round(c.height * s)), Image.LANCZOS); q, b = trim(im, 8); items.append(('w_%s%d' % (k, i), q, im.width / 2 - b[0], im.height / 2 - b[1]))
     for k, ramp in (('jade', 'jade'), ('tide', 'tide')):      # the same round sweep for the naginata and the chain (the painted naginata strokes carried a skull: never used)
         for i, c in enumerate(cells(find(ATLAS['greatsword'][0]), 3, 3)[1:], 1): s = 210 / max(c.size); im = flames(clean(c), ramp); im = im.resize((round(c.width * s), round(c.height * s)), Image.LANCZOS); q, b = trim(im, 8); items.append(('w_%s%d' % (k, i), q, im.width / 2 - b[0], im.height / 2 - b[1]))
-    for k in ('bow', 'starbow', 'firebow', 'icebow', 'venombow'): im = arrow(k); q, b = trim(im, 4); items.append(('ar_' + k, q, im.width / 2 - b[0], im.height / 2 - b[1]))
+    for k in ('bow', 'starbow', 'firebow', 'icebow', 'venombow', 'dragonbow', 'foxbow'): im = arrow(k); q, b = trim(im, 4); items.append(('ar_' + k, q, im.width / 2 - b[0], im.height / 2 - b[1]))
+    for k, ramp in (('rose', ROSE_), ('night', NIGHT_)):      # the soft sweep in other lights
+        for i in range(2, 9): im = cosy(i, RAMP=ramp).resize((210, 210), Image.LANCZOS); q, b = trim(im, 8); items.append(('w_%s%d' % (k, i), q, 105 - b[0], 105 - b[1]))
+    for i, c in enumerate(cells(find(ATLAS['daggers'][0]), 3, 3)[1:], 1): s = 210 / max(c.size); im = flames(clean(c), 'ice').resize((round(c.width * s), round(c.height * s)), Image.LANCZOS); q, b = trim(im, 8); items.append(('w_mirrors%d' % i, q, im.width / 2 - b[0], im.height / 2 - b[1]))
+    if NEW:
+        for k, f, w in (('ar_rune', 'runes', 96), ('ar_spear', 'shadowchain', 150), ('w_bell0', 'bell', 190)):
+            im = Image.open(os.path.join(NEW, f + '.png')).convert('RGBA')
+            if f == 'runes': im = one(im)
+            if f == 'shadowchain': im = im.crop((int(im.width * .55), 0, im.width, int(im.height * .45))).rotate(-45, Image.BICUBIC, expand=True)
+            q = fit(im, w); items.append((k, q, q.width / 2, q.height / 2))
     im = trail(); q, b = trim(im, 3); items.append(('ar_trail', q, im.width - 10 - b[0], im.height / 2 - b[1]))
     items = [q for q in items if not (q[0].startswith('w_naginata') and q[0][-1] != '0')]
     sw = trim(clean(cells(find(ATLAS['greatsword'][0]), 3, 3)[0]))[0].rotate(43, Image.BICUBIC, expand=True); sw = trim(sw, 60)[0]      # the swords that fall from the sky: the great sword in gold and in ice, point down
@@ -134,3 +147,7 @@ if 'big' in PARTS:
         if n == 'bow': a = F(im); s_ = a[..., :3].max(-1) - a[..., :3].min(-1); a[..., 3] *= 1 - (1 - sm(.03, .1, s_)) * (np.abs(a[..., :3].mean(-1) - .55) < .13); im = I(a)
         L_[n] = only(trim(im, 30)[0])
     for k, im in L_.items(): fit(im, 690 if k in ATLAS else 600).save(os.path.join(os.environ['VR_WORK'], 'arm_%s.png' % k)); print(k, im.size)
+if 'new' in PARTS:          # the twelve newer weapons: icons for the menus, and in full size (VR_WORK) for the portraits
+    f_ = os.path.join(H, '..', 'src', 'packs.json'); J = json.load(open(f_))
+    for k in ARMS2: im = Image.open(os.path.join(NEW, k + '.png')).convert('RGBA'); b = io.BytesIO(); fit(im, 230).save(b, 'WEBP', quality=88, method=6); J['a_' + k] = 'data:image/webp;base64,' + base64.b64encode(b.getvalue()).decode(); fit(im, 690).save(os.path.join(os.environ['VR_WORK'], 'arm_%s.png' % k))
+    json.dump(J, open(f_, 'w')); print('icons', len(ARMS2))

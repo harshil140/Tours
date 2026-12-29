@@ -23,8 +23,10 @@ for n, c in cast.items():
     im = Image.open(os.path.join(A, 'c_%s.webp' % n)).convert('RGBA'); R_ = c.get('rows', 5); cw, ch = im.width / c['cols'], im.height / R_
     for r in range(R_):
         for k in range(c['cols']): q, ox, oy = trim(im.crop((round(k * cw), round(r * ch), round((k + 1) * cw), round((r + 1) * ch))), cw / 2, c['fy'] * c['ppt']); items.append(((n, r, k), depth(q, 'ghost') if n == 'fox' else q)); anch[n, r, k] = (ox, oy)
-sheet, pos = pack(items, 6144, 8192); save(sheet, 'sheet0.webp', 90)
-for n, c in cast.items(): D['cast'][n] = dict(walk=c['walk'], ppt=c['ppt'], f=[[[*pos[n, r, k], round(anch[n, r, k][0], 1), round(anch[n, r, k][1], 1)] for k in range(c['cols'])] for r in (range(5) if c.get('rows', 5) == 5 else (0, 1, 2, 1, 0))])
+# only as large as a phone shows them: memory matters more than the last bit of sharpness
+SCALE = {n: .84 if c['w'] * c['h'] > 6 else .9 if c['ppt'] >= 140 else 1. for n, c in cast.items()}; items = [(k, q if SCALE[k[0]] == 1 else q.resize((max(1, round(q.width * SCALE[k[0]])), max(1, round(q.height * SCALE[k[0]]))), Image.LANCZOS)) for k, q in items]; anch = {k: (x * SCALE[k[0]], y * SCALE[k[0]]) for k, (x, y) in anch.items()}
+sheet, pos = pack(items, 4096, 8192); save(sheet, 'sheet0.webp', 90)
+for n, c in cast.items(): D['cast'][n] = dict(walk=c['walk'], ppt=round(c['ppt'] * SCALE[n], 2), f=[[[*pos[n, r, k], round(anch[n, r, k][0], 1), round(anch[n, r, k][1], 1)] for k in range(c['cols'])] for r in (range(5) if c.get('rows', 5) == 5 else (0, 1, 2, 1, 0))])
 items, info = [], {}
 def add(k, im, ax, ay, ppt): q, ox, oy = trim(im, ax, ay); items.append((k, q)); info[k] = (round(ox, 1), round(oy, 1), ppt)
 for n, p in props.items(): im = Image.open(os.path.join(A, 'p_%s.webp' % n)).convert('RGBA'); add('p_' + n, im, p[2], p[3], p[4])

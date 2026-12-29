@@ -1,0 +1,4 @@
+'use strict';
+/* node build.js: everything in one file, dist/index.html */
+const fs = require('fs'), path = require('path'), at = (...p) => path.join(__dirname, ...p), src = f => fs.readFileSync(at('src', f), 'utf8'), face = (w, f) => `@font-face{font-family:'SU';font-weight:${w};src:url(data:font/woff2;base64,${fs.readFileSync(at('src', 'fonts', f)).toString('base64')}) format('woff2')}`;
+const js = ['digits.js', 'read.js', 'logic.js', 'app.js'].map(src).join('\n').replace(/^'use strict';$/gm, ''); fs.mkdirSync(at('dist'), { recursive: true }); fs.writeFileSync(at('dist', 'index.html'), src('shell.html').replace('/*STYLE*/', () => face('400', 'rubik-latin-400-normal.woff2') + face('700', 'rubik-latin-700-normal.woff2') + src('style.css')).replace('/*SCRIPT*/', () => js.replace(/<\/script/gi, '<\\/script'))); console.log((fs.statSync(at('dist', 'index.html')).size / 1024).toFixed(0) + ' KB');

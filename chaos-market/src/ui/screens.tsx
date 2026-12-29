@@ -1,0 +1,106 @@
+import { useEffect, useMemo, useState } from 'preact/hooks'
+import { ACHIEVEMENTS, game, useGame } from './game'
+import { Backdrop, Board, Head, Icon, ItemCard, Portrait, Rules, Sheet, Tile } from './bits'
+import { CHARACTERS, character } from '../core/characters'
+import { lawText, generateLaws } from '../core/laws'
+import { codeToSeed, seedToCode } from '../core/rng'
+import { check, CONFIG, Mode, sellValue } from '../core/run'
+import { CAT_NAME, ItemInst, MAX_LEVEL, RARITIES } from '../core/types'
+import { eventNoun, summarize } from '../ai/graph'
+import { AGENT_KINDS, AgentKind, Difficulty } from '../ai/agents'
+import { fmt } from '../core/describe'
+import { sanitizeSide } from '../core/share'
+import { LawList, TopBar } from './shop'
+import { Share } from './fight'
+import { decodeShare } from './store'
+import { RARITY_COLOR } from './art'
+import bench from '../../docs/benchmark.json'
+
+export function Menu() {
+  const g = useGame(), r = g.run && g.run.phase !== 'over' ? g.run : null
+  return <div class="screen menu"><Backdrop /><div class="title"><h1>Chaos<br />Market</h1><p>Nothing on these stalls has been sold before.</p></div>
+    <nav class="mm">{r && <button class="cta big" onClick={() => g.resume()}>Continue, round {r.round}<small>{character(r.char).name}, {r.wins} wins, {r.lives} {r.lives === 1 ? 'life' : 'lives'}</small></button>}<button class={r ? '' : 'cta big'} onClick={() => g.go('new')}>New run</button><div class="two"><button onClick={() => g.go('replays')}>Replays</button><button onClick={() => g.go('sandbox')}>AI sandbox</button><button onClick={() => g.go('records')}>Records</button><button onClick={() => g.go('help')}>How to play</button></div><button class="quiet" onClick={() => g.go('settings')}>Settings</button></nav></div>
+}
+const MODES: [Mode, string, string][] = [['standard', 'Standard', 'Ten wins to finish, five lives.'], ['hardcore', 'Hardcore', 'Ten wins to finish, three lives.'], ['endless', 'Endless', 'Five lives and no finish line.'], ['practice', 'Practice', 'Unlimited lives, plenty of gold, and conjured items.']]
+const DIFF: [Difficulty, string, string][] = [['easy', 'Easy', 'Rivals look one step ahead and misjudge often.'], ['normal', 'Normal', 'Rivals plan two steps and test boards in practice fights.'], ['hard', 'Hard', 'Rivals search three steps deep, plan for later rounds and use the trained network.'], ['nightmare', 'Nightmare', 'Adds evolved plans, deeper search, and memory of boards they have met.']]
+const unlocked = (c: typeof CHARACTERS[0]) => !c.unlock || (game.profile as any)[c.unlock.stat] >= c.unlock.at
+const UNL: Record<string, (n: number) => string> = { runs: n => `Finish ${n} run${n > 1 ? 's' : ''}`, fights: n => `Play ${n} fights`, fusions: n => `Fuse ${n} items`, runWins: n => `Win ${n} runs`, bestHit: n => `Hit for ${n}` }
+export function NewRun() {
+  const g = useGame(), [c, setC] = useState(0), [mode, setM] = useState<Mode>('standard'), [d, setD] = useState<Difficulty>('normal'), [seed, setS] = useState(''), [ad, setAd] = useState(false), ch = CHARACTERS[c], ok = unlocked(ch) || mode === 'practice'
+  const go = (s: number) => g.start(s, ch.id, mode, d, ad)
+  return <div class="screen page"><Backdrop seed={9} /><Head title="New run" back={() => g.go('menu')} /><div class="col">
+    <div class="chars" role="radiogroup" aria-label="Character">{CHARACTERS.map((x, i) => <button role="radio" aria-checked={i === c} key={x.id} class={(i === c ? 'on ' : '') + (unlocked(x) ? '' : 'locked')} style={{ '--cc': x.color }} onClick={() => setC(i)}><Portrait char={x.id} /><span>{x.name.replace('The ', '')}</span></button>)}</div>
+    <section class="who" style={{ '--cc': ch.color }}><Portrait char={ch.id} /><div><h2>{ch.name}</h2><p class="q">{ch.title}</p><p>{ch.blurb}</p>{lawText({ abilities: ch.abilities, mods: ch.mods }).map(t => <Rules text={t} key={t} />)}{ch.gold > 0 && <p class="rule">Starts with {ch.gold} extra gold.</p>}{!unlocked(ch) && <p class="lockmsg"><Icon k="lock" s={15} /> {UNL[ch.unlock!.stat](ch.unlock!.at)} to unlock</p>}</div></section>
+    <h3>Mode</h3><div class="seg">{MODES.map(([k, n]) => <button key={k} aria-pressed={mode === k} onClick={() => setM(k)}>{n}</button>)}</div><p class="dim">{MODES.find(m => m[0] === mode)![2]}</p>
+    <h3>Rivals</h3><div class="seg">{DIFF.map(([k, n]) => <button key={k} aria-pressed={d === k} onClick={() => setD(k)}>{n}</button>)}</div><p class="dim">{DIFF.find(m => m[0] === d)![2]} Difficulty never changes their health, gold or items.</p>
+    <label class="chk"><input id="adapt" type="checkbox" checked={ad} onChange={e => setAd((e.target as HTMLInputElement).checked)} /><span>Match me with rivals who have a similar record</span></label>
+    <h3>Seed</h3><div class="row"><input id="seed" value={seed} maxLength={24} placeholder="Leave blank for a random market" onInput={e => setS((e.target as HTMLInputElement).value)} /><button onClick={() => setS(seedToCode(g.dailySeed()))}>Today's seed</button></div></div>
+    <footer class="foot"><button class="cta big" disabled={!ok} onClick={() => go(seed.trim() ? codeToSeed(seed) : Math.floor(Math.random() * 2 ** 32))}>{ok ? 'Enter the market' : 'Locked'}</button></footer></div>
+}
+export function Laws() {
+  const g = useGame(), r = g.run!
+  return <div class="screen page lawreveal"><Backdrop seed={r.seed % 50} /><div class="col"><h1>Tonight's laws</h1>{r.laws.map((l, i) => <section class="law" key={l.id} style={{ animationDelay: i * .45 + .2 + 's' }}><h2>{l.name}</h2>{lawText(l).map(t => <Rules text={t} key={t} />)}</section>)}<p>They bind you and your seven rivals alike. The stalls favour {r.theme.slice(0, 2).join(', ')} and {r.theme[2]} goods tonight.</p><p class="dim">Seed {seedToCode(r.seed)}</p></div><footer class="foot"><button class="cta big" onClick={() => g.go('shop')}>See what's for sale</button></footer></div>
+}
+export function EventScreen() {
+  const g = useGame(), r = g.run!, e = r.event, [pick, setPick] = useState<number | null>(null), [see, setSee] = useState<ItemInst | null>(null)
+  useEffect(() => { if (!e) g.go('shop') }, [e])
+  if (!e) return null
+  const all = [...r.bag, ...r.stash]
+  return <div class="screen page event"><Backdrop seed={r.round + 20} /><TopBar /><div class="col"><h1>{e.title}</h1><p class="lead">{e.text}</p>{e.show && <ItemCard d={e.show} />}
+    <div class="opts">{e.options.map((o, i) => { const no = o.needs ? (o.blocked ?? ((o.cost ?? 0) > r.gold ? 'Not enough gold' : all.length ? null : 'You own nothing')) : check(r, { t: 'event', i }); return <button key={o.label} class={'opt ' + (pick === i ? 'on' : '')} disabled={!!no} onClick={() => o.needs ? setPick(pick === i ? null : i) : g.chooseEvent(i)}><b>{o.label}{o.cost ? <span class="price"><Icon k="gold" s={15} />{o.cost}</span> : null}</b>{o.out.map(x => <span key={x.text}>{o.out.length > 1 && <em>{x.p}% </em>}{x.text}</span>)}{no && <i>{no}</i>}</button> })}</div>
+    {pick !== null && <><h3>Choose an item</h3><div class="picker">{all.map(x => <button key={x.uid} disabled={!!check(r, { t: 'event', i: pick, uid: x.uid })} onClick={() => setSee(x)}><Tile d={x.def} i={x} /><span>{x.def.name}</span></button>)}</div></>}</div>
+    {see && pick !== null && <Sheet title={e.options[pick].label} onClose={() => setSee(null)}><ItemCard d={see.def} i={see} />{e.options[pick].out.some(o => o.target === 'sell') && <p>You would receive about {Math.round(sellValue(r, see) * 2.5)} gold.</p>}{e.options[pick].out.some(o => o.target === 'destroy') && <p>The item is destroyed for good.</p>}<div class="acts"><button class="cta" onClick={() => { const u = see.uid; setSee(null); g.chooseEvent(pick, u) }}>Yes, this one</button><button onClick={() => setSee(null)}>Keep looking</button></div></Sheet>}</div>
+}
+export function Over() {
+  const g = useGame(), r = g.run
+  useEffect(() => { if (!r) g.go('menu') }, [])
+  if (!r) return null
+  const best = Math.max(0, ...r.history.map(h => h.dealt))
+  return <div class="screen page over"><Backdrop tone={r.won ? 'market' : 'arena'} seed={r.seed % 40} /><div class="col"><header class={'verd ' + (r.won ? 'w' : 'l')}><Portrait char={r.char} /><h1>{r.won ? 'The market is yours' : 'The stall is closed'}</h1><p>{r.wins} wins and {r.losses} losses over {r.history.length} rounds as {character(r.char).name}.</p></header>
+    <div class="tl">{r.history.map(h => <span key={h.round} class={h.result === 1 ? 'w' : h.result === 0 ? 'l' : 'd'} title={`Round ${h.round} against ${h.foe}`}>{h.round}</span>)}</div>
+    <Board items={r.bag} slots={r.slots} /><p>{summarize(r.bag)}</p>
+    <div class="ledger"><p><span>Biggest fight</span><b>{fmt(best)} damage</b></p><p><span>Gold earned</span><b>{r.totals.goldEarned}</b></p><p><span>Bought, sold</span><b>{r.totals.bought}, {r.totals.sold}</b></p><p><span>Upgrades, fusions</span><b>{r.totals.upgrades}, {r.totals.fusions}</b></p><p><span>Rerolls</span><b>{r.totals.rerolls}</b></p><p><span>Laws</span><b>{r.laws.map(l => l.name).join(', ')}</b></p><p><span>Seed</span><b>{seedToCode(r.seed)}</b></p></div>
+    {g.lobby && <><h3>Final table</h3><table><tbody>{[{ n: 'You', w: r.wins, l: r.losses }, ...g.lobby.rivals.map(v => ({ n: v.name, w: v.run.wins, l: v.run.losses }))].sort((a, b) => b.w - a.w || a.l - b.l).map(x => <tr key={x.n} class={x.n === 'You' ? 'me' : ''}><td>{x.n}</td><td>{x.w} won</td><td>{x.l} lost</td></tr>)}</tbody></table></>}</div>
+    <footer class="foot"><button onClick={() => g.go('menu')}>Menu</button><button onClick={() => { const s = r.seed, c = r.char, m = r.mode, d = g.lobby!.difficulty, a = g.lobby!.adaptive; g.start(s, c, m, d, a) }}>Same seed again</button><button class="cta" onClick={() => g.go('new')}>New run</button></footer></div>
+}
+export function Records() {
+  const g = useGame(), p = g.profile, pct = (a: number, b: number) => b ? Math.round(a / b * 100) + '%' : 'none yet'
+  return <div class="screen page"><Backdrop seed={12} /><Head title="Records" back={() => g.go('menu')} /><div class="col"><div class="ledger"><p><span>Runs won</span><b>{p.runWins} of {p.runs}</b></p><p><span>Fights won</span><b>{pct(p.fightWins, p.fights)}</b></p><p><span>Hardest hit</span><b>{fmt(p.bestHit)}</b></p><p><span>Most damage in a fight</span><b>{fmt(p.bestDamage)}</b></p><p><span>Longest trigger chain</span><b>{p.bestChain}</b></p><p><span>Most energy made in a fight</span><b>{fmt(p.bestEnergy)}</b></p><p><span>Fastest win</span><b>{p.fastest ? p.fastest.toFixed(1) + 's' : 'none yet'}</b></p><p><span>Endless record</span><b>{p.bestEndless ? 'round ' + p.bestEndless : 'none yet'}</b></p></div>
+    <h3>Achievements, {p.achievements.length} of {ACHIEVEMENTS.length}</h3><ul class="ach">{ACHIEVEMENTS.map(a => <li key={a.id} class={p.achievements.includes(a.id) ? 'got' : ''}><b>{a.name}</b><span>{a.text}</span></li>)}</ul>
+    <h3>Combinations you have made work</h3>{p.found.length ? <ul class="chains">{p.found.slice(-24).reverse().map(f => { const [a, e, b] = f.split('>'); return <li key={f}>{CAT_NAME[a as 'sword']} → {eventNoun(e)} → {CAT_NAME[b as 'sword']}</li> })}</ul> : <p class="dim">Any pairing that sets itself off five times in one fight is noted here.</p>}
+    <h3>Past runs</h3>{p.history.length ? <ul class="hist">{p.history.map(h => <li key={h.at} class={h.won ? 'w' : ''}><Portrait char={h.char} /><div><b>{h.won ? 'Won' : `Ended at ${h.wins} wins`}</b><span>{h.mode}, {h.difficulty}, {h.laws.join(' and ')}</span><small>{new Date(h.at).toLocaleDateString()}, seed {seedToCode(h.seed)}, best fight {fmt(h.best)}</small></div></li>)}</ul> : <p class="dim">No finished runs yet.</p>}</div></div>
+}
+export function SettingsScreen() {
+  const g = useGame(), s = g.settings, [sure, setSure] = useState(false)
+  const Seg = ({ k, o }: { k: 'effects' | 'ai'; o: [string, string][] }) => <div class="seg">{o.map(([v, n]) => <button key={v} aria-pressed={s[k] === v} onClick={() => g.set({ [k]: v } as any)}>{n}</button>)}</div>
+  return <div class="screen page"><Backdrop seed={5} /><Head title="Settings" back={() => g.go('menu')} /><div class="col"><label>Sound effects<input id="s-sfx" type="range" min="0" max="1" step=".05" value={s.sfx} onInput={e => g.set({ sfx: +(e.target as HTMLInputElement).value })} /></label><label>Music<input id="s-mus" type="range" min="0" max="1" step=".05" value={s.music} onInput={e => g.set({ music: +(e.target as HTMLInputElement).value })} /></label>
+    <h3>Effects</h3><Seg k="effects" o={[['full', 'Full'], ['light', 'Light']]} /><p class="dim">Light draws fewer particles and saves battery.</p><h3>Rival thinking</h3><Seg k="ai" o={[['auto', 'Automatic'], ['low', 'Low'], ['full', 'Full']]} /><p class="dim">Automatic trims the search on slow phones.{g.aiMs ? ` The last rival took ${Math.round(g.aiMs)} ms.` : ''}</p>
+    <label class="chk"><input id="s-hint" type="checkbox" checked={s.hints} onChange={e => g.set({ hints: (e.target as HTMLInputElement).checked })} /><span>Outline items that interact with my selection</span></label><label class="chk"><input id="s-shake" type="checkbox" checked={s.shake} onChange={e => g.set({ shake: (e.target as HTMLInputElement).checked })} /><span>Screen shake</span></label>
+    {g.run && g.run.phase !== 'over' && (sure ? <div class="acts"><button class="danger" onClick={() => g.abandon()}>Abandon the run</button><button onClick={() => setSure(false)}>Keep playing</button></div> : <button onClick={() => setSure(true)}>Abandon current run</button>)}<p class="dim">Everything is stored on this device. The game makes no network requests while you play.</p></div></div>
+}
+const AN: Record<AgentKind, [string, string]> = { random: ['Random', 'Any legal action.'], greedy: ['Greedy', 'Buys the most expensive thing on the shelf.'], utility: ['Utility', 'One step ahead with a flow model of the board.'], search: ['Search', 'Beam search over simulated fights.'], evo: ['Evolution', 'Breeds whole shopping plans.'], rl: ['Network', 'The trained policy, no search.'], hybrid: ['Hybrid', 'Search, network and evolution together.'] }
+export function Sandbox() {
+  const g = useGame(), [a, setA] = useState<AgentKind>('hybrid'), [b, setB] = useState<AgentKind>('greedy'), [d, setD] = useState<Difficulty>('hard'), [on, setOn] = useState(false), [out, setOut] = useState<{ a: AgentKind; b: AgentKind; s: number[]; last: any; laws: string[]; seed: number }[]>([])
+  const run = async () => { setOn(true); const seeds = Array.from({ length: 4 }, () => Math.floor(Math.random() * 1e9)); await Promise.all(seeds.map(seed => game.pool.call<any>({ t: 'duel', a, b, diff: d, seed }).then(r => setOut(o => [{ a, b, s: r.score, last: r.last, laws: r.laws, seed }, ...o])).catch(() => game.say('A match failed to run')))); setOn(false) }
+  const mine = out.filter(o => o.a === a && o.b === b), tot = [mine.reduce((s, o) => s + o.s[0], 0), mine.reduce((s, o) => s + o.s[1], 0)], T = (bench as any).table as any[] | undefined
+  const Pick = ({ v, set, id }: { v: AgentKind; set: (k: AgentKind) => void; id: string }) => <label><select id={id} value={v} onChange={e => set((e.target as HTMLSelectElement).value as AgentKind)}>{AGENT_KINDS.map(k => <option key={k} value={k}>{AN[k][0]}</option>)}</select><span class="dim">{AN[v][1]}</span></label>
+  return <div class="screen page"><Backdrop tone="arena" seed={6} /><Head title="AI sandbox" back={() => g.go('menu')} /><div class="col"><p>Put two shoppers in the same market with the same character and laws. Each match is ten rounds of real shopping and fighting, run on your device.</p><div class="duo"><Pick id="sb-a" v={a} set={setA} /><span>against</span><Pick id="sb-b" v={b} set={setB} /></div><label>Search budget<select id="sb-d" value={d} onChange={e => setD((e.target as HTMLSelectElement).value as Difficulty)}>{DIFF.map(x => <option key={x[0]} value={x[0]}>{x[1]}</option>)}</select></label><button class="cta" disabled={on} onClick={run}>{on ? 'Matches running' : 'Run four matches'}</button>
+    {tot[0] + tot[1] > 0 && <p class="score"><b>{AN[a][0]} {tot[0]}</b> to <b>{tot[1]} {AN[b][0]}</b> in fights won</p>}<ul class="hist">{out.map(o => <li key={o.seed}><div><b>{AN[o.a][0]} {o.s[0]}, {AN[o.b][0]} {o.s[1]}</b><span>{o.laws.join(' and ')}</span></div><button onClick={() => { const [x, y] = o.last; game.watch({ ...x, name: AN[o.a][0] }, { ...y, name: AN[o.b][0] }, o.seed, 'sandbox') }}>Watch final</button></li>)}</ul>
+    {T && <><h3>Measured benchmark</h3><p class="dim">{(bench as any).lobbies} lobbies on seeds never used in training, search budget {(bench as any).budget}. Every agent shops legally from its own seed under shared laws. Ranges are 95% bootstrap intervals.</p><div class="scroll"><table class="bench"><thead><tr><th>Agent</th><th>Rating</th><th>Fights won</th><th>Runs cleared</th><th>ms a round</th></tr></thead><tbody>{T.map(r => <tr key={r.agent}><td>{AN[r.agent as AgentKind][0]}</td><td>{r.elo} <small>{r.eloLo} to {r.eloHi}</small></td><td>{Math.round(r.winRate * 100)}%</td><td>{Math.round(r.completed * 100)}%</td><td>{Math.round(r.msPerRound)}</td></tr>)}</tbody></table></div></>}</div></div>
+}
+export function Replays() {
+  const g = useGame(), [code, setC] = useState(''), [err, setE] = useState('')
+  const load = async () => { try { const o = await decodeShare(code); const a = sanitizeSide(o.a), b = sanitizeSide(o.b); setE(''); g.watch(a, b, (o.seed >>> 0) || 1, 'replays') } catch (e) { setE((e as Error).message || 'That code could not be read') } }
+  return <div class="screen page"><Backdrop tone="arena" seed={8} /><Head title="Replays" back={() => g.go('menu')} /><div class="col"><p>A replay stores both boards and a seed. The fight is simulated again, move for move.</p><ul class="hist">{g.replays.map(x => <li key={x.id}><div><b class={x.winner === 0 ? 'pos' : ''}>{x.winner === 0 ? 'Won' : x.winner === 1 ? 'Lost' : 'Drew'}</b><span>{x.note}</span><small>{new Date(x.at).toLocaleString()}</small></div><button onClick={() => g.watch(x.a, x.b, x.seed, 'replays')}>Watch</button><Share data={{ k: 'replay', a: x.a, b: x.b, seed: x.seed }} label="Copy" /></li>)}</ul>{!g.replays.length && <p class="dim">Your last twelve fights will be kept here.</p>}<h3>Watch a shared fight</h3><textarea id="rp-code" rows={3} value={code} placeholder="Paste a code that starts with CM1." onInput={e => setC((e.target as HTMLTextAreaElement).value)} />{err && <p class="bad">{err}</p>}<button class="cta" disabled={!code.trim()} onClick={load}>Watch</button></div></div>
+}
+export function Help() {
+  const g = useGame(), ex = useMemo(() => generateLaws(77)[0], []); void ex
+  return <div class="screen page"><Backdrop seed={14} /><Head title="How to play" back={() => g.go('menu')} /><div class="col help"><p class="lead">Buy strange things, put them in a good order, and let them fight for you.</p>
+    <h3>The loop</h3><ol><li>Shop. Drag an item to your board, or tap it and tap a slot.</li><li>Fight. Items act on their own when their timers fill. You only watch.</li><li>Read the result. It tells you which item did what and why the fight turned.</li></ol><p>Win ten fights before you lose all your lives. Two draws are free; after that each draw costs a life.</p>
+    <h3>Order matters</h3><p>Many items affect whatever sits next to them. A gap breaks the connection. Moving one item can change everything.</p>
+    <h3>In a fight</h3><dl><dt><Icon k="shield" /> Shield</dt><dd>Absorbs hits and burn. Poison goes straight through.</dd><dt><Icon k="poison" /> Poison</dt><dd>Deals its total every second and never fades on its own.</dd><dt><Icon k="burn" /> Burn</dt><dd>Deals its total every second, then drops by a fifth.</dd><dt><Icon k="energy" /> Energy</dt><dd>Pays for some abilities. Everyone gains 1 a second; items can make more.</dd><dt><Icon k="souls" /> Souls</dt><dd>One for each of your items or summons that is destroyed or expires.</dd><dt><Icon k="freeze" /> Freeze and disable</dt><dd>The item stops completely until it ends.</dd><dt><Icon k="time" /> Haste and charge</dt><dd>Haste doubles an item's speed. Charge fills its timer at once.</dd><dt><Icon k="gold" /> Gold</dt><dd>The same purse you shop with. Gold spent in a fight is gone, and at most 10 of what you gain in one comes home.</dd></dl>
+    <h3>Limits everyone plays under</h3><ul><li>Damage starts at 15% and reaches full strength after 12 seconds.</li><li>One ability can trigger at most 4 times a second, and a chain stops after 12 links.</li><li>After 30 seconds the arena itself starts to hurt both sides.</li></ul>
+    <h3>Growing stronger</h3><p>Upgrades raise an item up to level 4. Fusion moves one item's abilities onto another and frees the space. Every five gold you hold after a fight earns one more. Rarity gives an item more to work with, but a common one that fits is often better.</p><p>Rarities: {RARITIES.map((r, i) => <span key={r} style={{ color: RARITY_COLOR[i] }}>{r}{i < 6 ? ', ' : '.'}</span>)} Items stop at level {MAX_LEVEL}. The board starts with {CONFIG.slots} slots and can reach {CONFIG.maxSlots}.</p>
+    <h3>Your rivals</h3><p>Seven computer players run stalls at the same market, with the same wages, prices and laws. They shop while you shop and fight each other between rounds. Harder rivals think longer. They are never given extra health or gold.</p></div></div>
+}
+export { LawList }

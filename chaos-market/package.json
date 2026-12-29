@@ -1,0 +1,31 @@
+{
+  "name": "chaos-market",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "build:single": "vite build --mode single",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "tools": "node tools/build.mjs",
+    "tournament": "npm run -s tools && node dist-tools/tournament.js",
+    "balance": "npm run -s tools && node dist-tools/balance.js",
+    "e2e": "node tests/e2e.mjs"
+  },
+  "devDependencies": {
+    "@preact/preset-vite": "^2.10.6",
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@fontsource/cabin": "^6.0.1",
+    "@fontsource/grenze-gotisch": "^6.0.1",
+    "preact": "^11.3.0"
+  }
+}

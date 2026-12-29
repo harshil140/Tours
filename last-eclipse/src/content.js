@@ -132,8 +132,9 @@
     gloomcap: { hp: 26, speed: 1.05, dmg: 9, r: .3, xp: 2, from: 135, w: 3, shoots: true },
     cinder: { hp: 24, speed: 1.8, dmg: 20, r: .28, xp: 2, from: 185, w: 2.4, bursts: true },
     brute: { hp: 135, speed: .82, dmg: 17, r: .55, xp: 6, from: 215, w: 1.4 },
-    stag: { hp: 4000, speed: .9, dmg: 15, r: .85, xp: 60, boss: 'Old Antler', w: 0 },
-    queen: { hp: 42000, speed: .85, dmg: 22, r: .8, xp: 0, boss: 'The Eclipse', w: 0, fly: true }
+    stag: { hp: 4400, speed: .9, dmg: 15, r: .85, xp: 60, boss: 'Old Antler', title: 'The forest gone dark', w: 0 },
+    king: { hp: 14500, speed: .8, dmg: 15, r: .95, xp: 90, boss: 'The Marsh King', title: 'He swallowed the moon’s reflection', w: 0 },
+    queen: { hp: 42000, speed: .85, dmg: 22, r: .8, xp: 0, boss: 'The Eclipse', title: 'She who put out the light', w: 0, fly: true }
   };
   LE.MARKS = { swift: { name: 'Swift', c: '#8affd0' }, stone: { name: 'Stone-skinned', c: '#c8d4e8' }, splitting: { name: 'Splitting', c: '#ffb0f0' }, burning: { name: 'Burning', c: '#ffb060' }, mending: { name: 'Mending', c: '#a8ff8a' } };
   /* the Eclipse makes an offer: always a known price for a known reward */
@@ -145,7 +146,7 @@
     chase: { name: 'The Chase', icon: 'p_valor', gain: '+35% damage until the end', price: 'Foes run 15% faster until the end' }
   };
   LE.OFFER_AT = [150, 330];
-  LE.ELITE_AT = [80, 125, 185, 285, 345, 395, 440]; LE.STAG_AT = 240;
+  LE.ELITE_AT = [80, 125, 185, 285, 345, 395, 440]; LE.STAG_AT = 240; LE.KING_AT = 360; /* when the great ones come */
   /* a little that stays, bought with gold between runs */
   LE.STARS = {
     might: { name: 'Bright Star', icon: 'p_edge', add: { dmg: 4 }, max: 5, cost: 60, text: '+4% damage' }, life: { name: 'Warm Star', icon: 'p_vigour', add: { hp: 7 }, max: 5, cost: 50, text: '+7 health' },

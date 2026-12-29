@@ -498,12 +498,12 @@ test('each land has its own twenty waves, and seeds vary them', () => {
   for (const m of ['blossom', 'lagoon', 'monsoon', 'desert', 'autumn', 'ruins', 'winter', 'sky', 'harbour', 'garden']) { assert.equal(OMW.WAVES[m].length, 20); for (const w of OMW.WAVES[m]) for (const p of w) for (const [type, n] of p) assert.ok(ENEMIES[type] && n > 0, type); for (const w of [5, 10, 15, 20]) assert.ok(OMW.WAVES[m][w - 1].every(p => p.some(g => ENEMIES[g[0]].boss))); }
   const a = plans('citadel', 1), b = plans('gorge', 1); assert.ok(a.filter((p, i) => p === b[i]).length <= 2); assert.deepEqual(plans('citadel', 1), a); assert.ok([2, 3, 4, 5].some(s => plans('citadel', s).join('|') !== a.join('|')));
 });
-test('fifteen royal purses in every mode, never filled again; fewer frost bombs in every harder one', () => {
+test('twenty-five royal purses in every mode, never filled again; fewer frost bombs in every harder one', () => {
   const { Run, Sim, Items, Perks } = OMW;
-  for (const [mode, coins, frost] of [['normal', 15, 5], ['reinforced', 15, 4], ['elite', 15, 3], ['nightmare', 15, 2]]) {
+  for (const [mode, coins, frost] of [['normal', 25, 5], ['reinforced', 25, 4], ['elite', 25, 3], ['nightmare', 25, 2]]) {
     const run = Perks.equip(Run.create('engineer', 5, 'lagoon'), mode, {}), sim = new Sim(run); Items.stock(run); assert.deepEqual([run.items.coins, run.items.freeze], [coins, frost]);
     const g = run.gold; assert.equal(Items.use(sim, 'coins'), coins > 0, 'between waves too'); assert.equal(Items.use(sim, 'freeze'), false);
-    sim.startWave('normal'); while (Items.use(sim, 'coins')); assert.equal(run.gold, g + coins * 500); Items.refill(run); assert.equal(run.items.coins, 0);
+    sim.startWave('normal'); while (Items.use(sim, 'coins')); assert.equal(run.gold, g + coins * 2500); Items.refill(run); assert.equal(run.items.coins, 0);
   }
   const old = { items: { freeze: 14, coins: 9, mine: 1 } }; Items.stock(old); assert.deepEqual([old.items.freeze, old.items.coins], [5, 9], 'an older battle keeps no more than the mode grants');
 });
@@ -739,7 +739,7 @@ test('wealth wakes them: 600 gold held or 800 earned makes every enemy three tim
   assert.deepEqual([W.held, W.earned, W.hp], [600, 800, 3]);
   const poor = fresh(); poor.gold = 599; for (const type of ['grunt', 'colossus', 'raven']) { const rich = fresh(); rich.gold = 600; assert.ok(Math.abs(hp(rich, type) / hp(poor, type) - 3) < 1e-6, type); assert.ok(rich.rich); } assert.ok(!poor.rich);
   const spent = fresh(); spent.gold = 700; Run.wealth(spent); spent.gold = 0; assert.ok(Run.wealth(spent), 'spending it does not send them back to sleep'); assert.equal(Run.deserialize(Run.serialize(spent)).rich, true);
-  const gift = fresh(), g = new Sim(gift); for (let i = 0; i < 4; i++) OMW.ITEMS.coins.use(g); assert.equal(gift.gold, 2150); assert.ok(!Run.wealth(gift), 'a purse is a gift'); g.gold(449, null); assert.ok(!gift.rich); g.gold(1, null); assert.ok(gift.rich, 'own gold beside it counts');
+  const gift = fresh(), g = new Sim(gift); for (let i = 0; i < 4; i++) OMW.ITEMS.coins.use(g); assert.equal(gift.gold, 10150); assert.ok(!Run.wealth(gift), 'a purse is a gift'); g.gold(449, null); assert.ok(!gift.rich); g.gold(1, null); assert.ok(gift.rich, 'own gold beside it counts');
   const slow = fresh(), s = new Sim(slow); s.startWave('normal'); const before = s.spawn('grunt', 0, 0).maxHp; for (let i = 0; i < 16; i++) { s.gold(50, null); s.spend(200); } assert.equal(Run.earned(slow), 800); assert.ok(slow.rich, 'earned, though never held'); assert.equal(s.spawn('grunt', 0, 0).maxHp, before, 'only from the next wave on');
 });
 

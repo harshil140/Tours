@@ -64,9 +64,9 @@ if __name__ == '__main__':
         for c in (0, 1):
             for k in range(8):
                 n = '%s%s%d' % (who, 'c' if c else '', k)
-                if want(who): shot(n, lambda: man(who, k / 8, bool(c)), (-.35, -.75, .55, .2), 160, 24, True, (0, 0, 144, 152))
+                if want(who): shot(n, lambda: man(who, k / 8, bool(c)), (-.35, -.75, .55, .2), 160, 24, False, (0, 0, 144, 152))
     for k in range(2):
-        if want('hammer'): shot('hammering%d' % k, lambda: build_pose(k * .6), (-.35, -.75, .55, .2), 160, 24, True, (0, 0, 144, 152))
+        if want('hammer'): shot('hammering%d' % k, lambda: build_pose(k * .6), (-.35, -.75, .55, .2), 160, 24, False, (0, 0, 144, 152))
     for n, f in G.items():
         if want(n): shot(n, f, (-.32, -.42, .32, .14), 260, 48, False)
     for who in ('worker', 'builder', 'trader'):

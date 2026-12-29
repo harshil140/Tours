@@ -100,10 +100,10 @@ OXM = tone('ox', '#a8794a', '#e0c49a', 6.)
 def amphora_at(S_, u, v, z): ob(S_, u, v, z, [(.02, 0), (.05, .03), (.08, .12), (.08, .17), (.04, .23), (.03, .28), (.045, .295), (.001, .29)], TERRA)
 def tree_(kind_, s_=.8, i=0): a, w_ = KINDS[kind_][i]; M_ = Matrix.Diagonal((s_, s_, s_, 1)); put(a, M_); put(w_, M_)
 B = {
- 'well': (well, (-1.2, -1.5, 2., .8)), 'farm0': (lambda: farm(0), (-1.7, -1.7, 2.2, 1.3)), 'farm1': (lambda: farm(1), (-1.7, -1.7, 2.2, 1.3)), 'farm2': (lambda: farm(2), (-1.7, -1.7, 2.2, 1.3)), 'mill': (mill, (-1.2, -2., 1.7, .9)), 'bakery': (bakery, (-1.4, -1.6, 1.9, 1.)), 'pen': (pen, (-1.6, -1.5, 1.9, 1.)), 'weaver': (weaver, (-1.3, -1.7, 2., 1.)), 'woodcutter': (woodcutter, (-1.4, -1.4, 1.6, 1.)), 'quarry': (quarry, (-1.4, -1.5, 1.7, 1.)),
- 'icon': (lambda: temple(0, 0, 1.), (-1.1, -1.75, 1.1, .75)), 'village1': (village1, (-2., -2., 2.2, 1.7)), 'village2': (village2, (-2.1, -2.2, 2.3, 1.8)), 'village3': (village3, (-2.5, -2.7, 2.9, 2.)), 'village4': (village4, (-2.9, -3.2, 3.3, 2.)), 'site': (site, (-1.2, -1.3, 1.5, 1.)), 'cart': (cart, (-.8, -.8, 1.3, .5)), 'sheep': (lambda: sheep(0, 0, .25), (-.4, -.5, .5, .25)), 'sheepg': (lambda: sheep(0, 0, .25, 0, True), (-.4, -.5, .5, .25)) }
+ 'well': (well, (-1.2, -1.5, 2., .8)), 'farm0': (lambda: farm(0), (-1.7, -1.7, 2.5, 1.3)), 'farm1': (lambda: farm(1), (-1.7, -1.7, 2.5, 1.3)), 'farm2': (lambda: farm(2), (-1.7, -1.7, 2.5, 1.3)), 'mill': (mill, (-1.2, -2., 1.7, .9)), 'bakery': (bakery, (-1.4, -1.6, 2.3, 1.)), 'pen': (pen, (-1.6, -1.5, 2.3, 1.)), 'weaver': (weaver, (-1.3, -1.7, 2., 1.)), 'woodcutter': (woodcutter, (-1.4, -1.4, 1.6, 1.)), 'quarry': (quarry, (-1.4, -1.5, 2.1, 1.)),
+ 'icon': (lambda: temple(0, 0, 1.), (-1.1, -1.75, 1.1, .75)), 'village1': (village1, (-2., -2., 2.6, 1.7)), 'village2': (village2, (-2.1, -2.2, 3.1, 1.8)), 'village3': (village3, (-2.5, -2.7, 3.7, 2.)), 'village4': (village4, (-2.9, -3.2, 4.1, 2.)), 'site': (site, (-1.2, -1.3, 1.5, 1.)), 'cart': (cart, (-.8, -.8, 1.3, .5)), 'sheep': (lambda: sheep(0, 0, .25), (-.4, -.5, .5, .25)), 'sheepg': (lambda: sheep(0, 0, .25, 0, True), (-.4, -.5, .5, .25)) }
 if __name__ == '__main__':
     for n, (f, box) in B.items():
-        if not NAMES or n in NAMES: shot(n, f, box, 150, int(os.environ.get('VR_SPP', 40)))
+        if not NAMES or n in NAMES: shot(n, f, box, 150, int(os.environ.get('VR_SPP', 40)), n not in ('cart', 'sheep', 'sheepg'))      # what can turn round gets its shadow in the game
     if not NAMES or 'sails' in NAMES:
         for k in range(6): shot('sails%d' % k, lambda: sails(-math.pi / 2 * k / 6), (-1., -2., 1., .4), 150, 32, False, (0, 0, 300, 360))

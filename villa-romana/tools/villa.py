@@ -12,7 +12,7 @@ def path(x, y):                                           # distance to the grav
     d1 = np.maximum(np.abs(x) - .55, np.maximum(-9 - y, y - .4)); d2 = np.maximum(np.abs(y + 1.55) - .42, np.abs(x) - 6.8); d3 = np.hypot(x, y + 1.55) - 1.35; d4 = np.minimum(np.maximum(np.abs(np.abs(x) - 6.4) - .4, np.maximum(-1.6 - y, y - 4.6)), 9); return np.minimum(np.minimum(d1, d2), np.minimum(d3, d4))
 LAWN = Sh('lawn2'); _p = LAWN.n('SeparateXYZ', {0: LAWN.n('NewGeometry', out='Position')}, 0); LAWN = LAWN.surf(LAWN.mix(LAWN.noise(5., 5.), C('#5c8c34'), C('#8cb44e')), .95)
 def walks():
-    n_ = 420; X_, Y_ = np.meshgrid(np.linspace(-9, 9, n_), np.linspace(-7, 6, 300)); d = path(X_, Y_); i = (np.arange(299)[:, None] * n_ + np.arange(n_ - 1)).ravel(); f = np.c_[i, i + 1, i + n_ + 1, i + n_]; ok = d.ravel()[f].min(1) < .0; put(mesh('gravel', np.c_[X_.ravel(), Y_.ravel(), np.full(X_.size, .004)], f[ok], GRAVEL, False))
+    n_ = 2200; X_, Y_ = np.meshgrid(np.linspace(-9, 9, n_), np.linspace(-7, 6, 1600)); d = path(X_, Y_); i = (np.arange(1599)[:, None] * n_ + np.arange(n_ - 1)).ravel(); f = np.c_[i, i + 1, i + n_ + 1, i + n_]; ok = d.ravel()[f].min(1) < .0; put(mesh('gravel', np.c_[X_.ravel(), Y_.ravel(), np.full(X_.size, .004)], f[ok], GRAVEL, False))
 g__ = Sh('gravel'); GRAVEL = g__.surf(g__.mix(g__.noise(30., 4., rough=.7), C('#cbb48c'), C('#f3e4c4')), .95, g__.noise(40., 3.), .4, .02)
 def ground(): lawn(); walks()
 # ---------- the parts (Blender ground: x right, y away) ----------
@@ -65,4 +65,4 @@ if __name__ == '__main__':
     if not NAMES or 'all' in NAMES: shot('villa_all', lambda: (ground(), [f() for f in PARTS.values()]), FRAME, PX_, Q_, False, W2()) if 'all' in NAMES else None
     if not NAMES or 'land' in NAMES: shot('villa_land', ground, FRAME, PX_, Q_, False, W2())
     for n, f in PARTS.items():
-        if not NAMES or n in NAMES: shot('villa_' + n, f, FRAME, PX_, Q_)
+        if not NAMES or n in NAMES: shot('villa_' + n, {'walls': lambda: (floor_(), walls_()), 'roof': lambda: (floor_(), walls_(), roof_())}.get(n, f), FRAME, PX_, Q_)      # the house is one picture at every stage, so that its shadows fall where they should

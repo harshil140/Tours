@@ -72,7 +72,7 @@
       this.builders.forEach((m, i) => {
         let b = this.buildings.find(b => b.id === m.job && b.left > 0);
         if (!b) { b = this.buildings.find(b => b.left > 0 && !this.builders.some(o => o !== m && o.job === b.id)); m.job = b ? b.id : 0; }
-        m.hit = false; if (!b) { this.walk(m, [this.heart[0] - 0.8 - 0.35 * i, this.heart[1] + 0.1], dt); return; }
+        m.hit = false; if (!b) { if (this.walk(m, [this.heart[0] - 0.9 - 0.5 * i, this.heart[1] + 0.12 * (i % 2)], dt)) m.face = 1; return; }
         const s = BUILDINGS[b.type].box; if (!this.walk(m, [b.x - s[0] * 0.75, b.y + s[1] + 0.12], dt)) return;
         m.hit = true; m.face = 1; b.left -= dt; if (b.left <= 0) { b.left = 0; if (b.up) { b.lv++; b.up = 0; } m.job = 0; this.say('built', { x: b.x, y: b.y, type: b.type }); }
       });

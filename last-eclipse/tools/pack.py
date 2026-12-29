@@ -37,7 +37,7 @@ def grid(w, h=None): h = h or w; y, x = np.mgrid[:h, :w]; return (x + .5 - w / 2
 def soft(k, a, ppt=100): im = white(a); add(k, im, im.width / 2, im.height / 2, ppt)
 x, y = grid(200); d = np.hypot(x, y); r = np.random.default_rng(3); soft('glow', np.clip(1 - d, 0, 1) ** 2.2); soft('dot', np.clip((1 - d) * 3.2, 0, 1) ** 1.3); soft('shadow', np.clip(1 - d, 0, 1) ** .9 * .95)
 x, y = grid(360); d = np.hypot(x, y); t = np.arctan2(y, x); soft('ring', np.exp(-((d - .88) / .035) ** 2) + .32 * np.clip((d - .45) / .43, 0, 1) ** 2.4 * (d < .88)); soft('disc', (np.clip((.95 - d) * 16, 0, 1) * (.3 + .3 * d ** 3) + np.exp(-((d - .93) / .022) ** 2) * .75)); soft('halo', np.exp(-((d - .72) / .1) ** 2) * .8)
-n_ = nd.gaussian_filter(r.standard_normal((360, 360)), 14); n_ /= n_.std(); soft('cloud', np.clip(1 - d * 1.04, 0, 1) ** .8 * np.clip(.62 + .3 * n_, 0, 1) * .95)
+soft('puff2', np.clip(1 - d, 0, 1) ** 1.2 * .8); n_ = nd.gaussian_filter(r.standard_normal((360, 360)), 14); n_ /= n_.std(); soft('cloud', np.clip(1 - d * 1.04, 0, 1) ** .8 * np.clip(.62 + .3 * n_, 0, 1) * .95)
 crk = np.zeros((360, 360))
 def walk(a, px, py, L, w):
     while L > 0 and w > .5:

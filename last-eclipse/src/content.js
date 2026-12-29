@@ -7,22 +7,22 @@
   /* one weapon in the hand. text: what it does. levels: what each step of it brings */
   LE.HEROES = {
     ember: { name: 'Sela', title: 'Keeper of the Last Lantern', price: 0, weapon: 'Ember Lantern', el: 'fire', cd: 0.6, dmg: 17, range: 6.6, hp: 110, speed: 2.75, crit: 5,
-      text: 'Throws sparks that burst and set foes on fire.', trait: 'Burning foes take 15% more damage.', ultCd: 22, ult: 'Sunburst', uicon: 'r_sunflare', ultText: 'A ring of fire bursts out all around.',
+      text: 'Throws sparks that burst and set foes on fire.', trait: 'Burning foes take 15% more damage.', ultAt: .92, ult: 'Sunburst', uicon: 'r_sunflare', ultText: 'A ring of fire bursts out all around.',
       levels: ['', 'One more spark', 'Bursts are 35% wider', 'Throws 25% faster', 'Every burst sends out three small sparks'] },
     storm: { name: 'Tovin', title: 'Who Listens to Thunder', price: 250, weapon: 'Thunder Rod', el: 'storm', cd: 0.72, dmg: 12, range: 5.4, hp: 90, speed: 2.75, crit: 13,
-      text: 'Lightning that leaps from foe to foe.', trait: '13% chance of critical hits from the start.', ultCd: 26, ult: 'Tempest', uicon: 'r_superconductor', ultText: 'Lightning strikes all over the field.',
+      text: 'Lightning that leaps from foe to foe.', trait: '13% chance of critical hits from the start.', ultAt: 1.1, ult: 'Tempest', uicon: 'r_superconductor', ultText: 'Lightning strikes all over the field.',
       levels: ['', 'Leaps to one more foe', 'Strikes 20% harder', 'Leaps to one more foe', 'Every bolt strikes twice'] },
     moon: { name: 'Maelis', title: 'Dancer of the Pale Moon', price: 600, weapon: 'Moon Glaive', el: 'moon', cd: 0.8, dmg: 19, range: 4.4, hp: 95, speed: 3.0, crit: 9,
-      text: 'Wide crescents that cut through every foe in their way.', trait: 'Runs faster than the others.', ultCd: 27, ult: 'Moonfall', uicon: 'i_moonfall', ultText: 'Everything stands still in moonlight for a while.',
+      text: 'Wide crescents that cut through every foe in their way.', trait: 'Runs faster than the others.', ultAt: 1.12, ult: 'Moonfall', uicon: 'i_moonfall', ultText: 'Everything stands still in moonlight for a while.',
       levels: ['', 'Crescents are 25% wider', 'One more crescent, to the back', 'Cuts 25% faster', 'Crescents return to your hand'] },
     dawn: { name: 'Bram', title: 'Hammer of the First Light', price: 400, weapon: 'Dawn Hammer', el: 'star', cd: .95, dmg: 38, range: 2.7, hp: 165, speed: 2.55, crit: 6, armor: 2,
-      text: 'A mighty blow that hits everything around the spot.', trait: 'Tough: every blow hurts 2 less.', ultCd: 20, ult: 'Wall of Light', uicon: 'r_polished', ultText: 'Light pushes out, hurts foes and heals you.',
+      text: 'A mighty blow that hits everything around the spot.', trait: 'Tough: every blow hurts 2 less.', ultAt: .8, ult: 'Wall of Light', uicon: 'r_polished', ultText: 'Light pushes out, hurts foes and heals you.',
       levels: ['', 'The blow reaches 25% farther', 'Stuns whoever it hits', 'Strikes 25% faster', 'Every blow sends a wave of light forward'] },
     wood: { name: 'Fenna', title: 'Eyes of the Old Wood', price: 500, weapon: 'Yew Bow', el: 'wind', cd: 0.7, dmg: 24, range: 7.6, hp: 90, speed: 2.9, crit: 16,
-      text: 'Arrows that fly far and go through two foes.', trait: '16% chance of critical hits, and sees the farthest.', ultCd: 24, ult: 'Rain of Arrows', uicon: 'r_golden_ammo', ultText: 'Arrows rain down on the thickest crowd.',
+      text: 'Arrows that fly far and go through two foes.', trait: '16% chance of critical hits, and sees the farthest.', ultAt: 1, ult: 'Rain of Arrows', uicon: 'r_golden_ammo', ultText: 'Arrows rain down on the thickest crowd.',
       levels: ['', 'One more arrow', 'Goes through two more foes', 'Shoots 25% faster', 'A critical arrow splits into three'] },
     marsh: { name: 'Nim', title: 'Brewer of the Marsh', price: 750, weapon: 'Bubbling Flask', el: 'poison', cd: 1.0, dmg: 20, range: 5.4, hp: 95, speed: 2.75, crit: 5,
-      text: 'Throws flasks that burst and leave a poisonous puddle.', trait: 'Poisoned foes run 15% slower.', ultCd: 24, ult: 'The Big Brew', uicon: 'r_contagion', ultText: 'Eight flasks fly in all directions.',
+      text: 'Throws flasks that burst and leave a poisonous puddle.', trait: 'Poisoned foes run 15% slower.', ultAt: 1, ult: 'The Big Brew', uicon: 'r_contagion', ultText: 'Eight flasks fly in all directions.',
       levels: ['', 'Puddles are 30% wider', 'One more flask', 'Throws 25% faster', 'Puddles burst when they end'] }
   };
   /* Powers: five steps each. `n(l)` gives the numbers of step l, 1 to 5 */

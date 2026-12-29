@@ -1,0 +1,63 @@
+"""Turns the player's generated art packs into game pictures: python tools/packs.py <folder with the packs> <part ...>. parts: fx ui. The packs themselves are not in this repository; what the game needs of them is."""
+import os, sys, json, glob, math
+import numpy as np
+from PIL import Image
+from scipy import ndimage as nd
+H = os.path.dirname(os.path.abspath(__file__)); A = os.path.join(H, '..', 'src', 'art'); P = sys.argv[1]; PARTS = sys.argv[2:] or ['fx', 'ui']
+def find(n): return Image.open([f for f in glob.glob(P + '/**/*.png', recursive=True) if os.path.basename(f).startswith(n)][0]).convert('RGBA')
+F = lambda im: np.asarray(im).astype(float) / 255; I = lambda a: Image.fromarray((np.clip(a, 0, 1) * 255).round().astype('uint8')); sm = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
+def cells(im, c, r): w, h = im.width / c, im.height / r; return [im.crop((round(i * w), round(j * h), round((i + 1) * w), round((j + 1) * h))) for j in range(r) for i in range(c)]
+def black(im): a = F(im)[..., :3]; m = a.max(-1); al = sm(.03, .16, m) * np.clip(m * 1.15, 0, 1); return I(np.dstack([a / np.maximum(m, .02)[..., None] * np.minimum(1, m * 1.15 + .12)[..., None], al]))      # light painted on black: brightness becomes alpha
+def clean(im):              # sheets with alpha: a milky veil of grey fog lies round some shapes; what is pale, thin and without colour goes
+    a = F(im); s = a[..., :3].max(-1) - a[..., :3].min(-1); al = a[..., 3]; veil = (1 - sm(.1, .32, s)) * (1 - sm(.7, .97, al)); al = al * (1 - veil) ; al = np.where(al < .06, 0, al); return I(np.dstack([a[..., :3], al]))
+def grey(im, lo=.05, hi=.14):   # things on a plain grey ground: what differs from the ground stays; only grey that hangs together with the border goes
+    a = F(im)[..., :3]; b = np.concatenate([a[:6].reshape(-1, 3), a[-6:].reshape(-1, 3), a[:, :6].reshape(-1, 3), a[:, -6:].reshape(-1, 3)]); y, x = np.mgrid[0:a.shape[0], 0:a.shape[1]]; Q = np.stack([np.ones(a.shape[:2]), x / a.shape[1], y / a.shape[0]], -1); e = np.zeros(a.shape[:2], bool); e[:8] = e[-8:] = True; e[:, :8] = e[:, -8:] = True; K = np.linalg.lstsq(Q[e], a[e], rcond=None)[0]; d = np.abs(a - Q @ K).max(-1); lab, n = nd.label(d < hi); edge = set(np.unique(np.r_[lab[0], lab[-1], lab[:, 0], lab[:, -1]])) - {0}; out = np.isin(lab, list(edge)); al = np.where(out, sm(lo, hi, d), 1); al = np.minimum(al, nd.uniform_filter((~out).astype(float) + out * al, 3)); bg = Q @ K; c = np.where(al[..., None] > .02, (a - bg * (1 - al[..., None])) / np.maximum(al[..., None], .02), a); return I(np.dstack([c, al]))
+def trim(im, t=10): b = im.getchannel('A').point(lambda v: 255 if v > t else 0).getbbox() or (0, 0, 2, 2); return im.crop(b), b
+def fit(im, s): im, _ = trim(im); k = s / max(im.size); return im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))), Image.LANCZOS)
+ATLAS = {'greatsword': ('Eclipse Greatsword', 3), 'scythe': ('Glacial Scythe', 3), 'daggers': ('Bloodmoon Twin', 3), 'glaive': ('Phoenix fire', 3), 'stormstaff': ('Stormcaller Staff', 3), 'voidorb': ('Void orb', 3), 'starbow': ('Starpiercer', 3), 'hammer': ('Golden Warhammer', 2), 'firebow': ('Obsidian bow', 2), 'icebow': ('Crystalline Bow', 2), 'venombow': ('Emerald venom', 2), 'tonfa': ('Glowing Tonfa', 2), 'kusari': ('Tempest Kus', 2), 'naginata': ('Spectral jade', 2), 'chakram': ('Violet Chakram', 2)}
+SHEETS = {'eclipse': '03-big', 'fire': '11-fire', 'ice': '12-ice', 'gold': '13-golden', 'venom': '14-dark', 'level': '19-level', 'moon': '02-sword'}
+if 'fx' in PARTS:           # one big sheet of painted effects: b_<sheet><n> bursts, w_<weapon><n> strokes of a weapon; w_<weapon>0 is the weapon itself
+    items = []
+    for k, n in SHEETS.items():
+        for i, c in enumerate(cells(find(n), 4, 4)[:15]):
+            im = black(c).resize((200, 200), Image.LANCZOS); a = F(im); a[..., 3] *= sm(0, 40, np.arange(200))[:, None] if k == 'eclipse' else 1; im = I(a); q, b = trim(im, 6); items.append(('b_%s%d' % (k, i), q, 100 - b[0], 100 - b[1]))
+    for k, (n, r) in ATLAS.items():
+        for i, c in enumerate(cells(find(n), 3, r)):
+            s = 210 / max(c.size); im = clean(c).resize((round(c.width * s), round(c.height * s)), Image.LANCZOS); q, b = trim(im, 8); items.append(('w_%s%d' % (k, i), q, im.width / 2 - b[0], im.height / 2 - b[1]))
+    items.sort(key=lambda q: -q[1].height); W = 4096; x = y = 2; h = 0; pos = {}; sheet = Image.new('RGBA', (W, 4096))
+    for n, im, ax, ay in items:
+        if x + im.width + 3 > W: x = 2; y += h + 3; h = 0
+        sheet.paste(im, (x, y)); pos[n] = [x, y, im.width, im.height, round(ax, 1), round(ay, 1), 100]; x += im.width + 3; h = max(h, im.height)
+    sheet = sheet.crop((0, 0, W, (y + h + 6) // 4 * 4)); a = np.asarray(sheet).copy(); a[a[..., 3] == 0] = 0; Image.fromarray(a).save(os.path.join(A, 'paint.webp'), quality=84, method=5, alpha_quality=88); json.dump(pos, open(os.path.join(H, '..', 'src', 'paint.json'), 'w'), separators=(',', ':')); print('paint', sheet.size, os.path.getsize(os.path.join(A, 'paint.webp')) // 1024, 'KB')
+if 'ui' in PARTS:           # icons, frames, loot, title and backgrounds
+    import io, base64
+    O = {}
+    for n, im in zip(['breath', 'frost', 'chain', 'blades', 'stars', 'sword', 'mist', 'rift', 'foxes', 'whirl', 'comet', 'dome'], [find('07').crop((x - 112, y - 112, x + 112, y + 112)) for y in (177, 431, 684) for x in (194, 448, 702, 955)]): y, x = np.mgrid[:224, :224]; d = np.hypot(x - 111.5, y - 111.5); a = F(im); a[..., 3] = np.clip(110 - d, 0, 1); O[n] = I(a)
+    for n, im in zip(['m_fight', 'm_guard', 'm_boots', 'm_magnet', 'm_crown', 'm_purse', 'm_gear', 'm_pause'], [find('21').crop((x - 124, y - 124, x + 124, y + 124)) for y in (263, 603) for x in (156, 437, 716, 997)]): y, x = np.mgrid[:248, :248]; d = np.hypot(x - 123.5, y - 123.5); a = F(im); a[..., 3] = np.clip(121 - d, 0, 1); O[n] = I(a)
+    for n, im in zip(['l_gem', 'l_dust', 'l_heart', 'l_coin', 'l_chest', 'l_star'], cells(grey(find('16')), 3, 2)): O[n] = im
+    for n, im in zip(['a_lantern', 'a_rod', 'a_crescent', 'a_maul', 'a_bow', 'a_flask'], cells(grey(find('06')), 3, 2)):
+        if n == 'a_bow': a = F(im); s_ = a[..., :3].max(-1) - a[..., :3].min(-1); a[..., 3] *= 1 - (1 - sm(.03, .1, s_)) * (np.abs(a[..., :3].mean(-1) - .55) < .13); im = I(a)      # the ground seen through the bow
+        O[n] = im
+    for n, src, h, hue in (('gem1', 'l_gem', 62, 0), ('gem2', 'l_gem', 66, 80), ('gem3', 'l_gem', 72, 145), ('coin', 'l_coin', 58, 0), ('heart', 'l_heart', 62, 0), ('chest', 'l_chest', 104, 0)):      # what lies on the field
+        q = F(trim(O[src], 90)[0]); q[..., 3] = sm(.35, .85, q[..., 3]); q = I(q); q = q.resize((round(q.width * h / q.height), h), Image.LANCZOS); al = q.getchannel('A'); v = np.asarray(q.convert('RGB').convert('HSV')).copy(); v[..., 0] = (v[..., 0].astype(int) + hue) % 256; q = Image.merge('RGBA', (*Image.fromarray(v, 'HSV').convert('RGB').split(), al)); q.save(os.path.join(A, 'o_%s.webp' % n), quality=92)
+    e = grey(find('18')); O['e_won'], O['e_lost'] = cells(e, 2, 1)
+    for n, im in list(O.items()):
+        q, b = trim(im, 30)
+        if n[:2] in ('l_', 'a_', 'e_'):       # the biggest shape only: no crumbs, no maker's mark
+            a = F(q); lab, k = nd.label(a[..., 3] > .12); big = 1 + np.argmax(nd.sum(np.ones_like(lab), lab, range(1, k + 1))); keep = nd.binary_dilation(lab == big, iterations=10); a[..., 3] *= keep; q = I(a)
+        O[n] = fit(q, 420 if n[:2] == 'e_' else 200)
+    fr = grey(find('05'), .04, .1); lab, k = nd.label(nd.binary_dilation(F(fr)[..., 3] > .3, iterations=2)); obj = [(s, (s[0].stop - s[0].start) * (s[1].stop - s[1].start)) for s in nd.find_objects(lab)]; obj = sorted([s for s, z in obj if z > 9000], key=lambda s: (s[0].start > 500, s[1].start)); names = ['c_normal', 'c_rare', 'c_epic', 'c_gold', 'b_wide', 'b_round', 'b_health', 'b_xp']
+    for n, s in zip(names, obj): O[n] = fr.crop((s[1].start, s[0].start, s[1].stop, s[0].stop)); print(n, O[n].size)
+    J = {}; 
+    for n, im in O.items(): b = io.BytesIO(); im.save(b, 'WEBP', quality=88, method=6); J[n] = 'data:image/webp;base64,' + base64.b64encode(b.getvalue()).decode()
+    pos = json.load(open(os.path.join(H, '..', 'src', 'paint.json'))); sh = Image.open(os.path.join(A, 'paint.webp'))
+    for k in ATLAS: x, y, w, h = pos['w_%s0' % k][:4]; n = [f for f in ATLAS if f == k][0]; c = clean(cells(find(ATLAS[k][0]), 3, ATLAS[k][1])[0]); b = io.BytesIO(); O['a_' + k] = fit(c, 230); O['a_' + k].save(b, 'WEBP', quality=88, method=6); J['a_' + k] = 'data:image/webp;base64,' + base64.b64encode(b.getvalue()).decode()
+    json.dump(J, open(os.path.join(H, '..', 'src', 'packs.json'), 'w')); print(len(J), 'icons', sum(map(len, J.values())) // 1024, 'KB')
+    def big(im, w): im = im.convert('RGB').resize((w, round(im.height * w / im.width)), Image.LANCZOS); a = np.asarray(im).astype(float); a = a + .55 * (a - nd.gaussian_filter(a, (1.4, 1.4, 0))); return Image.fromarray(a.clip(0, 255).astype('uint8'))
+    big(find('01'), 1080).save(os.path.join(A, 'title.webp'), quality=88, method=5); big(find('20'), 900).save(os.path.join(A, 'camp.webp'), quality=82, method=5)
+    ic = find('17').convert('RGB'); ic.resize((512, 512), Image.LANCZOS).save(os.path.join(A, 'icon.webp'), quality=92)
+    o = Image.new('RGB', (2000, 1000), (40, 36, 60)); x = y = h = 0
+    for n, im in O.items():
+        if x + im.width > 2000: x = 0; y += h; h = 0
+        o.paste(im, (x, y), im); x += im.width + 4; h = max(h, im.height)
+    os.environ.get('SHOW') and o.save(os.environ['SHOW'])

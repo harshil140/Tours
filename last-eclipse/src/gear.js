@@ -28,7 +28,7 @@
     greatsword: W('Eclipse Greatsword', 'shadow', 'sweep', .95, 34, 2.7, 'One wide, heavy sweep of violet light.', ['Night’s Edge', 'strike', [5, 4, 4, 3], 'wave'], ['Swallowed Sun', 'kill', [45, 45, 34, 20], 'rift'], { fx: {} }),
     scythe: W('Glacial Scythe', 'ice', 'spin', 1.0, 26, 2.3, 'A full circle of ice around you. It chills.', ['Deep Winter', 'strike', [6, 5, 4, 3], 'frost'], ['Reaper’s Cold', 'timer', [9, 9, 7, 4], 'reap'], { fx: { chill: 1, freeze: .05 } }),
     daggers: W('Twin Fangs', 'shadow', 'cross', .4, 13, 2.0, 'Two quick cuts. Often critical.', ['Red Moon', 'crit', [16, 20, 26, 40], 'reap'], ['Thirst', 'kill', [25, 25, 18, 10], 'heal'], { crit: 14 }),
-    glaive: W('Phoenix Glaive', 'fire', 'sweep', .8, 25, 2.5, 'Sweeps of burning feathers.', ['Rebirth in Fire', 'strike', [6, 5, 4, 3], 'sun'], ['Phoenix Heart', 'low', [40, 40, 30, 16], 'heal', 3], { fx: { burn: .5 } }),
+    glaive: W('Phoenix Glaive', 'fire', 'sweep', .8, 25, 2.5, 'Wide, flat sweeps of fire.', ['Rebirth in Fire', 'strike', [6, 5, 4, 3], 'sun'], ['Phoenix Heart', 'low', [40, 40, 30, 16], 'heal', 3], { fx: { burn: .5 } }),
     stormstaff: W('Stormcaller', 'storm', 'chain', .62, 13, 6, 'Forked lightning with a long reach.', ['Thunderhead', 'strike', [7, 6, 5, 3], 'bolt'], ['Eye of the Storm', 'timer', [8, 8, 6, 4], 'whirl'], {}),
     voidorb: W('Void Sceptre', 'shadow', 'hole', 1.25, 15, 5.5, 'Opens small black holes that pull foes in.', ['Hunger', 'strike', [6, 5, 4, 3], 'comet'], ['Event Horizon', 'timer', [9, 9, 7, 5], 'rift'], {}),
     starbow: W('Starpiercer', 'star', 'arrow', .62, 14, 7.4, 'Three star arrows at once.', ['Constellation', 'strike', [8, 7, 6, 4], 'star'], ['Shooting Star', 'crit', [10, 10, 15, 24], 'comet'], { more: 2 }),

@@ -6,6 +6,9 @@ from scipy import ndimage as nd
 H = os.path.dirname(os.path.abspath(__file__)); A = os.path.join(H, '..', 'src', 'art'); P = sys.argv[1]; PARTS = sys.argv[2:] or ['fx', 'ui']
 def find(n): return Image.open([f for f in glob.glob(P + '/**/*.png', recursive=True) if os.path.basename(f).startswith(n)][0]).convert('RGBA')
 F = lambda im: np.asarray(im).astype(float) / 255; I = lambda a: Image.fromarray((np.clip(a, 0, 1) * 255).round().astype('uint8')); sm = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
+def flames(im):             # a glowing violet stroke as fire: from deep red over orange to pale yellow, by its fine structure (the green in it)
+    a = F(im); g, al = a[..., 1], a[..., 3]; q = im.width * .047; near = nd.gaussian_filter(g * al, q) / (nd.gaussian_filter(al, q) + .02); l = np.clip(.55 * g + .45 * np.clip((g - near) * 2.2 + .45, 0, 1), 0, 1); K = [0, .3, .5, .72, .95]
+    return I(np.dstack([np.interp(l, K, v) for v in ([.35, .8, 1, 1, 1], [.02, .13, .36, .68, .93], [.02, .02, .04, .14, .6])] + [al * np.interp(l, [0, .35, 1], [.42, .78, .94]) * np.clip(a[..., :3].max(-1) * 1.5, 0, 1)]))
 def cells(im, c, r): w, h = im.width / c, im.height / r; return [im.crop((round(i * w), round(j * h), round((i + 1) * w), round((j + 1) * h))) for j in range(r) for i in range(c)]
 def black(im): a = F(im)[..., :3]; m = a.max(-1); al = sm(.03, .16, m) * np.clip(m * 1.15, 0, 1); return I(np.dstack([a / np.maximum(m, .02)[..., None] * np.minimum(1, m * 1.15 + .12)[..., None], al]))      # light painted on black: brightness becomes alpha
 def clean(im):              # sheets with alpha: a milky veil of grey fog lies round some shapes; what is pale, thin and without colour goes
@@ -22,7 +25,9 @@ if 'fx' in PARTS:           # one big sheet of painted effects: b_<sheet><n> bur
         for i, c in enumerate(cells(find(n), 4, 4)[:15]):
             im = black(c).resize((200, 200), Image.LANCZOS); a = F(im); a[..., 3] *= sm(0, 40, np.arange(200))[:, None] if k == 'eclipse' else 1; im = I(a); q, b = trim(im, 6); items.append(('b_%s%d' % (k, i), q, 100 - b[0], 100 - b[1]))
     for k, (n, r) in ATLAS.items():
-        for i, c in enumerate(cells(find(n), 3, r)):
+        sheet_ = cells(find(n), 3, r)
+        if k == 'glaive': sheet_[1:] = [flames(c) for c in cells(find(ATLAS['greatsword'][0]), 3, 3)[1:]]       # the player wants a flat round sweep, not the rising bird
+        for i, c in enumerate(sheet_):
             s = 210 / max(c.size); im = clean(c).resize((round(c.width * s), round(c.height * s)), Image.LANCZOS); q, b = trim(im, 8); items.append(('w_%s%d' % (k, i), q, im.width / 2 - b[0], im.height / 2 - b[1]))
     items.sort(key=lambda q: -q[1].height); W = 4096; x = y = 2; h = 0; pos = {}; sheet = Image.new('RGBA', (W, 4096))
     for n, im, ax, ay in items:

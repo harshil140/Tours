@@ -20,7 +20,7 @@ def flowers(r, F, th, num, col, size, h, power=0.):       # five petals each, in
     put(mesh('flower', np.concatenate(V_), np.concatenate(F_), m_, False)); put(mesh('fheart', np.concatenate([IV2 * [q_ * .45, q_ * .45, q_ * .4] + [a_, -b_ / SE, c_ + .006] for a_, b_, q_, c_ in zip(x, y, s, z)]), np.concatenate([IF2 + i * len(IV2) for i in range(len(x))]), hm, True))
 def strew(r, num, make):           # single things, repeated over the seams
     for _ in range(num):
-        x, y = r.uniform(0, P), r.uniform(0, P); ms, M_ = make(x, y)
+        x, y = r.uniform(.55, P - .55), r.uniform(.55, P - .55); ms, M_ = make(x, y)
         for dx in (-1, 0, 1):
             for dy in (-1, 0, 1):
                 a_, b_ = x + dx * P, y + dy * P
@@ -45,14 +45,14 @@ def stone():
     r = np.random.default_rng(77); n = 330; pts = []
     while len(pts) < n: q = r.uniform(0, P, 2); (all(np.hypot((q[0] - a + P / 2) % P - P / 2, (q[1] - b + P / 2) % P - P / 2) > .52 for a, b in pts)) and pts.append(q)
     pts = np.array(pts); allp = np.concatenate([pts + [dx * P, dy * P] for dx in (-1, 0, 1) for dy in (-1, 0, 1)]); vor = Voronoi(allp); B = field_(.6, 61); d, m, l = rgb_('#14302e', '#2a5f4c', '#5f9a68'); tone = lambda x, y: ramp3(np.clip(.4 + .2 * at2(B, x, y), 0, 1), d, m, l); floor(tone, .35)
-    q_ = Sh('flag'); rn = q_.n('ObjectInfo', out='Random'); base = q_.mix(rn, C('#343c58'), C('#687290')); base = q_.mix(q_.math('MULTIPLY', q_.noise(5., 6.), .55), base, C('#4a4470')); mossy = q_.ramp(q_.noise(2.2, 6.), .48, .64, 0, .85); FL = q_.surf(q_.mix(mossy, base, C('#2c5e4a')), .9, q_.noise(9., 7.), .7, .05); SG = glow('sign', '#6fe6ff', 2.2); kinds = r.random(n)
+    q_ = Sh('flag'); rn = q_.attr('v'); base = q_.mix(rn, C('#343c58'), C('#687290')); base = q_.mix(q_.math('MULTIPLY', q_.noise(5., 6.), .55), base, C('#4a4470')); mossy = q_.ramp(q_.noise(2.2, 6.), .48, .64, 0, .85); FL = q_.surf(q_.mix(mossy, base, C('#2c5e4a')), .9, q_.noise(9., 7.), .7, .05); SG = glow('sign', '#6fe6ff', 2.2); kinds = r.random(n)
     for i, (px, py) in enumerate(allp):
         if not (-1 < px < P + 1 and -1 < py < P + 1): continue
         k = i % n; reg = vor.regions[vor.point_region[i]]
         if -1 in reg or kinds[k] < .07: continue
         rr = np.random.default_rng(900 + k); V = vor.vertices[reg]; c = V.mean(0); V = c + (V - c) * (1 - .035 / max(.12, np.hypot(*(V - c).T).min()) * 1.); W = []
         for a, b in zip(V, np.roll(V, -1, 0)): W += [a * .82 + b * .18, a * .5 + b * .5 + rr.normal(0, .012, 2), a * .18 + b * .82]      # corners worn round
-        W = np.array(W); m_ = len(W); h = rr.uniform(.05, .1); tilt = rr.normal(0, .045, 2); hz = lambda U: h + (U - c) @ tilt; top = c + (W - c) * .93; v = np.r_[np.c_[W[:, 0], -W[:, 1] / SE, 0 * W[:, 0] - .05], np.c_[W[:, 0], -W[:, 1] / SE, hz(W) - .022], np.c_[top[:, 0], -top[:, 1] / SE, hz(top)], [[c[0], -c[1] / SE, h + .004]]]; j = np.arange(m_); jn = (j + 1) % m_; f = np.r_[np.c_[j, jn, m_ + jn], np.c_[j, m_ + jn, m_ + j], np.c_[m_ + j, m_ + jn, 2 * m_ + jn], np.c_[m_ + j, 2 * m_ + jn, 2 * m_ + j], np.c_[2 * m_ + j, 2 * m_ + jn, np.full(m_, 3 * m_)]]; put(mesh('flag', v, f[:, ::-1], FL, False))
+        W = np.array(W); m_ = len(W); h = rr.uniform(.05, .1); tilt = rr.normal(0, .045, 2); hz = lambda U: h + (U - c) @ tilt; top = c + (W - c) * .93; v = np.r_[np.c_[W[:, 0], -W[:, 1] / SE, 0 * W[:, 0] - .05], np.c_[W[:, 0], -W[:, 1] / SE, hz(W) - .022], np.c_[top[:, 0], -top[:, 1] / SE, hz(top)], [[c[0], -c[1] / SE, h + .004]]]; j = np.arange(m_); jn = (j + 1) % m_; f = np.r_[np.c_[j, jn, m_ + jn], np.c_[j, m_ + jn, m_ + j], np.c_[m_ + j, m_ + jn, 2 * m_ + jn], np.c_[m_ + j, 2 * m_ + jn, 2 * m_ + j], np.c_[2 * m_ + j, 2 * m_ + jn, np.full(m_, 3 * m_)]]; put(mesh('flag', v, f[:, ::-1], FL, False, {'v': np.full(len(v), rr.random())}))      # the shade belongs to the stone: what crosses the border must look the same on both sides
         if kinds[k] > .955: rad = .17; A_ = np.arange(0, TAU, TAU / 22); [put(mesh('sg', *tube((c[0] + math.cos(a) * rad, -(c[1] + math.sin(a) * rad) / SE, h + .012), (c[0] + math.cos(a + .29) * rad, -(c[1] + math.sin(a + .29) * rad) / SE, h + .012), .009, .009, 5), SG, True)) for a in A_]; [put(mesh('sg', *tube((c[0] + math.cos(a) * .1, -(c[1] + math.sin(a) * .1) / SE, h + .012), (c[0] + math.cos(a + .3) * .1, -(c[1] + math.sin(a + .3) * .1) / SE, h + .012), .011 * math.sin((a - .6) / 4. * math.pi) + .003, .011 * math.sin((a - .3) / 4. * math.pi) + .003, 5), SG, True)) for a in np.arange(.9, 4.2, .3)]
     k = 190000; x, y = r.uniform(0, P, k), r.uniform(0, P, k); from scipy.spatial import cKDTree; dd, ii = cKDTree(allp).query(np.c_[x, y], 2); q = (dd[:, 1] - dd[:, 0] < r.uniform(.02, .11, k)) | (kinds[ii[:, 0] % n] < .07); blades(r, x[q], y[q], tone, .0095, .05, .1, 1.5); flowers(r, field_(.3, 63), 2.0, 7000, '#58e6ff', .022, .16, 1.2); litter(r, 900, field_(.8, 64), .5, ('#7a4ab8', '#c98f3a', '#f0b8dc'), .04); strew(r, 14, ferny(r, leafmat('gfe', '#154038', '#2f7f5e', '#8fd49a'), .22, .34)); light_(1.); finish('stone')
 # ---------- the trees ----------

@@ -2,7 +2,7 @@
 /* One run, without any picture: step(dt) moves the world on, `events` tells the painter and the loudspeaker what happened.
    Lengths are tiles, times are seconds. What one blow sets off is put in a queue and worked through with a limit, so the wildest build can never choke the game. */
 (function (LE) {
-  const { HEROES, POWERS, FUSIONS, TRAITS, FOES, OFFERS, STARS } = LE, TAU = Math.PI * 2, CELL = 1.1, MAXFOES = 240, MAXSHOTS = 260, MAXGEMS = 240;
+  const { HEROES, POWERS, FUSIONS, TRAITS, FOES, OFFERS, STARS } = LE, TAU = Math.PI * 2, CELL = 1.1, MAXFOES = LE.MAXFOES || 240, MAXSHOTS = 260, MAXGEMS = 240;
   const rng = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const turn = (a, b, k) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return a + Math.max(-k, Math.min(k, d)); };
 
@@ -14,15 +14,18 @@
   const squares = new Map(), square = (cx, cy) => { const k = cx * 4099 + cy; let q = squares.get(k); if (q === undefined) { const a = spot(cx, cy, 5); q = cx === 0 && cy === 0 ? null : a < .27 ? { x: cx * 8 + 2.6 + spot(cx, cy, 6) * 2.8, y: cy * 8 + 2.6 + spot(cx, cy, 7) * 2.8, r: a < .13 ? 2.5 : 1.7, kind: a < .05 ? 'gate' : a < .09 ? 'rune' : a < .13 ? 'ruin' : 'lamp' } : null; if (squares.size > 900) squares.clear(); squares.set(k, q); } return q; };
   /* 1 on the old paving, 0 on the grass */
   LE.path = (x, y) => { let v = 1 - Math.abs(wide(x * .062 + 3.3, y * .062 + 8.1, 1) + .22 * (wide(x * .21, y * .21, 2) - .5) - .5) * 15; for (let i = Math.floor(x / 8 - .5), a = i; a < i + 2; a++) for (let j = Math.floor(y / 8 - .5), b = j; b < j + 2; b++) { const q = square(a, b); if (q) v = Math.max(v, (q.r - Math.hypot(x - q.x, y - q.y)) * 1.4 + .5); } v = Math.max(v, (2.1 - Math.hypot(x, y)) * 1.2 + .5); return v < 0 ? 0 : v > 1 ? 1 : v; };
-  LE.heath = (x, y) => { const v = (wide(x * .05 + 40, y * .05 + 11, 3) * .75 + wide(x * .13, y * .13, 4) * .25 - .5) * 6 + .5; return v < 0 ? 0 : v > 1 ? 1 : v; };
+  LE.heath = (x, y) => { const v = (wide(x * .05 + 40, y * .05 + 11, 3) * .75 + wide(x * .13, y * .13, 4) * .25 - .545) * 6 + .5; return v < 0 ? 0 : v > 1 ? 1 : v; };
   LE.land = (cx, cy) => {
     const key = cx + ',' + cy; let l = LAND.get(key); if (l) return l; const r = rng(cx * 73856093 ^ cy * 19349663 ^ 77), one = a => a[Math.floor(r() * a.length)]; l = []; const free = (x, y, d) => Math.hypot(x, y) > 3.2 && l.every(o => Math.hypot(o.x - x, o.y - y) > d + (o.r ? .3 : 0));
     const put = (k, x, y, s) => l.push({ k, x, y, r: SOLID[k] || 0, flip: r() < .5, s: s || .92 + r() * .2 }), add = (pick, d, on) => { for (let i = 0; i < 7; i++) { const x = cx * 8 + r() * 8, y = cy * 8 + r() * 8, p = LE.path(x, y); if ((on ? p > .8 : p < .12) && free(x, y, d)) { put(pick(LE.heath(x, y) > .5), x, y); return; } } };
     const q = square(cx, cy); if (q) { if (q.kind === 'gate') { put('gate', q.x, q.y - .5, 1.05); put('lamp', q.x - 1.9, q.y + .3); put('lamp', q.x + 1.9, q.y + .3); } else if (q.kind === 'rune') { for (let i = 0; i < 5; i++) { const a = i * TAU / 5 + .4; put('rune', q.x + Math.cos(a) * 1.75, q.y + Math.sin(a) * 1.5); } } else if (q.kind === 'ruin') { put('column', q.x - 1.4, q.y - .7); put('column', q.x + 1.3, q.y - .9); put('column', q.x + 1.5, q.y + .9); put('lamp', q.x - 1.3, q.y + 1.1); } else put('lamp', q.x, q.y - .4); }
     const close = wide(cx * .37 + 5, cy * .37 + 2, 9), n = close > .58 ? 3 : close > .36 ? 2 : 1; for (let i = 0; i < n; i++) add(h => h ? one(['blossom1', 'blossom2', 'oak3', 'pine3', 'shroom2']) : one(['oak1', 'oak2', 'willow1', 'willow2', 'pine1', 'pine2', 'shroom1', 'ember']), 2.5);
-    add(h => one(h ? ['crystal1', 'crystal2', 'rock2', 'log'] : ['rock1', 'rock2', 'log', 'crystal2']), 1.5); for (let i = 0; i < 7; i++) add(h => one(h ? ['tuft2', 'bells2', 'bush2', 'bush3', 'fern2', 'bells2', 'tuft2'] : ['fern1', 'fern2', 'bells1', 'tuft1', 'bush1', 'caps', 'tuft1', 'fern1']), .85); if (r() < .5) add(() => 'tuft1', .7, true);
+    add(h => one(h ? ['crystal1', 'crystal2', 'rock2', 'log'] : ['rock1', 'rock2', 'log', 'crystal2']), 1.5); for (let i = 0; i < 4; i++) add(h => one(h ? ['tuft2', 'bells2', 'bush2', 'bush3', 'fern2', 'bells2', 'tuft2'] : ['fern1', 'fern2', 'bells1', 'tuft1', 'bush1', 'caps', 'tuft1', 'fern1']), .85); if (r() < .5) add(() => 'tuft1', .7, true);
     if (LAND.size > 400) LAND.clear(); LAND.set(key, l); return l;
   };
+
+  /* what can stand in the way of someone in this square of 4 x 4 tiles: a short list, looked up once instead of searching nine squares of the land for every foe */
+  const BLOCKS = new Map(); LE.blocks = (bx, by) => { const k = bx * 8209 + by; let l = BLOCKS.get(k); if (l) return l; l = []; const x0 = bx * 4 - 1.6, x1 = bx * 4 + 5.6, y0 = by * 4 - 1.6, y1 = by * 4 + 5.6; for (let i = Math.floor(x0 / 8); i <= Math.floor(x1 / 8); i++) for (let j = Math.floor(y0 / 8); j <= Math.floor(y1 / 8); j++) for (const o of LE.land(i, j)) if (o.r && o.x > x0 && o.x < x1 && o.y > y0 && o.y < y1) l.push(o); if (BLOCKS.size > 900) BLOCKS.clear(); BLOCKS.set(k, l); return l; };
 
   class Run {
     constructor(hero, o = {}) {
@@ -63,8 +66,8 @@
       if (this.pending && !this.choice && !this.over) { this.pending--; this.open('level'); }
     }
     seen(f) { return Math.abs(f.x - this.x) < this.vw + .4 && Math.abs(f.y - this.y) < this.vh + .6; }
-    solid(x, y, r) { const cx = Math.floor(x / 8), cy = Math.floor(y / 8); for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const o of LE.land(cx + i, cy + j)) if (o.r) { const dx = x - o.x, dy = (y - o.y) * 1.25, d = Math.hypot(dx, dy), q = o.r + r; if (d < q && d > 1e-4) { x = o.x + dx / d * q; y = o.y + dy / d * q / 1.25; } } return [x, y]; }
-    index() { const g = this.grid; g.clear(); for (const f of this.foes) { if (f.dead) continue; const k = Math.floor(f.x / CELL) * 5003 + Math.floor(f.y / CELL), l = g.get(k); if (l) l.push(f); else g.set(k, [f]); } }
+    solid(x, y, r) { for (const o of LE.blocks(Math.floor(x / 4), Math.floor(y / 4))) { const dx = x - o.x, dy = (y - o.y) * 1.25, q = o.r + r; if (dx > q || dx < -q || dy > q || dy < -q) continue; const d = Math.sqrt(dx * dx + dy * dy); if (d < q && d > 1e-4) { x = o.x + dx / d * q; y = o.y + dy / d * q / 1.25; } } return [x, y]; }
+    index() { const g = this.grid; if (g.size > 1200) g.clear(); else for (const l of g.values()) l.length = 0; for (const f of this.foes) { if (f.dead) continue; const k = Math.floor(f.x / CELL) * 5003 + Math.floor(f.y / CELL), l = g.get(k); if (l) l.push(f); else g.set(k, [f]); } }
     near(x, y, r, fn) { const q = r + .85, g = this.grid, x1 = Math.floor((x + q) / CELL), y1 = Math.floor((y + q) / CELL); for (let i = Math.floor((x - q) / CELL); i <= x1; i++) for (let j = Math.floor((y - q) / CELL); j <= y1; j++) { const l = g.get(i * 5003 + j); if (l) for (const f of l) if (!f.dead) { const d = Math.hypot(f.x - x, f.y - y); if (d < r + f.r) fn(f, d); } } }
     closest(x, y, r, skip) { let b = null, m = 1e9; this.near(x, y, r, (f, d) => { if (d < m && !(skip && skip.has(f))) { m = d; b = f; } }); return b; }
     crowd(r) { let b = null, n = 0; for (let i = 0; i < 9 && this.foes.length; i++) { const f = this.foes[Math.floor(this.rnd() * this.foes.length)]; if (Math.hypot(f.x - this.x, f.y - this.y) > r || !this.seen(f)) continue; let k = 0; this.near(f.x, f.y, 1.5, q => { k += q.boss ? 4 : 1; }); if (k > n) { n = k; b = f; } } return b; }
@@ -218,7 +221,7 @@
         if (f.boss) v = this.boss(f, dt, d, v);
         const e = Math.min(1, dt * (F.flank ? 3.2 : 5)), n = Math.hypot(ax, ay) || 1; f.vx += (ax / n * v - f.vx) * e; f.vy += (ay / n * v - f.vy) * e; let x = f.x + f.vx * dt, y = f.y + f.vy * dt;
         /* they give each other room */
-        if (!f.boss) { const cx = Math.floor(x / CELL), cy = Math.floor(y / CELL); let px = 0, py = 0, c = 0; for (let i = cx - 1; i <= cx + 1; i++) for (let k = cy - 1; k <= cy + 1; k++) { const l = this.grid.get(i * 5003 + k); if (l) for (const g of l) { if (g === f || g.dead || c > 7) continue; const ex = x - g.x, ey = y - g.y, q = (f.r + g.r) * (g.boss ? 1 : .98), h = ex * ex + ey * ey; if (h < q * q && h > 1e-6) { const w = Math.sqrt(h), o = (q - w) / w * (g.r / (f.r + g.r)); px += ex * o; py += ey * o; c++; } } } const k = Math.min(1, dt * 14); x += px * k; y += py * k; if (!F.fly) [x, y] = this.solid(x, y, f.r * .7); }
+        if (!f.boss) { const cx = Math.floor(x / CELL), cy = Math.floor(y / CELL); let px = 0, py = 0, c = 0; room: for (let i = cx - 1; i <= cx + 1; i++) for (let k = cy - 1; k <= cy + 1; k++) { const l = this.grid.get(i * 5003 + k); if (l) for (const g of l) { if (g === f || g.dead) continue; const ex = x - g.x, ey = y - g.y, q = (f.r + g.r) * (g.boss ? 1 : .98), h = ex * ex + ey * ey; if (h < q * q && h > 1e-6) { const w = Math.sqrt(h), o = (q - w) / w * (g.r / (f.r + g.r)); px += ex * o; py += ey * o; if (++c > 7) break room; /* eight neighbours are enough, however thick the crowd */ } } } const k = Math.min(1, dt * 14); x += px * k; y += py * k; if (!F.fly) [x, y] = this.solid(x, y, f.r * .7); }
         f.x = x; f.y = y; if (Math.hypot(f.vx, f.vy) > .15) f.face = Math.atan2(f.vy, f.vx); if (F.shoots && v <= 0) f.face = Math.atan2(dy, dx); f.go = Math.hypot(f.vx, f.vy);
         if (d < f.r + .3 && f.hitT <= 0 && !(f.fuse > 0) && !F.bursts) { f.hitT = .75; this.hurt(F.dmg * (f.elite ? 1.4 : 1)); }
       }

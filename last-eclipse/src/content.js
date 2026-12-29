@@ -6,7 +6,7 @@
   LE.ELEMENT = { fire: '#ff9a3c', ice: '#7fdcff', storm: '#a9b8ff', star: '#ffe08a', moon: '#d9c8ff', poison: '#8ee05a', shadow: '#c07aff', wind: '#a8f0dc' };
   /* one weapon in the hand. text: what it does. levels: what each step of it brings */
   LE.HEROES = {
-    ember: { name: 'Sela', title: 'Keeper of the Last Lantern', price: 0, weapon: 'Ember Lantern', el: 'fire', cd: 0.66, dmg: 15, range: 6.6, hp: 100, speed: 2.75, crit: 5,
+    ember: { name: 'Sela', title: 'Keeper of the Last Lantern', price: 0, weapon: 'Ember Lantern', el: 'fire', cd: 0.6, dmg: 17, range: 6.6, hp: 110, speed: 2.75, crit: 5,
       text: 'Throws sparks that burst and set foes on fire.', trait: 'Burning foes take 15% more damage.', ult: 'Sunburst', uicon: 'r_sunflare', ultText: 'A ring of fire bursts out all around.',
       levels: ['', 'One more spark', 'Bursts are 35% wider', 'Throws 25% faster', 'Every burst sends out three small sparks'] },
     storm: { name: 'Tovin', title: 'Who Listens to Thunder', price: 250, weapon: 'Thunder Rod', el: 'storm', cd: 0.72, dmg: 12, range: 5.4, hp: 90, speed: 2.75, crit: 13,
@@ -80,8 +80,8 @@
     gloomcap: { hp: 26, speed: 1.05, dmg: 9, r: .3, xp: 2, from: 135, w: 3, shoots: true },
     cinder: { hp: 24, speed: 1.8, dmg: 20, r: .28, xp: 2, from: 185, w: 2.4, bursts: true },
     brute: { hp: 135, speed: .82, dmg: 17, r: .55, xp: 6, from: 215, w: 1.4 },
-    stag: { hp: 4600, speed: .95, dmg: 20, r: .85, xp: 60, boss: 'Old Antler', w: 0 },
-    queen: { hp: 52000, speed: .85, dmg: 22, r: .8, xp: 0, boss: 'The Eclipse', w: 0, fly: true }
+    stag: { hp: 4000, speed: .9, dmg: 15, r: .85, xp: 60, boss: 'Old Antler', w: 0 },
+    queen: { hp: 42000, speed: .85, dmg: 22, r: .8, xp: 0, boss: 'The Eclipse', w: 0, fly: true }
   };
   LE.MARKS = { swift: { name: 'Swift', c: '#8affd0' }, stone: { name: 'Stone-skinned', c: '#c8d4e8' }, splitting: { name: 'Splitting', c: '#ffb0f0' }, burning: { name: 'Burning', c: '#ffb060' }, mending: { name: 'Mending', c: '#a8ff8a' } };
   /* the Eclipse makes an offer: always a known price for a known reward */

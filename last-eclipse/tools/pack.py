@@ -22,7 +22,7 @@ for n, c in cast.items(): D['cast'][n] = dict(walk=c['walk'], ppt=c['ppt'], f=[[
 items, info = [], {}
 def add(k, im, ax, ay, ppt): q, ox, oy = trim(im, ax, ay); items.append((k, q)); info[k] = (round(ox, 1), round(oy, 1), ppt)
 for n, p in props.items(): im = Image.open(os.path.join(A, 'p_%s.webp' % n)).convert('RGBA'); add('p_' + n, im, p[2], p[3], p[4])
-for f in glob.glob(os.path.join(A, 'o_*.webp')): im = Image.open(f).convert('RGBA'); add(os.path.basename(f)[:-5], im, im.width / 2, im.height / 2, 150)
+for f in glob.glob(os.path.join(A, 'o_*.webp')): im = Image.open(f).convert('RGBA'); add(os.path.basename(f)[:-5], im, im.width / 2, im.height * (.9 if '_ice' in f else .5), 150)
 # painted effects: name, columns, rows, anchor, scale
 for n, c, r, ax, ay, s in (('explosion', 7, 1, .5, .72, .8), ('fire', 7, 1, .5, .86, 1), ('ice', 7, 1, .5, .5, 1), ('lightning', 7, 1, .5, .88, .8), ('magic', 7, 1, .5, .85, .9), ('portal', 7, 1, .5, .5, 1.3), ('shield', 7, 1, .5, .5, .8), ('sun', 7, 1, .5, .72, 1), ('sword', 7, 1, .5, .5, .8), ('zap', 7, 1, .5, .55, .8), ('poison', 7, 1, .5, .9, .7), ('gold', 7, 1, .5, .8, .8), ('puff', 7, 1, .5, .6, 1), ('burn', 7, 1, .5, .85, .6), ('stun', 7, 1, .5, .5, .5), ('mist', 7, 1, .5, .5, .8)):
     im = Image.open(os.path.join(F, 'z_%s.webp' % n)).convert('RGBA'); w, h = im.width / c, im.height

@@ -26,6 +26,9 @@
       levels: ['', 'Puddles are 30% wider', 'One more flask', 'Throws 25% faster', 'Puddles burst when they end'] }
   };
   /* Powers: five steps each. `n(l)` gives the numbers of step l, 1 to 5 */
+  /* magic colours: dark edge, rich colour, glowing core */
+  LE.PAL = { moon: ['#2a0a7a', '#a03cff', '#ffe9a0'], fire: ['#7a0c04', '#ff6a12', '#fff0a0'], poison: ['#02200e', '#128036', '#b4f04a'], ice: ['#0a3290', '#46b4ff', '#f2ffff'], star: ['#8a4400', '#ffae1a', '#fffbe0'], storm: ['#1a249a', '#6a8cff', '#fffbd8'], shadow: ['#1c0450', '#b42cff', '#ffc8ff'], wind: ['#06403c', '#36d0a4', '#f0fff0'], gold: ['#8a3a00', '#ffc21a', '#ffffff'] };
+  LE.PALS = new Float32Array(Object.values(LE.PAL).flat().flatMap(h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16) / 255)).concat(Array(9).fill(1)));
   LE.POWERS = {
     breath: { name: 'Dragon Breath', el: 'fire', text: 'Breathes fire at the thickest crowd.', step: 'Longer and hotter', n: l => ({ cd: 6.2 - l * .3, t: 1.2 + l * .25, dmg: 4 + l * 2.2, r: 3.3 + l * .22 }) },
     frost: { name: 'Winter Ring', el: 'ice', text: 'A ring of frost spreads around you. It slows foes and freezes some.', step: 'Wider, freezes more often', n: l => ({ cd: 6.4 - l * .35, dmg: 12 + l * 7, r: 2.3 + l * .25, fr: 14 + l * 8 }) },
@@ -35,6 +38,7 @@
     sword: { name: 'Sky Sword', el: 'star', text: 'A giant sword falls on the strongest foe.', step: 'Falls more often and harder', n: l => ({ cd: 4.6 - l * .42, dmg: 34 + l * 24, r: 1.05 + l * .08 }) },
     mist: { name: 'Marsh Mist', el: 'poison', text: 'Fallen foes may leave poisonous mist.', step: 'More often, stronger poison', n: l => ({ p: 14 + l * 6, dmg: 4 + l * 2.6, r: 1.05 + l * .08 }) },
     rift: { name: 'Night Rift', el: 'shadow', text: 'A rift opens and draws foes into it.', step: 'Wider and stronger', n: l => ({ cd: 9.2 - l * .55, t: 2.6, dmg: 5 + l * 3.6, r: 1.9 + l * .16 }) },
+    comet: { name: 'Void Comet', el: 'shadow', text: 'Violet comets crash into the crowd.', step: 'Harder, a new comet at 3 and 5', n: l => ({ cd: 5.8 - l * .35, k: 1 + (l > 2) + (l > 4), dmg: 24 + l * 15, r: 1.15 + l * .07 }) },
     foxes: { name: 'Spirit Foxes', el: 'ice', text: 'A fox of pale light hunts at your side.', step: 'Faster, a new fox at 3 and 5', n: l => ({ k: 1 + (l > 2) + (l > 4), dmg: 13 + l * 6, cd: .72 - l * .06 }) },
     whirl: { name: 'Whirlwind', el: 'wind', text: 'A whirlwind wanders through the crowd.', step: 'Lasts longer, blows harder', n: l => ({ cd: 6.8 - l * .35, t: 2.8 + l * .35, dmg: 5 + l * 2.8, r: .85 + l * .05 }) }
   };

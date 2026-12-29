@@ -1,0 +1,9 @@
+'use strict';
+/* node build.js: writes dist/. node build.js --files lists what belongs to it. */
+const fs = require('fs'), path = require('path'), at = (...p) => path.join(__dirname, ...p), src = f => fs.readFileSync(at('src', f), 'utf8'), b64 = f => fs.readFileSync(f).toString('base64');
+const PICS = ['sheet0', 'sheet1', 'ground', 'title', 'h_ember', 'h_storm', 'h_moon'], JS = ['content.js', 'sim.js', 'gl.js', 'view.js', 'audio.js', 'app.js', 'loader.js'];
+fs.rmSync(at('dist'), { recursive: true, force: true }); fs.mkdirSync(at('dist', 'art'), { recursive: true }); for (const p of PICS) fs.copyFileSync(at('src', 'art', p + '.webp'), at('dist', 'art', p + '.webp')); fs.copyFileSync(at('src', 'icons.json'), at('dist', 'art', 'icons.json'));
+fs.writeFileSync(at('dist', 'art', 'sound.json'), JSON.stringify(Object.fromEntries(['rain', 'thunder1', 'thunder2', 'pop'].map(n => [n, 'data:audio/ogg;base64,' + b64(at('src', 'sound', n + '.ogg'))]))));
+const face = (n, w, f) => `@font-face{font-family:'${n}';font-weight:${w};src:url(data:font/woff2;base64,${b64(at('src', 'fonts', f))}) format('woff2')}`, css = [face('LE Head', '400', 'lilita.woff2'), face('LE Body', '400 500', 'alegreya-sans-500.woff2'), face('LE Body', '600 900', 'alegreya-sans-800.woff2'), src('style.css')].join('\n');
+const code = `globalThis.OMW=globalThis.OMW||{};globalThis.LE={SHEETS:${src('sheets.json')},FILES:${JSON.stringify(PICS)},ICONS:{}};\n` + JS.map(src).join('\n').replace(/^'use strict';$/gm, ''); fs.writeFileSync(at('dist', 'index.html'), src('shell.html').replace('/*STYLE*/', () => css).replace('/*SCRIPT*/', () => code.replace(/<\/script/gi, '<\\/script')));
+const all = ['index.html', 'art/icons.json', 'art/sound.json', ...PICS.map(p => 'art/' + p + '.webp')]; console.log(process.argv.includes('--files') ? all.join('\n') : all.length + ' files, ' + (all.reduce((a, f) => a + fs.statSync(at('dist', f)).size, 0) / 1048576).toFixed(1) + ' MB');

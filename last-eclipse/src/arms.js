@@ -34,7 +34,7 @@
   Object.defineProperties(LE.Run.prototype, Object.getOwnPropertyDescriptors({
     /* a weapon taken up begins from nothing */
     fresh() { this.fuel = 0; this.beatN = 0; this.swift = 0; this.trod = 0; this.spinA = 0; this.crownT = 0; this.idle = 0; this.ringR = 0; },
-    fill(v) { const was = this.fuel; this.fuel = clamp(this.fuel + v, 0, 1); if (was < 1 && this.fuel >= 1) this.say('full'); },
+    fill(v) { if (v > 0 && this.T.study) v *= 1 + this.T.study / 100; const was = this.fuel; this.fuel = clamp(this.fuel + v, 0, 1); if (was < 1 && this.fuel >= 1) this.say('full'); },
     /* what goes on all the time, strike or not */
     living(dt) {
       const k = this.H.art, P = this.prime, base = this.might, src = 'weapon', go = this.moving; this.swift = 0; this.idle += dt;

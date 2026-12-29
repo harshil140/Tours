@@ -1,7 +1,7 @@
 """Turns the player's generated art packs into game pictures: python tools/packs.py <folder with the packs> <part ...>. parts: fx ui, big (weapons in full size into VR_WORK, for the portraits of heroes.py). The packs themselves are not in this repository; what the game needs of them is."""
 import os, sys, json, glob, math
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFilter
 from scipy import ndimage as nd
 H = os.path.dirname(os.path.abspath(__file__)); A = os.path.join(H, '..', 'src', 'art'); P = sys.argv[1]; PARTS = sys.argv[2:] or ['fx', 'ui']
 def find(n): return Image.open([f for f in glob.glob(P + '/**/*.png', recursive=True) if os.path.basename(f).startswith(n)][0]).convert('RGBA')
@@ -31,6 +31,38 @@ def cosy(k, n=630):          # stroke k of 8 of a warm, flat sweep of fire, in t
         if a > end - .3 or k < 3: continue
         rr = .64 + z + rise * rg.uniform(.5, 1.1); a += -.03 * k; cx, cy = rr * np.cos(a - 1.75), rr * np.sin(a - 1.75); b = np.exp(-(np.hypot(x - cx, y - cy) / s) ** 2) * (1 if k < 7 else .6); al = np.maximum(al, b * .9); heat = np.maximum(heat, b * .7)
     K = [0, .25, .45, .7, 1]; im = np.dstack([np.interp(heat, K, v) for v in ([1, 1, 1, 1, 1], [.3, .43, .57, .78, .96], [.12, .1, .14, .34, .76])] + [al * sm(1, .93, r)]); im[..., 3] = nd.gaussian_filter(im[..., 3], 1.7); im[..., :3] = nd.gaussian_filter(im[..., :3], (1.7, 1.7, 0)); return I(im)
+def arrow(kind):          # an arrow of light, flying to the right, 100 pixels are one tile: slim, faceted, each of its own make
+    K, W, H_ = 6, 210, 64; im = Image.new('RGBA', (W * K, H_ * K)); m = H_ / 2; rnd = np.random.default_rng(3)
+    def poly(p, c, a=255): t = Image.new('RGBA', im.size); ImageDraw.Draw(t).polygon([(x * K, (m + y) * K) for x, y in p], fill=(*c, a)); im.alpha_composite(t)
+    def line(p, c, w, a=255): t = Image.new('RGBA', im.size); ImageDraw.Draw(t).line([(x * K, (m + y) * K) for x, y in p], fill=(*c, a), width=round(w * K), joint='curve'); im.alpha_composite(t)
+    def both(p, c, d, a=255): poly(p, c, a); poly([(x, -y) for x, y in p], d, a)             # upper facet light, lower facet deep
+    P = {'bow': ((226, 255, 240), (92, 214, 168), (24, 120, 100), (255, 214, 120)), 'starbow': ((255, 250, 220), (255, 200, 80), (190, 110, 240), (255, 236, 170)), 'firebow': ((255, 236, 170), (255, 138, 40), (70, 30, 40), (255, 190, 80)), 'icebow': ((245, 254, 255), (128, 214, 255), (50, 120, 220), (226, 246, 255)), 'venombow': ((226, 255, 150), (110, 210, 60), (22, 84, 44), (190, 240, 90))}[kind]; hi, mid, deep, gold = P
+    x0, x1 = 34, 158                                                     # shaft
+    shaft = {'bow': (232, 246, 236), 'starbow': (214, 190, 255), 'firebow': (58, 34, 46), 'icebow': (206, 238, 255), 'venombow': (70, 122, 62)}[kind]; line([(x0, 0), (x1, 0)], tuple(int(v * .5) for v in shaft), 5.4); line([(x0, -.5), (x1, -.5)], shaft, 3.6); line([(x0, -1.3), (x1, -1.3)], (255, 255, 255), 1.1, 190)
+    if kind == 'venombow': line([(x0 + 18 + i, 4.2 * math.sin(i * .21)) for i in range(0, 100, 2)], mid, 1.8); [both([(x0 + 40 + i * 26, -2), (x0 + 47 + i * 26, -8), (x0 + 50 + i * 26, -2)], hi, mid) for i in range(3)]
+    if kind == 'starbow': [poly([(x, -4.4 * z), (x + 1.3 * z, -1.3 * z), (x + 4.4 * z, 0), (x + 1.3 * z, 1.3 * z), (x, 4.4 * z), (x - 1.3 * z, 1.3 * z), (x - 4.4 * z, 0), (x - 1.3 * z, -1.3 * z)], hi) for x, z in ((78, 1.2), (104, .9), (128, 1.2))]
+    if kind == 'firebow': [line([(x, -2), (x + 5, 1), (x + 11, -1.4)], mid, 1.3) for x in (72, 92, 112, 132)]
+    for x in (x0 + 34, x1 - 8): both([(x - 3.4, 0), (x - 3.4, -4), (x + 3.4, -4), (x + 3.4, 0)], gold, tuple(int(v * .72) for v in gold))
+    # feathers, swept back
+    n = {'bow': 5, 'starbow': 4, 'firebow': 5, 'icebow': 3, 'venombow': 3}[kind]
+    for i in range(n):
+        q = i / n; b = x0 + 30 - q * 26; L = (25 + 6 * q); h = 13 - 2.5 * abs(i - n / 2) + (4 if kind in ('icebow', 'venombow') else 0); c = tuple(int(hi[j] + (mid[j] - hi[j]) * (1 - q * .5)) for j in range(3)); d = tuple(int(mid[j] + (deep[j] - mid[j]) * (.35 + q * .3)) for j in range(3))
+        if kind == 'icebow': both([(b, -1), (b - L * .4, -h * .95), (b - L, -h), (b - L * .55, -1)], c, d, 235)
+        elif kind == 'venombow': both([(b, -1), (b - L * .25, -h * .8), (b - L * .7, -h), (b - L * 1.05, -h * .75), (b - L * .7, -h * .3), (b - L * .5, -1)], c, d, 240)
+        else: both([(b, -1), (b - L * .35, -h * .55), (b - L, -h), (b - L * .82, -h * .5), (b - L * .55, -1)], c, d, 235)
+    # the head
+    t = 206
+    if kind == 'bow': both([(x1 - 6, 0), (x1 + 4, -9), (x1 + 20, -7.4), (t, 0)], hi, mid); both([(x1 + 2, 0), (x1 + 8, -4), (t - 14, 0)], (255, 255, 255), hi, 210); both([(x1 - 2, -1), (x1 - 12, -10), (x1 + 6, -6)], gold, tuple(int(v * .7) for v in gold))
+    elif kind == 'starbow':
+        c = x1 + 22; both([(c - 26, 0), (c - 5, -5), (c, -21), (c + 6, -5), (t + 2, 0)], hi, mid); both([(c - 12, 0), (c, -9), (c + 14, 0)], (255, 255, 255), hi, 220)
+    elif kind == 'firebow': both([(x1 - 8, 0), (x1 - 2, -12), (x1 + 10, -8), (t, 0)], (96, 62, 78), (38, 20, 32)); line([(x1 - 2, -12), (x1 + 10, -8), (t, 0), (x1 + 10, 8), (x1 - 2, 12)], mid, 2.2); line([(x1 - 2, 0), (x1 + 12, -2.4), (x1 + 22, .8), (t - 10, 0)], hi, 1.6)
+    elif kind == 'icebow': both([(x1 - 14, 0), (x1 - 4, -8), (x1 + 8, -12.5), (x1 + 20, -6.5), (t + 3, 0)], hi, mid); both([(x1 - 4, 0), (x1 + 8, -12.5), (x1 + 14, 0)], (255, 255, 255), (170, 224, 255), 170); both([(x1 - 6, -2), (x1 - 18, -13), (x1 + 2, -7)], mid, deep)
+    else: both([(x1 - 8, 0), (x1 - 13, -13), (x1 + 6, -6.4), (t, 0)], mid, deep); both([(x1 - 2, 0), (x1 + 6, -3.6), (t - 8, 0)], hi, mid, 235)
+    a = im.getchannel('A'); rim = Image.new('RGBA', im.size, (*[int(v * .28) for v in deep], 0)); rim.putalpha(a.filter(ImageFilter.MaxFilter(9)).point(lambda v: int(v * .72))); glow = Image.new('RGBA', im.size, (*mid, 0)); glow.putalpha(a.filter(ImageFilter.GaussianBlur(5 * K)).point(lambda v: min(255, int(v * 1.1)))); o = Image.alpha_composite(Image.alpha_composite(glow, rim), im); return o.resize((W, H_), Image.LANCZOS)
+def trail():               # what it leaves: a long, tapering ribbon of light with two fine strands wound round it; white, coloured by the game
+    W, H_ = 380, 56; y, x = np.mgrid[:H_ * 2, :W * 2] / 2.; q = x / W; d = y - H_ / 2 + .25; z = q ** 1.5; core = np.exp(-(d / (.6 + 2.6 * z)) ** 2) * z; soft = np.exp(-(d / (1.5 + 11 * z)) ** 2) * z * .34; s = 0
+    for ph in (0, np.pi): am = 9.5 * np.sin(np.pi * np.clip(q, 0, 1)) ** .8; s = s + np.exp(-((d - am * np.sin(q * 13 + ph)) / 1.05) ** 2) * np.sin(np.pi * q) ** 1.3 * .6
+    a = np.clip(core + soft + s, 0, 1) * np.clip((1 - q) * 14, 0, 1); return Image.fromarray(np.dstack([np.full(a.shape + (3,), 255), a * 255]).astype('uint8')).resize((W, H_), Image.LANCZOS)
 def cells(im, c, r): w, h = im.width / c, im.height / r; return [im.crop((round(i * w), round(j * h), round((i + 1) * w), round((j + 1) * h))) for j in range(r) for i in range(c)]
 def black(im): a = F(im)[..., :3]; m = a.max(-1); al = sm(.03, .16, m) * np.clip(m * 1.15, 0, 1); return I(np.dstack([a / np.maximum(m, .02)[..., None] * np.minimum(1, m * 1.15 + .12)[..., None], al]))      # light painted on black: brightness becomes alpha
 def clean(im):              # sheets with alpha: a milky veil of grey fog lies round some shapes; what is pale, thin and without colour goes
@@ -53,6 +85,8 @@ if 'fx' in PARTS:           # one big sheet of painted effects: b_<sheet><n> bur
             s = 210 / max(c.size); im = (c if k == 'glaive' and i else clean(c)).resize((round(c.width * s), round(c.height * s)), Image.LANCZOS); q, b = trim(im, 8); items.append(('w_%s%d' % (k, i), q, im.width / 2 - b[0], im.height / 2 - b[1]))
     for k, ramp in (('jade', 'jade'), ('tide', 'tide')):      # the same round sweep for the naginata and the chain (the painted naginata strokes carried a skull: never used)
         for i, c in enumerate(cells(find(ATLAS['greatsword'][0]), 3, 3)[1:], 1): s = 210 / max(c.size); im = flames(clean(c), ramp); im = im.resize((round(c.width * s), round(c.height * s)), Image.LANCZOS); q, b = trim(im, 8); items.append(('w_%s%d' % (k, i), q, im.width / 2 - b[0], im.height / 2 - b[1]))
+    for k in ('bow', 'starbow', 'firebow', 'icebow', 'venombow'): im = arrow(k); q, b = trim(im, 4); items.append(('ar_' + k, q, im.width / 2 - b[0], im.height / 2 - b[1]))
+    im = trail(); q, b = trim(im, 3); items.append(('ar_trail', q, im.width - 10 - b[0], im.height / 2 - b[1]))
     items = [q for q in items if not (q[0].startswith('w_naginata') and q[0][-1] != '0')]
     sw = trim(clean(cells(find(ATLAS['greatsword'][0]), 3, 3)[0]))[0].rotate(43, Image.BICUBIC, expand=True); sw = trim(sw, 60)[0]      # the swords that fall from the sky: the great sword in gold and in ice, point down
     for n, ramp in (('sword', 'gold'), ('swordice', 'ice')): q = flames(sw, ramp); a = F(q); a[..., 3] = F(sw)[..., 3]; q = I(a); h = 330; q.resize((round(q.width * h / q.height), h), Image.LANCZOS).save(os.path.join(A, 'o_%s.webp' % n), quality=92)

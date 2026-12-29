@@ -2,7 +2,7 @@
 /* One run, without any picture: step(dt) moves the world on, `events` tells the painter and the loudspeaker what happened.
    Lengths are tiles, times are seconds. What one blow sets off is put in a queue and worked through with a limit, so the wildest build can never choke the game. */
 (function (LE) {
-  const { HERO, ULTS, POWERS, FUSIONS, TRAITS, FOES, OFFERS, STARS } = LE, TAU = Math.PI * 2, clamp = (v, a, b) => v < a ? a : v > b ? b : v, CELL = 1.1, MAXFOES = LE.MAXFOES || 600, MAXSHOTS = 260, MAXGEMS = 240;
+  const { HERO, ULTS, POWERS, FUSIONS, TRAITS, FOES, OFFERS } = LE, TAU = Math.PI * 2, clamp = (v, a, b) => v < a ? a : v > b ? b : v, CELL = 1.1, MAXFOES = LE.MAXFOES || 600, MAXSHOTS = 260, MAXGEMS = 240;
   const rng = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const turn = (a, b, k) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return a + Math.max(-k, Math.min(k, d)); };
 
@@ -27,34 +27,35 @@
 
   class Run {
     constructor(arm, o = {}) {
+      { const Q = this.Q = LE.heaven(o.tree); this.T = Q.t; this.L = Q.L; this.souls = 0; this.hurtAt = -99; }
       this.night = LE.NIGHTS[(o.night || 1) - 1]; this.loot = { wood: 0, silver: 0, gold: 0, eclipse: 0 }; this.lootT = 150; this.ran = 0; this.frenzy = 0; this.totalT = 20; this.danced = 0; this.danceT = 0; this.arm(o.gear || { weapon: null, pow: 1, add: {}, E: {}, procs: [], C: {} }, arm);
       this.seed = o.seed === undefined ? Math.floor(Math.random() * 1e9) : o.seed; this.rnd = rng(this.seed); this.vw = 4.1; this.vh = 9.2;
       this.t = 0; this.x = 0; this.y = 0; this.ix = 0; this.iy = 0; this.face = Math.PI / 2; this.moving = false; this.inv = 0; this.level = 1; this.xp = 0; this.pending = 0; this.gold = 0; this.kills = 0; this.charge = 0; this.wlv = 1; this.wt = .5; this.strikes = 0; this.hits = 0; this.ultT = 0; this.still = 0;
       this.foes = []; this.shots = []; this.darts = []; this.zones = []; this.gems = []; this.foxes = []; this.twins = []; this.powers = []; this.mix = {}; this.awake = null; this.beat = 0; this.beats = 0; this.traits = {}; this.offers = []; this.events = []; this.queue = []; this.late = []; this.must = []; /* cards still to be shown: never dropped */ this.grid = new Map(); this.buff = { conductor: 0, conductorT: 0 };
       this.grow = { kills: 0, bolts: 0, frozen: 0, burns: 0, strikes: 0 }; this.damage = {}; this.nid = 1; this.spawnT = 0; this.eliteN = 0; this.offerN = 0; this.setN = 0; this.choice = null; this.over = ''; this.dawn = false; this.reactions = 0; this.healed = 0; this.endless = 0; this.fused = [];
-      this.stars = o.stars || {}; this.rerolls = 0; this.redraw = 0; this.sum(); this.rerolls = this.A.rerolls || 0; this.hp = this.max;
+      this.begun = true; this.rerolls = 0; this.redraw = 0; this.blessedStart(); this.sum(); this.rerolls = this.A.rerolls || 0; this.hp = this.max;
     }
     /* takes up a weapon and a card; also in the middle of a run. bare: the weapon when the gear holds none */
     arm(g, bare) {
       const k = g.weapon ? g.weapon.k : LE.ARMS[bare] ? bare : 'lantern', w = g.weapon || { ...LE.ARMS[k], k, r: 0 }, B = LE.CLASSES[w.cls].base; this.gear = g; this.C = g.C || {}; this.form = w.form; this.wind = null; this.ultId = g.card && LE.CLASSES[g.card.k].ult || LE.CLASSES[w.cls].ult; if (this.ultId === 'ember' && w.el === 'storm') this.ultId = 'storm';
-      this.H = { ...HERO, weapon: w.name, cls: w.cls, el: w.el, cd: w.cd, dmg: w.dmg, range: w.range * (1 + (this.C.range || 0) / 100), levels: LE.FORMS[w.form], icon: w.icon, art: k, more: w.more || 0, returns: !!w.back, hp: HERO.hp + (B.hp || 0), armor: B.armor || 0, speed: HERO.speed + (B.speed || 0), crit: HERO.crit + (B.crit || 0) }; this.fx = w.fx || {}; this.fresh(); this.procs = g.procs.map(p => ({ ...p, c: 0, wait: 0 }));
-      if (this.stars) { const q = this.hp / this.max; this.sum(); this.hp = Math.max(1, Math.min(this.max, Math.round(this.max * q))); this.wt = Math.max(this.wt, .3); }
+      this.H = { ...HERO, weapon: w.name, cls: w.cls, el: w.el, cd: w.cd, dmg: w.dmg, range: w.range * (1 + (this.C.range || 0) / 100), levels: LE.FORMS[w.form], icon: w.icon, art: k, more: w.more || 0, returns: !!w.back, hp: HERO.hp + (B.hp || 0), armor: B.armor || 0, speed: HERO.speed + (B.speed || 0), crit: HERO.crit + (B.crit || 0) }; this.fx = w.fx || {}; this.fresh(); this.procs = [...g.procs, ...this.Q.procs].map(p => ({ ...p, c: 0, wait: 0 }));
+      if (this.begun) { const q = this.hp / this.max; this.sum(); this.hp = Math.max(1, Math.min(this.max, Math.round(this.max * q))); this.wt = Math.max(this.wt, .3); }
     }
     say(k, o) { if (this.events.length < 900) this.events.push(this.asTwin ? Object.assign({ k, twin: this.asTwin }, o) : Object.assign({ k }, o)); }
     has(id) { return this.traits[id] || 0; }
     /* everything that adds up */
     sum() {
       const A = this.A = { dmg: 0, rate: 0, crit: 0, hp: 0, hpPct: 0, speed: 0, area: 0, pick: 0, xp: 0, armor: 0, regen: 0, luck: 0, gold: 0, count: 0, rerolls: 0, critdmg: 0 }, put = (l, n) => { for (const k in l || {}) A[k] = (A[k] || 0) + l[k] * n; };
-      for (const k in this.stars) if (STARS[k]) put(STARS[k].add, this.stars[k]); this.C = { ...(this.gear.C || {}) }; for (const k in this.traits) { put(TRAITS[k].add, this.traits[k]); for (const c in TRAITS[k].c || {}) this.C[c] = (this.C[c] || 0) + TRAITS[k].c[c] * this.traits[k]; } put(this.gear.add, 1);
+      put(this.Q.a, 1); this.C = { ...(this.gear.C || {}) }; for (const c in this.Q.c) this.C[c] = (this.C[c] || 0) + this.Q.c[c]; for (const k in this.traits) { put(TRAITS[k].add, this.traits[k]); for (const c in TRAITS[k].c || {}) this.C[c] = (this.C[c] || 0) + TRAITS[k].c[c] * this.traits[k]; } put(this.gear.add, 1);
       if (this.offers.includes('longnight')) A.xp += 35; if (this.offers.includes('thinskin')) A.hpPct -= 25; if (this.offers.includes('chase')) A.dmg += 35;
       const G = this.grow, step = id => this.has(id) ? Math.floor(G[TRAITS[id].grow] / TRAITS[id].per) : 0; A.dmg += 2 * step('candle'); A.rate += step('endless'); A.crit += .5 * step('jar'); this.E = { fire: 4 * step('sun'), ice: 5 * step('heart'), storm: 4 * step('jar') }; for (const e in this.gear.E) this.E[e] = (this.E[e] || 0) + this.gear.E[e];
       const max = Math.max(20, Math.round((this.H.hp + A.hp) * Math.max(.2, 1 + A.hpPct / 100))); A.armor += this.H.armor || 0; if (this.max && max > this.max) this.hp += max - this.max; this.max = max; this.hp = Math.min(this.hp === undefined ? max : this.hp, max);
     }
-    get rate() { return (this.frenzy > 0 ? 2 : 1) * (1 + (this.A.rate + (this.moving ? 22 * this.has('runner') : 0) + 2 * this.buff.conductor + this.swift + this.danced * (this.C.dance || 0)) / 100); }
+    get rate() { return (this.frenzy > 0 ? 2 : 1) * (1 + (this.A.rate + (this.moving ? 22 * this.has('runner') : 0) + 2 * this.buff.conductor + this.swift + (this.T.study && !LE.WAYS[this.H.art].gauge ? this.T.study / 3 : 0) + this.danced * (this.C.dance || 0)) / 100); }
     get area() { return (1 + this.A.area / 100) * (this.frenzy > 0 ? 1.5 : 1); }
     get min() { return this.t / 60; }
     /* what the slain are worth: paid at the end of every run, also when the hero falls early; and the coins that still lie on the field */
-    get bounty() { return Math.floor(this.kills / 5 * (1 + .25 * (this.night.n - 1)) * (1 + this.A.gold / 100)); }
+    get bounty() { return Math.floor(this.kills / 5 * (1 + (this.T.bounty || 0) / 100) * (1 + .25 * (this.night.n - 1)) * (1 + this.A.gold / 100)); }
     get lying() { let n = 0; for (const g of this.gems) if (g.k === 'coin') n += g.v; return n; }
     get need() { return Math.round(4 + this.level * 3.8 + Math.pow(this.level, 1.8)); }
     /* so many foes must fall before the great skill comes, by itself */
@@ -71,7 +72,7 @@
       const m = Math.hypot(this.ix, this.iy); this.moving = m > .12; if (this.moving) { const v = this.H.speed * (1 + this.A.speed / 100) * (this.mire > this.t ? .62 : 1) * Math.min(1, m) / m; this.x += this.ix * v * dt; this.y += this.iy * v * dt; this.face = Math.atan2(this.iy, this.ix); this.ran += v * dt; if (this.ran >= .5) { this.ran = 0; this.stir('run'); } }
       if (this.procs.length || this.gear.total) this.own(dt); if (this.t > this.lootT) { this.lootT += 150; this.find('wood'); }
       if (this.A.regen && !this.has('contract')) this.heal(this.A.regen * dt, true);
-      this.acting(dt); this.index(); if (this.charge >= this.ultNeed && this.company()) this.ult(); this.living(dt); this.weapon(dt); for (const p of this.powers) this.cast(p, dt); this.moveShots(dt); this.moveZones(dt); this.moveFoxes(dt); if (this.twins.length) this.moveTwins(dt); this.moveFoes(dt); this.moveDarts(dt); this.moveGems(dt); this.director(dt);
+      this.acting(dt); this.index(); if (this.charge >= this.ultNeed && this.company()) this.ult(); this.heavens(dt); this.living(dt); this.weapon(dt); for (const p of this.powers) this.cast(p, dt); this.moveShots(dt); this.moveZones(dt); this.moveFoxes(dt); if (this.twins.length) this.moveTwins(dt); this.moveFoes(dt); this.moveDarts(dt); this.moveGems(dt); this.director(dt);
       if (this.ultT > 0) { this.ultT -= dt; if ((this.ultB = (this.ultB || 0) - dt) <= 0) { this.ultB = .15; const l = this.foes.filter(f => this.seen(f)); if (l.length) { const f = l[Math.floor(this.rnd() * l.length)]; if (this.ultId === 'knives') { this.ultB = .075; this.say('knife', { x: f.x, y: f.y, a: this.rnd() * TAU }); this.burst(f.x, f.y, .8, this.ultDmg * .4, { el: 'shadow', src: 'ult' }); } else { this.say('strike', { x: f.x, y: f.y }); this.burst(f.x, f.y, 1.1, this.ultDmg * .62, { el: 'storm', src: 'ult' }); } } } }
       if (this.late.length) { const go = this.late.filter(q => (q.t -= dt) <= 0); this.late = this.late.filter(q => q.t > 0); for (const q of go) q.fn(); } for (let n = 0; this.queue.length && n < 70; n++) this.queue.shift()(); if (this.must.length && !this.choice && !this.over) this.must.shift()();
       let j = 0; for (const f of this.foes) if (!f.dead) this.foes[j++] = f; this.foes.length = j;
@@ -111,7 +112,7 @@
         const k = 1 + n + (this.form === 'cross' ? 1 + 2 * (L > 4) : +(L > 4)); for (let i = 0; i < k; i++) if (!i) blow(a, 0); else this.after(.11 * i, () => blow(this.form === 'cross' ? a + (this.rnd() - .5) * .7 : a + Math.PI * i, i)); }
       else if (this.form === 'hole') { const k = 1 + n + (L > 4); for (let i = 0; i < k; i++) { const g = i ? this.crowd(this.H.range) || f : f; this.zones.push({ k: 'rift', x: g.x, y: g.y, r: 1.3 * (L > 1 ? 1.2 : 1) * this.area, t: 0, life: 1.5, mine: 1, dmg: dmg * (L > 2 ? 1.2 : 1) * .62, src: 'weapon', art: this.H.art }); } }
       else { const w = .85 * (L > 1 ? 1.25 : 1) * this.area * Z, one = q => this.shoot({ k: 'slash', x: this.x + Math.cos(q) * .3, y: this.y + Math.sin(q) * .3, a: q, v: 7.4, life: .52 * Math.sqrt(this.area), r: w, dmg, pierce: 99, back: L > 4 || this.H.returns, five, art: this.H.art }); one(a); if (L > 2) one(a + Math.PI); for (let i = 0; i < n; i++) one(a + (i % 2 ? -1 : 1) * (.7 + .4 * Math.floor(i / 2))); }
-      this.finale(f, a, dmg, N); this.say('fire', { form: this.form, el: this.H.el, a, five }); if (this.procs.length) this.stir('strike');
+      this.finale(f, a, dmg, N); if (seen && !this.asTwin) this.struck(); this.say('fire', { form: this.form, el: this.H.el, a, five }); if (this.procs.length) this.stir('strike');
     }
     lob(x, y, dmg, src, big) { if (this.zones.length < 90) this.zones.push({ k: 'flask', x0: this.x, y0: this.y, x, y, t: 0, wait: .42 + Math.hypot(x - this.x, y - this.y) * .035, dmg, src, big }); }
     shoot(o) { if (this.shots.length >= MAXSHOTS) return; o.t = 0; if (this.asTwin) o.twin = true; o.vx = Math.cos(o.a) * o.v; o.vy = Math.sin(o.a) * o.v; o.id = this.nid++; this.shots.push(o); return o; }
@@ -120,12 +121,13 @@
 
     /* ---------- a blow: o.el element, o.w from the weapon itself, o.d how many blows led to this one ---------- */
     hit(f, dmg, o) {
-      if (f.dead || f.enter > 0 || f.roar > 0) return; const d = o.d || 0; let v = dmg * this.gear.pow * (1 + this.A.dmg / 100) * (1 + ((this.E[o.el] || 0)) / 100); if (f.poison > 0) v *= 1 + .22 * this.has('venom'); if (f.burn > 0 && this.H.el === 'fire') v *= 1.15; v *= this.blessed(f, o); if (f.tired > 0) v *= 1.3; if (f.shock > 0) v *= 1.12; if (f.mark === 'stone') v *= .62; if (o.src === 'weapon' && !o.tick && !this.twinHit) v *= this.touch(f, o);
-      let crit = false; if (!o.tick) { const c = (this.H.crit + this.A.crit + (f.frozen > 0 ? 18 : 0) + (this.mix[o.src] && this.mix[o.src].el === 'moon' ? 25 : 0)) / 100; crit = this.rnd() < c; if (this.sure && o.w) { this.sure = false; crit = true; } if (crit) { v *= 2 + this.A.critdmg / 100 + Math.max(0, c - 1); this.crits = (this.crits || 0) + 1; } } v *= .92 + this.rnd() * .16;
+      if (f.dead || f.enter > 0 || f.roar > 0) return; const d = o.d || 0; let v = dmg * this.gear.pow * (1 + this.A.dmg / 100) * (1 + ((this.E[o.el] || 0)) / 100); if (f.poison > 0) v *= 1 + .22 * this.has('venom'); if (f.burn > 0 && this.H.el === 'fire') v *= 1.15; v *= this.blessed(f, o) * this.starry(f, o); if (f.tired > 0) v *= 1.3; if (f.shock > 0) v *= 1.12; if (f.mark === 'stone') v *= .62; if (o.src === 'weapon' && !o.tick && !this.twinHit) v *= this.touch(f, o);
+      let crit = false; if (!o.tick) { const c = (this.H.crit + this.A.crit + (f.frozen > 0 ? 18 : 0) + (this.mix[o.src] && this.mix[o.src].el === 'moon' ? 25 : 0)) / 100 + this.eye(f, o); crit = this.rnd() < c; if (this.sure && o.w) { this.sure = false; crit = true; } if (crit) { v *= (2 + this.A.critdmg / 100 + Math.max(0, c - 1 - (this.red ? 1 : 0))) * this.critical(f, o); this.crits = (this.crits || 0) + 1; } } v *= .92 + this.rnd() * .16;
       const src = o.src === 'weapon' && (this.asTwin || this.twinHit) ? this.power('mooncourt') ? 'mooncourt' : 'twin' : o.src || 'other'; f.hp -= v; f.flash = .1; this.damage[src] = (this.damage[src] || 0) + v; this.say('hit', { f, x: f.x, y: f.y, v, crit, el: o.el, tick: !!o.tick, w: !!o.w });
       if (o.el === 'storm' && !o.tick) { this.count('bolts', 1); if (this.has('conductor')) { this.buff.conductor = Math.min(20, this.buff.conductor + 1); this.buff.conductorT = 4; } }
       if (o.burn && this.rnd() < o.burn) this.apply(f, 'burn', o); if (o.chill) this.apply(f, 'chill', o); if (o.freeze && this.rnd() < o.freeze) this.apply(f, 'freeze', o); if (o.poison) this.apply(f, 'poison', o); if (o.shock) this.apply(f, 'shock', o); if (o.stun && !f.boss) f.stun = Math.max(f.stun || 0, o.stun);
       if (o.src === 'weapon' && !o.tick) { const C = this.C; if (C.open) f.open = this.t + 3; if (C.daze && !f.boss && this.rnd() * 100 < C.daze) f.stun = Math.max(f.stun || 0, .7); if (C.pois && this.rnd() * 100 < C.pois) this.apply(f, 'poison', { pd: 4 * this.lift }); if (C.exec && !f.boss && !f.elite && f.hp > 0 && f.hp < f.max * C.exec / 100) { this.say('exec', { x: f.x, y: f.y }); f.hp = 0; } }
+      if (o.src === 'weapon') this.edged(f, o); if (this.T.giant && f.elite && f.hp > 0 && f.hp < f.max * .15) { this.say('exec', { x: f.x, y: f.y }); f.hp = 0; }
       { const M = this.mix[o.src]; if (M && M.el && !f.dead) this.carry(f, M.el, o); }
       if (o.w) { this.hits++; const s = this.power('stars'); if (s && this.hits % 8 === 0) { const q = this.num(s); this.stars_(this.x, this.y - .4, q.k + this.A.count, q.dmg, 'stars'); } }
       if (crit) { if (this.procs.length && d < 1) this.stir('crit', f); if (this.has('contract')) this.heal(1); const c = this.power('chain'); if (c && d < 1 && !(c.wait > 0)) { const q = this.num(c); c.wait = q.icd; this.then(() => { const g = this.closest(f.x, f.y, 2.6, new Set([f])) || (f.dead ? null : f); if (g) this.bolt(f.x, f.y - .35, g, q.dmg * this.lift, q.j - 1 + this.A.count, { src: 'chain', d: d + 1 }); }); } }
@@ -153,15 +155,16 @@
     }
     /* two elements meet */
     react(f, k) {
-      if (f.rc > 0 || this.queue.length > 120) return; f.rc = 1.5; this.reactions++; const big = this.has('stone') ? 2 : 1, r = (k === 'wild' ? 1.35 : 1.1) * (big > 1 ? 1.35 : 1) * this.area, dmg = (16 + this.level * 2.6) * big, x = f.x, y = f.y;
+      if (f.rc > 0 || this.queue.length > 120) return; f.rc = 1.5; this.reactions++; const big = this.has('stone') ? 2 : 1, r = (k === 'wild' ? 1.35 : 1.1) * (big > 1 ? 1.35 : 1) * this.area * (1 + (this.T.wide || 0) / 100), dmg = (16 + this.level * 2.6) * big, x = f.x, y = f.y;
+      this.bloomed(f, k); const twice = this.T.twiceburnt && this.rnd() * 100 < this.T.twiceburnt; if (twice) this.after(.25, () => { this.say('react', { name: k, x, y, r }); this.near(x, y, r, g => this.hit(g, dmg, { el: k === 'wild' ? 'fire' : k === 'steam' ? 'ice' : 'storm', src: 'reaction', d: 1 })); });
       this.then(() => { this.say('react', { name: k, x, y, r }); this.near(x, y, r, g => this.hit(g, dmg, { el: k === 'wild' ? 'fire' : k === 'steam' ? 'ice' : 'storm', src: 'reaction', d: 1, burn: k === 'wild' ? .5 : 0 })); if (k === 'crack') for (let i = 0; i < 3; i++) this.shard(x, y, i * TAU / 3 + this.rnd()); });
     }
     shard(x, y, a, src) { this.shoot({ k: 'shard', x, y, a, v: 7, life: .55, r: .2, dmg: 9 * this.lift, pierce: 2, src: src || 'shatter' }); }
     count(k, n) { const G = this.grow, was = G[k]; G[k] += n; for (const id in this.traits) { const T = TRAITS[id]; if (T.grow === k && Math.floor(G[k] / T.per) > Math.floor(was / T.per)) { this.sum(); this.say('grew', { id }); } } }
     kill(f, o, over) {
-      if (f.dead) return; f.dead = true; this.kills++; { const C = this.C; if (C.dance) { this.danced = Math.min(15, this.danced + 1); this.danceT = 4; } if (C.sure && this.rnd() * 100 < C.sure) this.sure = true; if (C.sip && this.rnd() * 100 < C.sip) this.heal(1, true); } if (o.src !== 'ult') this.charge = Math.min(this.ultNeed, this.charge + (f.elite ? 8 : f.boss ? 40 : 1)); this.count('kills', 1); this.fallen(f, o); if (this.procs.length) this.stir('kill', f); this.say('die', { f, x: f.x, y: f.y, el: o.el }); const d = o.d || 0, F = f.F;
+      if (f.dead) return; f.dead = true; this.kills++; { const C = this.C; if (C.dance) { this.danced = Math.min(15, this.danced + 1); this.danceT = 4; } if (C.sure && this.rnd() * 100 < C.sure) this.sure = true; if (C.sip && this.rnd() * 100 < C.sip) this.heal(1, true); } if (o.src !== 'ult') this.charge = Math.min(this.ultNeed, this.charge + (f.elite ? 8 : f.boss ? 40 : 1)); this.count('kills', 1); this.fallen(f, o); this.starfall(f, o); if (this.procs.length) this.stir('kill', f); this.say('die', { f, x: f.x, y: f.y, el: o.el }); const d = o.d || 0, F = f.F;
       let xp = F.xp * (f.elite ? 7 : 1); for (; xp > 0;) { const v = xp >= 20 ? 20 : xp >= 5 ? 5 : 1; xp -= v; this.drop(v === 1 ? 'xp' : v === 5 ? 'xp5' : 'xp20', f, v); if (this.gems.length > MAXGEMS + 40) break; }
-      const g = 1 + this.A.gold / 100; if (this.rnd() < .055 || f.elite || f.boss) this.drop('coin', f, Math.max(1, Math.round((f.boss ? 40 : f.elite ? 10 : 1 + this.rnd() * (1 + this.min * .35)) * g))); if (this.rnd() < .009) this.drop('heart', f, 18); if (this.rnd() < .0028) this.drop('magnet', f, 0); if (f.elite || (f.boss && f.type !== 'queen')) this.drop('chest', f, 0);
+      const g = 1 + this.A.gold / 100; if (this.rnd() < .055 || f.elite || f.boss) this.drop('coin', f, Math.max(1, Math.round((f.boss ? 40 : f.elite ? 10 : 1 + this.rnd() * (1 + this.min * .35)) * g))); if (this.rnd() < .009 * (1 + (this.T.hearts || 0) / 100)) this.drop('heart', f, 18); if (this.rnd() < .0028) this.drop('magnet', f, 0); if (f.elite || (f.boss && f.type !== 'queen')) this.drop('chest', f, 0);
       if (this.has('harvest') && this.kills % 14 === 0) this.heal(3 * this.has('harvest'));
       const m = this.power('mist'); if (m) { const q = this.num(m); if (this.rnd() < q.p / 100) this.mist(f.x, f.y, q.r * this.area, q.dmg, 'mist'); }
       if (this.has('kindling') && f.burn > 0 && d < 4) this.then(() => { this.say('pop', { x: f.x, y: f.y, r: .95 * this.area }); this.near(f.x, f.y, .95 * this.area, h => this.hit(h, 12 * this.has('kindling') * this.lift, { el: 'fire', src: 'kindling', d: d + 1, burn: .6 })); });
@@ -172,8 +175,8 @@
     }
     heal(v, quiet) { const was = this.hp; this.hp = Math.min(this.max, this.hp + v); this.healed += this.hp - was; if (!quiet && this.hp > was) this.say('heal', { v: this.hp - was }); }
     hurt(v) {
-      if (this.inv > 0 || this.over) return; if (this.C.dodge && this.rnd() * 100 < Math.min(60, this.C.dodge)) { this.inv = .35; this.say('dodge', { x: this.x, y: this.y }); return; } { const p = this.skills.find(q => q.up); if (p) { const q = this.num(p); p.up = false; p.sh = q.dome || q.cd; this.inv = .7; this.say('domebreak', { x: this.x, y: this.y, r: (q.r > 1.5 ? q.r : 2.4) * this.area }); this.burst(this.x, this.y, (q.r > 1.5 ? q.r : 2.4) * this.area, (q.burst || q.dmg) * this.lift, { el: 'star', stun: .8, src: p.id }); return; } } v = Math.max(1, v * (1 + .11 * this.min) * this.night.dmg - this.A.armor); this.hp -= v; if (this.procs.length) this.stir('hurt'); this.inv = .45; if (this.H.art === 'tonfa') this.fuel = 0; this.hurts = (this.hurts || 0) + 1; this.say('hurt', { v }); if (this.has('thorns')) this.stars_(this.x, this.y - .4, 10 + this.A.count, 15, 'thorns');
-      if (this.hp <= 0) { if (this.C.again && !this.risen) { this.risen = true; this.hp = this.max * Math.min(100, this.C.again) / 100; this.inv = 2.5; this.say('dawn'); this.burst(this.x, this.y, 3.5, 40 * this.lift, { el: 'star', src: 'dawn', stun: 1 }); } else if (this.has('dawn') && !this.dawn) { this.dawn = true; this.hp = this.max / 2; this.inv = 2.5; this.say('dawn'); this.burst(this.x, this.y, 4, 60 * this.lift, { el: 'fire', src: 'dawn', burn: 1 }); } else { this.hp = 0; this.over = 'lost'; this.say('lost'); } }
+      if (this.inv > 0 || this.over) return; if (this.C.dodge && this.rnd() * 100 < Math.min(60, this.C.dodge)) { this.inv = .35; this.say('dodge', { x: this.x, y: this.y }); return; } { const p = this.skills.find(q => q.up); if (p) { const q = this.num(p); p.up = false; p.sh = q.dome || q.cd; this.inv = .7; this.say('domebreak', { x: this.x, y: this.y, r: (q.r > 1.5 ? q.r : 2.4) * this.area }); this.burst(this.x, this.y, (q.r > 1.5 ? q.r : 2.4) * this.area, (q.burst || q.dmg) * this.lift, { el: 'star', stun: .8, src: p.id }); return; } } v = Math.max(1, v * (1 + .11 * this.min) * this.night.dmg - this.A.armor); v = this.warded(v); if (v < 0) return; this.hp -= v; if (this.procs.length) this.stir('hurt'); this.inv = .45; if (this.H.art === 'tonfa') this.fuel = 0; this.hurts = (this.hurts || 0) + 1; this.say('hurt', { v }); this.wounded(); if (this.has('thorns')) this.stars_(this.x, this.y - .4, 10 + this.A.count, 15, 'thorns');
+      if (this.hp <= 0) { if (this.T.rise && !this.rose) { this.rose = true; this.hp = this.max * this.T.rise / 100; this.inv = 2.5; this.say('dawn'); this.burst(this.x, this.y, 3.5, 40 * this.lift, { el: 'star', src: 'dawn', stun: 1 }); } else if (this.C.again && !this.risen) { this.risen = true; this.hp = this.max * Math.min(100, this.C.again) / 100; this.inv = 2.5; this.say('dawn'); this.burst(this.x, this.y, 3.5, 40 * this.lift, { el: 'star', src: 'dawn', stun: 1 }); } else if (this.has('dawn') && !this.dawn) { this.dawn = true; this.hp = this.max / 2; this.inv = 2.5; this.say('dawn'); this.burst(this.x, this.y, 4, 60 * this.lift, { el: 'fire', src: 'dawn', burn: 1 }); } else { this.hp = 0; this.over = 'lost'; this.say('lost'); } }
     }
 
     /* ---------- powers ---------- */
@@ -187,7 +190,7 @@
       if (p.id === 'foxes' || p.id === 'marshpack') { const k = q.k + n + (p.hunt > 0 ? 6 : 0); if (p.hunt > 0) p.hunt -= dt; while (this.foxes.length < k) this.foxes.push({ x: this.x, y: this.y, a: 0, t: this.rnd(), i: this.foxes.length }); this.foxes.length = k; this.pack = p; return; }
       if (p.id === 'breath' && p.on > 0) { p.on -= dt; const f = this.closest(this.x, this.y, q.r * A + 1); if (f) p.a = turn(p.a, Math.atan2(f.y - this.y, f.x - this.x), 2.4 * dt); if ((p.tk = (p.tk || 0) - dt) <= 0) { p.tk = .15; this.near(this.x, this.y, q.r * A, (g, d) => { const b = Math.atan2(g.y - this.y, g.x - this.x); if (Math.abs(turn(p.a, b, 9) - p.a) < .36 + .25 / Math.max(.6, d)) this.hit(g, q.dmg * L, { el: 'fire', src: 'breath', burn: .3 }); }); } p.len = q.r * A; return; }
       if ((p.cd = (p.cd === undefined ? 1.2 : p.cd) - dt * (1 + this.A.rate / 220)) > 0) return;
-      const f = this.crowd(p.id === 'breath' ? 4.5 : 6); if (!f) { p.cd = .3; return; } p.cd = q.cd; this.release(p, q, f, n);
+      const f = this.crowd(p.id === 'breath' ? 4.5 : 6); if (!f) { p.cd = .3; return; } p.cd = q.cd; this.release(p, q, f, n); if (this.T.echo && this.rnd() * 100 < this.T.echo) this.after(.35, () => { const g = this.crowd(6); if (g) this.release(p, q, g, n); });
     }
     release(p, q, f, n) {
       const A = this.area, L = this.lift;
@@ -212,10 +215,10 @@
     mist(x, y, r, dmg, src) { let n = 0, old = null; for (const z of this.zones) if (z.k === 'mist') { n++; if (!old) old = z; if (Math.hypot(z.x - x, z.y - y) < .5) { z.t = Math.min(z.t, .5); return; } } if (n > 22) old.t = old.life; this.zones.push({ k: 'mist', x, y, r, t: 0, life: 3.6, dmg: dmg * this.lift, src }); }
     /* step 5: the ultimate of a skill, by itself; a fusion does both of its parts at once */
     crown(p, dt) {
-      p.ut = (p.ut === undefined ? 2.5 : p.ut) - dt; if (p.ut > 0) return; const f = this.crowd(6.5); if (!f || this.over) { p.ut = .4; return; } const U = LE.superOf(p.id), P = LE.partsOf(p.id); p.ut = U.every; this.say('super', { id: p.id, els: P.map(k => POWERS[k].el), first: !p.woke }); p.woke = true; P.forEach((k, i) => i ? this.after(i * .22, () => this.super(k, f, U.m, p)) : this.super(k, f, U.m, p));
+      p.ut = (p.ut === undefined ? 2.5 : p.ut) - dt; if (p.ut > 0) return; const f = this.crowd(6.5); if (!f || this.over) { p.ut = .4; return; } const U = LE.superOf(p.id), P = LE.partsOf(p.id); p.ut = U.every * (1 - (this.T.soon || 0) / 100); if (this.T.charge) this.charge = Math.min(this.ultNeed, this.charge + this.ultNeed * this.T.charge / 100); if (this.L['moon+shield']) this.inv = Math.max(this.inv, 1.2); this.say('super', { id: p.id, els: P.map(k => POWERS[k].el), first: !p.woke }); p.woke = true; P.forEach((k, i) => i ? this.after(i * .22, () => this.super(k, f, U.m, p)) : this.super(k, f, U.m, p));
     }
     super(id, f, m, p) {
-      const L = this.lift * m, A = this.area, S = Math.sqrt(A), src = FUSIONS[p.id] ? p.id : id, x = this.x, y = this.y, go = Math.atan2(f.y - y, f.x - x), some = i => i ? this.crowd(6.5) || f : f, off = d => (this.rnd() - .5) * d;
+      m *= 1 + (this.T.super || 0) / 100; const L = this.lift * m, A = this.area, S = Math.sqrt(A), src = FUSIONS[p.id] ? p.id : id, x = this.x, y = this.y, go = Math.atan2(f.y - y, f.x - x), some = i => i ? this.crowd(6.5) || f : f, off = d => (this.rnd() - .5) * d;
       switch (id) {
         case 'breath': this.zones.push({ k: 'nova', fire: 1, x, y, r: 0, R: 4.6 * S, t: 0, dmg: 120 * L, met: new Set(), src }); this.say('sunring', { x, y, r: 4.2 * S }); break; case 'frost': this.zones.push({ k: 'nova', x, y, r: 0, R: 5.6 * S, t: 0, dmg: 90 * L, fr: .85, met: new Set(), src }); this.say('frost', { x, y, r: 5.6 * S }); break;
         case 'chain': for (let i = 0; i < 3; i++) this.after(i * .16, () => { const g = this.closest(this.x, this.y, 6); if (g) this.bolt(this.x, this.y - .5, g, 70 * L, 13, { src, d: 1 }); }); break; case 'blades': for (let i = 0; i < 14; i++) this.shoot({ k: 'slash', x, y, a: i * TAU / 14, v: 7.5, life: .75, r: .95 * A, dmg: 62 * L, pierce: 99, back: true, src }); break;
@@ -228,7 +231,7 @@
       }
     }
     ult() {
-      if (this.charge < this.ultNeed || this.over || this.choice) return false; this.charge = 0; const dmg = this.ultDmg = (42 + this.min * 13) * this.lift; this.say('ult', { id: this.ultId });
+      if (this.charge < this.ultNeed || this.over || this.choice) return false; this.charge = 0; const dmg = this.ultDmg = (42 + this.min * 13) * this.lift; this.say('ult', { id: this.ultId }); if (this.T.tide) for (const p of this.skills) if (p.cd > .3) p.cd = .3;
       if (this.ultId === 'ember') this.zones.push({ k: 'nova', fire: 1, x: this.x, y: this.y, r: 0, R: 6 * this.area, t: 0, dmg: dmg * 1.5, met: new Set() }); else if (this.ultId === 'storm' || this.ultId === 'knives') { this.ultT = 2.6; this.ultB = 0; } else if (this.ultId === 'dawn') { this.zones.push({ k: 'nova', light: 1, x: this.x, y: this.y, r: 0, R: 5 * this.area, t: 0, dmg: dmg * 1.35, met: new Set() }); this.heal(this.max * .18); }
       else if (this.ultId === 'wood') { const f = this.crowd(6) || this; for (let i = 0; i < 26; i++) { const q = this.rnd() * TAU, d = Math.sqrt(this.rnd()) * 2.6 * this.area; this.zones.push({ k: 'rain', x: f.x + Math.cos(q) * d, y: f.y + Math.sin(q) * d, r: .8, t: 0, wait: .35 + i * .055, dmg: dmg * .52 }); } }
       else if (this.ultId === 'marsh') { for (let i = 0; i < 8; i++) { const q = i * TAU / 8; this.lob(this.x + Math.cos(q) * (1.7 + i % 2 * 1.5), this.y + Math.sin(q) * (1.7 + i % 2 * 1.5), dmg * .75, 'ult'); } }
@@ -314,7 +317,7 @@
         if (g.to) { g.sp = Math.min(17, g.sp + 26 * dt); if (d < .32 || g.sp * dt > d) { this.take(g); continue; } g.x += dx / d * g.sp * dt; g.y += dy / d * g.sp * dt; } this.gems[j++] = g; } this.gems.length = j;
     }
     take(g) {
-      this.say('take', { what: g.k, v: g.v }); if (g.k.startsWith('xp')) this.learn(g.v); else if (g.k === 'coin') this.gold += g.v; else if (g.k === 'heart') this.heal(g.v); else if (g.k === 'magnet') for (const q of this.gems) { if (q.k !== 'chest') q.to = true; } else if (g.k === 'chest') this.chests = (this.chests || 0) + 1, this.later('chest');
+      this.say('take', { what: g.k, v: g.v }); if (g.k.startsWith('xp')) this.learn(g.v); else if (g.k === 'coin') this.gold += g.v; else if (g.k === 'heart') this.heal(g.v * (1 + (this.T.hearts || 0) / 100)); else if (g.k === 'magnet') for (const q of this.gems) { if (q.k !== 'chest') q.to = true; } else if (g.k === 'chest') this.chests = (this.chests || 0) + 1, this.later('chest');
     }
     learn(v) { this.xp += v * (1 + this.A.xp / 100); while (this.xp >= this.need) { this.xp -= this.need; this.level++; this.pending++; this.say('level'); } }
 
@@ -353,19 +356,19 @@
       if (T && T.el && own.some(p => LE.partsOf(p.id).some(k => POWERS[k].el === T.el))) return [1.3, 'Makes your ' + { fire: 'fire', ice: 'ice', storm: 'lightning', poison: 'poison', star: 'star light' }[T.el] + ' stronger']; if (T && C.magic && own.length > 2) return [1.6, 'You have many skills']; if (P && c.lv === 1 && this.gear.card && LE.CLASSES[this.gear.card.k].likes.includes(c.id)) return [1, 'Suits your ' + LE.CLASSES[this.gear.card.k].name]; return [1, ''];
     }
     draw(kind) {
-      const mine = this.classes, pool = [], out = [], own = this.powers, rare = kind === 'chest' || kind === 'gift', m = this.min, luck = 1 + this.A.luck / 100, add = (w, c) => { const [k, why] = this.fitting(c); if (why) c.why = why; pool.push([w * k, c]); }, els = new Set(own.map(p => LE.skill(p.id).el)); els.add(this.H.el); if (this.power('sword')) els.add('star');
+      const mine = this.classes, pool = [], out = [], own = this.powers, rare = kind === 'chest' || kind === 'gift' || (kind === 'level' && !!this.T.seven && (this.level - this.pending) % 7 === 0), m = this.min, luck = 1 + this.A.luck / 100, add = (w, c) => { const [k, why] = this.fitting(c); if (why) c.why = why; pool.push([w * k, c]); }, els = new Set(own.map(p => LE.skill(p.id).el)); els.add(this.H.el); if (this.power('sword')) els.add('star');
       if (kind === 'legend') { const l = Object.keys(TRAITS).filter(k => TRAITS[k].rar === 3 && !this.has(k)); while (out.length < 3 && l.length) out.push({ t: 'trait', id: l.splice(Math.floor(this.rnd() * l.length), 1)[0] }); return out.length ? out : [{ t: 'gold', v: 100 }]; }
       const used = new Set(this.fused);
-      const wide = own.length < 5, early = this.level < 4 && !rare; for (const p of own) if (p.lv < LE.LAST) add((rare ? 6 : 19) * (POWERS[p.id] ? 1 : 1.35), { t: 'power', id: p.id, lv: p.lv + 1 });
+      const wide = own.length < this.places, early = this.level < 4 && !rare; for (const p of own) if (p.lv < LE.LAST) add((rare ? 6 : 19) * (POWERS[p.id] ? 1 : 1.35), { t: 'power', id: p.id, lv: p.lv + 1 });
       if (wide) for (const id in POWERS) if (!this.power(id) && !used.has(id)) { const mate = Object.values(FUSIONS).some(f => f.from.includes(id) && f.from.some(k => k !== id && this.power(k))); add((early ? 20 : 6 - own.length * .5) * 11 / Object.keys(POWERS).length * (this.gear.card && LE.CLASSES[this.gear.card.k].likes.includes(id) ? 1.9 : 1) * (mate ? 2.2 : 1) * (rare ? .5 : 1), { t: 'power', id, lv: 1 }); }
       if (this.wlv > 4 && !this.awake) { const l = own.filter(p => p.lv > 4); if (l.length) add(60, { t: 'awaken', id: l[Math.floor(this.rnd() * l.length)].id }); }
       const arm = { t: 'weapon', lv: this.wlv + 1 }; if (this.wlv < LE.PRIME && !early) { if (this.level >= [0, 4, 7, 11, 15, 20][this.wlv]) { const [, why] = this.fitting(arm); if (why) arm.why = why; out.push(arm); } else if (this.wlv < 5) add(rare ? 16 : 13, arm); }
       if (!early) for (const id in TRAITS) { const T = TRAITS[id], n = this.has(id); if (n >= T.max || (rare && !T.rar) || (T.cls && !mine.has(T.cls))) continue; add((T.cls ? 1.7 : 1) * [5.2 - m * .22, (2.6 + m * .14) * luck, (.75 + m * .2) * luck, (.1 + m * .055) * luck][T.rar] * (rare ? [0, 1.4, 2.6, 3.4][T.rar] : 1) * (T.el ? els.has(T.el) ? 2 : .12 : 1), { t: 'trait', id, n: n + 1 }); }
-      const n = 3; while (out.length < n && pool.length) { let s = 0; for (const [w] of pool) s += w; let r = this.rnd() * s, i = 0; while (i < pool.length - 1 && (r -= pool[i][0]) > 0) i++; out.push(pool.splice(i, 1)[0][1]); } while (out.length < n) out.push(out.some(c => c.t === 'heal') ? { t: 'gold', v: 25 } : { t: 'heal', v: 40 }); return out;
+      const n = this.T.four ? 4 : 3; while (out.length < n && pool.length) { let s = 0; for (const [w] of pool) s += w; let r = this.rnd() * s, i = 0; while (i < pool.length - 1 && (r -= pool[i][0]) > 0) i++; out.push(pool.splice(i, 1)[0][1]); } while (out.length < n) out.push(out.some(c => c.t === 'heal') ? { t: 'gold', v: 25 } : { t: 'heal', v: 40 }); return out;
     }
     /* all pairs that can be fused now: two of level 3, or an Eclipse of two of level 5. Perfect pairs first, then what is strongest */
     get pairs() {
-      const l = [], P = this.powers; for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) { const a = P[i], b = P[j], plain = POWERS[a.id] && POWERS[b.id], n = LE.partsOf(a.id).length + LE.partsOf(b.id).length; if (plain ? a.lv < 3 || b.lv < 3 : a.lv < 5 || b.lv < 5 || n > LE.MAXPARTS) continue; const id = LE.fuseId(a.id, b.id, !plain); l.push({ t: 'fusion', id, a: a.id, b: b.id, lv: plain ? Math.max(a.lv, b.lv) : 5, perfect: !!FUSIONS[id], big: !plain }); }
+      const l = [], P = this.powers; for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) { const a = P[i], b = P[j], plain = POWERS[a.id] && POWERS[b.id], n = LE.partsOf(a.id).length + LE.partsOf(b.id).length; if (plain ? a.lv < this.fuseAt || b.lv < this.fuseAt : a.lv < 5 || b.lv < 5 || n > LE.MAXPARTS) continue; const id = LE.fuseId(a.id, b.id, !plain); l.push({ t: 'fusion', id, a: a.id, b: b.id, lv: plain ? Math.max(a.lv, b.lv) : 5, perfect: !!FUSIONS[id], big: !plain }); }
       return l.sort((x, y) => y.big - x.big || y.perfect - x.perfect || y.lv - x.lv);
     }
     /* fusing is the choice of this level: it takes the place of a card */
@@ -378,7 +381,7 @@
     /* i: which card; -1: none of them */
     pick(i) {
       const C = this.choice, c = C && C.cards[i]; if (!C) return; this.choice = null; this.inv = Math.max(this.inv, .9); if (!c) { if (C.kind !== 'offer') this.heal(12); return; }
-      if (c.t === 'power') { const p = this.power(c.id); if (p) p.lv++; else this.powers.push({ id: c.id, lv: 1 }); this.blend(); }
+      if (c.t === 'power') { const p = this.power(c.id); if (p) p.lv++; else this.powers.push({ id: c.id, lv: this.L['moon+clover'] && this.rnd() < .4 ? 2 : 1 }); this.blend(); }
       else if (c.t === 'awaken') { this.awake = c.id; this.say('total'); }
       else if (c.t === 'weapon') { this.wlv++; if (this.prime) { this.say('prime'); this.fill(1); } } else if (c.t === 'trait') { this.traits[c.id] = this.has(c.id) + 1; const g = TRAITS[c.id].grow; if (g) this.grow[g] = 0; } else if (c.t === 'gold') this.gold += c.v; else if (c.t === 'heal') this.heal(c.v);
       else if (c.t === 'offer') { this.offers.push(c.id); if (c.id === 'thinskin') { this.later('gift'); this.later('gift'); } if (c.id === 'hunted') { this.elite(); this.elite(); } if (c.id === 'coin') { if (this.rnd() < .5) { this.say('coin', { win: true }); this.later('legend'); } else { this.hp = Math.max(1, this.hp / 2); this.say('coin', { win: false }); } } }
@@ -387,7 +390,7 @@
     later(kind) { this.must.push(() => this.open(kind)); }
     after(t, fn) { this.late.push({ t, fn }); }
     /* ---------- what the things a hero wears do by themselves ---------- */
-    find(kind) { const N = this.night.n, up = kind === 'wood' && this.rnd() < .06 * (N - 1) ? 'silver' : kind === 'silver' && this.rnd() < .07 * (N - 1) ? 'gold' : kind === 'gold' && this.rnd() < .05 * (N - 1) ? 'eclipse' : kind; this.loot[up]++; this.say('loot', { what: up }); }
+    find(kind) { if (this.T.better && this.rnd() * 100 < this.T.better) kind = { wood: 'silver', silver: 'gold', gold: 'eclipse' }[kind] || kind; const N = this.night.n, up = kind === 'wood' && this.rnd() < .06 * (N - 1) ? 'silver' : kind === 'silver' && this.rnd() < .07 * (N - 1) ? 'gold' : kind === 'gold' && this.rnd() < .05 * (N - 1) ? 'eclipse' : kind; this.loot[up]++; this.say('loot', { what: up }); }
     stir(on, f) { for (const p of this.procs) { if (p.on !== on) continue; const e = p.every[p.q]; if (on === 'crit') { if (p.wait > 0 || this.rnd() * 100 >= e) continue; p.wait = .3; } else if (on === 'hurt') { if (p.wait > 0) continue; p.wait = e; } else if (++p.c < (on === 'run' ? e * 1.4 : e)) continue; p.c = 0; this.then(() => this.deed(p, f)); } }
     own(dt) {
       for (const p of this.procs) { if (p.wait > 0) p.wait -= dt; if (p.on === 'timer') { if ((p.c += dt) >= p.every[p.q] && this.foes.length) { p.c = 0; this.deed(p); } } else if (p.on === 'low' && !(p.wait > 0) && this.hp < this.max * .4) { p.wait = p.every[p.q]; this.deed(p); } }

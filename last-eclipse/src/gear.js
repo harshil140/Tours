@@ -143,5 +143,5 @@
   /* why these belong together, in short words */
   LE.why = (g, worn) => { const W = LE.wear({ items: g.items, worn }), l = []; if (W.card && W.card.bond) l.push(`${W.weapon.name} + ${CLASSES[W.card.k].name}: every perk +50%`); for (const f in W.fams) if (W.fams[f] > 1) l.push(`${W.fams[f]} pieces of the ${FAMS[f].name}: ${W.fams[f] > 3 ? 'a gift that comes by itself' : '+15% ' + FAMS[f].els.join(' and ') + ' damage'}`); return l; };
   /* the nights: each darker than the last, and richer */
-  LE.NIGHTS = [[1, 1, 1], [2.3, 1.32, 1.15], [4.7, 1.75, 1.3], [9, 2.25, 1.5], [17, 2.8, 1.7], [31, 3.5, 1.95], [56, 4.3, 2.2], [98, 5.3, 2.5], [170, 6.5, 2.8], [300, 8, 3.2]].map(([hp, dmg, many], i) => ({ n: i + 1, hp, dmg, many, name: 'Night ' + ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][i] }));
+  LE.NIGHTS = [[1, 1, 1], [2.3, 1.32, 1.15], [4.7, 1.75, 1.3], [9, 2.25, 1.5], [17, 2.8, 1.7], [31, 3.5, 1.95], [70, 4.4, 2.2], [170, 5.8, 2.5], [430, 7.8, 2.8], [1100, 10.5, 3.2]].map(([hp, dmg, many], i) => ({ n: i + 1, hp, dmg, many, name: 'Night ' + ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][i] }));
 })(globalThis.LE = globalThis.LE || {});

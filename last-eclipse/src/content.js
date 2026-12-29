@@ -147,10 +147,4 @@
   };
   LE.OFFER_AT = [150, 330];
   LE.ELITE_AT = [80, 125, 185, 285, 345, 395, 440]; LE.STAG_AT = 240; LE.KING_AT = 360; /* when the great ones come */
-  /* a little that stays, bought with gold between runs */
-  LE.STARS = {
-    might: { name: 'Bright Star', icon: 'p_edge', add: { dmg: 4 }, max: 5, cost: 60, text: '+4% damage' }, life: { name: 'Warm Star', icon: 'p_vigour', add: { hp: 7 }, max: 5, cost: 50, text: '+7 health' },
-    haste: { name: 'Quick Star', icon: 'p_swift', add: { rate: 3 }, max: 5, cost: 70, text: '+3% attack speed' }, wise: { name: 'Wise Star', icon: 'r_portfolio', add: { xp: 4 }, max: 5, cost: 60, text: '+4% experience' },
-    fresh: { name: 'Lucky Star', icon: 'p_fortune', add: { rerolls: 1 }, max: 3, cost: 120, text: 'One free new draw per run' }, purse: { name: 'Golden Star', icon: 'p_purse', add: { gold: 8 }, max: 5, cost: 40, text: '+8% gold' }
-  };
 })(globalThis.LE = globalThis.LE || {});

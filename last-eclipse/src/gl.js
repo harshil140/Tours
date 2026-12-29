@@ -8,7 +8,7 @@
   const FS = `#version 300 es
   precision mediump float; in vec2 vu; in vec4 vc; in vec4 vm; uniform sampler2D a, b, g, h, z, pt; uniform vec3 pal[36]; out vec4 o;
   void main(){ float k = vm.x * 255.;
-    if (k > 4.5 && k < 5.5) { /* magic: the picture holds heat, the palette makes colour of it: dark edge, rich colour, glowing core */ vec4 q = texture(z, vu); int i = int(vm.w * 255. + .5) * 3; float e = q.r / max(q.a, .004); vec3 c = e < .5 ? mix(pal[i], pal[i + 1], e * 2.) : mix(pal[i + 1], pal[i + 2], e * 2. - 1.); q.a *= vc.a; o = vec4(c * vc.rgb * q.a, q.a * (1. - vm.y)); return; }
+    if (k > 4.5 && k < 5.5) { /* magic: the picture holds heat, the palette makes colour of it: dark edge, rich colour, glowing core */ vec4 q = texture(z, vu); int i = int(vm.w * 255. + .5) * 3; float e = min(q.r / max(q.a, .004), .86) /* no white-hot cores */; vec3 c = (e < .5 ? mix(pal[i], pal[i + 1], e * 2.) : mix(pal[i + 1], pal[i + 2], e * 2. - 1.)) * .9; q.a *= vc.a; o = vec4(c * vc.rgb * q.a, q.a * (1. - vm.y)); return; }
     vec4 t = k < .5 ? texture(a, vu) : k < 1.5 ? texture(b, vu) : k < 2.5 ? texture(g, vu) : k < 4.5 ? texture(h, vu) : texture(pt, vu);
     if (k > 3.5 && k < 4.5 && vm.w > .001) { /* the hero in moonlight: only how bright it is counts, not its colour */ float l = dot(t.rgb, vec3(.36, .44, .2)) / max(t.a, .004); t.rgb = mix(mix(vec3(.05, .11, .34), vec3(.36, .6, 1.), smoothstep(.02, .42, l)), vec3(.95, .99, 1.), smoothstep(.4, .85, l)) * t.a; }
     if (k < 2.5 && vm.w > .3) { /* the same dragon in embers and gold */ float l = dot(t.rgb, vec3(.3, .4, .3)) / max(t.a, .004); t.rgb = mix(mix(vec3(.34, .05, .02), vec3(1., .5, .08), smoothstep(.06, .5, l)), vec3(1., .95, .7), smoothstep(.5, .9, l)) * t.a; }
@@ -59,6 +59,8 @@
     color(r, g, b) { this.c = (Math.min(255, r * 255) | 0) | (Math.min(255, g * 255) | 0) << 8 | (Math.min(255, b * 255) | 0) << 16; }
     /* q: [x, y, w, h, foot x, foot y] on its sheet; sx, sy: screen pixels per picture pixel; add: light instead of paint; white: a blow */
     pic(sheet, q, x, y, sx, sy, a, alpha, add, white) {
+      /* easy on the eyes at night (the player's wish): everything that is light rather than paint is turned down, and a blow flashes only half as white */
+      if (add && (sheet === 1 || sheet === 5 || sheet === 6)) alpha *= 1 - .4 * Math.min(1, add); if (sheet === 5 || sheet === 6) alpha *= .86; if (white) white *= .32;
       if (alpha <= .004) return; if (this.n >= this.max) this.flush(); const T = this.tex[sheet === 6 ? 11 : sheet], x0 = -q[4] * sx, y0 = -q[5] * sy, x1 = x0 + q[2] * sx, y1 = y0 + q[3] * sy, u0 = q[0] * T[0], v0 = q[1] * T[1], u1 = (q[0] + q[2]) * T[0], v1 = (q[1] + q[3]) * T[1], f = this.f, I = this.i, col = (this.c | (Math.min(255, alpha * 255) | 0) << 24) >>> 0, ex = (sheet | ((add || 0) * 255 | 0) << 8 | (Math.min(1, white || 0) * 255 | 0) << 16 | this.pal << 24) >>> 0, Q = this.sq; let k = this.n++ * 24;
       if (a) { const c = Math.cos(a), s = Math.sin(a); f[k] = x + x0 * c - y0 * s; f[k + 1] = y + (x0 * s + y0 * c) * Q; f[k + 6] = x + x1 * c - y0 * s; f[k + 7] = y + (x1 * s + y0 * c) * Q; f[k + 12] = x + x1 * c - y1 * s; f[k + 13] = y + (x1 * s + y1 * c) * Q; f[k + 18] = x + x0 * c - y1 * s; f[k + 19] = y + (x0 * s + y1 * c) * Q; }
       else { const e = this.lean; f[k] = x + x0 + e; f[k + 18] = x + x0; f[k + 1] = f[k + 7] = y + y0; f[k + 6] = x + x1 + e; f[k + 12] = x + x1; f[k + 13] = f[k + 19] = y + y1; }

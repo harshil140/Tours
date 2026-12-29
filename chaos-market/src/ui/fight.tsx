@@ -83,7 +83,8 @@ export function FightView() {
       const dt = Math.min(.05, (now - prev) / 1000), c = ctl.current; prev = now
       if (c.seek >= 0) { c.t = c.seek; c.seek = -1; li = R.log.findIndex(r => r[0] > c.t); if (li < 0) li = R.log.length; fx.clear(); end = 0; if (seen) { seen = 0; setDone(false) } }
       if (c.skip) { c.t = R.time; li = R.log.length; fx.clear() }
-      if (!c.paused) c.t = Math.min(R.time, c.t + dt * c.speed)
+      // Very short fights are played back slower so they can be followed. The result is already fixed.
+      if (!c.paused) c.t = Math.min(R.time, c.t + dt * c.speed * Math.max(.4, Math.min(1, R.time / 11)))
       let n = 0
       // Keep the picture legible: at most a dozen effects start per frame, whatever the build is doing.
       while (li < R.log.length && R.log[li][0] <= c.t) { if (n++ < (fx.light ? 6 : 12)) play(R.log[li], now); li++ }

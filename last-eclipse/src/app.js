@@ -25,7 +25,14 @@
     starCost(k) { return Math.round(STARS[k].cost * Math.pow(1.7, this.save.stars[k] || 0) / 5) * 5; },
     /* ---------- the run ---------- */
     /* the pictures of the hero who plays are fetched when needed */
-    async ready() { const k = 'k_' + this.save.hero; if (this.dressed === k) return; try { if (!LE.IMG[k]) await LE.fetchPic(k); } catch (_) { this.toast('The pictures could not be loaded'); throw _; } this.view.dress(this.save.hero, LE.IMG[k]); this.dressed = k; },
+    /* the picture of the chosen hero. It may arrive late, when another hero has been chosen already: a picture and its cutting pattern must always belong together */
+    async ready() {
+      for (;;) {
+        const h = this.save.hero, k = 'k_' + h; if (this.dressed === k) return;
+        try { if (!LE.IMG[k]) await (this.coming[k] = this.coming[k] || LE.fetchPic(k)); } catch (_) { delete this.coming[k]; this.toast('The pictures could not be loaded'); throw _; }
+        if (this.save.hero !== h) continue; this.view.dress(h, LE.IMG[k]); this.dressed = k; return;
+      }
+    }, coming: {},
     begin() {
       this.save.runs++; this.keep(); this.run = new LE.Run(this.save.hero, { stars: this.save.stars }); this.view.reset(); this.view.resize(this.run); this.screen = 'run'; this.paused = false; $('#screen').className = ''; this.close(); this.ended = 0; this.banked = 0; const h = $('#hud'); h.className = 'on';
       h.innerHTML = `<div class="top"><button class="round" data-a="pause" aria-label="Pause">${S.pause}</button><div id="clock" class="f"></div><div class="right"><div class="pill">${img('u_swords')}<span id="kills">0</span></div><div class="pill">${img('u_coins')}<span id="gold">0</span></div></div></div><div id="xp"><i></i><b></b></div><div id="kit"></div><div id="boss"><div class="f"></div><div class="bar"><i></i></div></div><div class="low"><button class="round" id="speed" data-a="speed" aria-label="Speed"></button></div>`; this.speed(); this.old = {}; this.kit(); this.toast(this.run.H.name + (this.save.runs < 3 ? '<small>Drag your thumb to run. Your weapon strikes by itself.</small>' : ''));

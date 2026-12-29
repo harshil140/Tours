@@ -97,7 +97,13 @@ OMW.MAPS = [
   /* a port town for a phone held sideways: one road that folds up and down stone quays and crosses the basins on piers. The sea comes from relief.js. See tools/world/harbour.json */
   { id: 'harbour', name: 'Gullhaven Harbour', note: 'Hold it sideways. A road that snakes over quays and piers, between ships at anchor.', big: true, wide: true, view: [-2.4,-4.4,26.4,12.4], door: 23.9, cols: 25, rows: 8, hp: 1.3, late: .95, dot: .47, boss: 0.3, haze: 10, learns: true, grants: [6, 9, 12, 15, 18], zones: [[2.0,5.2,1.6,1.1],[4.2,3.8,0.6,1.6],[6.1,0.45,1.5,0.6],[9.4,3.0,1.0,1.5],[9.5,5.9,0.6,1.3],[7.0,4.9,0.5,1.5],[11.7,5.2,0.45,1.5],[14.3,4.4,1.5,1.4],[16.9,3.0,0.6,1.4],[18.8,4.9,1.0,1.4],[19.8,0.3,0.7,0.5],[21.4,3.1,0.6,1.5],[24.1,2.1,0.7,1.0],[12.4,0.0,0.8,0.5]], grove: [], fords: [],
     river: [[-60,-60],[-60,-50]],
-    way: [[-0.7,1.9],[0.9,1.4],[2.7,0.9],[3.8,1.9],[2.9,3.2],[0.9,3.5],[-0.2,4.9],[0.5,6.6],[2.6,7.1],[4.7,6.7],[6.5,7.0],[8.0,6.5],[8.4,5.0],[7.6,3.4],[7.9,1.6],[9.6,0.6],[11.2,1.6],[11.2,3.4],[10.5,4.8],[10.6,6.4],[12.0,7.0],[13.5,6.8],[14.2,5.6],[14.4,3.7],[14.9,1.9],[16.5,0.9],[18.2,1.2],[18.7,2.7],[17.6,4.1],[17.0,5.6],[17.9,7.0],[19.6,7.0],[20.5,5.6],[20.1,3.9],[20.2,2.1],[21.5,1.0],[22.8,2.1],[22.5,3.9],[21.9,5.7],[22.5,7.1],[23.6,7.3],[24.1,6.2]] }
+    way: [[-0.7,1.9],[0.9,1.4],[2.7,0.9],[3.8,1.9],[2.9,3.2],[0.9,3.5],[-0.2,4.9],[0.5,6.6],[2.6,7.1],[4.7,6.7],[6.5,7.0],[8.0,6.5],[8.4,5.0],[7.6,3.4],[7.9,1.6],[9.6,0.6],[11.2,1.6],[11.2,3.4],[10.5,4.8],[10.6,6.4],[12.0,7.0],[13.5,6.8],[14.2,5.6],[14.4,3.7],[14.9,1.9],[16.5,0.9],[18.2,1.2],[18.7,2.7],[17.6,4.1],[17.0,5.6],[17.9,7.0],[19.6,7.0],[20.5,5.6],[20.1,3.9],[20.2,2.1],[21.5,1.0],[22.8,2.1],[22.5,3.9],[21.9,5.7],[22.5,7.1],[23.6,7.3],[24.1,6.2]] },
+  /* a palace garden for a phone held sideways, built like the open maps of other games: the castle in the middle, short roads from three sides (`side`, `more`; meet: all to the one castle; gate: where a rift stands that is on no side edge). See tools/world/garden.json */
+  { id: 'garden', name: 'Rosecrown Gardens', note: 'Hold it sideways. The castle stands in the middle, and they come from three sides.', big: true, wide: true, view: [-2.4,-4.4,26.4,12.4], door: 12.1, gate: 'The left gate', cols: 25, rows: 10, hp: .7, late: .7, dot: .47, boss: 0.3, haze: 3.5, learns: true, grants: [6, 9, 12, 15, 18], zones: [[2.5,3.6,2.6,2.6],[5,2.6,1.3,1.6],[6.9,4.8,1.6,2.2],[10.2,2.8,1.3,2.4],[22.1,3.6,2.6,2.6],[19.6,2.6,1.3,1.6],[17.7,4.8,1.6,2.2],[14.4,2.8,1.3,2.4],[7.7,8.4,.7,.8],[15.6,7.2,1.1,1.0]], grove: [], fords: [],
+    river: [[-60,-60],[-60,-50]],
+    way: [[-0.7,3.3],[1.1,3.5],[2.7,2.6],[3.7,1.2],[5.3,0.6],[6.8,1.4],[7.0,3.0],[5.8,4.1],[4.2,4.6],[3.6,5.9],[4.6,7.1],[6.3,7.2],[7.5,6.2],[8.2,4.8],[9.4,4.6],[10.4,5.5],[12.3,5.3]],
+    side: { from: 1, exit: true, meet: true, name: 'The right gate', way: [[25.3,3.3],[23.5,3.5],[21.9,2.6],[20.9,1.2],[19.3,0.6],[17.8,1.4],[17.6,3.0],[18.8,4.1],[20.4,4.6],[21.0,5.9],[20.0,7.1],[18.3,7.2],[17.1,6.2],[16.4,4.8],[15.2,4.6],[14.2,5.5],[12.3,5.3]] },
+    more: [{ from: 6, exit: true, meet: true, share: .45, name: 'The lower gate', gate: [16.3, 8.7], way: [[16.3,8.8],[14.4,9.0],[11.6,9.0],[9.6,8.7],[8.8,7.7],[9.9,6.9],[11.8,7.4],[13.5,7.5],[13.9,6.6],[12.6,6.3],[12.3,5.3]] }] }
 ];
 
 /* centripetal-style smoothing: a dense line through the points */
@@ -119,7 +125,7 @@ OMW.curve = function (pts, step) {
 
 /* the one live battlefield; OMW.useMap rebuilds it in place */
 OMW.MAP = {
-  cols: 22, rows: 8, relief: null, big: false, side: null, bridges: [], spots: [], sites: [], _site: new Set(), step: 0.05, id: '', def: null, way: null, line: null, river: null, length: 0, _kind: null,
+  cols: 22, rows: 8, relief: null, big: false, side: null, sides: [], bridges: [], spots: [], sites: [], _site: new Set(), step: 0.05, id: '', def: null, way: null, line: null, river: null, length: 0, _kind: null,
   /* does the straight line between two towers run over the road? */
   crosses(a, b) { const n = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 0.1); for (let i = 1; i < n; i++) if (this.away(a.x + (b.x - a.x) * i / n, a.y + (b.y - a.y) * i / n) < 0.5) return true; return false; },
   isPath(x, y) { return this._kind[y * this.cols + x] === 1; },
@@ -132,15 +138,20 @@ OMW.MAP = {
   /* `lane` 1 follows the side road until it joins; d stays "how far along towards the gate" on both.
      A spot on the side road may also be named by a negative number: minus the distance from its rift */
   pos(d, out, lane) {
-    const s = this.side; let l = this.line; if (s && lane && s.exit) { l = s.line; d -= s.start; } else if (s && d < 0) { l = s.line; d = -d; } else if (s && lane && d < s.join) { l = s.line; d -= s.start; }
+    const s = lane ? this.road(lane) : null; let l = this.line; if (s && s.exit) { l = s.line; d -= s.start; } else if (this.side && d < 0) { const n = this.named(d); l = this.road(n.lane).line; d = n.q; } else if (s && d < s.join) { l = s.line; d -= s.start; }
     const q = Math.max(0, Math.min(l.length - 1.0001, d / this.step)), i = Math.floor(q), t = q - i, a = l[i], b = l[i + 1];
     out.x = a[0] + (b[0] - a[0]) * t; out.y = a[1] + (b[1] - a[1]) * t;
     return out;
   },
+  /* lane 0 is the main road, lane 1 the first other road (`side`), 2 and on the ones after it (`more` in a land's entry) */
+  road(lane) { return lane ? this.sides[lane - 1] || null : null; },
+  /* a spot on another road as one number: -q on the first, -1000 - q on the second, and so on; and back */
+  name(lane, q) { return lane ? -(1000 * (lane - 1)) - q : q; },
+  named(at) { const n = Math.floor(-at / 1000), lane = Math.min(this.sides.length, n + 1); return { lane, q: -at - 1000 * n }; },
   /* how far a bird flies from the rift of a lane to its castle */
-  flight(lane) { const s = this.side, [a, b] = lane && s && s.exit ? [s.line[0], s.line[s.line.length - 1]] : this.way; return Math.hypot(b[0] - a[0], b[1] - a[1]); },
+  flight(lane) { const s = this.road(lane), [a, b] = lane && s && s.exit ? [s.line[0], s.line[s.line.length - 1]] : this.way; return Math.hypot(b[0] - a[0], b[1] - a[1]); },
   /* the way through the air: d still runs from 0 to the length of the road, so "furthest along" means the same for all */
-  sky(d, out, lane) { const s = this.side, [a, b] = lane && s && s.exit ? [s.line[0], s.line[s.line.length - 1]] : this.way; if (lane && s && s.exit) d = (d - s.start) * this.length / s.len; const q = Math.max(0, Math.min(1, d / this.length)); out.x = a[0] + (b[0] - a[0]) * q; out.y = a[1] - .5 + (b[1] - a[1]) * q + Math.sin(q * Math.PI * 3) * .45; return out; },
+  sky(d, out, lane) { const s = this.road(lane), [a, b] = lane && s && s.exit ? [s.line[0], s.line[s.line.length - 1]] : this.way; if (lane && s && s.exit) d = (d - s.start) * this.length / s.len; const q = Math.max(0, Math.min(1, d / this.length)); out.x = a[0] + (b[0] - a[0]) * q; out.y = a[1] - .5 + (b[1] - a[1]) * q + Math.sin(q * Math.PI * 3) * .45; return out; },
   /* rendered maps have hills: how far a spot is raised on screen, and whether it is a cliff */
   _cell(x, y) { const r = this.relief, u = Math.max(0, Math.min(r.w - 1.001, (x - r.x) * r.g)), v = Math.max(0, Math.min(r.h - 1.001, (y - r.y) * r.g)); return [Math.floor(u), Math.floor(v), u % 1, v % 1]; },
   lift(x, y) {
@@ -152,6 +163,11 @@ OMW.MAP = {
   /* how much a new tower here would add, given the towers already standing: the worse guarded road counts for more */
   worth(x, y, def, towers, wave) {
     const reach = (x, y, d) => d.range * (this.high(x, y) ? 1 + this.HIGH : 1), all = this.coverage(x, y, reach(x, y, def), def.minRange || 0) - this.mist(x, y, reach(x, y, def)) / 2;
+    if (this.sides.length > 1) { /* several roads: each counts by what will come down it, and the worse guarded one for more */
+      const w = OMW.shares(wave + 2), over = (x, y, d) => { const r = reach(x, y, d), n = d.minRange || 0, p = {}; return w.map((v, l) => { let c = 0; if (v) for (let q = 0.5, e = l ? this.road(l).len : this.length; q < e; q += 0.25) { this.pos(l ? this.name(l, q) : q, p); const u = Math.hypot(p.x - x, p.y - y); if (u <= r && u >= n) c += 0.25; } return c; }); };
+      const sum = w.map(() => 2); for (const t of towers) { const d = OMW.TOWERS[t.type]; if (d.dmg) over(t.x, t.y, d).forEach((c, l) => { sum[l] += c; }); }
+      return over(x, y, def).reduce((v, c, l) => v + c / sum[l] * w[l], 0) * sum.reduce((a, b) => a + b, 0) / w.length;
+    }
     if (!this.side || wave < this.side.from - 2) return all;
     const both = (x, y, d) => { const r = reach(x, y, d), n = d.minRange || 0, p = {}; let m = 0, s = 0; for (let q = 0.5; q < this.length; q += 0.25) { this.pos(q, p); const v = Math.hypot(p.x - x, p.y - y); if (v <= r && v >= n) { m += 0.25; if (q >= this.side.join) s += 0.25; } } for (let q = 0.5; q < this.side.len; q += 0.25) { this.pos(-q, p); const v = Math.hypot(p.x - x, p.y - y); if (v <= r && v >= n) s += 0.25; } return [m, s]; };
     let m = 2, s = 2; for (const t of towers) { const d = OMW.TOWERS[t.type]; if (d.dmg) { const c = both(t.x, t.y, d); m += c[0]; s += c[1]; } }
@@ -160,22 +176,24 @@ OMW.MAP = {
   /* how tough this map's enemies are; `late` adds more over the last eight waves */
   tough(wave, boss) { return this.def.hp * (boss && this.def.boss || 1) * (boss && this.def.herald ? (wave <= 5 ? this.def.herald : wave <= 10 ? 1 + (this.def.herald - 1) * 0.4 : 1) : 1) * (1 + (this.def.late || 0) * Math.max(0, Math.min(1, (wave - 12) / 8))); },
   /* the castle at the end of a lane, [x of its gate, y]; ends: every castle on this land */
-  end(lane) { return lane && this.side && this.side.exit || [this.door, this.way[1][1]]; },
+  end(lane) { const s = this.road(lane); return s && s.exit || [this.door, this.way[1][1]]; },
   /* the second rift: on the left edge like the first, or facing it from the right */
   riftX() { return this.side && this.side.at[0] > this.cols / 2 ? this.cols - 1 : 0; },
-  ends() { return this.side && this.side.exit && !this.side.fork ? [this.end(0), this.side.exit] : [this.end(0)]; },
+  ends() { return this.side && this.side.exit && !this.side.fork && !this.side.meet ? [this.end(0), this.side.exit] : [this.end(0)]; }, /* fork, meet: all roads lead to one castle */
   /* the second rift, if this land has one */
   rift2() { return this.side && !this.side.fork ? this.side : null; },
+  /* every rift but the first, [x, y] */
+  rifts() { return this.rift2() ? this.sides.map(s => s.gate || [s.at[0] > this.cols / 2 ? this.cols - 1 : 0, s.at[1]]) : []; },
   /* where a lane begins, and a named spot (see pos) as progress on its lane */
-  start(lane) { return lane && this.side ? this.side.start : 0; },
-  progress(at) { return at < 0 && this.side ? { d: this.side.start - at, lane: 1 } : { d: at, lane: 0 }; },
+  start(lane) { const s = this.road(lane); return s ? s.start : 0; },
+  progress(at) { if (!(at < 0 && this.side)) return { d: at, lane: 0 }; const n = this.named(at); return { d: this.road(n.lane).start + n.q, lane: n.lane }; },
   /* the haze round a rift: enemies fresh out of it take half damage for the first `haze` tiles. mist: how much of that road a tower would cover */
-  mist(x, y, r) { const h = this.def.haze || 0, p = {}; let n = 0; for (let q = 0.5; q < h; q += 0.25) { this.pos(q, p); if (Math.hypot(p.x - x, p.y - y) <= r) n += 0.25; } return n; },
+  mist(x, y, r) { const h = this.def.haze || 0, p = {}; let n = 0; for (let q = 0.5; q < h; q += 0.25) { this.pos(q, p); if (Math.hypot(p.x - x, p.y - y) <= r) n += 0.25; } if (this.sides.length > 1) for (let l = 1; l <= this.sides.length; l++) for (let q = 0.5; q < h; q += 0.25) { this.pos(this.name(l, q), p); if (Math.hypot(p.x - x, p.y - y) <= r) n += 0.25; } return n; },
   /* high ground lengthens a tower's reach */
   HIGH: 0.18,
   high(x, y) { return !!this.relief && this.lift(x, y) > 1.6; },
   /* distance from a point to the middle of the road, or of the river */
-  away(x, y, line) { if (!line) return this.side ? Math.min(this.away(x, y, this.line), this.away(x, y, this.side.line)) : this.away(x, y, this.line); let m = 1e9; for (let i = 0; i < line.length; i += 2) { const d = (line[i][0] - x) ** 2 + (line[i][1] - y) ** 2; if (d < m) m = d; } return Math.sqrt(m); },
+  away(x, y, line) { if (!line) { let m = this.away(x, y, this.line); for (const s of this.sides) m = Math.min(m, this.away(x, y, s.line)); return m; } let m = 1e9; for (let i = 0; i < line.length; i += 2) { const d = (line[i][0] - x) ** 2 + (line[i][1] - y) ** 2; if (d < m) m = d; } return Math.sqrt(m); },
   /* ---------- walking across country ---------- the commander and soldiers go straight over open ground, cross water
      only where the road bridges it, step around towers and rather avoid the thick of the woods. Half-tile grid, shortest way. */
   /* a sheet of ice over the river, banks included */
@@ -200,7 +218,7 @@ OMW.MAP = {
   stand(x, y, towers) {
     x = Math.max(0, Math.min(this.cols - 1, x)); y = Math.max(-0.2, Math.min(this.rows - 0.8, y));
     let best = null, bd = 0.5; const ok = (x, y) => !this.wade(x, y) && towers.every(t => Math.hypot(t.x - x, t.y - y) >= 0.55);
-    for (const [a, b] of this.side ? this.line.concat(this.side.line) : this.line) { const d = Math.hypot(a - x, b - y); if (d < bd && a >= 0.3 && a <= this.cols - 1.2) { bd = d; best = [a, b]; } }
+    for (const [a, b] of this.side ? this.line.concat(...this.sides.map(s => s.line)) : this.line) { const d = Math.hypot(a - x, b - y); if (d < bd && a >= 0.3 && a <= this.cols - 1.2) { bd = d; best = [a, b]; } }
     if (best) return { x: best[0], y: best[1] };
     if (ok(x, y)) return { x, y };
     for (let r = 0.2; r < 6; r += 0.2) for (let i = 0; i < 16; i++) { const a = x + Math.cos(i * Math.PI / 8) * r, b = y + Math.sin(i * Math.PI / 8) * r; if (this.inBounds(a, b) && b <= this.rows - 0.8 && a <= this.cols - 1 && ok(a, b)) return { x: a, y: b }; }
@@ -262,24 +280,25 @@ OMW.useMap = function (id) {
   let relief = def.big && globalThis.OMW_RELIEF[def.land || def.id] || null;
   if (relief && !relief.z) { relief.z = Array.from(relief.lift, ch => { const c = ch.charCodeAt(0); return ((c > 92 ? c - 36 : c - 35) - 8) / 25; }); relief.steep = []; for (const h of relief.crag) for (let b = 8; b; b >>= 1) relief.steep.push(parseInt(h, 16) & b ? 1 : 0); if (relief.sea) { relief.wet = []; for (const h of relief.sea) for (let b = 8; b; b >>= 1) relief.wet.push(parseInt(h, 16) & b ? 1 : 0); } }
   Object.assign(M, { relief, big: !!def.big, cols: def.cols || 22, door: def.door || (def.cols || 22) - .5, rows: def.rows || 8, id: def.id, def, line, river, way: [line[0], line[line.length - 1]], length: (line.length - 1) * M.step });
-  M.side = null; M.bridges = []; M.spots = [];
+  M.side = null; M.sides = []; M.bridges = []; M.spots = [];
   if (def.side && def.side.exit) { /* a whole road of its own. d counts so that both end at MAP.length; on it `join` is never reached */
-    const l = OMW.curve(def.side.way, M.step), len = (l.length - 1) * M.step, e = l[l.length - 1]; M.side = { line: l, len, join: Infinity, start: M.length - len, from: def.side.from, name: def.side.name, fork: !!def.side.fork, exit: [def.side.door || e[0] - .2, e[1]], at: l[Math.round(0.7 / M.step)] };
+    const own = o => { const l = OMW.curve(o.way, M.step), len = (l.length - 1) * M.step, e = l[l.length - 1]; return { line: l, len, join: Infinity, start: M.length - len, from: o.from, name: o.name, fork: !!o.fork, meet: !!o.meet, gate: o.gate || null, share: o.share || 1, exit: o.meet ? [M.door, M.way[1][1]] : [o.door || e[0] - .2, e[1]], at: l[Math.round(0.7 / M.step)] }; };
+    M.side = own(def.side); M.sides = [M.side, ...(def.more || []).map(own)];
   } else if (def.side) { /* the side road ends exactly on the main one */
     const w = def.side.way, z = w[w.length - 1]; let j = 0, bd = 1e9; line.forEach((p, i) => { const d = Math.hypot(p[0] - z[0], p[1] - z[1]); if (d < bd) { bd = d; j = i; } });
-    const l = OMW.curve(w.slice(0, -1).concat([line[j]]), M.step), len = (l.length - 1) * M.step, join = j * M.step; M.side = { line: l, len, join, start: join - len, from: def.side.from, name: def.side.name, at: l[Math.round(0.7 / M.step)] };
+    const l = OMW.curve(w.slice(0, -1).concat([line[j]]), M.step), len = (l.length - 1) * M.step, join = j * M.step; M.side = { line: l, len, join, start: join - len, from: def.side.from, name: def.side.name, at: l[Math.round(0.7 / M.step)] }; M.sides = [M.side];
   }
   if (relief && river) { let low = 9, at = 0; line.forEach(([x, y], i) => { const d = M.away(x, y, river); if (d < 0.6) { if (d < low) { low = d; at = i; } } else if (low < 9) { M.bridges.push({ d: at * M.step, x: line[at][0], y: line[at][1] }); low = 9; } }); }
-  { const p = {}; for (let d = 0.9; d <= M.length - 0.3; d += 0.1) { M.pos(d, p); M.spots.push([d, p.x, p.y]); } if (M.side) for (let d = 0.9; d <= M.side.len - 0.3; d += 0.1) { M.pos(-d, p); M.spots.push([-d, p.x, p.y]); } }
-  const near = (x, y, at) => Math.abs(x - at[0] - .2) < 1.65 && y > at[1] - 3.2 && y < at[1] + .95, far = (x, y) => M.side && M.side.exit && !M.side.fork && x > M.cols - 3 && Math.abs(y - M.side.line[0][1]) < 1.3, /* a rift on the right edge */
-    byGate = (x, y) => M.side && M.side.exit && near(x, y, M.side.exit) || far(x, y) || (def.door ? Math.abs(x - def.door - .2) < 1.65 && y > M.way[1][1] - 3.2 && y < M.way[1][1] + .95 : x > M.cols - (def.fit ? 2.6 : 4) && Math.abs(y - M.way[1][1] + .6) < 2);
+  { const p = {}; for (let d = 0.9; d <= M.length - 0.3; d += 0.1) { M.pos(d, p); M.spots.push([d, p.x, p.y]); } M.sides.forEach((s, n) => { for (let d = 0.9; d <= s.len - 0.3; d += 0.1) { const at = M.name(n + 1, d); M.pos(at, p); M.spots.push([at, p.x, p.y]); } }); }
+  const near = (x, y, at) => Math.abs(x - at[0] - .2) < 1.65 && y > at[1] - 3.2 && y < at[1] + .95, far = (x, y) => M.side && M.side.exit && !M.side.fork && (x > M.cols - 3 && Math.abs(y - M.side.line[0][1]) < 1.3 || M.sides.some(s => s.gate && Math.abs(x - s.gate[0]) < 1.3 && y > s.gate[1] - 1.9)), /* a rift on the right edge, or below */
+    byGate = (x, y) => M.side && M.side.exit && !M.side.meet && near(x, y, M.side.exit) || far(x, y) || (def.door ? Math.abs(x - def.door - .2) < 1.65 && y > M.way[1][1] - 3.2 && y < M.way[1][1] + .95 : x > M.cols - (def.fit ? 2.6 : 4) && Math.abs(y - M.way[1][1] + .6) < 2);
   for (let y = 0; y < M.rows; y++) for (let x = 0; x < M.cols; x++) {
     const d = M.away(x, y);
     /* the rift and the gate stand over the end tiles */
     const door = (x === 0 && Math.abs(y - line[14][1] + 0.4) < 1.2) || (x === M.cols - 1 && Math.abs(y - M.way[1][1] + 0.4) < 1.2);
     if (relief) { /* the track is narrow; towers want level ground, away from cliffs, water and the portal */
       let lo = 9, hi = -9, crag = false; for (const a of [-.35, 0, .35]) for (const b of [-.35, 0, .35]) { const z = M.lift(x + a, y + b); lo = Math.min(lo, z); hi = Math.max(hi, z); crag = crag || M.crag(x + a, y + b); }
-      const portal = x < 2 && (Math.abs(y - M.way[0][1]) < 1.3 || (M.side && Math.abs(y - M.side.line[0][1]) < 1.4)), gate = byGate(x, y);
+      const portal = x < 2 && (Math.abs(y - M.way[0][1]) < 1.3 || (M.side && !M.side.meet && Math.abs(y - M.side.line[0][1]) < 1.4)), gate = byGate(x, y);
       if (def.zones) { kind.push(d < 0.62 ? 1 : M.zone(x, y) >= 0 && !portal && !gate && !crag ? 0 : 2); continue; }
       kind.push(d < 0.62 ? 1 : portal || gate || crag || hi - lo > .34 || d > 2.7 || def.grove.some(g => g[0] === x && g[1] === y) || M.away(x, y, river) < 1.15 || y < 1 || y > M.rows - 2 ? 2 : 0); continue;
     }
@@ -290,7 +309,7 @@ OMW.useMap = function (id) {
   const solid = (x, y) => { if (relief.wet && [[0, 0], [.4, 0], [-.4, 0], [0, .4], [0, -.4], [.3, .3], [-.3, .3], [.3, -.3], [-.3, -.3]].some(([a, b]) => M.sea(x + a, y + b))) return true; let lo = 9, hi = -9; for (const a of [-.3, 0, .3]) for (const b of [-.3, 0, .3]) { if (M.crag(x + a, y + b)) return true; const z = M.lift(x + a, y + b); lo = Math.min(lo, z); hi = Math.max(hi, z); } return hi - lo > .4 || (relief.trees || []).some(t => (x - t[0]) ** 2 + (y - t[1]) ** 2 < (t[2] + .2) ** 2); };
   for (let j = 0; j <= (M.rows - 1) * 4; j++) for (let i = 0; i <= (M.cols - 1) * 4; i++) {
     const x = i / 4, y = j / 4; let ok;
-    if (def.zones) ok = M.zone(x, y) >= 0 && M.away(x, y) >= .86 && M.away(x, y, river) >= 1.15 && !(x < 2 && (Math.abs(y - M.way[0][1]) < 1.3 || (M.side && Math.abs(y - M.side.line[0][1]) < 1.4))) && !byGate(x, y) && !solid(x, y);
+    if (def.zones) ok = M.zone(x, y) >= 0 && M.away(x, y) >= .86 && M.away(x, y, river) >= 1.15 && !(x < 2 && (Math.abs(y - M.way[0][1]) < 1.3 || (M.side && !M.side.meet && Math.abs(y - M.side.line[0][1]) < 1.4))) && !byGate(x, y) && !solid(x, y);
     else ok = [Math.floor(x), Math.ceil(x)].every(a => [Math.floor(y), Math.ceil(y)].every(b => kind[b * M.cols + a] !== 2 || (a !== Math.round(x) && b !== Math.round(y)))) && kind[Math.round(y) * M.cols + Math.round(x)] === 0 && M.away(x, y) >= .72 && !(river && M.away(x, y, river) < .8);
     if (ok) { M.sites.push([x, y]); M._site.add(y * 4096 + x * 4); }
   }

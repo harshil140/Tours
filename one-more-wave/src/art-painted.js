@@ -374,7 +374,7 @@ if (ice && this.iceFront) this.iceFront(e, px, foot, W, k);
       for (let i = 0; i < 6; i++) { const q = (time * .45 + i / 6) % 1; this.blob('#c98bff', rx + Math.sin(i * 9 + q * 5) * 15 * k, ry - (18 + q * 44) * k, 4 * (1 - q) * k, 1 - q); }
       c.globalCompositeOperation = 'source-over';
     };
-    open(a); if (MAP.rift2()) open(MAP.side.at[1], MAP.riftX()); /* the second one glows from the start too, though nobody comes out of it yet (the player's wish: no dark hole) */
+    open(a); for (const [x, y] of MAP.rifts()) open(y, x); /* the second one glows from the start too, though nobody comes out of it yet (the player's wish: no dark hole) */
 
     const own = IMG['gate_' + MAP.id], castle = own || IMG.gate, GW = 72, GH = GW * castle.naturalHeight / castle.naturalWidth; /* own: set into this map's ground by tools/gate.py */
     const gate = this.budget('pgate' + st, 'pgate' + st + gf + (own ? MAP.id : gz > 1 ? 'b' : ''), 96 * gz, 112 * gz, 48 * gz, 98 * gz, g => {

@@ -15,8 +15,8 @@ if WIDE:
     if E.get('coast'): a = D['islands'][0]; i = a.index([2.3, -1.1]); j = a.index([11, 16.9]); D['islands'][0] = E['coast'] + a[i - 1:j + 1] + E['back']
     D['islands'] = D['islands'] + E['islands'] if E.get('islands') else D.get('islands')
 RES = 16                                   # samples per tile
-X0, Y0, X1, Y1 = (-5.0, -6.0, 36.0, 21.0) if not (D.get('islands') or D.get('theme') in ('desert', 'autumn', 'ruins', 'winter')) else (float(np.floor(D['view'][0] - 1.5)), -6.0, float(np.ceil(D['view'][2] + 1.5)), 21.0)
-if D.get('theme') in ('sky', 'harbour'): Y0 = -12.0
+X0, Y0, X1, Y1 = (-5.0, -6.0, 36.0, 21.0) if not (D.get('islands') or D.get('theme') in ('desert', 'autumn', 'ruins', 'winter', 'garden')) else (float(np.floor(D['view'][0] - 1.5)), -6.0, float(np.ceil(D['view'][2] + 1.5)), 21.0)
+if D.get('theme') in ('sky', 'harbour', 'garden'): Y0 = -12.0
 if WIDE: X0, Y0, X1, Y1 = [float(v) for v in (np.floor(D['view'][0] - 1.5), np.floor(D['view'][1] - 2), np.ceil(D['view'][2] + 1.5), np.ceil(D['view'][3] + 4))]    # a little more than the picture shows
 nx, ny = int((X1 - X0) * RES) + 1, int((Y1 - Y0) * RES) + 1
 xs, ys = np.linspace(X0, X1, nx), np.linspace(Y0, Y1, ny); XX, YY = np.meshgrid(xs, ys)
@@ -40,10 +40,13 @@ def curve(pts, step=.05):                  # the same curve as OMW.curve in core
 road, river = curve(D['way']), curve(D['river']); main = len(road)
 if D.get('side'): z = np.array(D['side'][-1]); j = np.argmin(np.hypot(*(road - z).T)); road = np.r_[road, curve(D['side'][:-1] + [road[j].tolist()])]      # the side road follows on
 if D.get('twin'): road = np.r_[road, curve(D['twin'])]      # a second road with an end of its own
+for o in D.get('others', []): road = np.r_[road, curve(o)]      # more roads, each with a gate of its own
 flat = np.c_[XX.ravel(), YY.ravel()]
 def to(line): d, i = cKDTree(line).query(flat); return d.reshape(XX.shape), i.reshape(XX.shape)
 dRoad, iRoad = to(road); dRiver, _ = to(river)
 if D.get('lake'): lx, ly, lw, lh = D['lake']; dRiver = np.minimum(dRiver, .55 + (np.hypot((XX - lx) / lw, (YY - ly) / lh) - 1) * min(lw, lh) + .05 * np.sin(np.arctan2(YY - ly, XX - lx) * 5))
+
+for px_, py_, pw_, ph_ in D.get('ponds', []): dRiver = np.minimum(dRiver, .55 + (np.hypot((XX - px_) / pw_, (YY - py_) / ph_) - 1) * min(pw_, ph_))      # garden ponds, clean ovals
 
 def inside(poly):
     from matplotlib.path import Path
@@ -85,6 +88,7 @@ H = H * (1 - cut) + rh[iRoad] * cut
 H = H - .05 * smooth(1 - dRoad / .5)                                                   # worn into the ground
 bed = smooth(1 - (dRiver - .42) / .42) * keep if not SEA else smooth((1.0 - dRiver) / 1.05); H = H * (1 - bed) + (-.62) * bed
 if SKY: bed = smooth((.62 - dRiver) / .26); H = (H + .62 * smooth((1.0 - dRiver) / 1.05)) * 0 + noise(5, 3, 2) * .05 + noise(1.1, 41) * .02; H = H * (1 - cut) + rh[iRoad] * cut - .05 * smooth(1 - dRoad / .5); H = H * (1 - bed) - 3.7 * bed
+elif D.get('theme') == 'garden': bed = smooth((.64 - dRiver) / .16); H = H * 0 + .1 - .025 * smooth(1 - dRoad / .5); H = H * (1 - bed) - .75 * bed
 elif D.get('quays'): bed = smooth((.64 - dRiver) / .14); H = noise(5, 3, 2) * .02 * 0 + .12; H = H - .03 * smooth(1 - dRoad / .5); H = H * (1 - bed) - (1.0 + .5 * smooth(-dRiver / 2.5)) * bed
 elif SEA: H = H - 1.1 * smooth((-.1 - dRiver) / 2.4) + noise(1.3, 9) * .07 * smooth((.4 - dRiver) / .6)
 if WIDE and not SEA and not D.get('nofall') and D.get('theme') != 'snow':      # above the fall the river comes from far away, through the high forest
@@ -108,7 +112,7 @@ def crowns():                                            # where a tree covers w
         if r > .28: out.append([round(x, 2), round(cy, 2), round(float(r), 2)])
     return out
 sea = ''
-if SEA: wet = ''.join('1' if v else '0' for v in (S(dRiver) < .55).ravel()); sea = ", sea: '%s'" % ''.join('%x' % int(wet[i:i + 4].ljust(4, '0'), 2) for i in range(0, len(wet), 4))      # open water, every quarter tile
+if SEA or D.get('ponds'): wet = ''.join('1' if v else '0' for v in (S(dRiver) < .55).ravel()); sea = ", sea: '%s'" % ''.join('%x' % int(wet[i:i + 4].ljust(4, '0'), 2) for i in range(0, len(wet), 4))      # open water, every quarter tile
 RELIEF = os.path.join(SRC, 'relief.js'); lines = [l for l in open(RELIEF) if l.startswith('OMW_RELIEF.') and not l.startswith('OMW_RELIEF.%s ' % MAP)]
 lines.append("OMW_RELIEF.%s = { x: %d, y: %d, w: %d, h: %d, g: %d, lift: %s, crag: '%s', trees: %s%s };\n" % (MAP, gx0, gy0, gw, gh, G, json.dumps(text), bits, json.dumps(crowns(), separators=(',', ':')), sea))
 if not WIDE: open(RELIEF, 'w').write("'use strict';\n/* Written by tools/world/terrain.py, one line per rendered map: heights and cliffs, every quarter tile. Do not edit. */\nglobalThis.OMW_RELIEF = {};\n" + ''.join(sorted(lines)))

@@ -47,6 +47,7 @@
     blossom: { lamps: [], stone: [[0.9,3.75],[7.4,1.85],[10.2,1.35],[12.1,5.2],[9.0,7.95],[5.4,7.95],[0.45,9.8],[3.4,11.2],[7.4,13.35],[10.6,11.7],[9.0,14.9]], glow: [[10.4, 14.35, .8, .1], [10.4, 13.8, .7, .1], [1.25, 14.95, .7, .06], [2.15, 14.95, .7, .06]] },
     lagoon: { lamps: [], glow: [[5.1, -2.35, 1.5, .14], [11.2, 3.75, .9, .05], [-4.2, 7.55, .9, .05], [7.7, 15.45, .8, .05]] },
     monsoon: { lamps: [], glow: [[-.65, 8.2, 1.9, .14], [5.5, -1.3, 1.1, .06], [9.9, 5.6, 1.1, .06], [10.6, 11.3, 1.1, .06]] },
+    garden: { lamps: [], glow: [[5.5,-3.0,0.75,0.05],[7.1,-3.0,0.75,0.05],[8.6,-3.0,0.75,0.05],[10.1,-3.0,0.75,0.05],[14.5,-3.0,0.75,0.05],[16.0,-3.0,0.75,0.05],[17.5,-3.0,0.75,0.05],[19.1,-3.0,0.75,0.05],[12.3,-2.9,1.2,0.1],[12.3,-4.0,0.9,0.06],[12.3,0.7,1.1,0.08,"#8fd8ff"]] },
     harbour: { lamps: [], glow: [[-2.3,-1.64,0.8,0.05],[0.64,-1.6,0.8,0.05],[3.88,-1.63,0.8,0.05],[6.82,-1.63,0.8,0.05],[11.57,-1.62,0.8,0.05],[14.76,-1.61,0.8,0.05],[17.75,-1.62,0.8,0.05],[21.09,-1.7,0.8,0.05],[24.23,-1.62,0.8,0.05],[8.55,-2.5,0.8,0.06],[5.5,8.58,1.7,0.16],[4.2,-0.2,0.7,0.05],[11.6,-0.3,0.7,0.05],[16.9,-0.2,0.7,0.05],[21.0,-0.25,0.7,0.05]] },
     sky: { lamps: [], glow: [[7.0, .45, 1.1, .1], [8.2, 4.95, 1.1, .1], [15.1, 1.45, 1.1, .1], [22.0, .65, 1.1, .1], [18.6, 5.9, 1.1, .1], [17.0, -2.6, 1.2, .1, '#8fe6ff'], [24.3, -.2, .9, .1], [9.3, 10.1, .9, .1]] },
     winter: { lamps: [], glow: [[.9, 2.0, .9, .1], [7.3, 2.0, .9, .1], [10.4, 4.3, .9, .1], [-2.7, 6.2, .9, .1], [11.2, 12.1, .9, .1], [-3.0, 16.1, .9, .1], [4.4, 17.4, .9, .1], [9.6, 16.4, .9, .1], [-3.4, 10.8, .9, .1], [11.6, 7.5, .9, .1], [-3.2, 1.6, 1.1, .12], [-.5, 2.2, 1.2, .1], [9.1, 9.5, 1.1, .1], [9.1, 5.8, .7, .1], [-1.15, 8.1, .7, .1], [4.1, 6.1, .9, .06]] },
@@ -59,7 +60,7 @@
   /* street lamps line the road, now left, now right, wherever there is dry level ground beside it */
   const street = () => {
     if (of === MAP.id && posts) return posts; of = MAP.id; const out = (LIVE[MAP.id] || { lamps: [] }).lamps.map(([x, y, u, v]) => ({ x, y, u, v, own: true })).concat((LIVE[MAP.id] || {}).stone ? LIVE[MAP.id].stone.map(([x, y]) => ({ x, y, u: x, v: y - MAP.lift(x, y) - .47, own: true })) : [], Art.torches(MAP.id).map(([x, y]) => ({ x, y, u: x, v: y - MAP.lift(x, y) - .62, own: true, fire: true }))), p = {}, q = {};
-    if (!(LIVE[MAP.id] || {}).stone) for (const lane of MAP.side ? [0, 1] : [0]) for (let d = MAP.start(lane) + 3, side = 1; d < (lane && !MAP.side.exit ? MAP.side.join : MAP.length - 2); d += .5) {
+    if (!(LIVE[MAP.id] || {}).stone) for (const lane of [0, ...MAP.sides.map((s, i) => i + 1)]) for (let d = MAP.start(lane) + 3, side = 1; d < (lane && !MAP.side.exit ? MAP.side.join : MAP.length - 2); d += .5) {
       MAP.pos(d, p, lane); MAP.pos(d + .1, q, lane); const l = Math.hypot(q.x - p.x, q.y - p.y) || 1, nx = -(q.y - p.y) / l, ny = (q.x - p.x) / l;
       for (const k of [side, -side]) {
         const x = p.x + nx * k * .74, y = p.y + ny * k * .74; if (x < 1 || x > MAP.cols - (MAP.def.fit ? 1 : 2.6) || out.some(o => Math.hypot(o.x - x, o.y - y) < 4.3)) continue;
@@ -106,7 +107,7 @@
         for (const [x, y] of this.fires || []) lit(x, y, s * 3.2, '#ff9a4a', n * (.72 + .08 * Math.sin(T * 9 + x) + .05 * Math.sin(T * 23 + y)));
         for (const t of run.towers) lit(X(t.x, t.y), Y(t.x, t.y) - s * .25, s * 1.35, TONE[t.type] || '#ff9c40', n * (this.view.selected === t ? .8 : .5));
         const hero = sim.hero; if (hero && !hero.dead) lit(X(hero.x, hero.y), Y(hero.x, hero.y) - s * .2, s * 1.4, '#ffa650', n * .5);
-        lit(X(0, MAP.way[0][1]), Y(0, MAP.way[0][1]), s * 3, '#a06cff', n * .8); if (MAP.rift2()) lit(X(MAP.riftX(), MAP.side.at[1]), Y(MAP.riftX(), MAP.side.at[1]), s * 3, '#a06cff', n * .8);
+        lit(X(0, MAP.way[0][1]), Y(0, MAP.way[0][1]), s * 3, '#a06cff', n * .8); for (const [x, y] of MAP.rifts()) lit(X(x, y), Y(x, y), s * 3, '#a06cff', n * .8);
         for (const [ex, ey] of MAP.ends()) lit(X(ex, ey), Y(ex, ey) - s * .4, s * 3.4, warm, n * .85);
         let m = 0; for (const e of sim.enemies) if (!e.dead && e.out > .6 && m++ < 40) { const fire = e.burnN > 0; lit(X(e.x, e.y), Y(e.x, e.y) - s * .2, s * (fire ? 1.3 : e.boss ? 1.9 : .8), fire ? '#ff8a3a' : e.boss ? '#ff9a80' : '#c8ccff', n * (fire ? .6 : .34)); }
       }

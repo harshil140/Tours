@@ -172,26 +172,26 @@
     /* the enemies of the current wave, from `from` seconds on */
     line(from) {
       const queue = [], plan = OMW.lanes(OMW.wavePlan(this.run.seed, this.wave, this.diffId, this.run.mode), this.wave);
-      let at = 0.6, at2 = 1.6;
+      const late = MAP.sides.map(() => 1.6); let at = 0.6; /* late: the clock of every other rift */
       const lords = plan.filter(g => g.boss);
       /* at a fork they come out of one rift in one line, and go left and right in turn */
       if (MAP.side && MAP.side.fork) for (let i = 0; i < plan.length; i++) { const g = plan[i], h = plan[i + 1]; if (!g.boss && h && !h.boss && h.lane && !g.lane && h.type === g.type) { plan.splice(i, 2, { ...g, count: g.count + h.count, turns: true }); } }
       /* a marching column, never a heap (the player's wish: at most two side by side): the small quick ones two abreast, the rest one behind another, each a clear step behind the one ahead.
          Where two roads are open at once, each road carries one file, so that the stretch they share holds two */
-      const both = MAP.side && !MAP.side.fork && plan.some(g => g.lane), speed = type => OMW.ENEMIES[type].speed * OMW.PACE * (this.diff ? this.diff.speed : 1);
+      const both = MAP.side && !MAP.side.fork && !MAP.side.meet && plan.some(g => g.lane), speed = type => OMW.ENEMIES[type].speed * OMW.PACE * (this.diff ? this.diff.speed : 1);
       for (const g of plan) {
         if (g.boss) continue;
-        const pair = !both && OMW.PAIRS[g.type] ? 2 : 1, row = i => (both ? (g.lane ? 1 : -1) : pair === 2 ? (i % 2 ? 1 : -1) : 0), lane = i => (g.turns ? Math.floor(i / pair) % 2 : g.lane ? 1 : 0);
+        const pair = !both && OMW.PAIRS[g.type] ? 2 : 1, row = i => (both ? (g.lane ? 1 : -1) : pair === 2 ? (i % 2 ? 1 : -1) : 0), lane = i => (g.turns ? Math.floor(i / pair) % 2 : g.lane || 0);
         const beat = { swarm: 0.17, runner: 0.38, hound: 0.6, tank: 1.0, raven: 0.7, jelly: 0.8 }[g.type] || 0.65, gap = Math.max(beat * OMW.BREATH * OMW.HORDE.gap, (OMW.STEP[g.type] || 0.6) / speed(g.type)); /* a slower march must not press them closer together */
         /* shield bearers walk among the others, beside the file; ravens overtake them */
         if ((g.type === 'pavise' || g.type === 'watcher' || g.type === 'raven') && plan.length > 1) { for (let i = 0; i < g.count; i++) queue.push({ at: g.type === 'raven' ? 3 + i * gap : at + 0.8 + i * 2.6 * OMW.BREATH, type: g.type, lane: lane(i), row: g.type === 'raven' ? 0 : 1 }); continue; }
         /* both rifts pour out at the same time */
-        if (g.lane) { for (let i = 0; i < g.count; i++) { queue.push({ at: at2, type: g.type, lane: 1, row: row(i) }); if (i % pair === pair - 1) at2 += gap; } at2 += 0.9; continue; }
+        if (g.lane) { for (let i = 0; i < g.count; i++) { queue.push({ at: late[g.lane - 1], type: g.type, lane: g.lane, row: row(i) }); if (i % pair === pair - 1) late[g.lane - 1] += gap; } late[g.lane - 1] += 0.9; continue; }
         for (let i = 0; i < g.count; i++) { queue.push({ at, type: g.type, lane: lane(i), row: row(i) }); if (i % pair === pair - 1) at += gap; }
         at += 0.9;
       }
       /* one boss walks last; of several the first comes in the middle (or after a third), the last at the end */
-      const end = Math.max(0, ...queue.map(q => q.at)); lords.forEach((g, i) => queue.push({ at: (end + 1.5) * (i + 1) / lords.length, type: g.type, lane: g.lane ? 1 : 0 }));
+      const end = Math.max(0, ...queue.map(q => q.at)); lords.forEach((g, i) => queue.push({ at: (end + 1.5) * (i + 1) / lords.length, type: g.type, lane: g.lane || 0 }));
       for (const q of queue) q.at += from;
       return queue.sort((a, b) => a.at - b.at);
     }
@@ -225,7 +225,7 @@
       const d = OMW.ENEMIES[type], diff = this.diff;
       const hp = safe(d.hp * (d.boss ? 1 + OMW.BOSS_HP * Math.max(0, this.wave - 5) : 1) * OMW.hpScale(this.wave) * diff.hp * MAP.tough(this.wave, d.boss) * (d.boss ? OMW.bossShare(this.wave) : 1) * (this.woken ? OMW.WEALTH.hp : 1));
       const e = {
-        id: this.nextEnemy++, type, def: d, boss: d.boss || null, lane: lane ? 1 : 0, d: dist ? Math.max(dist, MAP.start(lane)) : MAP.start(lane), out: 0, rush: 1, rushT: 0, x: 0, y: 0,
+        id: this.nextEnemy++, type, def: d, boss: d.boss || null, lane: lane || 0, d: dist ? Math.max(dist, MAP.start(lane)) : MAP.start(lane), out: 0, rush: 1, rushT: 0, x: 0, y: 0,
         hp, maxHp: hp, baseHp: hp / diff.hp, shield: hp * ((d.shield || 0) + diff.shield), armor: d.armor * (1 + 0.14 * (this.wave - 1)),
         speed: d.speed * OMW.PACE * diff.speed * (1 - this.pk.mire) * (0.95 + this.rng.next() * 0.1),
         burnN: 0, burnT: 0, burnDps: 0, burnSrc: null, poisonN: 0, poisonT: 0, poisonDps: 0, poisonSrc: null, poisonMax: 60,
@@ -328,7 +328,7 @@
     }
     /* each soldier's own spot: staggered along the road, alternating sides */
     post(d, i, out) {
-      const step = [0, -0.4, 0.4, -0.8, 0.8, -1.2, 1.2][i % 7], at = d < 0 ? -Math.max(0.8, Math.min(MAP.side.len, -d + step)) : Math.max(0.8, Math.min(MAP.length - 0.3, d + step));
+      const step = [0, -0.4, 0.4, -0.8, 0.8, -1.2, 1.2][i % 7], n = d < 0 && MAP.named(d), at = d < 0 ? MAP.name(n.lane, Math.max(0.8, Math.min(MAP.road(n.lane).len, n.q + step))) : Math.max(0.8, Math.min(MAP.length - 0.3, d + step));
       const q = MAP.pos(d < 0 ? at - 0.1 : Math.min(MAP.length, at + 0.1), {});
       MAP.pos(at, out);
       const dx = q.x - out.x, dy = q.y - out.y, len = Math.hypot(dx, dy) || 1, side = i % 2 ? 0.17 : -0.17;
@@ -392,9 +392,13 @@
     /* a skeleton starts at the stretch of road nearest the gate that its shrine can see, and walks back to the portal */
     raise(t, s) {
       if (this.minions.length >= 40) return;
-      const p = {};
+      const p = {}, s2 = s.range * s.range;
       let d = -1;
       for (let q = MAP.length; q > 0; q -= 0.25) { MAP.pos(q, p); if ((p.x - t.x) ** 2 + (p.y - t.y) ** 2 <= s.range * s.range) { d = q; break; } }
+      if (MAP.sides.length > 1) { /* they set out on whichever roads the shrine can see, in turn */
+        const see = []; MAP.sides.forEach((s, n) => { if (OMW.shares(this.wave)[n + 1]) for (let q = s.len; q > 0; q -= 0.25) { MAP.pos(MAP.name(n + 1, q), p); if ((p.x - t.x) ** 2 + (p.y - t.y) ** 2 <= s2) { see.push([s.start + q, n + 1]); break; } } }); if (d >= 0) see.push([d, 0]); if (!see.length) return;
+        const [at, on] = see[this.minions.length % see.length], m = { d: at, lane: on, x: 0, y: 0, tower: t, dmg: s.damage * s.ex.skull, ex: s.ex }; MAP.pos(at, m, on); this.minions.push(m); this.synergy('Raise Dead', t.x, t.y); return;
+      }
       let lane = 0; if (d < 0 && MAP.side) for (let q = MAP.side.len; q > 0; q -= 0.25) { MAP.pos(-q, p); if ((p.x - t.x) ** 2 + (p.y - t.y) ** 2 <= s.range * s.range) { d = MAP.side.start + q; lane = 1; break; } }
       if (!lane && d >= 0 && MAP.side && MAP.side.exit && OMW.rift(this.wave) && this.minions.length % 2) for (let q = MAP.side.len; q > 0; q -= 0.25) { MAP.pos(MAP.side.start + q, p, 1); if ((p.x - t.x) ** 2 + (p.y - t.y) ** 2 <= s.range * s.range) { d = MAP.side.start + q; lane = 1; break; } } /* towards the other rift, if its road is in reach too */
       if (d < 0) return;

@@ -164,6 +164,13 @@
       v('pavise2 runner10 regen3'), v('tank4 jelly6', 'splitter6 raven5'), v('watcher2 hound8 grunt6'), v('shield8 swarm20'), v('grunt8 shade1'),
       v('pavise2 tank5 raven6'), v('splitter7 regen7', 'hound11 jelly6'), v('swarm28 raven8'), v('watcher3 shield8 tank4'), v('hound8 jelly5 devourer1')
     ],
+    /* the palace garden: every group comes from two sides at once and later from three, so groups are even and mixed; birds and jellies over the hedges, guards in step */
+    garden: [
+      v('grunt8'), v('swarm12 grunt4'), v('runner6 grunt4', 'raven4 grunt4'), v('shield4 grunt6'), v('grunt6 colossus1'),
+      v('hound6 grunt4'), v('jelly4 raven4', 'swarm16 grunt4'), v('splitter4 runner6'), v('shield5 regen4'), v('swarm14 brood1'),
+      v('pavise2 hound6 grunt5'), v('raven6 jelly5', 'tank4 runner8'), v('watcher2 swarm18'), v('shield6 splitter4'), v('jelly6 shade1'),
+      v('tank4 raven5 grunt6'), v('pavise2 hound9', 'watcher2 jelly7'), v('swarm26 splitter4'), v('shield7 tank4 raven4'), v('hound7 regen4 devourer1')
+    ],
     /* the harbour: rats in swarms off the ships, jellies out of the water, ravens for gulls, and guards who came by sea */
     harbour: [
       v('grunt6'), v('swarm12', 'jelly3 grunt3'), v('runner4 grunt4'), v('jelly4 swarm8', 'raven4 grunt4'), v('grunt6 brood1'),
@@ -237,10 +244,17 @@
   /* Deterministic composition for (seed, wave), so the preview always matches combat. */
   /* once the second rift is open a share of every group comes out of it: a trickle at first, close to half later on */
   OMW.rift = wave => { const s = OMW.MAP.side; return s && s.fork ? 0.5 : s && s.exit ? (wave < s.from ? 0 : Math.min(0.5, 0.3 + 0.05 * (wave - s.from))) : s && wave >= s.from ? Math.min(0.36, 0.14 + 0.025 * (wave - s.from)) : 0; };
+  /* several roads: how much of a wave comes down each, lane 0 first. A gate that has just opened sends half of its share for two waves */
+  OMW.shares = wave => { const w = [1, ...OMW.MAP.sides.map(s => (wave < s.from ? 0 : s.share * (s.from > 1 && wave < s.from + 2 ? 0.5 : 1)))], n = w.reduce((a, b) => a + b, 0); return w.map(v => v / n); };
   /* the crown pays for a second line: a sum just before the second rift opens, and a little after every wave */
-  OMW.levy = wave => { const s = OMW.MAP.side; return !s || s.fork || wave < s.from - 1 ? 0 : wave < s.from ? 90 : 45; };
+  OMW.levy = wave => { const s = OMW.MAP.sides.length > 1 ? OMW.MAP.sides.find(s => s.from > 1) : OMW.MAP.side; return !s || s.fork || wave < s.from - 1 ? 0 : wave < s.from ? 90 : 45; };
   /* where both roads run their whole way apart, the bosses of a wave take turns: one by the first road, the next by the second */
   OMW.lanes = function (plan, wave) {
+    if (OMW.MAP.sides.length > 1) { /* every group parts among the open gates; the bosses of a wave take turns */
+      const w = OMW.shares(wave), open = w.map((v, i) => i).filter(i => w[i]), out = []; let b = Math.floor(wave / 5), turn = wave;
+      for (const g of plan) { if (g.boss) { out.push({ ...g, lane: open[b++ % open.length] }); continue; } const n = w.map(v => Math.floor(g.count * v)); let left = g.count - n.reduce((a, c) => a + c, 0); while (left-- > 0) n[open[turn++ % open.length]]++; n.forEach((c, lane) => { if (c) out.push({ ...g, count: c, lane }); }); }
+      return out;
+    }
     const share = OMW.rift(wave), out = [], own = share && OMW.MAP.side.exit; let b = Math.floor(wave / 5);
     for (const g of plan) { const n = g.boss ? (own && b++ % 2 ? g.count : 0) : own && OMW.MAP.side.fork ? g.count >> 1 : Math.round(g.count * share); if (g.count - n) out.push({ ...g, count: g.count - n, lane: 0 }); if (n) out.push({ ...g, count: n, lane: 1 }); }
     return out;

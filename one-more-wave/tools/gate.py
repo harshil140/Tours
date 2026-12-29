@@ -4,7 +4,7 @@ import os, sys, numpy as np
 from PIL import Image
 from scipy import ndimage as nd
 P = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'painted')
-for ID in sys.argv[1:] or ('citadel', 'gorge', 'temple', 'blossom', 'lagoon', 'monsoon', 'desert', 'autumn', 'ruins', 'winter', 'sky', 'harbour'):      # name one land to leave the others as they are
+for ID in sys.argv[1:] or ('citadel', 'gorge', 'temple', 'blossom', 'lagoon', 'monsoon', 'desert', 'autumn', 'ruins', 'winter', 'sky', 'harbour', 'garden'):      # name one land to leave the others as they are
     im = np.asarray(Image.open(P + '/gate.webp').convert('RGBA')).astype('f4') / 255; k = 2; im = nd.zoom(im, (k, k, 1), order=3).clip(0, 1); h, w = im.shape[:2]; rgb, al = im[..., :3].copy(), im[..., 3].copy(); r = np.random.default_rng(4)
     yy, xx = np.mgrid[0:h, 0:w]; blue = (rgb[..., 2] > rgb[..., 0] * 1.35) & (al > .1) & (yy < h * .3); al[nd.binary_dilation(blue, iterations=3 * k) & (rgb[..., 0] < rgb[..., 2] * 1.05) & (yy < h * .3)] = 0      # the game flies its own pennants
     solid = al > .5; low = np.where(solid.any(0), h - 1 - solid[::-1].argmax(0), 0).astype('f4'); u = np.arange(w) / w

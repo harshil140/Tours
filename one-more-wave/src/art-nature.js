@@ -66,7 +66,7 @@
     clear() { live.length = showers.length = 0; }
   };
   /* how each land is glad when a wave is cleared */
-  Art.Nature.GLAD = { blossom: ['petal'], lagoon: ['bubble', 'bubble', 'drop'], monsoon: ['rain', 'rain', 'rain', 'leaf'], desert: ['dry'], autumn: ['maple'], ruins: ['seed', 'seed', 'leaf'], winter: ['snow'], sky: ['petal', 'seed', 'leaf'], harbour: ['drop', 'petal', 'bubble'] };
+  Art.Nature.GLAD = { blossom: ['petal'], lagoon: ['bubble', 'bubble', 'drop'], monsoon: ['rain', 'rain', 'rain', 'leaf'], desert: ['dry'], autumn: ['maple'], ruins: ['seed', 'seed', 'leaf'], winter: ['snow'], sky: ['petal', 'seed', 'leaf'], harbour: ['drop', 'petal', 'bubble'], garden: ['petal', 'petal', 'seed'] };
 
   /* ---------- the start page ---------- embers rise from the torches of the marching army, fireflies wander among the trees. A pure function of time, over the picture and under the snow */
   const hash = n => { const v = Math.sin(n * 91.7) * 43758.5; return v - Math.floor(v); };

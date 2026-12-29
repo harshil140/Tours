@@ -180,6 +180,7 @@
     drawImpacts.call(this, X, Y);
     const c = this.c, k = this.scale / Art.TILE, a = AIR[nameOf(OMW.themeOf(MAP.id))], T = this.time;
     const wrap = (v, m) => ((v % m) + m) % m;
+    if (MAP.id === 'garden') return Art.gardenAir(this, X(0, 0), Y(0, 0), T);
     if (MAP.id === 'harbour') return Art.harbourAir(this, X(0, 0), Y(0, 0), T);
     if (MAP.id === 'sky') return Art.cloudAir(this, X(0, 0), Y(0, 0), T);
     if (MAP.id === 'winter') Art.auroraAir(this, X(0, 0), Y(0, 0), T);

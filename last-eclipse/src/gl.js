@@ -9,7 +9,9 @@
   precision mediump float; in vec2 vu; in vec4 vc; in vec4 vm; uniform sampler2D a, b, g, h, z, pt; uniform vec3 pal[30]; out vec4 o;
   void main(){ float k = vm.x * 255.;
     if (k > 4.5 && k < 5.5) { /* magic: the picture holds heat, the palette makes colour of it: dark edge, rich colour, glowing core */ vec4 q = texture(z, vu); int i = int(vm.w * 255. + .5) * 3; float e = q.r / max(q.a, .004); vec3 c = e < .5 ? mix(pal[i], pal[i + 1], e * 2.) : mix(pal[i + 1], pal[i + 2], e * 2. - 1.); q.a *= vc.a; o = vec4(c * vc.rgb * q.a, q.a * (1. - vm.y)); return; }
-    vec4 t = k < .5 ? texture(a, vu) : k < 1.5 ? texture(b, vu) : k < 2.5 ? texture(g, vu) : k < 4.5 ? texture(h, vu) : texture(pt, vu); t.rgb = mix(t.rgb * vc.rgb, vec3(t.a), vm.z); t *= vc.a; o = vec4(t.rgb, t.a * (1. - vm.y)); }`;
+    vec4 t = k < .5 ? texture(a, vu) : k < 1.5 ? texture(b, vu) : k < 2.5 ? texture(g, vu) : k < 4.5 ? texture(h, vu) : texture(pt, vu);
+    if (k > 3.5 && k < 4.5 && vm.w > .001) { /* the hero in moonlight: only how bright it is counts, not its colour */ float l = dot(t.rgb, vec3(.36, .44, .2)) / max(t.a, .004); t.rgb = mix(mix(vec3(.05, .11, .34), vec3(.36, .6, 1.), smoothstep(.02, .42, l)), vec3(.95, .99, 1.), smoothstep(.4, .85, l)) * t.a; }
+    t.rgb = mix(t.rgb * vc.rgb, vec3(t.a), vm.z); t *= vc.a; o = vec4(t.rgb, t.a * (1. - vm.y)); }`;
   const GV = `#version 300 es
   layout(location=0) in vec2 p; out vec2 v; void main(){ v = p * .5 + .5; v.y = 1. - v.y; gl_Position = vec4(p, 0., 1.); }`;
   /* the ground: grass, violet heath and old paving. A small map (m) tells where which of them lies; the grass creeps into the joints of the stones. Every picture is looked up at two places and blended, so that no square repeats before the eye.

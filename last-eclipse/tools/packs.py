@@ -6,9 +6,10 @@ from scipy import ndimage as nd
 H = os.path.dirname(os.path.abspath(__file__)); A = os.path.join(H, '..', 'src', 'art'); P = sys.argv[1]; PARTS = sys.argv[2:] or ['fx', 'ui']
 def find(n): return Image.open([f for f in glob.glob(P + '/**/*.png', recursive=True) if os.path.basename(f).startswith(n)][0]).convert('RGBA')
 F = lambda im: np.asarray(im).astype(float) / 255; I = lambda a: Image.fromarray((np.clip(a, 0, 1) * 255).round().astype('uint8')); sm = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
-def flames(im):             # a glowing violet stroke as fire: from deep red over orange to pale yellow, by its fine structure (the green in it)
+RAMPS = {'fire': ([.35, .8, 1, 1, 1], [.02, .13, .36, .68, .93], [.02, .02, .04, .14, .6]), 'jade': ([.01, .03, .14, .5, .9], [.16, .5, .82, .98, 1], [.12, .34, .5, .66, .88]), 'tide': ([.02, .05, .16, .5, .9], [.1, .32, .66, .9, 1], [.4, .85, 1, 1, 1]), 'gold': ([.3, .72, .96, 1, 1], [.14, .42, .7, .88, .98], [.04, .1, .24, .52, .88]), 'ice': ([.06, .16, .4, .7, .96], [.16, .42, .72, .92, 1], [.4, .75, .95, 1, 1])}
+def flames(im, ramp='fire'):             # a glowing violet stroke as fire: from deep red over orange to pale yellow, by its fine structure (the green in it)
     a = F(im); g, al = a[..., 1], a[..., 3]; q = im.width * .047; near = nd.gaussian_filter(g * al, q) / (nd.gaussian_filter(al, q) + .02); l = np.clip(.55 * g + .45 * np.clip((g - near) * 2.2 + .45, 0, 1), 0, 1); K = [0, .3, .5, .72, .95]
-    return I(np.dstack([np.interp(l, K, v) for v in ([.35, .8, 1, 1, 1], [.02, .13, .36, .68, .93], [.02, .02, .04, .14, .6])] + [al * np.interp(l, [0, .35, 1], [.42, .78, .94]) * np.clip(a[..., :3].max(-1) * 1.5, 0, 1)]))
+    return I(np.dstack([np.interp(l, K, v) for v in RAMPS[ramp]] + [al * np.interp(l, [0, .35, 1], [.42, .78, .94]) * np.clip(a[..., :3].max(-1) * 1.5, 0, 1)]))
 def cells(im, c, r): w, h = im.width / c, im.height / r; return [im.crop((round(i * w), round(j * h), round((i + 1) * w), round((j + 1) * h))) for j in range(r) for i in range(c)]
 def black(im): a = F(im)[..., :3]; m = a.max(-1); al = sm(.03, .16, m) * np.clip(m * 1.15, 0, 1); return I(np.dstack([a / np.maximum(m, .02)[..., None] * np.minimum(1, m * 1.15 + .12)[..., None], al]))      # light painted on black: brightness becomes alpha
 def clean(im):              # sheets with alpha: a milky veil of grey fog lies round some shapes; what is pale, thin and without colour goes
@@ -29,6 +30,11 @@ if 'fx' in PARTS:           # one big sheet of painted effects: b_<sheet><n> bur
         if k == 'glaive': sheet_[1:] = [flames(c) for c in cells(find(ATLAS['greatsword'][0]), 3, 3)[1:]]       # the player wants a flat round sweep, not the rising bird
         for i, c in enumerate(sheet_):
             s = 210 / max(c.size); im = clean(c).resize((round(c.width * s), round(c.height * s)), Image.LANCZOS); q, b = trim(im, 8); items.append(('w_%s%d' % (k, i), q, im.width / 2 - b[0], im.height / 2 - b[1]))
+    for k, ramp in (('jade', 'jade'), ('tide', 'tide')):      # the same round sweep for the naginata and the chain (the painted naginata strokes carried a skull: never used)
+        for i, c in enumerate(cells(find(ATLAS['greatsword'][0]), 3, 3)[1:], 1): s = 210 / max(c.size); im = flames(clean(c), ramp); im = im.resize((round(c.width * s), round(c.height * s)), Image.LANCZOS); q, b = trim(im, 8); items.append(('w_%s%d' % (k, i), q, im.width / 2 - b[0], im.height / 2 - b[1]))
+    items = [q for q in items if not (q[0].startswith('w_naginata') and q[0][-1] != '0')]
+    sw = trim(clean(cells(find(ATLAS['greatsword'][0]), 3, 3)[0]))[0].rotate(43, Image.BICUBIC, expand=True); sw = trim(sw, 60)[0]      # the swords that fall from the sky: the great sword in gold and in ice, point down
+    for n, ramp in (('sword', 'gold'), ('swordice', 'ice')): q = flames(sw, ramp); a = F(q); a[..., 3] = F(sw)[..., 3]; q = I(a); h = 330; q.resize((round(q.width * h / q.height), h), Image.LANCZOS).save(os.path.join(A, 'o_%s.webp' % n), quality=92)
     items.sort(key=lambda q: -q[1].height); W = 4096; x = y = 2; h = 0; pos = {}; sheet = Image.new('RGBA', (W, 4096))
     for n, im, ax, ay in items:
         if x + im.width + 3 > W: x = 2; y += h + 3; h = 0

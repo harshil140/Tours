@@ -107,10 +107,10 @@ def moth(k, mode, n):
     ball((.08, 0, z), (.13, .1, .1), m); ball((-.12, 0, z - .03), (.17, .085, .085), M('#8a68a8', .9, .1, 16)); ball((.24, 0, z + .04), (.1, .095, .09), m); [ball((.3, s * .065, z + .055), (.035, .04, .045), G('#7affd8', 2.)) for s in (-1, 1)]; [line([(.28, s * .03, z + .12), (.38, s * .1, z + .24), (.46, s * .19, z + .27)], .014, .02, M('#f4e6c8')) for s in (-1, 1)]
     for s in (-1, 1):
         up = .75 * fl + .25
-        def w(x0, x1, L, sw, mm, dz):
-            def fn(u, v): y = v * L; wid = math.sin(min(1, v * 1.15 + .12) * math.pi * .72 + .2) ; return ((x0 + x1) / 2 + (u - .5) * (x0 - x1) * wid - v * sw, s * (.06 + y * math.cos(up)), z + .03 + dz + y * math.sin(up))
-            cloth(fn, 8, 9, mm, .01); p = fn(.5, .62); ball(p, (.07, .055, .02), M('#ffe9b0', .7), rot(s * up)); ball((p[0], p[1], p[2] + .008), (.035, .03, .022), M('#4a2470'), rot(s * up))
-        w(.22, -.14, .58, .02, W1, 0); w(-.02, -.26, .4, .2, W2, -.02)
+        def wing(t0, t1, L, x0, mm, inner, dz, at):       # a fan of cloth from the shoulder; its edge swings in and out
+            def fan(k_, lift): return lambda u, v: (lambda t, r: (x0 + r * math.sin(t), s * (.05 + r * math.cos(t) * math.cos(up)), z + .03 + dz + lift + r * math.cos(t) * math.sin(up)))(t0 + (t1 - t0) * (u * .94 + .03 if k_ < 1 else u), max(.02, v) * L * k_ * (.66 + .34 * math.sin(math.pi * u) ** .8) * (1 - .07 * abs(math.cos(u * math.pi * 3.5)) * v))
+            cloth(fan(1, 0), 22, 9, mm, .01); cloth(fan(.8, .009), 20, 8, inner, .006); p = fan(1, .02)(at, .56); ball(p, (.085, .07, .016), M('#ffe9b0', .7), rot(s * up)); ball((p[0], p[1], p[2] + .008), (.045, .038, .016), M('#4a2470'), rot(s * up)); ball((p[0] + .012, p[1], p[2] + .02), .012, G('#ffffff', 1.4))
+        wing(-.12, 1.02, .62, .02, W2, W1, 0, .52); wing(-1.05, -.05, .46, -.06, M('#5a2a8c', .9), M('#9a55d0', .9), -.02, .5)
 def fox(k, mode, n): thornhound(k, mode, n, gl=G('#9ff4ff', .85), ey='#ffffff')
 # ---------- the two great ones ----------
 def stag(k, mode, n):       # Old Antler, the forest gone dark
@@ -151,7 +151,7 @@ def king(k, mode, n):       # the Marsh King: a toad as big as a hut, a crown of
         t, z = r_.uniform(.9, TAU - .9), r_.uniform(.15, 1.1); c = (math.cos(t) * math.cos(z) * .85 - .12, math.sin(t) * math.cos(z) * .89 * sq, .74 + math.sin(z) * .65 / sq); ball(B(*c), r_.uniform(.035, .085), wart if i % 5 else glo)
     for s, x, y, h_ in ((1, -.55, .2, .5), (-1, -.6, -.25, .62), (1, -.75, .02, .42)): line([B(x, y, 1.2), B(x - .06, y + s * .05, 1.2 + h_ * .6), B(x - .14 - .03 * math.sin(a), y + s * .1, 1.2 + h_)], .025, .014, M('#6a8a3a', .8)); lim(B(x - .14 - .03 * math.sin(a), y + s * .1, 1.2 + h_), B(x - .17 - .03 * math.sin(a), y + s * .12, 1.36 + h_), .05, .045, M('#7a4a2a', .9))
     lat([(.3, 0), (.33, .03), (.31, .13), (.29, .14), (.28, .02)], gold, B(.2, 0, hz + .33), R=rot(0, .1)); [lim(B(.22 + .3 * math.cos(t), .3 * math.sin(t), hz + .44), B(.24 + .36 * math.cos(t), .36 * math.sin(t), hz + .72 - .05 * (j % 2)), .06, .012, gold) for j, t in ((j, j * TAU / 7) for j in range(7))]; [ball(B(.22 + .33 * math.cos(t), .33 * math.sin(t), hz + .43), .045, glo) for t in (j * TAU / 7 + .45 for j in range(7))]
-CAST = {'hoodling': (hoodling, 1.15, 1.4, 1.07, 112, 8, 'walk', 0), 'hound': (thornhound, 1.8, 1.65, 1.05, 112, 8, 'walk', 0), 'gloomcap': (gloomcap, 1.05, 1.15, .84, 112, 8, 'walk', 1), 'brute': (brute, 1.75, 1.75, 1.2, 112, 8, 'walk', 0), 'cinder': (cinderling, 1., 1.2, .9, 112, 8, 'walk', 1), 'moth': (moth, 1.6, 1.6, 1.15, 112, 8, 'walk', 0), 'fox': (fox, 2., 1.75, 1.1, 100, 8, 'walk', 0), 'king': (king, 3.7, 3.2, 2.35, 92, 8, 'walk', 6), 'stag': (stag, 2.7, 3.3, 2.7, 104, 8, 'walk', 3), 'queen': (queen, 2.4, 3.1, 2.65, 104, 6, 'walk', 3)}
+CAST = {'hoodling': (hoodling, 1.15, 1.4, 1.07, 112, 8, 'walk', 0), 'hound': (thornhound, 1.8, 1.65, 1.05, 112, 8, 'walk', 0), 'gloomcap': (gloomcap, 1.05, 1.15, .84, 112, 8, 'walk', 1), 'brute': (brute, 1.75, 1.75, 1.2, 112, 8, 'walk', 0), 'cinder': (cinderling, 1., 1.2, .9, 112, 8, 'walk', 1), 'moth': (moth, 1.8, 1.9, 1.36, 112, 8, 'walk', 0), 'fox': (fox, 2., 1.75, 1.1, 100, 8, 'walk', 0), 'king': (king, 3.7, 3.2, 2.35, 92, 8, 'walk', 6), 'stag': (stag, 2.7, 3.3, 2.7, 104, 8, 'walk', 3), 'queen': (queen, 2.4, 3.1, 2.65, 104, 6, 'walk', 3)}
 DIRS = (-90, -45, 0, 45, 90)
 def outline(im, r=1.7, col=(24, 14, 34)):
     a = np.asarray(im).astype(float) / 255; al = a[..., 3]; big = np.clip(1.35 - nd.distance_transform_edt(al < .5) / r * .85, 0, 1) * (al < .999); big = np.maximum(nd.gaussian_filter(big, .45), al); o = np.zeros_like(a); c = np.array(col) / 255; o[..., 3] = big

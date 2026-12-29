@@ -12,17 +12,25 @@ def pack(items, W, Hm):        # items: (key, image); tallest first, row by row
     print('sheet', W, 'x', y + h); return out.crop((0, 0, W, min(Hm, (y + h + 3 + 3) // 4 * 4))), pos
 def trim(im, ax, ay): b = im.getchannel('A').point(lambda v: 255 if v > 4 else 0).getbbox() or (0, 0, 2, 2); return im.crop(b), ax - b[0], ay - b[1]
 def save(im, name, q): a = np.asarray(im).copy(); a[a[..., 3] == 0] = 0; Image.fromarray(a).save(os.path.join(A, name), quality=q, method=5, alpha_quality=95)
+def depth(im, kind):          # what was photographed as one flat glow gets an edge of light, a darker heart and some shape
+    a = np.asarray(im).astype(float) / 255; al = a[..., 3]; d = nd.distance_transform_edt(al > .5); m = max(2., d.max()); rim = np.exp(-np.maximum(d - 1, 0) / (m * .22)); y = np.linspace(0, 1, a.shape[0])[:, None]; l = a[..., :3].mean(-1); eye = np.clip((a[..., :3].min(-1) - .9) * 12, 0, 1) * (al > .5); mix = lambda p, q, t: np.array(p) * (1 - t[..., None]) + np.array(q) * t[..., None]
+    if kind == 'ghost': c = mix((.1, .34, .7), (.86, 1, 1), np.clip(rim * 1.05 + .25 * (1 - y), 0, 1)); out = al * (.42 + .58 * np.clip(rim + .15, 0, 1))
+    elif kind == 'dragon': c = a[..., :3] * (.62 + .62 * (1 - y))[..., None] * np.array([.8, .95, 1.05]); c = c + rim[..., None] * np.array([.22, .5, .55]); out = al
+    else: x = np.linspace(0, 1, a.shape[1])[None, :]; t = np.clip(d / m, 0, 1); c = mix((.55, .32, .95), (.96, .93, 1), np.clip(t * 1.15, 0, 1)) + np.exp(-((t - .12) / .1) ** 2)[..., None] * .22; out = al
+    c = c * (1 - eye[..., None]) + eye[..., None]; return Image.fromarray((np.dstack([np.clip(c, 0, 1), np.clip(out, 0, 1)]) * 255).round().astype('uint8'))
 D = {'cast': {}, 'pic': {}}; items, anch = [], {}
 for n, c in cast.items():
     im = Image.open(os.path.join(A, 'c_%s.webp' % n)).convert('RGBA'); cw, ch = im.width / c['cols'], im.height / 5
     for r in range(5):
-        for k in range(c['cols']): q, ox, oy = trim(im.crop((round(k * cw), round(r * ch), round((k + 1) * cw), round((r + 1) * ch))), cw / 2, c['fy'] * c['ppt']); items.append(((n, r, k), q)); anch[n, r, k] = (ox, oy)
+        for k in range(c['cols']): q, ox, oy = trim(im.crop((round(k * cw), round(r * ch), round((k + 1) * cw), round((r + 1) * ch))), cw / 2, c['fy'] * c['ppt']); items.append(((n, r, k), depth(q, 'ghost') if n == 'fox' else q)); anch[n, r, k] = (ox, oy)
 sheet, pos = pack(items, 4096, 4096); save(sheet, 'sheet0.webp', 90)
 for n, c in cast.items(): D['cast'][n] = dict(walk=c['walk'], ppt=c['ppt'], f=[[[*pos[n, r, k], round(anch[n, r, k][0], 1), round(anch[n, r, k][1], 1)] for k in range(c['cols'])] for r in range(5)])
 items, info = [], {}
 def add(k, im, ax, ay, ppt): q, ox, oy = trim(im, ax, ay); items.append((k, q)); info[k] = (round(ox, 1), round(oy, 1), ppt)
 for n, p in props.items(): im = Image.open(os.path.join(A, 'p_%s.webp' % n)).convert('RGBA'); add('p_' + n, im, p[2], p[3], p[4])
-for f in glob.glob(os.path.join(A, 'o_*.webp')): im = Image.open(f).convert('RGBA'); add(os.path.basename(f)[:-5], im, im.width / 2, im.height * (.9 if any(k in f for k in ('_ice', '_root', '_spike')) else .5), 150)
+DEEP = {'o_dhead': 'dragon', 'o_dbody': 'dragon', 'o_dtail': 'dragon', 'o_crescent': 'blade'}
+for f in glob.glob(os.path.join(A, 'o_*.webp')):
+    im = Image.open(f).convert('RGBA'); im = depth(im, DEEP[os.path.basename(f)[:-5]]) if os.path.basename(f)[:-5] in DEEP else im; add(os.path.basename(f)[:-5], im, im.width / 2, im.height * (.9 if any(k in f for k in ('_ice', '_root', '_spike')) else .5), 150)
 ONLY_ = {'fire': (), 'ice': (), 'poison': (), 'gold': (), 'explosion': (), 'lightning': (2,), 'magic': (), 'portal': (2,), 'shield': (), 'sun': (), 'sword': (), 'zap': (2,), 'mist': (), 'puff': ()}      # the rest is painted by magic.py now; what stays here is needed by icons.py or view.js
 import base64, io
 for n, uri in json.load(open(os.path.join(H, '..', 'src', 'packs.json'))).items():

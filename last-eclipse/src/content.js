@@ -39,11 +39,21 @@
     mist: { name: 'Marsh Mist', el: 'poison', text: 'Fallen foes may leave poisonous mist.', step: 'More often, stronger poison', n: l => ({ p: 14 + l * 6, dmg: 4 + l * 2.6, r: 1.05 + l * .08 }) },
     rift: { name: 'Night Rift', el: 'shadow', text: 'A rift opens and draws foes into it.', step: 'Wider and stronger', n: l => ({ cd: 9.2 - l * .55, t: 2.6, dmg: 5 + l * 3.6, r: 1.9 + l * .16 }) },
     comet: { name: 'Void Comet', el: 'shadow', text: 'Violet comets crash into the crowd.', step: 'Harder, a new comet at 3 and 5', n: l => ({ cd: 5.8 - l * .35, k: 1 + (l > 2) + (l > 4), dmg: 24 + l * 15, r: 1.15 + l * .07 }) },
+    dragon: { name: 'Spirit Dragon', el: 'ice', text: 'A dragon of light winds its way through the crowd.', step: 'Longer, stronger, comes sooner', n: l => ({ cd: 9.4 - l * .6, k: 1, dmg: 17 + l * 9, len: 9 + l * 2, w: .62 + l * .05 }) },
+    quake: { name: 'Earthquake', el: 'star', text: 'The ground tears open and throws up rocks that stun.', step: 'More cracks, harder', n: l => ({ cd: 6.6 - l * .4, k: 2 + l, dmg: 15 + l * 9, len: 3 + l * .35 }) },
+    roots: { name: 'Grasping Roots', el: 'poison', text: 'Roots burst from the ground and hold foes fast.', step: 'More roots, hold longer', n: l => ({ cd: 6.8 - l * .4, k: 1 + (l > 1) + (l > 3), dmg: 9 + l * 5, t: 1.9 + l * .3, r: 1.05 + l * .07 }) },
+    thunder: { name: 'Thundercloud', el: 'storm', text: 'A dark cloud follows the crowd and hurls lightning.', step: 'Stays longer, strikes harder', n: l => ({ cd: 9.6 - l * .5, t: 3.4 + l * .5, dmg: 15 + l * 9, every: .52 - l * .04 }) },
+    twin: { name: 'Moon Twin', el: 'moon', text: 'Your reflection steps out of the moonlight and fights beside you.', step: 'Stays longer, strikes harder', n: l => ({ cd: 12.5 - l * .6, t: 5 + l * .8, k: 1, mul: .55 + l * .13 }) },
+    dome: { name: 'Sun Shield', el: 'star', text: 'A shield of light swallows one blow, then bursts.', step: 'Returns sooner, bursts harder', n: l => ({ cd: 15 - l * 1.7, dmg: 40 + l * 28, r: 2.1 + l * .16 }) },
     foxes: { name: 'Spirit Foxes', el: 'ice', text: 'A fox of pale light hunts at your side.', step: 'Faster, a new fox at 3 and 5', n: l => ({ k: 1 + (l > 2) + (l > 4), dmg: 13 + l * 6, cd: .72 - l * .06 }) },
     whirl: { name: 'Whirlwind', el: 'wind', text: 'A whirlwind wanders through the crowd.', step: 'Lasts longer, blows harder', n: l => ({ cd: 6.8 - l * .35, t: 2.8 + l * .35, dmg: 5 + l * 2.8, r: .85 + l * .05 }) }
   };
   /* two powers of step 3 or more become one, and a place is free again. Steps 1 to 3 */
   LE.FUSIONS = {
+    fallingsky: { name: 'Falling Sky', from: ['comet', 'quake'], el: 'shadow', text: 'Comets rain down, and the ground tears open wherever they strike.', step: 'More comets', n: l => ({ cd: 5.2 - l * .3, k: 2 + l, dmg: 58 + l * 30, r: 1.35 }) },
+    stormdragon: { name: 'Storm Dragon', from: ['dragon', 'thunder'], el: 'storm', text: 'A dragon of storm that hurls lightning as it flies.', step: 'Stronger, comes sooner', n: l => ({ cd: 7.2 - l * .6, k: 1 + (l > 2), dmg: 40 + l * 21, len: 18 + l * 3, w: .82, bolt: 24 + l * 13 }) },
+    forestheart: { name: 'Heart of the Forest', from: ['roots', 'dome'], el: 'poison', text: 'A ring of roots guards you, heals you, and your shield returns fast.', step: 'Holds longer, heals more', n: l => ({ cd: 6.2 - l * .4, k: 5 + l, dmg: 16 + l * 8, t: 2.6 + l * .3, r: 1.15, heal: 2 + l, dome: 7 - l, burst: 160 + l * 60 }) },
+    mooncourt: { name: 'Moon Court', from: ['twin', 'blades'], el: 'moon', text: 'Two reflections never leave your side.', step: 'One more reflection, stronger', n: l => ({ k: 1 + l, mul: .62 + l * .14, t: 9 }) },
     firestorm: { name: 'Firestorm', from: ['breath', 'whirl'], el: 'fire', text: 'Two burning whirlwinds hunt through the crowd.', step: 'Hotter, one more storm', n: l => ({ cd: 5.4, k: 1 + l, t: 4.4, dmg: 15 + l * 9, r: 1.15 }) },
     glacier: { name: 'Glacier Court', from: ['frost', 'sword'], el: 'ice', text: 'Swords of ice fall in a circle and freeze what they hit.', step: 'More swords', n: l => ({ cd: 4.6 - l * .3, k: 4 + l * 2, dmg: 62 + l * 34, r: 1.25 }) },
     stormeye: { name: 'Eye of the Storm', from: ['chain', 'rift'], el: 'storm', text: 'A great rift that throws lightning without end.', step: 'More lightning', n: l => ({ cd: 7.4, t: 3.8, dmg: 26 + l * 15, r: 2.7 }) },

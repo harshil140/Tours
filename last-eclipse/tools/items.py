@@ -32,9 +32,31 @@ def voidrock():
     v = BI * .3 + 0; rr = np.random.default_rng(3); ax = rr.standard_normal((16, 3)); ax /= np.linalg.norm(ax, axis=1)[:, None]
     for q in ax: h = rr.uniform(.2, .25); o = v @ q; v = v - np.outer(np.maximum(0, o - h), q)
     put(mesh('rock', v + [0, 0, .4], BF, M('#24104a', .45, .6), False)); m = icy('vd', '#9a24e8', '#b428ff', .45); [spike(np.array([0, 0, .4]) + q * .15, q, .32, .055, m) for q in ax[:11]]
+def spirit(): return icy('drag', '#1668c0', '#1a7af0', .22), icy('drag2', '#7fd0f4', '#4ab4ff', .22), G('#fff2b0', 2.2)
+def dragonhead():       # looks to the right, seen a little from above
+    a, b, e = spirit(); C_ = lambda p, r_, m: ball(p, r_, m); C_((0, 0, .45), (.3, .22, .2), a); C_((.3, 0, .42), (.26, .15, .12), a); C_((.5, 0, .43), (.11, .12, .09), a); lim((.05, 0, .32), (.46, 0, .27), .1, .06, a); [C_((.53, s * .06, .5), .03, b) for s in (-1, 1)]; [lim((.2 + i * .08, -.13, .36), (.21 + i * .08, -.14, .27), .02, .002, b) for i in range(5)]
+    [C_((.16, s * .17, .53), (.055, .04, .045), e) for s in (-1, 1)]; [line([(-.02, s * .13, .58), (-.25, s * .2, .78), (-.55, s * .24, .82), (-.72, s * .2, .92)], .05, .01, b) for s in (-1, 1)]; [line([(.44, s * .13, .4), (.62, s * .26, .5), (.5, s * .42, .58), (.25, s * .5, .52)], .02, .004, b) for s in (-1, 1)]
+    for i in range(9): t = i / 8; an = -.9 + t * 1.8; [lim((-.18, s * (.08 + .13 * abs(math.sin(an))), .45 + .16 * math.cos(an)), (-.62 - .16 * math.cos(an), s * (.2 + .26 * abs(math.sin(an))), .45 + .3 * math.cos(an)), .055, .004, b if i % 2 else a) for s in (-1, 1)]
+def dragonbody(): a, b, e = spirit(); ball((0, 0, .4), (.27, .2, .19), a); ball((0, -.05, .33), (.24, .17, .13), b); [put(mesh('fin', [(x, 0, .52), (x - .17, 0, .57), (x - .2, 0, .86)], [[0, 1, 2]], b, False)) for x in (.17, .02)]; [lim((0, s * .17, .38), (-.24, s * .36, .4), .045, .004, b) for s in (-1, 1)]
+def dragontail(): a, b, e = spirit(); lim((.2, 0, .4), (-.35, 0, .42), .13, .03, a); [lim((-.3, 0, .42), (-.72 + .1 * abs(i), i * .1, .42 + .13 * (2 - abs(i))), .05, .004, b) for i in range(-2, 3)]
+def roots(seed):
+    def f():
+        r_ = np.random.default_rng(seed); w = M('#3a5a3a', .8, .2, 6); g = icy('rtg', '#1f9a5a', '#2ae080', .28)
+        for i in range(7):
+            an = i * TAU / 7 + r_.uniform(-.2, .2); q = r_.uniform(.3, .46); h = r_.uniform(.55, 1.05); P_ = [(math.cos(an) * q, math.sin(an) * q, -.05), (math.cos(an) * q * 1.15, math.sin(an) * q * 1.15, h * .4), (math.cos(an + .5) * q * .75, math.sin(an + .5) * q * .75, h * .78), (math.cos(an + 1.2) * q * .28, math.sin(an + 1.2) * q * .28, h * .98), (math.cos(an + 2.1) * q * .3, math.sin(an + 2.1) * q * .3, h * .84)]; line(P_, .075, .014, w if i % 3 else g); [lim(P_[1 + j], tuple(np.array(P_[1 + j]) + [math.cos(an + j) * .1, math.sin(an + j) * .1, .06]), .022, .002, g) for j in range(3)]
+        [ball((math.cos(t) * .2, math.sin(t) * .2, .05), (.1, .1, .06), w) for t in np.arange(5) * 1.25]
+    return f
+def rockspike(seed):
+    def f():
+        r_ = np.random.default_rng(seed); d_, l_ = M('#3a3350', .85, .3, 5), M('#6d6488', .8, .35, 5); g = G('#ffb040', 2.6); spike((0, 0, -.05), (r_.uniform(-.2, .2), -.1, 1), .85, .17, l_)
+        for i in range(6): an = i * 1.05 + r_.uniform(-.2, .2); t = r_.uniform(.4, .9); spike((math.cos(an) * .13, math.sin(an) * .13, -.05), (math.cos(an) * t, math.sin(an) * t, 1), r_.uniform(.35, .6), r_.uniform(.09, .14), d_ if i % 2 else l_)
+        [lim((math.cos(an) * .1, math.sin(an) * .1, .02), (math.cos(an) * .36, math.sin(an) * .36, .02), .03, .004, g) for an in np.arange(7) * .9]
+    return f
+NEW_ = {'dhead': (dragonhead, 1.7), 'dbody': (dragonbody, 1.2), 'dtail': (dragontail, 1.4), 'roota': (roots(2), 1.7), 'rootb': (roots(7), 1.7), 'spikea': (rockspike(3), 1.5), 'spikeb': (rockspike(8), 1.5)}
 IT = {'icea': (crystals(1, 7), 1.7), 'iceb': (crystals(5, 9), 1.7), 'icec': (crystals(9, 5), 1.7), 'void': (voidrock, 1.3), 'arrow': (arrow_, .85), 'flask': (flask_, .75), 'hammer': (hammer_, 1.1), 'gem1': (gem('#3fe05a', .5), .6), 'gem2': (gem('#3fa8ff', .5), .6), 'gem3': (gem('#d85aff', .5), .6), 'coin': (coin_, .6), 'heart': (heart_, .7), 'magnet': (magnet_, .7), 'chest': (chest_, 1.1), 'sword': (sword(('#dfe8ff', '#ffe9a0', '#ffc84a')), 2.2), 'swordice': (sword(('#a8e4ff', '#8fe6ff', '#dff4ff')), 2.2), 'crescent': (cresc, .9), 'star': (star_, .8), 'orbdark': (orb('#5a1a9a', '#ff9af0'), .55), 'spore': (orb('#1f9a8a', '#c8fff0'), .55), 'shard': (shard, .8)}
+IT.update(NEW_)
 for n in ARGS or IT:
     fn, s = IT[n]; bpy.data.batch_remove(list(COL.objects))
     for e, col, d in ((2.6, (1, .95, .86), (-1, -1.1, 1.5)), (2., (.6, .78, 1), (1., 1.3, .9))): q = bpy.data.lights.new('sun', 'SUN'); q.energy = e; q.color = col; q.angle = .1; o = bpy.data.objects.new('sun', q); COL.objects.link(o); o.rotation_euler = Vector(d).to_track_quat('Z', 'Y').to_euler()
     wl_.node_tree.nodes['Background'].inputs[1].default_value = .8; fn(); cam = bpy.data.cameras.new('cam'); cam.type = 'ORTHO'; co = bpy.data.objects.new('cam', cam); COL.objects.link(co); sc.camera = co; cam.clip_end = 400; co.rotation_euler = (math.pi / 2 - EL, 0, 0); co.location = Vector(W3(0, -s * .36, 0)) + Vector((0, -CE, SE)) * 60; r = sc.render; ppt = 150; r.resolution_x = r.resolution_y = round(s * ppt * 1.15); cam.ortho_scale = s * 1.15; r.engine = 'CYCLES'; cy = sc.cycles; cy.samples = 48; cy.use_denoising = True; cy.denoiser = 'OPENIMAGEDENOISE'; cy.max_bounces = 4; r.threads_mode = 'FIXED'; r.threads = 4; r.film_transparent = True; sc.view_settings.view_transform = 'Standard'; r.image_settings.file_format = 'PNG'; r.image_settings.color_mode = 'RGBA'; r.filepath = os.path.join(WORK_, 'i_' + n + '.png'); bpy.ops.render.render(write_still=True)
-    im = Image.open(r.filepath).convert('RGBA'); im = im if n in ('crescent', 'star', 'icea', 'iceb', 'icec', 'void') else outline(im, 2.); b = im.getchannel('A').getbbox(); im.crop(b).save(os.path.join(OUTD, 'o_' + n + '.webp'), quality=92, method=5); print('item', n, im.crop(b).size, flush=True)
+    im = Image.open(r.filepath).convert('RGBA'); im = im if n in ('crescent', 'star', 'icea', 'iceb', 'icec', 'void', 'dhead', 'dbody', 'dtail') else outline(im, 2.); b = im.getchannel('A').getbbox(); im.crop(b).save(os.path.join(OUTD, 'o_' + n + '.webp'), quality=92, method=5); print('item', n, im.crop(b).size, flush=True)

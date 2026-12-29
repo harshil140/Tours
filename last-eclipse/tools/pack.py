@@ -22,7 +22,7 @@ for n, c in cast.items(): D['cast'][n] = dict(walk=c['walk'], ppt=c['ppt'], f=[[
 items, info = [], {}
 def add(k, im, ax, ay, ppt): q, ox, oy = trim(im, ax, ay); items.append((k, q)); info[k] = (round(ox, 1), round(oy, 1), ppt)
 for n, p in props.items(): im = Image.open(os.path.join(A, 'p_%s.webp' % n)).convert('RGBA'); add('p_' + n, im, p[2], p[3], p[4])
-for f in glob.glob(os.path.join(A, 'o_*.webp')): im = Image.open(f).convert('RGBA'); add(os.path.basename(f)[:-5], im, im.width / 2, im.height * (.9 if '_ice' in f else .5), 150)
+for f in glob.glob(os.path.join(A, 'o_*.webp')): im = Image.open(f).convert('RGBA'); add(os.path.basename(f)[:-5], im, im.width / 2, im.height * (.9 if any(k in f for k in ('_ice', '_root', '_spike')) else .5), 150)
 ONLY_ = {'fire': (), 'ice': (), 'poison': (), 'gold': (), 'explosion': (), 'lightning': (2,), 'magic': (), 'portal': (2,), 'shield': (), 'sun': (), 'sword': (), 'zap': (2,), 'mist': (), 'puff': ()}      # the rest is painted by magic.py now; what stays here is needed by icons.py or view.js
 import base64, io
 for n, uri in json.load(open(os.path.join(H, '..', 'src', 'packs.json'))).items():

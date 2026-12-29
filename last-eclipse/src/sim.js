@@ -49,6 +49,9 @@
     get rate() { return (this.frenzy > 0 ? 2 : 1) * (1 + (this.A.rate + (this.moving ? 22 * this.has('runner') : 0) + 2 * this.buff.conductor) / 100); }
     get area() { return (1 + this.A.area / 100) * (this.frenzy > 0 ? 1.5 : 1); }
     get min() { return this.t / 60; }
+    /* what the slain are worth: paid at the end of every run, also when the hero falls early; and the coins that still lie on the field */
+    get bounty() { return Math.floor(this.kills / 5 * (1 + .25 * (this.night.n - 1)) * (1 + this.A.gold / 100)); }
+    get lying() { let n = 0; for (const g of this.gems) if (g.k === 'coin') n += g.v; return n; }
     get need() { return Math.round(4 + this.level * 3.8 + Math.pow(this.level, 1.8)); }
     /* so many foes must fall before the great skill comes, by itself */
     get ultNeed() { return Math.round((55 + Math.min(130, this.level * 5)) * this.H.ultAt); }

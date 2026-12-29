@@ -125,4 +125,4 @@ if __name__ == '__main__':
             else:              # the legs and the falling from the one, the upper body from the other
                 A_ = Image.open(os.path.join(WORK_, 's_base.png')).convert('RGBA'); B_ = Image.open(os.path.join(WORK_, 's_%s.png' % n)).convert('RGBA'); full = Image.new('RGBA', (round(len(COLS) * CW * PPT), round(5 * CH * PPT))); w_ = CW * PPT; i = {'A': 0, 'B': 0}
                 for c, (p, m, k) in enumerate(COLS): t = 'B' if p == 'U' else 'A'; src = B_ if p == 'U' else A_; full.paste(src.crop((round(i[t] * w_), 0, round(i[t] * w_) + round(w_), src.height)), (round(c * w_), 0)); i[t] += 1
-                full.save(os.path.join(WORK_, 'k_' + n + '.png')); pack(n)
+                P0 = PPT; PPT = 130; full = full.resize((round(len(COLS) * CW * PPT), round(5 * CH * PPT)), Image.LANCZOS); full.save(os.path.join(WORK_, 'k_' + n + '.png')); pack(n); PPT = P0      # a little smaller than photographed: sharp, and lighter for the phone

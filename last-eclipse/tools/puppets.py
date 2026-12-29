@@ -1,0 +1,51 @@
+"""The player's painted figures, brought to life: python tools/puppets.py <folder with the cut-out pictures> [names]. Writes src/art/c_<name>.webp and src/cast.json, then run pack.py.
+   A picture hangs on bones. A bone has a joint and an end (0 to 1 across the picture); every point follows the bones near it, so nothing is cut and nothing tears. `turn` rolls the picture round a rounded body, so that a face looks where it goes.
+   Three rows are painted (towards us, half right, right); going away uses the same ones (cast.json: rows). The cut-outs are not in this repository, only what the game needs of them."""
+import os, sys, json, math
+import numpy as np
+from PIL import Image, ImageFilter
+from scipy import ndimage as nd
+from scipy.interpolate import LinearNDInterpolator
+H = os.path.dirname(os.path.abspath(__file__)); A = os.path.join(H, '..', 'src', 'art'); TAU = 2 * math.pi; sin, cos = math.sin, math.cos
+W = lambda a, k=1.: k * sin(a); up = lambda v: max(0., v)
+def leg(x0, y0, x1, y1, ph, lift=.055, step=.05): return ((x0, y0), (x1, y1), lambda a, t: dict(end=(step * cos(a + ph) * t, -lift * up(sin(a + ph)) ** .8)), 1.6)
+def limb(x0, y0, x1, y1, ph, deg=13, more=0): return ((x0, y0), (x1, y1), lambda a, t: dict(rot=deg * sin(a + ph) + more), 1.15)
+B2 = [lambda a: .035 * abs(sin(a)), lambda a: 3.2 * cos(a)]          # a step on two feet: up and down, and from side to side
+# name: how tall in tiles, pixels per tile, pictures in a step, mirrored, how far it turns, bones, bob, roll, more
+F = {
+ 'hoodling': (1.22, 150, 10, 0, 1., [((.57, .88), (.57, .62), None, 1.), ((.57, .55), (.57, .22), lambda a, t: dict(rot=-3.5 * cos(a - .5)), 1.), ((.66, .13), (.8, .03), lambda a, t: dict(rot=9 * cos(a - 1.2)), 1.5), leg(.44, .9, .43, .985, 0), leg(.73, .9, .74, .985, math.pi), limb(.24, .64, .13, .7, math.pi, 7), ((.07, .42), (.21, .98), lambda a, t: dict(rot=5 * sin(a + math.pi), at=(.24, .64)), 1.7), limb(.86, .66, .93, .82, 0, 16)], *B2, ''),
+ 'gloomcap': (1.12, 150, 10, 0, 1., [((.52, .85), (.52, .5), None, 1.), ((.5, .33), (.5, .05), lambda a, t: dict(rot=-6 * cos(a - .7), end=(0, .012 * cos(2 * a))), 1.1), ((.2, .3), (.8, .3), lambda a, t: dict(rot=-6 * cos(a - .7), at=(.5, .33)), 1.4), leg(.36, .88, .33, .98, 0), leg(.68, .88, .68, .98, math.pi), limb(.25, .58, .17, .73, math.pi, 18), limb(.76, .58, .84, .73, 0, 18)], *B2, ''),
+ 'cinder': (1.24, 150, 10, 0, 1., [((.5, .88), (.5, .65), None, 1.), ((.5, .54), (.5, .2), lambda a, t: dict(rot=-5 * cos(a - .6)), 1.15), ((.53, .12), (.66, .06), lambda a, t: dict(rot=10 * cos(a - 1.3)), 1.4), leg(.36, .9, .35, .985, 0), leg(.62, .9, .63, .985, math.pi), limb(.23, .64, .17, .83, math.pi, 15), limb(.8, .64, .84, .83, 0, 15), ((.2, .58), (.04, .54), lambda a, t: dict(rot=16 * sin(2 * a)), 1.3), ((.82, .58), (.97, .54), lambda a, t: dict(rot=-16 * sin(2 * a)), 1.3)], *B2, ''),
+ 'hound': (.98, 150, 10, 1, .35, [((.35, .4), (.7, .4), None, 1.15), ((.3, .62), (.3, .5), lambda a, t: dict(rot=-3 * cos(2 * a)), 1.), leg(.12, .7, .05, .97, 0, .09, .055), leg(.24, .8, .23, .91, 2.2, .05, .03), leg(.66, .73, .68, .98, math.pi, .09, .055), leg(.82, .7, .87, .94, .9, .08, .05), leg(.93, .66, .97, .89, 4.2, .07, .045)], lambda a: .02 * abs(sin(2 * a)), lambda a: 2.2 * cos(a), ''),
+ 'moth': (1.02, 150, 10, 0, .8, [], lambda a: 0, lambda a: 0, 'jelly'),
+ 'brute': (1.72, 140, 10, 0, 1., [((.5, .86), (.5, .62), None, 1.), ((.5, .5), (.5, .24), lambda a, t: dict(rot=-3.5 * cos(a - .5)), 1.1), ((.5, .16), (.5, .02), lambda a, t: dict(rot=9 * cos(a - 1.2)), 1.3), leg(.35, .88, .33, .985, 0, .05), leg(.66, .88, .66, .985, math.pi, .05), limb(.2, .58, .1, .85, math.pi, 13), limb(.8, .58, .9, .85, 0, 13)], lambda a: .025 * abs(sin(a)), lambda a: 4 * cos(a), ''),
+ 'stag': (3.2, 122, 8, 1, 0., [((.5, .66), (.9, .6), None, 1.1), ((.47, .6), (.47, .36), lambda a, t: dict(rot=2.6 * sin(a) + 16 * t), 1.1), ((.45, .3), (.45, .1), lambda a, t: dict(rot=2.6 * sin(a) + 16 * t, at=(.47, .6)), 1.1), ((.05, .2), (.95, .2), lambda a, t: dict(rot=2.6 * sin(a) + 16 * t, at=(.47, .6)), 1.1), leg(.437, .76, .43, .985, 0, .06, .05), leg(.565, .76, .565, .985, math.pi, .06, .05), leg(.77, .73, .72, .95, math.pi * .9, .05, .045), leg(.93, .71, .965, .95, -.3, .05, .045)], lambda a: .012 * abs(sin(a)), lambda a: 1.2 * cos(a), 'strike'),
+ 'queen': (3.05, 122, 8, 0, .25, [((.515, .97), (.515, .32), None, 1.25), ((.515, .27), (.515, .06), lambda a, t: dict(rot=2 * sin(a)), 1.2), ((.4, .42), (.06, .12), lambda a, t: dict(wide=1 - .13 * (.5 + .5 * sin(2 * a)) * (1 - t) + .06 * t, rot=5 * t), 1.), ((.41, .52), (.17, .84), lambda a, t: dict(wide=1 - .16 * (.5 + .5 * sin(2 * a - .6)) * (1 - t) + .05 * t), 1.), ((.62, .42), (.95, .12), lambda a, t: dict(wide=1 - .13 * (.5 + .5 * sin(2 * a)) * (1 - t) + .06 * t, rot=-5 * t), 1.), ((.61, .52), (.83, .84), lambda a, t: dict(wide=1 - .16 * (.5 + .5 * sin(2 * a - .6)) * (1 - t) + .05 * t), 1.)], lambda a: .02 + .018 * sin(a), lambda a: 1.2 * cos(a), 'strike')}
+SRC = {'hound': 'crab', 'moth': 'ghost', 'brute': 'thorn'}; YAW = (0, 27, 40)
+def seg(P, a, b): a, b = np.array(a), np.array(b); d = b - a; t = np.clip(((P - a) @ d) / max(d @ d, 1e-9), 0, 1); return np.hypot(*(P - a - t[:, None] * d).T), t
+def outline(im, r=1.3, col=(12, 9, 22)):
+    a = np.asarray(im).astype(float) / 255; al = a[..., 3]; big = np.clip(1.35 - nd.distance_transform_edt(al < .5) / r * .85, 0, 1) * (al < .999); big = np.maximum(nd.gaussian_filter(big, .45) * .85, al); o = np.zeros_like(a); c = np.array(col) / 255; o[..., 3] = big; o[..., :3] = np.where(big[..., None] > 0, (a[..., :3] * al[..., None] + c * (big - al)[..., None]) / np.maximum(big, 1e-4)[..., None], 0); return Image.fromarray((np.clip(o, 0, 1) * 255).astype('uint8'))
+def make(name, src):
+    tall, ppt, n, mir, turn, bones, bob, roll, more = F[name]; im = Image.open(os.path.join(src, SRC.get(name, name) + '.png')).convert('RGBA'); h = round(tall * ppt); w = round(im.width * h / im.height); k2 = 2; a = np.asarray(im).astype(np.float32); a[..., :3] *= a[..., 3:] / 255
+    a = np.dstack([np.asarray(Image.fromarray(a[..., i]).resize((w * k2, h * k2), Image.LANCZOS)) for i in range(4)]); a = a[:, ::-1] if mir else a; asp = w / h; mx = lambda p: (1 - p[0], p[1]) if mir else p; sg = -1 if mir else 1
+    bones = [(mx(p), mx(q), fn, s) for p, q, fn, s in bones]; G = 56; gy, gx = np.mgrid[-.08:1.08:G * 1j, -.08:1.08:G * 1j]; P = np.stack([gx.ravel(), gy.ravel()], 1); U = P * [asp, 1]
+    al = a[..., 3] > 60; rows = np.array([(np.nonzero(r)[0][[0, -1]] / (w * k2) if r.any() else (np.nan, np.nan)) for r in al]); mid = np.nan_to_num(nd.gaussian_filter1d(np.nan_to_num(rows.mean(1), nan=.5), h * .12), nan=.5); half = nd.gaussian_filter1d(np.nan_to_num((rows[:, 1] - rows[:, 0]) / 2, nan=.1), h * .1)      # how round it is at every height
+    ws = []
+    for p, q, fn, s in bones: d, t = seg(U, np.array(p) * [asp, 1], np.array(q) * [asp, 1]); ws.append((s / (d + .012)) ** 5)
+    ws = np.array(ws) if bones else np.ones((1, len(U))); ws /= ws.sum(0); m = .22; CW, CH = asp * tall * 1 + 2 * m * tall, tall * (1 + m + .1); fy = tall * (1 + m) - .02 * tall; extra = 3 if more == 'strike' else 0; cols = n + extra; sheet = Image.new('RGBA', (round(cols * CW * ppt), round(3 * CH * ppt))); cw, ch = CW * ppt, CH * ppt
+    for r in range(3):
+        for c in range(cols):
+            t_ = 0. if c < n else ((c - n + 1) / extra) ** .8; an = c / n * TAU if c < n else .4; Q = np.zeros_like(U)
+            y_ = np.clip((P[:, 1] * h * k2).astype(int), 0, h * k2 - 1); hw, mi = half[y_], mid[y_]; yaw = math.radians(YAW[r] * turn); u = np.clip((P[:, 0] - mi) / np.maximum(hw, .05), -1, 1); z = (1 - u * u) * hw * .52; X = mi + (P[:, 0] - mi) * (1 - (1 - cos(yaw)) * .7) + z * sin(yaw); V = np.stack([X * asp, P[:, 1]], 1)
+            for (p, q, fn, s), w_ in zip(bones, ws):
+                g = fn(an * 1., t_) if fn else {}; at = np.array(mx(g['at']) if 'at' in g else p) * [asp, 1]; e = V - at; e = e * [g.get('wide', 1), 1]; R = math.radians(g.get('rot', 0)) * sg; e = np.stack([e[:, 0] * cos(R) - e[:, 1] * sin(R), e[:, 0] * sin(R) + e[:, 1] * cos(R)], 1); o = at + e
+                if 'end' in g: _, t = seg(U, np.array(p) * [asp, 1], np.array(q) * [asp, 1]); ex, ey = g['end']; ex = ex * (.35 + .65 * sin(yaw) / .64 if turn else 1) * sg; o = o + np.stack([t * ex, t * ey], 1)
+                Q += o * w_[:, None]
+            if more == 'jelly': y = 1 - V[:, 1]; s_ = 1 + .055 * sin(an); Q = np.stack([(V[:, 0] - asp / 2) * (1 / s_ + .05 * np.sin(an * 1 + y * 5.) * (.3 + y)) + asp / 2 + .035 * np.sin(an + y * 4.2) * y, 1 - y * s_ - .012 * np.sin(an * 2 + V[:, 0] * 14) * np.clip(1 - y * 3.5, 0, 1)], 1)
+            rl = math.radians(roll(an)) * (1 - t_); ft = np.array([asp / 2, 1.]); e = Q - ft; gr = np.clip((1 - Q[:, 1]) * 5, 0, 1); Q = Q + (np.stack([e[:, 0] * cos(rl) - e[:, 1] * sin(rl), e[:, 0] * sin(rl) + e[:, 1] * cos(rl)], 1) - e) * gr[:, None]; Q[:, 1] -= bob(an) * gr + (.05 * t_ if name == 'stag' else 0) * gr
+            # back from the moved picture to the painted one
+            oy, ox = np.mgrid[0:round(ch), 0:round(cw)]; qx = (ox + .5) / ppt / tall - m; qy = (oy + .5) / ppt / tall - m; src_ = LinearNDInterpolator(Q, P, fill_value=9.)(np.stack([qx.ravel(), qy.ravel()], 1)).reshape(*qx.shape, 2); co = [src_[..., 1] * h * k2 - .5, src_[..., 0] * w * k2 - .5]; soft = [nd.gaussian_filter(a[..., i], .62) for i in range(4)] if (r, c) == (0, 0) else soft
+            v = np.dstack([nd.map_coordinates(soft[i], co, order=1, cval=0.) for i in range(4)]); A_ = np.maximum(v[..., 3:], 1e-3); f = np.dstack([np.clip(v[..., :3] * 255 / A_, 0, 255), np.where(v[..., 3] < 5, 0, v[..., 3])]); f = Image.fromarray(f.astype('uint8')); f = Image.merge('RGBA', (*f.convert('RGB').filter(ImageFilter.UnsharpMask(1.1, 55, 2)).split(), f.getchannel('A'))); sheet.paste(outline(f), (round(c * cw), round(r * ch)))
+    sheet.save(os.path.join(A, 'c_%s.webp' % name), quality=93, method=4); p = os.path.join(H, '..', 'src', 'cast.json'); d = json.load(open(p)); d[name] = dict(cols=cols, walk=n, w=round(CW, 4), h=round(CH, 4), fy=round(fy, 4), ppt=ppt, rows=3); json.dump(d, open(p, 'w'), sort_keys=True); print('puppet', name, sheet.size, flush=True)
+if __name__ == '__main__':
+    for n in sys.argv[2:] or F: make(n, sys.argv[1])

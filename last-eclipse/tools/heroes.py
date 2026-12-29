@@ -27,7 +27,7 @@ def head(who, H_, a, look=0.):
     for s in (-1, 1): ball(h + V(.172, s * .078, .005), (.022, .026, .042), M(INK, .25, .8)); ball(h + V(.19, s * .07, .022), .0095, G('#ffffff', 1.2)); ball(h + V(.165, s * .11, -.055), (.02, .03, .018), M('#f59a86')); lim(h + V(.185, s * .045, .07), h + V(.165, s * .115, .078), .009, .007, hm)
     fl = .03 * math.sin(a); L = lambda pts, r0, r1, m: line([h + V(*p) for p in pts], r0, r1, m)
     hd = M(H_['cape'], .85); ball(h + V(-.035, 0, .045), (.215, .218, .19), hm); [L([(.1, y * .8, .15), (.168, y, .115), (.188 - abs(y) * .25, y * 1.35, .05)], .042, .012, hm) for y in (-.13, -.07, -.01, .05, .11)]; ball(h + V(-.055, 0, .03), (.235, .25, .24), hd); L([(-.16, 0, .14), (-.27, .01, .2 + fl), (-.4, fl, .14 + fl)], .15, .025, hd)
-    P = [h + V(.075 - .06 * math.cos(b), math.sin(b) * .215, .005 + math.cos(b) * .225) for b in np.linspace(0, TAU, 25)]; [lim(P[q], P[q + 1], .034, .034, hd) for q in range(24)]; [L([(.12, s * .165, -.02), (.11, s * .19, -.14), (.13, s * .15, -.22)], .04, .014, hm) for s in (-1, 1)]
+    tufts(h + V(.05, 0, .0), (.09, .225, .235), M('#e8dcc8', 1, .1, 0, 'fur'), 120, 8, .045, (1, 0, 0), (1, 0, 0), .018) if 0 else None; P = [h + V(.075 - .06 * math.cos(b), math.sin(b) * .215, .005 + math.cos(b) * .225) for b in np.linspace(0, TAU, 25)]; [lim(P[q], P[q + 1], .03, .03, M('#e8dcc8', 1, .1, 0, 'fur')) for q in range(24)]; [tufts(P[q], .03, M('#e8dcc8', 1, .1, 0, 'fur'), 14, 20 + q, .026, tuple((P[q] - h) * .6 + V(.05, 0, 0)), None, .011) for q in range(24)]; [L([(.12, s * .165, -.02), (.11, s * .19, -.14), (.13, s * .15, -.22)], .04, .014, hm) for s in (-1, 1)]
 SETS = {   # how it is held; the moment of the blow (0 to 1); the weapons: length in the world, grip (0 the end, 1 the head)
  'pole': (.36, dict(greatsword=(1.2, .13), glaive=(1.45, .38), naginata=(1.5, .38), crescent=(1.2, .36), scythe=(1.25, .4), kusari=(.72, .22))),
  'heavy': (.66, dict(maul=(.98, .22), hammer=(1.08, .24))),
@@ -75,22 +75,22 @@ def pose(st, mode, k):     # hands (right, left), where the weapons point, the w
 def upper(st, mode, k):        # puts it there and says where the hands ended up
     H_ = WHO['sela']; a = k * TAU; run = mode == 'run'; q = pose(st, mode, k); tw, lean = q['tw'], q['lean']
     def body():
-        lat([(.2, .3), (.215, .32), (.19, .42), (.145, .52), (.14, .56), (.165, .68), (.15, .76), (.07, .8), (.001, .8)], M(H_['coat'])); lat([(.216, .305), (.226, .325), (.212, .35)], M(H_['trim'], .4, .6)); lat([(.146, .52), (.159, .545), (.146, .57)], M('#6a3a22')); ball((.155, 0, .545), (.02, .035, .032), M(H_['trim'], .35, .7)); lat([(.1, .74), (.128, .78), (.1, .83), (.06, .84)], M(H_['cape']))
+        robe([(.225, .29), (.205, .36), (.18, .44), (.146, .52), (.142, .56), (.166, .68), (.15, .76), (.07, .8), (.001, .8)], M(H_['coat']), folds=9, deep=.09, turn=a * .15); robe([(.236, .285), (.226, .305), (.218, .33)], M(H_['trim'], .4, .6), folds=9, deep=.09, turn=a * .15); line([(.165, 0, .74), (.168, 0, .66), (.152, 0, .58)], .012, .01, M(H_['trim'], .4, .6)); lat([(.146, .52), (.159, .545), (.146, .57)], M('#6a3a22')); ball((.155, 0, .545), (.02, .035, .032), M(H_['trim'], .35, .7)); lat([(.1, .74), (.128, .78), (.1, .83), (.06, .84)], M(H_['cape'])); tufts((0, 0, .775), (.135, .15, .05), M('#e8dcc8', 1, .1, 0, 'fur'), 300, 4, .04, (0, 0, -.35), None, .013)
         fl = {'run': 1, 'strike': .55, 'raise': .7}.get(mode, 0); side = tw * -.35
         def cape(u, v): s = u * 2 - 1; ww = .15 + .15 * v; wave = math.sin(a * (2 if run else 1) - v * 5.2 + s * 1.4); f = (.1 + .3 * fl) * v ** 1.25 + (.05 * fl + .018) * wave * v; return (-.155 - f - .06 * (1 - s * s) * (.4 + v), s * ww + side * v * v * .5, .8 - .56 * v + (.14 * fl) * v * v + .025 * fl * wave * v)
-        cloth(cape, 15, 14, M(H_['cape']))
+        cloth(lambda u, v: (lambda p: (p[0] - .022 * v * math.sin(u * 22 + a * .5), p[1] * 1.08, p[2]))(cape(u, v)), 41, 20, M(H_['cape']))
     T0 = Matrix.Rotation(lean, 4, 'Y'); Tw = Matrix.Rotation(tw, 4, 'Z'); grp(body, T0 @ Tw); grp(lambda: head('sela', H_, a), T0 @ Matrix.Rotation(tw * .3, 4, 'Z') @ Matrix.Rotation(-lean * .6 - (.25 * k if mode == 'raise' else 0), 4, 'Y'))
     TT = np.array(T0.to_3x3()) @ np.array(Tw.to_3x3()); T1 = np.array(T0.to_3x3()); at = []
     for s, ha in ((-1, q['rh']), (1, q['lh'])): ha = T1 @ ha; sh = TT @ V(0, s * .155, .73); r_ = ha - sh; n = np.linalg.norm(r_); ha = sh + r_ * min(1, .47 / max(n, 1e-6)); el = elbow(sh, ha, .24, V(-.5, s * .8, -.6)); lim(sh, el, .064, .06, M(H_['coat'])); lim(el, ha, .056, .062, M(H_['coat'])); lat([(.06, 0), (.071, .02), (.06, .04)], M(H_['trim'], .4, .6), ha - V(0, 0, .02)); ball(ha, .057, M(SKIN)); at.append(ha)
     q['at'] = at; q['T'] = T1; return q
 COLS = [('L', 'run', i / 12) for i in range(12)] + [('L', 'stand', 0), ('L', 'lunge', 0)] + [('U', 'run', i / 12) for i in range(12)] + [('U', 'idle', i / 6) for i in range(6)] + [('U', 'strike', i / 9) for i in range(10)] + [('U', 'raise', i / 3) for i in range(4)] + [('F', 'fall', (i + 1) / 6) for i in range(6)] + [('H', 'fist', 0)]
-CW, CH, FY, PPT = 2.9, 2.8, 1.95, 112
+CW, CH, FY, PPT = 2.9, 2.8, 1.95, 136
 def fall(st, k): q = k * k * (3 - 2 * k); grp(lambda: (legs(WHO['sela'], 'stand', 0), upper(st, 'idle', 0)), Matrix.Translation((-.1 * q, 0, .1 * q)) @ Matrix.Rotation(-1.42 * q, 4, 'Y'))
 def suns(l, w):
     for e, col, d_, ang in l: s = bpy.data.lights.new('sun', 'SUN'); s.energy = e; s.angle = math.radians(ang); s.color = col; o = bpy.data.objects.new('sun', s); COL.objects.link(o); o.rotation_euler = Vector(d_).to_track_quat('Z', 'Y').to_euler()
     wl_.node_tree.nodes['Background'].inputs[1].default_value = w
 def shoot(st, cols=None, name=None, spp=int(os.environ.get('VR_SPP', 28))):
-    CL = cols or COLS; bpy.data.batch_remove(list(COL.objects)); view = Vector((0, -CE, SE)); suns(((2.5, (1, .95, .86), (-1, -1.1, 1.5), 6), (2.2, (.55, .75, 1), (1., 1.3, .9), 8)), .62)
+    CL = cols or COLS; bpy.data.batch_remove(list(COL.objects)); view = Vector((0, -CE, SE)); suns(((3.9, (1, .93, .82), (-1, -1., 1.5), 3), (3.2, (.5, .72, 1), (1., 1.35, .75), 5)), .52)
     for r in range(5):
         for c, (p, m, k) in enumerate(CL): grp(lambda: legs(WHO['sela'], m, k) if p == 'L' else upper(st, m, k) if p == 'U' else fall(st, k) if p == 'F' else ball((0, 0, .6), .06, M(SKIN)) if p == 'H' else (legs(WHO['sela'], 'run' if m == 'run' else 'lunge' if m == 'strike' else 'stand', k), grp(lambda: upper(st, m, k), Matrix.Translation((0, 0, bob(k) if m == 'run' else 0)))), Matrix.Translation(Vector(W3((c + .5) * CW, r * CH + FY, 0)) + view * (((c * 2 + r * 3) % 7) * 6 - 18)) @ Matrix.Rotation(math.radians(DIRS[r]), 4, 'Z'))
     W, Hh = len(CL) * CW, 5 * CH; cam = bpy.data.cameras.new('cam'); cam.type = 'ORTHO'; co = bpy.data.objects.new('cam', cam); COL.objects.link(co); sc.camera = co; cam.clip_end = 400; co.rotation_euler = (math.pi / 2 - EL, 0, 0); co.location = Vector(W3(W / 2, Hh / 2, 0)) + view * 120

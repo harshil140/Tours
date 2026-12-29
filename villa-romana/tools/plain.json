@@ -1,0 +1,1 @@
+{"cols": 6, "rows": 6, "view": [-3, -3, 3, 3], "castle": [0, -60], "theme": "garden", "nofall": true, "way": [[-60, -50], [-55, -50], [-50, -50]], "river": [[-60, -60], [-60, -50]], "plateaus": [], "mountains": {"y": -60, "h": 0.1, "gap": 0}, "fords": [], "fires": [], "grove": [], "props": [], "clear": [], "trees": [], "zones": [[0, 0, 1, 1]]}

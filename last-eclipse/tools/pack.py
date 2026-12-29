@@ -47,7 +47,7 @@ for n in ('f_fire', 'f_ice'): im = Image.open(os.path.join(F, n + '.webp')).conv
 def white(a): a = np.clip(a, 0, 1); o = np.full((*a.shape, 4), 255, 'uint8'); o[..., 3] = (a * 255).astype('uint8'); return Image.fromarray(o)
 def grid(w, h=None): h = h or w; y, x = np.mgrid[:h, :w]; return (x + .5 - w / 2) / (w / 2), (y + .5 - h / 2) / (h / 2)
 def soft(k, a, ppt=100): im = white(a); add(k, im, im.width / 2, im.height / 2, ppt)
-x, y = grid(200); d = np.hypot(x, y); r = np.random.default_rng(3); soft('glow', np.clip(1 - d, 0, 1) ** 2.2); soft('dot', np.clip((1 - d) * 3.2, 0, 1) ** 1.3); soft('shadow', np.clip(1 - d, 0, 1) ** .9 * .95)
+x, y = grid(200); d = np.hypot(x, y); r = np.random.default_rng(3); soft('glow', np.clip(1 - d, 0, 1) ** 2.2); soft('dot', np.clip((1 - d) * 3.2, 0, 1) ** 1.3); soft('shadow', np.clip(1 - d, 0, 1) ** .9 * .95); soft('cap', np.clip((1 - d) * 40, 0, 1))
 x, y = grid(360); d = np.hypot(x, y); t = np.arctan2(y, x); soft('ring', np.exp(-((d - .88) / .035) ** 2) + .32 * np.clip((d - .45) / .43, 0, 1) ** 2.4 * (d < .88)); soft('disc', (np.clip((.95 - d) * 16, 0, 1) * (.3 + .3 * d ** 3) + np.exp(-((d - .93) / .022) ** 2) * .75)); soft('halo', np.exp(-((d - .72) / .1) ** 2) * .8)
 soft('puff2', np.clip(1 - d, 0, 1) ** 1.2 * .8); n_ = nd.gaussian_filter(r.standard_normal((360, 360)), 14); n_ /= n_.std(); soft('cloud', np.clip(1 - d * 1.04, 0, 1) ** .8 * np.clip(.62 + .3 * n_, 0, 1) * .95)
 crk = np.zeros((360, 360))

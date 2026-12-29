@@ -164,6 +164,7 @@ def queen(k, mode='walk'):
     cc = top + V(0, 0, .22); P = [cc + V(0, cos(t) * .21, sin(t) * .21) for t in np.linspace(1.9, TAU + .9, 20)]; [lim(P[i], P[i + 1], .01 + .045 * sin(pi * i / 19), .01 + .045 * sin(pi * (i + 1) / 19), g) for i in range(19)]; ball(cc + V(0, .03, .03), .085 + .03 * sin(atk * pi), gemstone('pearl', '#fff0d8', .9 + 2.5 * sin(atk * pi)))
     sh = V(0, .25, 1.7) + B; el = V(.08, .48, 1.45 + raise_ * .7) + B; ha = V(.27, .6, 1.28 + raise_ * 1.3 - .03 * sin(a)) + B; lim(sh, el, .065, .05, teal); lim(el, ha, .06, .042, teal2); ball(ha, .05, plum2); [lim(ha, ha + V(.06, dy, -.08 + raise_ * .2), .018, .008, plum2) for dy in (-.04, 0, .045)]
 
+BI, BF = icos(3)      # thousands of small rounded parts: finer ones do not fit into the memory, and nobody sees the difference
 # name: maker, width, height of a picture, the feet, pixels a tile, blows
 GREAT = {'king': (king, 3.8, 3.7, 2.75, 104, 6), 'stag': (stag, 3.8, 5.0, 4.05, 100, 3), 'queen': (queen, 4.6, 4.9, 4.0, 96, 3)}
 if __name__ == '__main__':

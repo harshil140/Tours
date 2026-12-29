@@ -14,7 +14,7 @@
     blossom: { box: [[5.42, 8.2, 11.62, 11.43], [5.1, 12.58, 6.85, 14.87], [4.88, 15.08, 6.35, 17.95]], run: [-.05, .16], slow: true }, /* a pond: hardly any current */
     /* open sea on every side. fine: how sharp the moving light is painted; so much water at full sharpness would be too much for a phone. The picture holds its own depths */
     lagoon: { box: [[-6.15, -3.1, 13.05, 17.9]], run: [.05, .09], fine: 20, plain: true, slow: true },
-    garden: { box: [[-.2, 5.7, 2.7, 7.8], [21.9, 5.7, 24.8, 7.8], [11.2, -.3, 13.4, 1.5]], run: [.03, .04], plain: true, slow: true },
+    garden: { box: [[-.2, 5.7, 2.7, 7.8], [21.9, 5.7, 24.8, 7.8]], run: [.03, .04], plain: true, slow: true },
     harbour: { box: [[-2.4, -.2, 26.4, 12.4]], run: [.06, .05], fine: 20, plain: true, slow: true },
     monsoon: { box: [[-6.15, -3.1, 13.05, 17.9]], run: [.22, .1], fine: 20, plain: true, slow: true, dim: .5 }, /* dim: under a dark sky the light on it is fainter */
     /* clip: the part of this fall that no leaf hides */

@@ -2,7 +2,7 @@
 import sys, json, numpy as np, scipy.ndimage as nd
 from PIL import Image
 t = sys.argv[1]; X0, Y0, X1, Y1 = json.load(open(f'tools/world/{t}.json')).get('view', [-3.7, -3.1, 34.7, 17.9]); im = Image.open(f'src/painted/world_{t}.webp').convert('RGB'); w, h = round((X1 - X0) * 24), round((Y1 - Y0) * 24); a = np.asarray(im.resize((w * 2, h * 2), Image.LANCZOS)).astype(float)
-r, g, b = a[..., 0], a[..., 1], a[..., 2]; hi = a.max(-1); wet = (np.minimum(g, b) - r > .22 * hi) & (hi > 34) & (np.abs(g - b) < .34 * hi); wet[:{'gorge': 410}.get(t, 0)] = False
+r, g, b = a[..., 0], a[..., 1], a[..., 2]; hi = a.max(-1); wet = (np.minimum(g, b) - r > .22 * hi) & (hi > 34) & (np.abs(g - b) < .34 * hi); wet[:{'gorge': 410, 'garden': 456}.get(t, 0)] = False      # garden: the blue roofs of the palace are no water
 if t == 'winter': yy, xx = np.mgrid[0:h * 2, 0:w * 2]; lx, ly, lw, lh = json.load(open('tools/world/winter.json'))['lake']; wet &= np.hypot((xx / 48 + X0 - lx) / lw, (yy / 48 + Y0 - ly) / lh) > 1.12; R = json.load(open('tools/world/winter.json'))['river']; rv = np.concatenate([np.linspace(p, q, 40) for p, q in zip(R[:-1], R[1:])]); near = np.full(wet.shape, 9.)
 if t == 'winter':      # ice does not run, and blue shadows under dark firs are no water: only what lies on the brook
     for px, py in rv: near = np.minimum(near, np.hypot(xx / 48 + X0 - px, yy / 48 + Y0 - py))

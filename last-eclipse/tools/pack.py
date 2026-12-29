@@ -23,10 +23,11 @@ items, info = [], {}
 def add(k, im, ax, ay, ppt): q, ox, oy = trim(im, ax, ay); items.append((k, q)); info[k] = (round(ox, 1), round(oy, 1), ppt)
 for n, p in props.items(): im = Image.open(os.path.join(A, 'p_%s.webp' % n)).convert('RGBA'); add('p_' + n, im, p[2], p[3], p[4])
 for f in glob.glob(os.path.join(A, 'o_*.webp')): im = Image.open(f).convert('RGBA'); add(os.path.basename(f)[:-5], im, im.width / 2, im.height * (.9 if '_ice' in f else .5), 150)
+ONLY_ = {'fire': (), 'ice': (), 'poison': (), 'gold': (), 'explosion': (), 'lightning': (2,), 'magic': (), 'portal': (2,), 'shield': (), 'sun': (), 'sword': (), 'zap': (2,), 'mist': (), 'puff': ()}      # the rest is painted by magic.py now; what stays here is needed by icons.py or view.js
 # painted effects: name, columns, rows, anchor, scale
 for n, c, r, ax, ay, s in (('explosion', 7, 1, .5, .72, .8), ('fire', 7, 1, .5, .86, 1), ('ice', 7, 1, .5, .5, 1), ('lightning', 7, 1, .5, .88, .8), ('magic', 7, 1, .5, .85, .9), ('portal', 7, 1, .5, .5, 1.3), ('shield', 7, 1, .5, .5, .8), ('sun', 7, 1, .5, .72, 1), ('sword', 7, 1, .5, .5, .8), ('zap', 7, 1, .5, .55, .8), ('poison', 7, 1, .5, .9, .7), ('gold', 7, 1, .5, .8, .8), ('puff', 7, 1, .5, .6, 1), ('burn', 7, 1, .5, .85, .6), ('stun', 7, 1, .5, .5, .5), ('mist', 7, 1, .5, .5, .8)):
     im = Image.open(os.path.join(F, 'z_%s.webp' % n)).convert('RGBA'); w, h = im.width / c, im.height
-    for k in range(c): q = im.crop((round(k * w), 0, round((k + 1) * w), h)); q = q.resize((max(1, round(q.width * s)), max(1, round(q.height * s))), Image.LANCZOS); add('%s%d' % (n, k), q, q.width * ax, q.height * ay, 100)
+    for k in ONLY_.get(n, range(c)): q = im.crop((round(k * w), 0, round((k + 1) * w), h)); q = q.resize((max(1, round(q.width * s)), max(1, round(q.height * s))), Image.LANCZOS); add('%s%d' % (n, k), q, q.width * ax, q.height * ay, 100)
 for n, w, h, s, ax, ay in (('flame', 512, 192, .62, .02, .5), ('whirl', 256, 320, .8, .5, .93)):
     im = Image.open(os.path.join(F, 'j_%s.webp' % n)).convert('RGBA')
     for k in range(16): q = im.crop((k % 4 * w, k // 4 * h, (k % 4 + 1) * w, (k // 4 + 1) * h)).resize((round(w * s), round(h * s)), Image.LANCZOS); add('%s%d' % (n, k), q, q.width * ax, q.height * ay, 100)
@@ -51,6 +52,7 @@ x, y = grid(256, 40); soft('streak', np.clip(1 + x, 0, 2) / 2 * np.clip(1 - np.a
 x, y = grid(320); R1 = np.hypot(x, y); R2 = np.hypot(x + .38, y); a = np.clip((.95 - R1) * 26, 0, 1) * np.clip((R2 - .8 + .0 * y) * 5.5, 0, 1); a = a * (.35 + .65 * np.clip((R1 - .55) / .38, 0, 1)); soft('slash', a * np.clip((x + .35) * 4, 0, 1)); x, y = grid(70); fl = np.zeros((70, 70)); t = np.arctan2(y, x); d = np.hypot(x, y)
 for i in range(6): c, s_ = math.cos(i * math.pi / 3), math.sin(i * math.pi / 3); u, v = x * c + y * s_, -x * s_ + y * c; fl = np.maximum(fl, np.clip(1.5 - np.abs(v) * 22, 0, 1) * (u > 0) * (u < .9)); [fl := np.maximum(fl, np.clip(1.4 - np.abs(np.abs(v) - (q - u) * -1. * (u > q)) * 22, 0, 1) * (u > q) * (u < q + .26)) for q in (.35, .6)]
 soft('flake', nd.gaussian_filter(fl, .7))
+x, y = grid(26, 18); soft('petal', np.clip((1 - (x ** 2 + (y * (1.25 - .35 * x)) ** 2)) * 6, 0, 1))
 sheet, pos = pack(items, 4096, 4096); save(sheet, 'sheet1.webp', 88)
 for k in pos: D['pic'][k] = [*pos[k], *info[k]]
 json.dump(D, open(os.path.join(H, '..', 'src', 'sheets.json'), 'w'), separators=(',', ':')); print({f: os.path.getsize(os.path.join(A, f)) // 1024 for f in ('sheet0.webp', 'sheet1.webp')}, 'KB')

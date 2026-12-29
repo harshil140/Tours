@@ -261,7 +261,7 @@ test('risk levels climb with the wave and the daily challenge is fixed per date'
   assert.strictEqual(Run.serialize(a), Run.serialize(b));
   assert.strictEqual(a.daily, '2026-03-01');
   const seen = new Set();
-  for (let i = 1; i <= 28; i++) seen.add(Run.daily('2026-02-' + i).map);
+  for (const m of ['02', '03', '04']) for (let i = 1; i <= 28; i++) seen.add(Run.daily('2026-' + m + '-' + i).map); /* ten lands: one month does not always bring every one */
   assert.deepStrictEqual([...seen].sort(), ['autumn', 'blossom', 'desert', 'garden', 'harbour', 'lagoon', 'monsoon', 'ruins', 'sky', 'winter'], 'only the lands on offer, and all of them');
 });
 

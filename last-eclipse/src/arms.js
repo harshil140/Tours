@@ -10,7 +10,7 @@
     maul: W('Aftershock', 'The ground remembers: every blow strikes the same place again.', 'Dawnbreaker', 'Every blow tears the ground open in 4 directions.'),
     bow: W('Tailwind', 'You shoot 45% faster while you run.', 'Hurricane', 'Every 3rd shot sends 12 arrows out all around.'),
     flask: W('Bubbling Brew', 'A flask thrown into a puddle makes it larger and far stronger.', 'Witch’s Cauldron', 'Every 4th flask is a cauldron: a lake of poison for 6 seconds.'),
-    greatsword: W('Gathering Night', 'Every foe you hit fills the blade. Then comes one full, giant circle.', 'Black Sun', 'A blade of shadow follows every sweep, all around you.', 1),
+    greatsword: W('Gathering Night', 'Every foe you hit fills the blade. Then giant slashes fly forward.', 'Black Sun', 'A blade of shadow follows every sweep, all around you.', 1),
     scythe: W('Harvest', 'Fallen foes feed the scythe: its circle grows by up to half.', 'Winter’s Reaper', 'A second scythe of ice circles far around you, always.', 1),
     daggers: W('In the Thick of It', 'Each foe close to you: 8% faster cuts, up to 80%.', 'Red Dance', 'Every 3rd strike also cuts 6 foes all over the field.', 1),
     glaive: W('Burning Path', 'You leave a trail of fire wherever you run.', 'Wings of the Phoenix', 'Every 3rd sweep sends out two great wings of fire.'),
@@ -111,7 +111,7 @@
         case 'rod': if (N.full) { let n = 0; this.near(f.x, f.y, 3, g => { if (n < 6 && !g.dead) { n++; this.after(n * .05, () => { if (!g.dead) this.smite(g, dmg * .9, 1); }); } }); } break;
         case 'crescent': if (N.full) for (let i = 0; i < 8; i++) fly(a + i * TAU / 8, { v: 7.4, life: .6, r: .95 * A, dmg: dmg * .5, back: true }); break;
         case 'bow': if (c % 3 === 0) for (let i = 0; i < 12; i++) this.shoot({ k: 'arrow', art: 'bow', el: 'wind', x, y, a: a + i * TAU / 12, v: 11.5, life: .6, r: .22, dmg: dmg * .8, pierce: 3 }); break;
-        case 'greatsword': this.after(.26, () => this.round(this.reach * 1.25, dmg * .75 / N.d, a + 2, { dark: 1, all: 1 })); break;
+        case 'greatsword': this.after(.26, () => { if (N.full) this.cleave(a, dmg * .75 / N.d, 0, 1); else this.round(this.reach * 1.25, dmg * .75 / N.d, a + 2, { dark: 1, all: 1 }); }); break;
         case 'daggers': if (c % 3 === 0) for (let i = 0; i < 6; i++) this.after(i * .04, () => { const g = this.any(4.8); if (g) { this.say('knife', { x: g.x, y: g.y, a: this.rnd() * TAU }); this.burst(g.x, g.y, .75 * S, dmg * 1.1, { el: 'shadow', src, d: 1 }); } }); break;
         case 'glaive': if (c % 3 === 0) for (const q of [-.55, .55]) fly(a + q, { pal: 'fire', r: 1.45 * A, dmg: dmg * .85, burn: .6 }); break;
         case 'starbow': this.stars_(x, y - .4, 3, dmg * .8 / this.lift, src); break;
@@ -119,6 +119,10 @@
         case 'tonfa': if (this.fuel >= 1) { this.round(this.reach * 1.2, dmg * .55, a + this.beatN, { all: 1, late: 1 }); if (c % 2) this.bolt(x, y - .4, f, dmg * .7, 4, { src, d: 1 }); } break;
         case 'naginata': if (c % 3 === 0) for (const q of [-.6, 0, .6]) fly(a + q, { pal: 'wind', r: 1.25 * A, dmg: dmg * .8 }); break;
       }
+    },
+    /* the full blade: great slashes one after another, fanned out ahead, each cutting through everything in its way */
+    cleave(a, dmg, more = 0, dark) {
+      const S = Math.sqrt(this.area), k = 5 + more; for (let i = 0; i < k; i++) this.after(i * .085, () => { const b = a + (i - (k - 1) / 2) * .13; if (!dark && !i) this.say('wield', { form: 'sweep', a: b, r: this.reach, el: this.H.el, art: 'greatsword', late: i > 0 ? 1 : 0, x: this.x, y: this.y }); this.shoot({ k: 'slash', art: 'greatsword', dark: !!dark, flip: i % 2, x: this.x + Math.cos(b) * .5, y: this.y + Math.sin(b) * .45, a: b, v: 11.5, life: .56, r: 1.45 * S, dmg: dmg * .45, pierce: 99, extra: true, pal: 'shadow', src: 'weapon' }); });
     },
     /* roses or thorns that burst under foes */
     bloom(n, dmg, r, pal, o) { const met = new Set(); for (let i = 0; i < n * 2 && met.size < n; i++) { const g = this.any(5); if (!g || met.has(g)) continue; met.add(g); this.zones.push({ k: 'dusk_', pal, x: g.x, y: g.y, on: g, r, t: 0, wait: .22 + met.size * .05, dmg, ...o }); } },

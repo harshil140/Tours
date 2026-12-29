@@ -97,6 +97,13 @@ if want('edge'):            # a sharp steel sweep (the player's wish: like the g
         a = np.clip(a, 0, 1) * (1 - q ** 3 * .75); heat = np.maximum(heat, inner * .92); a = np.maximum(a, inner * .9 * (1 - q)); a = np.maximum(a, tip * .55 * (1 - q)); heat = np.maximum(heat, tip * .7)
         heat = np.where(line > .02, np.maximum(heat, line * 1.05), heat); a = np.maximum(a, line * (1 - q ** 4 * .8))
         put('edge%d' % i, down(np.clip(heat, 0, 1)), down(np.clip(a, 0, 1)))
+if want('crest'):           # one flying cut: a short crescent with a razor edge in front, pointed ends, fine streaks trailing
+    W = 640; x, y = grid(W * 2); R = np.hypot(x, y); t = np.arctan2(y, x); px = 1 / W; br = N1(t * 3 + 7, R * 110, 2)
+    end = sm(1.22, .55, np.abs(t)); w = .34 * np.clip(np.cos(t * 1.29), 0, 1) ** 1.5 + .003; d = (.955 - R) / w
+    line = sm(2.4 * px, 0, np.abs(R - .955) - .6 * px - 3.6 * px * end) * sm(1.24, 1.1, np.abs(t)); body = sm(-.03, .03, d) * sm(1.0, .75, d) * (np.abs(t) < 1.22); k = np.clip(1 - d, 0, 1); streak = sm(.53, .6, br) * .36 - sm(.55, .66, 1 - br) * .2
+    trail = np.exp(-((d - 1.25) / .5) ** 2) * sm(.6, .72, br) * .45 * end * (d > .9)
+    a = np.clip(body * (.15 + .8 * k + .3 * np.clip(streak, 0, 1)), 0, 1); a = np.maximum.reduce([a, line, trail]); heat = .05 + .62 * k ** 2 + streak * (.3 + .7 * k); heat = np.where(line > .02, np.maximum(heat, line * 1.05), heat); heat = np.where(trail > a * .9, .4, heat)
+    put('crest', down(np.clip(heat, 0, 1)), down(np.clip(a, 0, 1)))
 if want('rim'):             # the whole circle as one fine line, with a second, finer one inside and small ticks
     W = 640; x, y = grid(W * 2); R = np.hypot(x, y); t = np.arctan2(y, x); px = 1 / W
     a = sm(2.4 * px, 0, np.abs(R - .955) - 1.7 * px); b = sm(2 * px, 0, np.abs(R - .915) - .5 * px) * .75; tick = sm(2 * px, 0, np.abs(((t * 36 / (2 * np.pi)) % 1) - .5) * R * (2 * np.pi / 36) - 1.2 * px) * (R > .915) * (R < .955) * .8

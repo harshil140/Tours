@@ -52,4 +52,4 @@ def make(name, src):
             v = np.dstack([nd.map_coordinates(soft[i], co, order=1, cval=0.) for i in range(4)]); A_ = np.maximum(v[..., 3:], 1e-3); f = np.dstack([np.clip(v[..., :3] * 255 / A_, 0, 255), np.where(v[..., 3] < 5, 0, v[..., 3])]); f = Image.fromarray(f.astype('uint8')); f = Image.merge('RGBA', (*f.convert('RGB').filter(ImageFilter.UnsharpMask(1.1, 55, 2)).split(), f.getchannel('A'))); sheet.paste(outline(f), (round(c * cw), round(r * ch)))
     sheet.save(os.path.join(A, 'c_%s.webp' % name), quality=93, method=4); p = os.path.join(H, '..', 'src', 'cast.json'); d = json.load(open(p)); d[name] = dict(cols=cols, walk=n, w=round(CW, 4), h=round(CH, 4), fy=round(fy, 4), ppt=ppt, rows=R_); json.dump(d, open(p, 'w'), sort_keys=True); print('puppet', name, sheet.size, flush=True)
 if __name__ == '__main__':
-    for n in sys.argv[2:] or F: make(n, sys.argv[1])
+    for n in sys.argv[2:] or ('stag', 'queen', 'king'): make(n, sys.argv[1])      # the common six are figures now: tools/troupe.py

@@ -6,7 +6,7 @@
   void main(){ gl_Position = vec4(p.x / s.x * 2. - 1., 1. - p.y / s.y * 2., 0., 1.); vu = u; vc = c; vm = m; }`;
   /* m: which sheet, how much light instead of paint, how white (a blow), spare */
   const FS = `#version 300 es
-  precision mediump float; in vec2 vu; in vec4 vc; in vec4 vm; uniform sampler2D a, b, g, h, z, pt; uniform vec3 pal[33]; out vec4 o;
+  precision mediump float; in vec2 vu; in vec4 vc; in vec4 vm; uniform sampler2D a, b, g, h, z, pt; uniform vec3 pal[36]; out vec4 o;
   void main(){ float k = vm.x * 255.;
     if (k > 4.5 && k < 5.5) { /* magic: the picture holds heat, the palette makes colour of it: dark edge, rich colour, glowing core */ vec4 q = texture(z, vu); int i = int(vm.w * 255. + .5) * 3; float e = q.r / max(q.a, .004); vec3 c = e < .5 ? mix(pal[i], pal[i + 1], e * 2.) : mix(pal[i + 1], pal[i + 2], e * 2. - 1.); q.a *= vc.a; o = vec4(c * vc.rgb * q.a, q.a * (1. - vm.y)); return; }
     vec4 t = k < .5 ? texture(a, vu) : k < 1.5 ? texture(b, vu) : k < 2.5 ? texture(g, vu) : k < 4.5 ? texture(h, vu) : texture(pt, vu);

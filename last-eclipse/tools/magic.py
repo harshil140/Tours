@@ -83,6 +83,24 @@ if want('rune'):            # a circle of signs
         if k % 3 == 0: d.ellipse([x0 - 24, y0 - 24, x0 + 24, y0 + 24], fill=255); x1, y1 = P(a + .035, 429); d.ellipse([x1 - 21, y1 - 21, x1 + 21, y1 + 21], fill=0)
         else: rr_ = 13 if k % 3 == 1 else 8; d.ellipse([x0 - rr_, y0 - rr_, x0 + rr_, y0 + rr_], outline=255, width=5)
     c = np.asarray(im.resize((520, 520), Image.LANCZOS)) / 255.; g1 = g_(c, 6) * 1.1; put('rune', c * .9 + g1 * .3, np.maximum(c, g1))
+def down(a): return (a[0::2, 0::2] + a[1::2, 0::2] + a[0::2, 1::2] + a[1::2, 1::2]) / 4      # drawn twice as large and made small: crisp edges without steps
+if want('edge'):            # a sharp steel sweep (the player's wish: like the great role-playing games): a razor line at the outer edge, a blade body brushed like metal, a second fine line inside
+    W = 640; x, y = grid(W * 2); R = np.hypot(x, y); t = np.arctan2(y, x); n = 8; br = N1(t * 2.4 + 3, R * 120, 2); br2 = N2(t * 5, R * 260, 2); px = 1 / W      # one pixel of the finished picture
+    for i in range(n):
+        q = (i + .6) / n; head = -2.1 + 4.3 * ease(q * 1.9); tail = -2.1 + 4.3 * ease(max(0, q * 1.55 - .55)); u = np.clip((t - tail) / max(.05, head - tail), 0, 1); on = sm(tail - .02, tail + .3, t) * sm(head + .012, head - .012, t)
+        w = .33 * np.sin(np.pi * np.clip(u * .8 + .13, 0, 1)) ** .9 * (1 - .4 * q) + .004; d = (.955 - R) / w
+        line = sm(2.4 * px, 0, np.abs(R - .955) - 1.6 * px - 2.2 * px * u * (1 - q)) * on * sm(0, .12, u)
+        body = sm(-.02, .03, d) * sm(1.0, .9, d) * on; k = np.clip(1 - d, 0, 1)
+        streak = sm(.53, .6, br) * .34 - sm(.55, .66, 1 - br) * .2 + (br2 - .5) * .22
+        inner = sm(3.0 * px, 0, np.abs(R - (.955 - w * .52)) - .8 * px) * on * sm(.15, .5, u); tip = sm(2.2 * px, 0, np.abs(R - (.955 - w * 1.02)) - .5 * px) * on * sm(.3, .7, u)
+        a = body * (.2 + .72 * k ** .9 + .3 * np.clip(streak, 0, 1)) * sm(0, .35, u + .08); heat = .06 + .5 * k ** 1.7 + streak * (.35 + .65 * k)
+        a = np.clip(a, 0, 1) * (1 - q ** 3 * .75); heat = np.maximum(heat, inner * .92); a = np.maximum(a, inner * .9 * (1 - q)); a = np.maximum(a, tip * .55 * (1 - q)); heat = np.maximum(heat, tip * .7)
+        heat = np.where(line > .02, np.maximum(heat, line * 1.05), heat); a = np.maximum(a, line * (1 - q ** 4 * .8))
+        put('edge%d' % i, down(np.clip(heat, 0, 1)), down(np.clip(a, 0, 1)))
+if want('rim'):             # the whole circle as one fine line, with a second, finer one inside and small ticks
+    W = 640; x, y = grid(W * 2); R = np.hypot(x, y); t = np.arctan2(y, x); px = 1 / W
+    a = sm(2.4 * px, 0, np.abs(R - .955) - 1.7 * px); b = sm(2 * px, 0, np.abs(R - .915) - .5 * px) * .75; tick = sm(2 * px, 0, np.abs(((t * 36 / (2 * np.pi)) % 1) - .5) * R * (2 * np.pi / 36) - 1.2 * px) * (R > .915) * (R < .955) * .8
+    glow = np.exp(-((R - .945) / .02) ** 2) * .3; al = np.maximum.reduce([a, b, tick, glow]); heat = np.maximum.reduce([a, b * .9, tick * .8, glow * .9]); put('rim', down(heat), down(al))
 if __name__ == '__main__':
     OUT.sort(key=lambda q: -q[1].height); W = 4096; x = y = 2; h = 0; pos = {}; sheet = Image.new('RGBA', (W, 4096))
     for n, im, ax, ay in OUT:

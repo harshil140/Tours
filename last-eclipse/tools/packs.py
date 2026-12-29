@@ -10,6 +10,27 @@ RAMPS = {'fire': ([.35, .8, 1, 1, 1], [.02, .13, .36, .68, .93], [.02, .02, .04,
 def flames(im, ramp='fire'):             # a glowing violet stroke as fire: from deep red over orange to pale yellow, by its fine structure (the green in it)
     a = F(im); g, al = a[..., 1], a[..., 3]; q = im.width * .047; near = nd.gaussian_filter(g * al, q) / (nd.gaussian_filter(al, q) + .02); l = np.clip(.55 * g + .45 * np.clip((g - near) * 2.2 + .45, 0, 1), 0, 1); K = [0, .3, .5, .72, .95]
     return I(np.dstack([np.interp(l, K, v) for v in RAMPS[ramp]] + [al * np.interp(l, [0, .35, 1], [.42, .78, .94]) * np.clip(a[..., :3].max(-1) * 1.5, 0, 1)]))
+def cosy(k, n=630):          # stroke k of 8 of a warm, flat sweep of fire, in the manner of the ice scythe: a thin bright line, fine wisps along it, soft tongues of flame that lean back. No dark lines, no hard edge
+    N = np.random.default_rng(11).random((7, 128, 128)); y, x = (np.mgrid[:n, :n] - n / 2 + .5) / (n / 2); r = np.hypot(x, y); th = (np.arctan2(y, x) + 1.75) % (2 * np.pi)      # from the top, the way the blade goes
+    def no(i, u, v): return nd.map_coordinates(N[i % 7], np.broadcast_arrays(v * 1. % 128, u * 1. % 128), order=3, mode='grid-wrap')
+    def fb(i, u, v): return (no(i, u, v) * .62 + no(i + 1, u * 2.03, v * 2.03) * .28 + no(i + 2, u * 4.1, v * 4.1) * .1)
+    q = [.42, .8, 1, 1, 1, 1, 1, 1][k - 1]; end = 5.0 * q; grow = [.35, .65, .9, 1, 1, .95, .85, .7][k - 1]; gone = [0, 0, 0, 0, .06, .16, .29, .4][k - 1]; rise = [0, .02, .05, .09, .13, .17, .21, .25][k - 1]
+    body = sm(0, 1.7, th) * (1 - sm(end - 1.5, end, th)); thick = (.06 + .27 * body ** 1.1) * grow; R0 = .6 + .03 * np.sin(th * 1.3)
+    d = r - R0; turn = th * 5.4 - k * .55                                                    # along the stroke, and how it moves from picture to picture
+    warp = fb(4, turn * .8, r * 9 - k * .7) - .5; lick = fb(0, turn * .85 + d * 11 + warp * 1.1, d * 3.2 - k * .9 + 40); high = fb(2, turn * .42 + 20, k * .35 + 3.)
+    out = thick * (.35 + 1.75 * np.clip(high * 1.7 - .35, 0, 1.2)) + rise * body * .8; f = np.where(d > 0, 1 - d / np.maximum(out, 1e-3) + (lick - .5) * 2.6 * np.clip(d / .05, 0, 1), 1)
+    inn = thick * 1.15 * (.55 + .9 * fb(5, turn * .5, 7.)); g = np.where(d < 0, 1 + d / np.maximum(inn, 1e-3) + (fb(3, turn * .8 + d * 6, d * 11 + 9) - .5) * 1.3 * np.clip(-d / .05, 0, 1), 1)
+    A = sm(-.05, .95, f) * sm(-.05, 1.1, g) * sm(0, .16, body); wisp = 1 - np.abs(fb(1, turn * .75 + warp, d * 30 - turn * .35) * 2 - 1) * 2.4; wisp = np.clip(wisp, 0, 1) ** 1.6                    # fine strands that follow the sweep
+    A *= .5 + .5 * np.clip(.55 + wisp * .6 + np.clip(f * g, 0, 1) * .25, 0, 1); A *= sm(gone * 1.5 - .05, gone * 1.5 + .4, fb(6, turn * .9 + 5, r * 7 - k * .5) + .12 * (gone == 0) + .25 * np.exp(-(d / .06) ** 2))
+    line = np.exp(-((d + .012 + .02 * (warp)) / (.007 + .009 * grow * body)) ** 2) * sm(.1, .6, body) * np.clip(1 - gone * 3.2, 0, 1); glow = np.exp(-(d / np.maximum(thick * .8, .01)) ** 2) * body
+    heat = np.clip(.14 + .4 * glow * (1 - gone) + .22 * wisp * np.clip(glow + .3, 0, 1) + .5 * line + .1 * np.clip(f - .3, 0, 1), 0, 1); mist = np.exp(-(d / np.maximum(thick * 1.5 + .02, .01)) ** 2) * body * (.6 + .8 * fb(2, turn * .7, r * 5 - k * .4)); ring = sum(np.exp(-((r - q0) / .009) ** 2) * sm(a0, a0 + .9, th) * (1 - sm(a0 + 1.2, a0 + 2.6, th)) * (th < end + .6) for q0, a0 in ((.7, 2.9), (.5, 3.3), (.77, .5))) * (.5 if k in (2, 3, 4) else .22 if k == 5 else 0); al = np.clip(A * (.74 + .3 * heat) + line * .8 * A + .22 * mist * (1 - gone * 1.6) * (1 - A) + ring * (1 - A), 0, 1) * [.9, 1, 1, 1, 1, .95, .8, .6][k - 1]
+    # sparks that drift off
+    rg = np.random.default_rng(40); 
+    for i in range(22):
+        a, z, s = rg.uniform(.7, 4.6), rg.uniform(.03, .16), rg.uniform(.006, .013); 
+        if a > end - .3 or k < 3: continue
+        rr = .64 + z + rise * rg.uniform(.5, 1.1); a += -.03 * k; cx, cy = rr * np.cos(a - 1.75), rr * np.sin(a - 1.75); b = np.exp(-(np.hypot(x - cx, y - cy) / s) ** 2) * (1 if k < 7 else .6); al = np.maximum(al, b * .9); heat = np.maximum(heat, b * .7)
+    K = [0, .25, .45, .7, 1]; im = np.dstack([np.interp(heat, K, v) for v in ([1, 1, 1, 1, 1], [.3, .43, .57, .78, .96], [.12, .1, .14, .34, .76])] + [al * sm(1, .93, r)]); im[..., 3] = nd.gaussian_filter(im[..., 3], 1.7); im[..., :3] = nd.gaussian_filter(im[..., :3], (1.7, 1.7, 0)); return I(im)
 def cells(im, c, r): w, h = im.width / c, im.height / r; return [im.crop((round(i * w), round(j * h), round((i + 1) * w), round((j + 1) * h))) for j in range(r) for i in range(c)]
 def black(im): a = F(im)[..., :3]; m = a.max(-1); al = sm(.03, .16, m) * np.clip(m * 1.15, 0, 1); return I(np.dstack([a / np.maximum(m, .02)[..., None] * np.minimum(1, m * 1.15 + .12)[..., None], al]))      # light painted on black: brightness becomes alpha
 def clean(im):              # sheets with alpha: a milky veil of grey fog lies round some shapes; what is pale, thin and without colour goes
@@ -27,9 +48,9 @@ if 'fx' in PARTS:           # one big sheet of painted effects: b_<sheet><n> bur
             im = black(c).resize((200, 200), Image.LANCZOS); a = F(im); a[..., 3] *= sm(0, 40, np.arange(200))[:, None] if k == 'eclipse' else 1; im = I(a); q, b = trim(im, 6); items.append(('b_%s%d' % (k, i), q, 100 - b[0], 100 - b[1]))
     for k, (n, r) in ATLAS.items():
         sheet_ = cells(find(n), 3, r)
-        if k == 'glaive': sheet_[1:] = [flames(c) for c in cells(find(ATLAS['greatsword'][0]), 3, 3)[1:]]       # the player wants a flat round sweep, not the rising bird
+        if k == 'glaive': sheet_[1:] = [cosy(i) for i in range(1, 9)]       # the player wants a flat round sweep, soft like that of the ice scythe, not the rising bird
         for i, c in enumerate(sheet_):
-            s = 210 / max(c.size); im = clean(c).resize((round(c.width * s), round(c.height * s)), Image.LANCZOS); q, b = trim(im, 8); items.append(('w_%s%d' % (k, i), q, im.width / 2 - b[0], im.height / 2 - b[1]))
+            s = 210 / max(c.size); im = (c if k == 'glaive' and i else clean(c)).resize((round(c.width * s), round(c.height * s)), Image.LANCZOS); q, b = trim(im, 8); items.append(('w_%s%d' % (k, i), q, im.width / 2 - b[0], im.height / 2 - b[1]))
     for k, ramp in (('jade', 'jade'), ('tide', 'tide')):      # the same round sweep for the naginata and the chain (the painted naginata strokes carried a skull: never used)
         for i, c in enumerate(cells(find(ATLAS['greatsword'][0]), 3, 3)[1:], 1): s = 210 / max(c.size); im = flames(clean(c), ramp); im = im.resize((round(c.width * s), round(c.height * s)), Image.LANCZOS); q, b = trim(im, 8); items.append(('w_%s%d' % (k, i), q, im.width / 2 - b[0], im.height / 2 - b[1]))
     items = [q for q in items if not (q[0].startswith('w_naginata') and q[0][-1] != '0')]

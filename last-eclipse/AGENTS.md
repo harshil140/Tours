@@ -95,3 +95,4 @@ The hidden `kusari` became the Crimson Chain Sickle, a seventh shown weapon (war
 - `tally()` in view.js: ring of ticks at the feet shows the great skill charge (one tick a foe, at most 64); the weapon gauge moved inside it.
 - Gems: at MAXGEMS unclaimed a magnet fires by itself; when full, drop() gives up the farthest item, never the new one.
 - 0.55: runes stars fly straight and pierce (flyOwn, no seeking); new a_book picture.
+- 0.56: `soul` is Lantern of the Damned (Necromancer Class, id warlock): homing wisps, risen ghosts (`raise`, zone 'ghost'), skill Spirit Bell, art Procession of the Dead, mastery Death Knell, `gear.fifteen`.

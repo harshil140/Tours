@@ -2,9 +2,9 @@
 /* The six weapons as they are seen: the hero drawn live with the weapon solid in the hands, and each weapon's own light when it strikes and when its great art is loosed.
    The other weapons keep their painted pictures (they are only hidden, see arts.js) */
 (function (LE) {
-  const TAU = Math.PI * 2, V = LE.View.prototype, ST = { greatsword: 'pole', hammer: 'heavy', bow: 'bow', voidorb: 'staff', daggers: 'dual', scythe: 'scythe', kusari: 'chain', fans: 'fan', chakram: 'ring', tonfa: 'claw', mirrors: 'sickle', shadowchain: 'katana', runes: 'ring', book: 'gaunt' }, HUE = { greatsword: 'frost', hammer: 'sun', voidorb: 'ember', bow: 'leaf', daggers: 'blood', scythe: 'soul', kusari: 'crimson', fans: 'orchid', chakram: 'rose', tonfa: 'void', mirrors: 'ember', shadowchain: 'void', runes: 'void', book: 'ember' };
+  const TAU = Math.PI * 2, V = LE.View.prototype, ST = { greatsword: 'pole', hammer: 'heavy', bow: 'bow', voidorb: 'staff', daggers: 'dual', scythe: 'scythe', kusari: 'chain', fans: 'fan', chakram: 'ring', tonfa: 'claw', mirrors: 'sickle', shadowchain: 'katana', runes: 'ring', book: 'gaunt', soul: 'staff' }, HUE = { greatsword: 'frost', hammer: 'sun', voidorb: 'ember', bow: 'leaf', daggers: 'blood', scythe: 'soul', kusari: 'crimson', fans: 'orchid', chakram: 'rose', tonfa: 'void', mirrors: 'ember', shadowchain: 'void', runes: 'void', book: 'ember', soul: 'leaf' };
   /* the same colours for the painted small lights, and as numbers */
-  const PAL = { greatsword: 'snow', hammer: 'star', voidorb: 'fire', bow: 'wind', daggers: 'rose', scythe: 'ice', kusari: 'rose', fans: 'moon', chakram: 'moon', tonfa: 'moon', mirrors: 'moon', shadowchain: 'moon', runes: 'moon', book: 'moon' }, C = { book: [1, .7, .4], runes: [.62, .66, 1], shadowchain: [.7, .45, 1], mirrors: [1, .72, .5], tonfa: [.66, .45, 1], chakram: [1, .5, .78], fans: [.8, .46, 1], greatsword: [.55, .84, 1], hammer: [1, .76, .3], voidorb: [1, .55, .16], bow: [.4, 1, .68], daggers: [1, .3, .5], scythe: [.3, .95, .8], kusari: [.95, .1, .25] };
+  const PAL = { greatsword: 'snow', hammer: 'star', voidorb: 'fire', bow: 'wind', daggers: 'rose', scythe: 'ice', kusari: 'rose', fans: 'moon', chakram: 'moon', tonfa: 'moon', mirrors: 'moon', shadowchain: 'moon', runes: 'moon', book: 'moon', soul: 'moon' }, C = { soul: [.55, 1, .8], book: [1, .7, .4], runes: [.62, .66, 1], shadowchain: [.7, .45, 1], mirrors: [1, .72, .5], tonfa: [.66, .45, 1], chakram: [1, .5, .78], fans: [.8, .46, 1], greatsword: [.55, .84, 1], hammer: [1, .76, .3], voidorb: [1, .55, .16], bow: [.4, 1, .68], daggers: [1, .3, .5], scythe: [.3, .95, .8], kusari: [.95, .1, .25] };
   /* the hero is small on purpose (the player's wish): what is large and looked at is the light the weapon leaves */
   const SMALL = .78;
   const rand = (a, b) => a + Math.random() * (b - a), mine = v => v.run_ && ST[v.run_.H.art];
@@ -15,12 +15,12 @@
   const tools = v => { if (!v.glow) { v.glow = new LE.FX(v.gl); v.h3d = new LE.Hero3D(v.gl); v.gl.cv_ = v.gl.cv_ || v.gl.g.canvas; v.gl.cv_.addEventListener('webglcontextrestored', () => { v.glow = v.h3d = v.twin3d = null; }, { once: true }); } return v.glow; };
   /* the colours a mastered weapon may take instead of its own: 0 its own, 1 and 2 the earned ones */
   const DYE = LE.DYES = { gold: ['sun', [1, .76, .3], 'star', [1, .7, .24]], violet: ['void', [.7, .42, 1], 'moon', [.66, .3, 1]], azure: ['frost', [.55, .84, 1], 'snow', [.4, .76, 1]], jade: ['soul', [.3, .95, .8], 'ice', [.18, .9, .72]] };
-  const EARNED = LE.EARNED = { greatsword: ['gold', 'violet'], hammer: ['azure', 'violet'], voidorb: ['violet', 'azure'], bow: ['gold', 'violet'], daggers: ['violet', 'jade'], scythe: ['violet', 'gold'], kusari: ['violet', 'gold'], fans: ['azure', 'jade'], chakram: ['violet', 'gold'], tonfa: ['jade', 'azure'], mirrors: ['jade', 'violet'], shadowchain: ['jade', 'azure'], runes: ['jade', 'violet'], book: ['jade', 'violet'] };
+  const EARNED = LE.EARNED = { greatsword: ['gold', 'violet'], hammer: ['azure', 'violet'], voidorb: ['violet', 'azure'], bow: ['gold', 'violet'], daggers: ['violet', 'jade'], scythe: ['violet', 'gold'], kusari: ['violet', 'gold'], fans: ['azure', 'jade'], chakram: ['violet', 'gold'], tonfa: ['jade', 'azure'], mirrors: ['jade', 'violet'], shadowchain: ['jade', 'azure'], runes: ['jade', 'violet'], book: ['jade', 'violet'], soul: ['jade', 'violet'] };
   const OWN = {}; for (const k in ST) OWN[k] = [HUE[k], C[k], PAL[k], null];
   const dye = (k, t) => { const d = t && EARNED[k] && EARNED[k][t - 1] ? DYE[EARNED[k][t - 1]] : OWN[k]; [HUE[k], C[k], PAL[k]] = d; return d[3]; };
   V.draw = function (run, dt, rdt) { this.run_ = run; this.trailDye = ST[run.H.art] ? dye(run.H.art, run.dye) : null; this.dt_ = rdt; tools(this).step(rdt); return plain.draw.call(this, run, dt, rdt); };
   V.gauge = function (...a) { this.glow.draw(this, true); return plain.gauge.apply(this, a); };
-  V.pointers = function (run) { this.gems(run); this.stars(run); this.vortexStep(run); this.rings(run); this.glow.draw(this, false); return plain.pointers.call(this, run); };
+  V.pointers = function (run) { this.spirits(run); this.gems(run); this.stars(run); this.vortexStep(run); this.rings(run); this.glow.draw(this, false); return plain.pointers.call(this, run); };
   /* ---------- the hero ---------- */
   V.piece = function (...a) { if (mine(this)) return; return plain.piece.apply(this, a); };
   V.held = function (run, ...a) { if (ST[run.H.art]) return; return plain.held.call(this, run, ...a); };
@@ -98,7 +98,7 @@
     /* a little dust where a running foot comes down */
     if (!twin && moving && !this.calm) { const n = Math.floor(h.ph * 2); if (n !== this.step_) { this.step_ = n; this.bit('puff2', run.x + rand(-.1, .1), run.y + .02, { c: [.6, .66, .85], size: .24, end: .5, life: .34, alpha: .3, vy: -.25, vx: rand(-.2, .2), low: true }); } }
     const d = twin ? this.twin3d || (this.twin3d = new LE.Hero3D(this.gl)) : this.h3d, pal = this.gl.pal; this.gl.pal = 0;
-    d.draw(x, y + this.s * .04, this.s * SMALL * size / 1.08, { st, mode, q, ph: h.ph, tint: this.trailDye, back: (st === 'ring' || !twin) && h.back, away, blade: run.H.art === 'runes' ? 'shuriken' : 'ring', face, legs: moving && !twin ? run.face : null, moving: moving && !twin, dt: this.dt_ || 1 / 60, white: o.white || 0, bare: !twin && !!this.fly, reach: !twin && this.fly ? this.flight(run) : null, caught: twin ? 0 : this.caught || 0 }, (o.alpha === undefined ? 1 : o.alpha) * (twin ? .45 : 1));
+    d.draw(x, y + this.s * .04, this.s * SMALL * size / 1.08, { st, mode, q, ph: h.ph, tint: this.trailDye, back: (st === 'ring' || !twin) && h.back, away, blade: run.H.art === 'runes' ? 'shuriken' : run.H.art === 'soul' ? 'lamp' : run.H.art === 'voidorb' ? 'staff' : 'ring', face, legs: moving && !twin ? run.face : null, moving: moving && !twin, dt: this.dt_ || 1 / 60, white: o.white || 0, bare: !twin && !!this.fly, reach: !twin && this.fly ? this.flight(run) : null, caught: twin ? 0 : this.caught || 0 }, (o.alpha === undefined ? 1 : o.alpha) * (twin ? .45 : 1));
     this.gl.pal = pal; if (twin) return;
     if (this.gather_ && (this.gather_.t -= this.dt_ || 1 / 60) > 0 && d.S) { const u = 1 - this.gather_.t / .22, [wx, wy] = this.at(this.gather_.i ? d.hand2 || d.grip : d.grip); this.moonring(wx, wy, 0, .75 - .4 * u, 1 - u, u * 6); } this.tip = d.tip; if (st === 'chain') this.thrown(run, d); if (st === 'bow') this.nockAt = d.grip;
     /* what drifts from the weapon while it rests */
@@ -147,6 +147,10 @@
       else if (e.k === 'mark' && k === 'shadowchain') { held.push(e); this.wisps(e.x, e.y, 5, .5); }
       else if (e.k === 'phantom' && k === 'shadowchain') { held.push(e); for (const [t, hue, w] of [[0, 'void', 1], [1.9, 'orchid', -1]]) { const b = e.a + t, R = 1.55; this.crescent(e.x - Math.cos(b) * R, e.y - Math.sin(b) * R * .8, R, b, 1.9, w, hue, .5, { width: .24, tail: .65, wait: t ? .09 : 0 }); } this.wisps(e.x, e.y, 4, .6); }
       else if (e.k === 'blackmoon' && k === 'shadowchain') { held.push(e); this.crescent(e.x, e.y, e.r, -1.2, TAU * .94, 1, 'void', .7, { width: .24, tail: .8 }); this.crescent(e.x, e.y, e.r * .76, 2, TAU * .8, 1, 'orchid', .6, { width: .14, tail: .7, wait: .08 }); this.wisps(e.x, e.y, 16, e.r); }
+      else if (e.k === 'rise' && k === 'soul') { held.push(e); this.flower(e.x, e.y, .6, 'leaf', .4, { al: .45 }); this.motes(e.x, e.y - .2, 7, .45, [.55, 1, .8], { up: 2 }); this.wisps(e.x, e.y, 3, .5); }
+      else if (e.k === 'fade' && k === 'soul') { held.push(e); this.motes(e.x, e.y - .5, 6, .4, [.55, 1, .8], { up: 1.6 }); }
+      else if (e.k === 'nip' && e.look === 'ghost' && k === 'soul') { held.push(e); this.shards(e.x, e.y - .4, rand(0, TAU), Math.PI, 4, [.6, 1, .85], 3); }
+      else if (e.k === 'toll' && k === 'soul') { held.push(e); for (let j = 0; j < 3; j++) this.crescent(e.x, e.y, e.r, j * TAU / 3 + (e.i || 0), 1.8, 1, 'leaf', .65, { width: .18, tail: .75 }); this.glow.add('halo', e.x, e.y, e.r * 2, 'leaf', .7, { low: 1, sq: .72, al: .5, A: [1, 4, .014, 1] }); this.motes(e.x, e.y - .2, 14, e.r, [.55, 1, .8], { up: 1.5 }); }
       else if (e.k === 'cast' && k === 'book') { held.push(e); const hue = ['ember', 'frost', 'sun'][e.e], x = e.x + Math.cos(e.a) * .65, y = e.y + Math.sin(e.a) * .45; this.flower(x, y - .35, .55, hue, .26, { al: .55 }); this.shards(x, y - .4, e.a, .6, 5, [[1, .6, .25], [.6, .86, 1], [1, .9, .45]][e.e], 4); }
       else if (e.k === 'prism' && k === 'book') { held.push(e); this.flower(e.x, e.y, .95, e.e ? 'frost' : 'ember', .4, { al: .6 }); this.flower(e.x, e.y, .95, e.e ? 'ember' : 'frost', .4, { al: .6, wait: .16 }); this.motes(e.x, e.y - .3, 6, .6, [1, .9, .6], { up: 1.4 }); }
       else if (e.k === 'starwheel' && k === 'runes') { held.push(e); this.crescent(e.x, e.y, 1.3, 0, TAU * .92, 1, 'void', .45, { width: .18, tail: .75 }); this.wisps(e.x, e.y, 6, 1); }
@@ -231,6 +235,16 @@
       if (fire) { this.pic('glow', x, y, 1.05, { c: [1, .45, .1], add: 1, alpha: .6 * al }); this.pic('glow', x, y, .5, { c: [1, .82, .4], add: 1, alpha: .85 * al }); }
       else { this.pic('glow', x, y, .95, { c: [.35, .7, 1], add: 1, alpha: .45 * al }); this.glow.now(this, { kind: 7, x: o.x, y: o.y, h: .42, r: .42, c: LE.FXC.frost, q: .3, sq: .9, seed: 2, al: al, A: [T * 9, 0, 0, 0] }); }
       if (Math.random() < dt * 22) this.bit('dot', o.x + rand(-.15, .15), o.y - .42 + rand(-.15, .15), { c: fire ? [1, rand(.4, .75), .15] : [.72, .9, 1], vx: rand(-.4, .4), vy: -rand(.2, .9) * (fire ? 1 : .3), size: rand(.06, .13), end: 0, life: rand(.25, .5), add: 1 }); }
+  };
+  /* the spirits in flight, and the risen: a fallen foe's own shape, pale and green, afloat on a little mist */
+  V.spirits = function (run) {
+    if (run.H.art !== 'soul') return; const s = this.s, T = this.time, dt = this.dt_ || 1 / 60;
+    for (const o of run.shots) if (o.art === 'soul') this.soul(this.X(o.x), this.Y(o.y) - .36 * s, .6, o.a, o.id, 1);
+    const l = run.zones.filter(z => z.k === 'ghost').sort((a, b) => a.y - b.y);
+    for (const z of l) { const in_ = Math.min(1, z.t * 3), al = in_ * Math.min(1, (z.life - z.t) * 2.5), lunge = z.hit !== undefined ? Math.max(0, 1 - (z.t - z.hit) / .22) : 0, x = this.X(z.x) + Math.cos(z.face) * lunge * .25 * s, y = this.Y(z.y) + Math.sin(z.face) * lunge * .18 * s, up = (.16 + .07 * Math.sin(T * 3.4 + z.id) - (1 - in_) * .5) * s, type = z.type;
+      this.pic('glow', x, y, 1.15, { c: [.2, 1, .6], add: 1, alpha: .34 * al, sy: .55 }); this.pic('glow', x, y - up - .4 * s, 1.25, { c: [.25, .9, .7], add: 1, alpha: .24 * al });
+      this.pic('halo', x, y, .42, { c: [.45, 1, .75], add: 1, alpha: .6 * al, sy: .6 }); this.cast(type, z.face, Math.floor(T * 9 + z.id), x, y - up, .9, { c: [.55, 1, .82], white: .7, alpha: .82 * al, add: .3 });
+      if (Math.random() < dt * 7) this.bit('dot', z.x + rand(-.25, .25), z.y - rand(0, .5), { c: [.55, 1, .8], vy: -rand(.3, .8), size: rand(.04, .09), end: 0, life: rand(.4, .7), add: 1 }); }
   };
   /* petals that drift off the fans */
   V.leaf_ = function (x, y, n, a) { if (this.calm) n = Math.ceil(n / 2); for (let i = 0; i < n; i++) { const b = a + rand(-1.2, 1.2) + (n > 12 ? i * TAU / n : 0), v = rand(1.6, 3.6); this.bit(i % 3 ? 'petal' : 'spark', x + rand(-.3, .3), y + rand(-.3, .3), { c: i % 2 ? [.82, .55, 1] : [1, .72, .92], vx: Math.cos(b) * v, vy: Math.sin(b) * v * .8 - .3, drag: 2.2, size: rand(.2, .42), end: 0, life: rand(.5, .95), add: .7, spin: rand(-7, 7) }); } };

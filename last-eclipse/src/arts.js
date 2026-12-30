@@ -1,7 +1,7 @@
 'use strict';
 /* The six weapons the player plays with now, and their great arts. The other weapons are not gone: they are only not shown (the player's wish). To bring one back, put it into SHOWN. */
 (function (LE) {
-  const TAU = Math.PI * 2, SHOWN = LE.SHOWN = ['greatsword', 'hammer', 'voidorb', 'bow', 'daggers', 'scythe', 'kusari', 'fans', 'chakram', 'tonfa', 'mirrors', 'shadowchain', 'runes', 'book'];
+  const TAU = Math.PI * 2, SHOWN = LE.SHOWN = ['greatsword', 'hammer', 'voidorb', 'bow', 'daggers', 'scythe', 'kusari', 'fans', 'chakram', 'tonfa', 'mirrors', 'shadowchain', 'runes', 'book', 'soul'];
   LE.shown = k => !LE.ARMS[k] || SHOWN.includes(k);
   LE.ARMS.scythe.name = 'Reaper’s Scythe';
   /* six weapons, six classes: the staff belongs to the mage now */
@@ -22,6 +22,7 @@
     art_shadowchain: ART('Passing Night', 'a_shadowchain', 1, 'Dash through your foes and back again. A breath later, every cut you made lands at once.'),
     art_runes: ART('Thousand Stars', 'a_runes', 1, 'A great barrage: waves of stars fly out all around and cut through your foes.'),
     art_book: ART('Elemental Convergence', 'a_book', 1, 'A ring of fire, a ring of frost and a ring of lightning, and then all three meet.'),
+    art_soul: ART('Procession of the Dead', 'a_soul', 1, 'The bell tolls three times, and a host of spirits rises to fight for you.'),
     art_tonfa: ART('Night Hunt', 'a_tonfa', 1, 'Claws strike from the shadows all around you, then one great rake tears the field.'),
     art_fans: ART('Moonlit Dance', 'a_fans', 1, 'Three turns of the dance, each wider, then a ring of petals flies out and returns.'),
     art_scythe: ART('Reaping Moon', 'a_scythe', 1.05, 'Two vast circles of the scythe. The fallen give you back your strength.')
@@ -29,7 +30,7 @@
   /* what lies and what was worn: every one of the six is in the bag, as good as the best weapon owned, and one of them is in the hand */
   LE.sixfold = g => {
     const arms = g.items.filter(i => LE.ARMS[i.k]), best = arms.reduce((a, b) => !a || b.r > a.r || (b.r === a.r && b.lv > a.lv) ? b : a, null);
-    if (!g.six || !g.seven || !g.eight || !g.nine || !g.ten || !g.eleven || !g.twelve || !g.thirteen || !g.fourteen) { g.six = g.seven = g.eight = g.nine = g.ten = g.eleven = g.twelve = g.thirteen = g.fourteen = true; /* a weapon added later is handed out once */ for (const k of SHOWN) if (!g.items.some(i => i.k === k && (!best || i.r >= best.r))) LE.give(g, k, best ? best.r : 0, best ? best.lv : 1); }
+    if (!g.six || !g.seven || !g.eight || !g.nine || !g.ten || !g.eleven || !g.twelve || !g.thirteen || !g.fourteen || !g.fifteen) { g.fifteen = true; g.six = g.seven = g.eight = g.nine = g.ten = g.eleven = g.twelve = g.thirteen = g.fourteen = true; /* a weapon added later is handed out once */ for (const k of SHOWN) if (!g.items.some(i => i.k === k && (!best || i.r >= best.r))) LE.give(g, k, best ? best.r : 0, best ? best.lv : 1); }
     const worn = LE.item(g, g.worn.weapon); if (!worn || !LE.shown(worn.k)) { const mine = g.items.filter(i => SHOWN.includes(i.k)).sort((a, b) => b.r - a.r || b.lv - a.lv); const it = mine[0] || LE.give(g, 'greatsword', 0); g.worn.weapon = it.id; it.new = false; }
     return g;
   };
@@ -85,6 +86,9 @@
       this.inv = Math.max(this.inv, 1.8);
       [['fire', { burn: 1 }], ['ice', { chill: 1, freeze: .5 }], ['storm', { shock: 1 }]].forEach(([el, o], i) => this.after(.1 + i * .34, () => { const r = (2.4 + i * .8) * A; see('ring', { r, i }); struck(this.x, this.y, r, D * .5, { el, ...o }); }));
       this.after(1.3, () => { see('converge', { r: 4.3 * A }); struck(this.x, this.y, 4.3 * A, D * 1.3, { el: 'star', stun: .8 }); });
+    } else if (art === 'soul') {
+      this.inv = Math.max(this.inv, 1.8);
+      for (let w = 0; w < 3; w++) this.after(.1 + w * .42, () => { const r = (2.4 + w * .9) * A; see('toll', { r, i: w }); struck(this.x, this.y, r, D * .55, { el: 'moon', stun: w === 2 ? .8 : .3 }); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + w * .7; this.raise(this.x + Math.cos(a) * r * .55, this.y + Math.sin(a) * r * .45, ['hoodling', 'capling'][i % 2], D * .1, 9); } });
     } else if (art === 'tonfa') {
       this.inv = Math.max(this.inv, 1.6); see('melt', {});
       for (let i = 0; i < 12; i++) this.after(.1 + i * .08, () => { const g = this.any(6) || this.closest(this.x, this.y, 8); if (!g) return; this.say('rake', { x: g.x, y: g.y, a: this.rnd() * TAU }); struck(g.x, g.y, .95 * A, D * .45, { el: 'shadow' }); });

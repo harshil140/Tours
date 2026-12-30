@@ -37,11 +37,11 @@
     runes: W('Ricochet', 'Stars fly straight and cut through foe after foe.', 'Endless Night', 'Every star cuts through 3 more foes.'),
     book: W('Three Gems', 'Fire, frost and lightning in turn. Where two meet, they react.', 'Convergence', 'Every 4th blow throws all three at once.'),
     vines: W('Holding On', 'Foes in the dark eyes cannot move.', 'Black Garden', 'Every eye ends in a burst of thorns that holds on for longer.'),
-    soul: W('Gathering', 'Every 8 fallen foes: you heal 1%, and your next throw is twice as strong.', 'Lost Souls', 'Four souls circle around you, always.', 1)
+    soul: W('The Risen', 'Every 6th fallen foe rises as a ghost that fights for you.', 'Lord of the Dead', 'Every 4th rises, and more ghosts stay.'),
   };
   /* what a weapon is worth at each of its steps; the sixth is the final form */
   /* how hard its blows are beside the others, so that all of them carry about the same */
-  LE.HEFT = { fans: 1, lantern: 1.4, rod: 1.75, crescent: 1.05, maul: 0.9, bow: 1.45, flask: 0.95, greatsword: 0.48, scythe: 0.8, daggers: 1.1, glaive: 1.1, stormstaff: 0.95, voidorb: 1.3, starbow: 1.4, hammer: 0.95, firebow: 1.25, icebow: 1.5, venombow: 1.15, tonfa: 1.22, kusari: 1, naginata: .72, chakram: 1.15, sabre: 1, dragonsword: .7, axe: .85, bell: .8, shadowchain: .9, mirrors: 1.22, dragonbow: 1.4, foxbow: 1.3, runes: 1.4, book: 1.45, vines: .9, soul: 1.2 };
+  LE.HEFT = { fans: 1, lantern: 1.4, rod: 1.75, crescent: 1.05, maul: 0.9, bow: 1.45, flask: 0.95, greatsword: 0.48, scythe: 0.8, daggers: 1.1, glaive: 1.1, stormstaff: 0.95, voidorb: 1.3, starbow: 1.4, hammer: 0.95, firebow: 1.25, icebow: 1.5, venombow: 1.15, tonfa: 1.22, kusari: 1, naginata: .72, chakram: 1.15, sabre: 1, dragonsword: .7, axe: .85, bell: .8, shadowchain: .9, mirrors: 1.22, dragonbow: 1.4, foxbow: 1.3, runes: 1.4, book: 1.45, vines: .9, soul: 1.6 };
   LE.GROW = [1, 1.32, 1.75, 2.3, 3, 4.1]; LE.PRIME = 6;
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
   Object.defineProperties(LE.Run.prototype, Object.getOwnPropertyDescriptors({
@@ -62,7 +62,6 @@
         case 'chakram': if (this.idle > 3) this.fill(-dt * .5); if (P) this.orbit(dt, 4, 2.05, .42, base * .6, 3.4, { el: 'moon' }); break;
         case 'glaive': if (go && (this.trod += this.H.speed * dt) > .55) { this.trod = 0; this.scorch(this.x, this.y, .62, 2.4, base * .26); } break;
         case 'dragonsword': if (P) this.orbit(dt, 1, 2.5, .8, base * .85, 3.3, { el: 'fire', burn: .35 }); break;
-        case 'soul': if (P) this.orbit(dt, 4, 1.95, .42, base * .5, -2.7, { el: 'poison', poison: 1, pd: base * .08 }); break;
         case 'stormstaff': if (P && (this.crownT -= dt * Math.min(2, this.rate)) <= 0) { this.crownT = .34; const f = this.any(5); if (f) this.smite(f, base * 1.15, .95); } break;
       }
     },
@@ -85,7 +84,7 @@
         case 'crescent': { const i = (c - 1) % 6; N.full = i === 5; N.a = N.full ? 2 : 1 + .12 * i; N.d = N.full ? 2.2 : 1 + .1 * i; this.fuel = N.full ? 0 : (i + 1) / 5; break; }
         case 'greatsword': if (this.fuel >= 1) { N.full = true; N.a = 1.5; N.d = 2.1; this.fuel = 0; } break;
         case 'scythe': N.a = 1 + .5 * this.fuel; break; case 'hammer': N.d = 1 + this.fuel; N.a = 1 + .4 * this.fuel; N.full = this.fuel >= 1; break;
-        case 'dragonsword': if (this.fuel >= 1) { N.breath = true; this.fuel = 0; } break; case 'soul': if (this.fuel >= 1) { N.d = 2; N.a = 1.45; N.full = true; this.fuel = 0; this.heal(this.max * .01); } break;
+        case 'dragonsword': if (this.fuel >= 1) { N.breath = true; this.fuel = 0; } break;
         case 'voidorb': this.fuel = (c % 5) / 5; if (c % 5 === 0) { N.full = true; N.d = 2; N.a = 1.6; this.fuel = 1; } break; case 'tonfa': this.fill(.07); break; case 'kusari': N.a = 1 + .45 * this.fuel; N.d = 1 + .3 * this.fuel; if (c % 4 === 0) { N.full = true; N.d *= 1.35; } break; case 'chakram': N.d = 1 + .9 * this.fuel; N.a = 1 + .25 * this.fuel; if (this.fuel >= 1) { N.gate = N.full = true; this.fuel = 0; } break;
       } return N;
     },
@@ -144,7 +143,7 @@
     /* a foe has fallen, by whatever hand */
     fallen(f, o) {
       const mine = o.src === 'weapon', k = this.H.art, d = o.d || 0;
-      if (k === 'scythe' && mine) this.fill(.055); else if (k === 'dragonsword') this.fill(1 / 14); else if (k === 'soul') this.fill(1 / 8);
+      if (k === 'scythe' && mine) this.fill(.055); else if (k === 'dragonsword') this.fill(1 / 14);
       else if (k === 'stormstaff' && mine && d < 3) { const { x, y } = f; this.then(() => { const g = this.closest(x, y, 3.2); if (g) this.bolt(x, y - .35, g, this.might * .6, 1, { src: 'weapon', d: d + 1 }); }); }
       else if (k === 'venombow' && f.poison > 0 && d < 5) { const { x, y } = f, v = this.might * .22, met = new Set(); this.then(() => { for (let i = 0; i < 4; i++) { const g = this.closest(x, y, 2.4, met); if (!g) break; met.add(g); this.say('spread', { x, y, x2: g.x, y2: g.y }); this.hit(g, v, { el: 'poison', poison: 1, pd: v * .5, src: 'weapon', d: d + 1 }); } }); }
     },

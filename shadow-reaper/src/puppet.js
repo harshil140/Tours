@@ -127,7 +127,8 @@ export function paintPuppet(rig, c) {
   const waist = U(0, 0, 28);
   const neck = U(0, 0, 42);
   bone(chest.d - 0.4, `${view === 'back' ? 'back' : 'front'}.pelvis`, waist, P([-lean, 0, hipZ - 7]), { wide: bulk * (view === 'side' ? 0.74 : 1), min: 0.8 });
-  bone(chest.d, `${view}.torso`, waist, neck, { wide: bulk, min: 0.75 });
+  // side-on, the chest painting turned slightly reads rounder than the profile
+  bone(chest.d, `${view === 'side' ? 'front' : view}.torso`, waist, neck, { wide: bulk * (view === 'side' ? 0.84 : 1), min: 0.75 });
   const sway = Math.sin(rig.time * 2.2) * 0.25 * (1 - rig.move);
   bone(chest.d + 1.5, `${view}.head`, U(0.6, 0, 41), U(1 + lean * 2 + sway, 0, 51.5), { min: 0.85, wide: st.head ?? 1 });
 
@@ -229,7 +230,7 @@ function compose(rig, items) {
   // light from the upper left catches one edge of the whole silhouette
   const edge = rig.style.edge;
   if (edge != null) {
-    for (const item of items) if (item.part) place({ ...item, x: item.x - 1, y: item.y - 0.9 }, item.part.rim, edge, z++);
+    for (const item of items) if (item.part) place({ ...item, x: item.x - 0.6, y: item.y - 0.55 }, item.part.rim, edge, z++);
   }
   for (const item of items) if (item.part) place(item, item.part.rim, rim, z++);
   for (const item of items) {

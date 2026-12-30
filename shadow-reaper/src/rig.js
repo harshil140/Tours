@@ -60,6 +60,10 @@ export function sampleMove(move, t, from, stance) {
   return o;
 }
 
+// A painted body seen dead side-on is a flat profile, so it is drawn turned a
+// little toward the camera. Purely visual: aim and hits use the true facing.
+const shownYaw = (yaw, style) => (style.paint ? yaw + 0.55 * Math.cos(yaw) : yaw);
+
 export class Rig {
   constructor(style, weapon) {
     this.g = new Container();
@@ -225,7 +229,7 @@ export class Rig {
     const a = this.arms;
     const S = st.scale ?? 1;
     const bulk = st.bulk ?? 1;
-    const yaw = this.facing + a.spin * D2R;
+    const yaw = shownYaw(this.facing + a.spin * D2R, this.style);
     const cos = Math.cos(yaw);
     const sin = Math.sin(yaw);
     const tw = a.tw * D2R;
@@ -297,7 +301,7 @@ export class Rig {
   // Mirrors the hand/weapon transform in drawHumanoid.
   bladePoints(pose, key) {
     const S = this.style.scale ?? 1;
-    const yaw = this.facing + pose.spin * D2R;
+    const yaw = shownYaw(this.facing + pose.spin * D2R, this.style);
     const cos = Math.cos(yaw);
     const sin = Math.sin(yaw);
     const tw = pose.tw * D2R;

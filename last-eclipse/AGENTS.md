@@ -74,3 +74,6 @@ The hidden `kusari` became the Crimson Chain Sickle, a seventh shown weapon (war
 
 ## 0.48
 - Claw effects rolled back to 0.46 (six.js, arts.js) at the user’s wish; only the new `a_tonfa` picture is kept from 0.47.
+
+## 0.49
+- `mirrors` shown again as Twin Moon Sickles (assassin): hero style `sickle` (ember and frost blades, ribbons to match), `twoMoons` circle, skill Crescent Hooks, art Execution Vortex, mastery Ember and Frost. Handed out through `gear.eleven`.

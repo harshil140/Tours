@@ -39,7 +39,7 @@
       else if (e.art === 'scythe') { this.brush(k, 8, x, y + .1, e.r * 1.12, .4, { from: 2, a: e.a - .4, sq: .88, spin: 3, wait: w }); for (let i = 0; i < 3; i++) { const b = e.a + i * 2.1 + rand(-.5, .5); this.grow(x + Math.cos(b) * e.r * .85, e.y + Math.sin(b) * e.r * .75, rand(.32, .5), .1 + i * .05, .5); } }
       else if (e.art === 'sabre' || e.art === 'shadowchain') { const rose = e.art === 'sabre'; this.edge(x, y + .1, e.r * (rose ? 1.18 : 1.12), e.a - .3, rose ? 'rose' : 'shadow', .4, { spin: rose ? 2.4 : 4.4, wait: w }); this.leaves(x, y, e, rose ? [1, .42, .55] : [.75, .4, 1]); }
       else if (e.art === 'dragonsword') { this.edge(x, y + .1, e.r * 1.24, e.a - .3, 'gold', .44, { spin: 2, wait: w }); this.sparks(X, Y, 7, 'fire', 2.2, { up: 1.2 }); }
-      else if (e.art === 'mirrors') { this.edge(X, Y, e.r * .72, e.a + Math.PI / 2 + rand(-.25, .25), 'ice', .26, { wait: w, spin: .8 }); this.bit('spark', X, Y, { c: [.9, .97, 1], size: .4, life: .22, add: 1 }); }
+      else if (e.art === 'mirrors_old') { this.edge(X, Y, e.r * .72, e.a + Math.PI / 2 + rand(-.25, .25), 'ice', .26, { wait: w, spin: .8 }); this.bit('spark', X, Y, { c: [.9, .97, 1], size: .4, life: .22, add: 1 }); }
       else if (e.art === 'daggers') this.edge(X, Y, e.r * .7, e.a + Math.PI / 2 + rand(-.25, .25), 'rose', .24, { wait: w, spin: .8 });
       else if (e.art === 'tonfa') this.edge(X, Y, e.r * .68, e.a + rand(-.3, .3) + ((this.flip = !this.flip) ? .5 : -.5), 'storm', .24, { wait: w, spin: this.flip ? 1.4 : -1.4 });
       else if (e.art === 'kusari') { this.edge(x, y + .12, e.r * 1.1, e.a - 1.2, 'storm', .4, { sq: .76, spin: 7, wait: w }); this.brush(k + 3, 1, x, y + .05, e.r * .9, .36, { sq: .82, puff: .2, wait: w, add: .1 }); this.leaves(x, y, e, [.55, .85, 1]); }

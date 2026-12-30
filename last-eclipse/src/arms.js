@@ -31,7 +31,7 @@
     axe: W('Split the Earth', 'A crack runs forward from every blow and hits all on its way.', 'Broken World', 'Three cracks at once, and fire stays in them.'),
     bell: W('Ringing', 'Every blow sends out a ring of sound that hurts and stuns all around you.', 'The Great Bell', 'Every 4th blow rings across the whole field.'),
     shadowchain: W('Undertow', 'Whoever the chain hits is dragged towards you.', 'Shackles of Night', 'Every strike also chains 3 foes farther away.'),
-    mirrors: W('Reflection', 'Every critical hit also strikes another foe.', 'Hall of Mirrors', 'Two reflections of you fight at your side, always.'),
+    mirrors: W('Two Moons', 'Every 4th strike both blades sweep a full circle and pull foes in.', 'Total Eclipse', 'The full circle comes every 2nd strike.'),
     dragonbow: W('Piercing Cold', 'Arrows go through 2 more foes and hit 20% harder with each one.', 'Fangs of Winter', 'Every 4th shot raises a row of ice fangs from the ground.'),
     foxbow: W('The Hunt', 'Whoever you hit is prey for 4 seconds: +30% damage from your arrows.', 'White Foxes', 'Every 3rd shot a spirit fox runs along and bites 5 times.'),
     runes: W('Two Signs', 'The stones chill on their way out and burn on their way back. Where both meet, steam bursts.', 'Living Signs', 'Three stones circle around you, always.'),
@@ -41,7 +41,7 @@
   };
   /* what a weapon is worth at each of its steps; the sixth is the final form */
   /* how hard its blows are beside the others, so that all of them carry about the same */
-  LE.HEFT = { fans: 1, lantern: 1.4, rod: 1.75, crescent: 1.05, maul: 0.9, bow: 1.45, flask: 0.95, greatsword: 0.48, scythe: 0.8, daggers: 1.1, glaive: 1.1, stormstaff: 0.95, voidorb: 1.3, starbow: 1.4, hammer: 0.95, firebow: 1.25, icebow: 1.5, venombow: 1.15, tonfa: 1.22, kusari: 1, naginata: .72, chakram: 1.15, sabre: 1, dragonsword: .7, axe: .85, bell: .8, shadowchain: .9, mirrors: 1.1, dragonbow: 1.4, foxbow: 1.3, runes: 1.4, book: 1.2, vines: .9, soul: 1.2 };
+  LE.HEFT = { fans: 1, lantern: 1.4, rod: 1.75, crescent: 1.05, maul: 0.9, bow: 1.45, flask: 0.95, greatsword: 0.48, scythe: 0.8, daggers: 1.1, glaive: 1.1, stormstaff: 0.95, voidorb: 1.3, starbow: 1.4, hammer: 0.95, firebow: 1.25, icebow: 1.5, venombow: 1.15, tonfa: 1.22, kusari: 1, naginata: .72, chakram: 1.15, sabre: 1, dragonsword: .7, axe: .85, bell: .8, shadowchain: .9, mirrors: 1.22, dragonbow: 1.4, foxbow: 1.3, runes: 1.4, book: 1.2, vines: .9, soul: 1.2 };
   LE.GROW = [1, 1.32, 1.75, 2.3, 3, 4.1]; LE.PRIME = 6;
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
   Object.defineProperties(LE.Run.prototype, Object.getOwnPropertyDescriptors({
@@ -64,7 +64,6 @@
         case 'dragonsword': if (P) this.orbit(dt, 1, 2.5, .8, base * .85, 3.3, { el: 'fire', burn: .35 }); break;
         case 'runes': if (P) this.orbit(dt, 3, 2, .45, base * .6, 2.9, { el: 'wind' }); break;
         case 'soul': if (P) this.orbit(dt, 4, 1.95, .42, base * .5, -2.7, { el: 'poison', poison: 1, pd: base * .08 }); break;
-        case 'mirrors': if (P) { while (this.twins.length < 2) this.call(.4, 2); for (let i = 0; i < 2; i++) { const w = this.twins[i]; w.life = w.t + 2; w.mul = Math.max(w.mul, .4); } } break;
         case 'stormstaff': if (P && (this.crownT -= dt * Math.min(2, this.rate)) <= 0) { this.crownT = .34; const f = this.any(5); if (f) this.smite(f, base * 1.15, .95); } break;
       }
     },
@@ -106,6 +105,7 @@
       switch (this.H.art) {
         case 'voidorb': if (N.full) { const { x, y } = f; this.scorch(x, y, 1.3, 2.6, dmg * .09); for (let i = 0; i < 3; i++) this.after(.12 + i * .16, () => { const px = x + (this.rnd() - .5) * 2.4, py = y + (this.rnd() - .5) * 2; this.say('pop', { x: px, y: py, r: 1.1 * S }); this.burst(px, py, 1.1 * S, dmg * .4, { el: 'fire', burn: .5, src, d: 1 }); }); } break;
         case 'sabre': if (c % 3 === 0) this.bloom(5, dmg * .8, .9 * S, 'rose'); break;
+        case 'mirrors': if (c % (P ? 2 : 4) === 0) { this.near(x, y, this.reach * 1.7, g => this.drag(g, .4)); this.round(this.reach * 1.25, dmg * .6, a, { all: 1, late: 1 }); } break;
         case 'shadowchain': { const met = new Set(); this.near(x, y, this.reach, g => { met.add(g); }); for (let i = 0; i < 3; i++) { const g = this.closest(x, y, 5.4, met); if (!g) break; met.add(g); this.say('anchor', { x, y, x2: g.x, y2: g.y, pal: 'shadow' }); this.hit(g, dmg * .9, { el: 'shadow', stun: .5, src, d: 1 }); this.drag(g, 1); } break; }
         case 'dragonbow': if (c % 4 === 0) this.fangs(a, 5, dmg * .7, .1); break;
         case 'foxbow': if (c % 3 === 0) this.own_({ k: 'hunter', look: 'fox', i: 0, n: 1, r: .45, dmg: dmg * .8, left: 5, el: 'moon', life: 6, a }); break;

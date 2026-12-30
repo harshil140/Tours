@@ -29,11 +29,13 @@
   const eased = (v, sq, bow) => { const H = v.who.hit; return sq < H ? sq / H * .5 : .5 + ((bow ? 1 : AFTER) - .5) * (sq - H) / (1 - H); };
   /* the sickle away from the hand: it flies out along a wide curve, spinning, and is reeled back; its chain runs to the hero's hand */
   V.chainTo = function (x0, y0, x1, y1, sag, al = 1) { const s = this.s, L = Math.hypot(x1 - x0, y1 - y0), n = Math.max(3, Math.min(40, Math.round(L / (s * .14)))); let px = x0, py = y0; for (let i = 1; i <= n; i++) { const u = i / n, x = x0 + (x1 - x0) * u, y = y0 + (y1 - y0) * u + Math.sin(u * Math.PI) * sag, a = Math.atan2(y - py, x - px), l = Math.hypot(x - px, y - py) * 1.15; this.strip(px, py, a, l, s * (i % 2 ? .085 : .045), i % 2 ? [.74, .8, .95] : [.42, .48, .66], al, 0); px = x; py = y; } };
+  /* where the flying sickle is now: its bearing from the hero, how far out, and how far through its flight */
+  V.flight = function (run) { const F = this.fly, u = Math.min(1, F.t / F.d), e = u * u * (3 - 2 * u), th = F.a + F.way * (e - .5) * F.sweep, r = F.R * (.25 + .75 * Math.sin(Math.PI * Math.min(.92, u * .96 + .04))); return { u, th, r }; };
   V.thrown = function (run, d) {
     const s = this.s, gx = d.grip[0], gy = d.grip[1];
     if (this.lashes) { const q = this.lashes; q.t += this.dt_ || 1 / 60; if (q.t > .6) this.lashes = null; else for (const f of q.foes) { const x = this.X(f.x), y = this.Y(f.y) - s * .35; this.chainTo(gx, gy, x, y, s * .2 * q.t, 1 - Math.max(0, q.t - .45) / .15); this.pic('glow', x, y, .6, { c: C.kusari, add: 1, alpha: .6 }); } }
-    const F = this.fly; if (!F) return; F.t += this.dt_ || 1 / 60; const u = F.t / F.d; if (u >= 1) { this.fly = null; return; }
-    const e = u * u * (3 - 2 * u), th = F.a + F.way * (e - .5) * F.sweep, r = F.R * (.25 + .75 * Math.sin(Math.PI * Math.min(.92, u * .96 + .04))), wx = run.x + Math.cos(th) * r, wy = run.y + Math.sin(th) * r * .88, x = this.X(wx), y = this.Y(wy) - s * .42;
+    if (this.glint && !this.fly) { this.glint = 0; const [wx, wy] = this.at(d.tip); this.bit('spark', wx, wy, { c: [.85, .93, 1], size: .5, end: .2, life: .2, add: 1 }); this.shards(wx, wy + .4, run.aim || 0, TAU / 2, 4, [1, .5, .55], 2.6); }
+    const F = this.fly; if (!F) return; const { u, th, r } = this.flight(run), wx = run.x + Math.cos(th) * r, wy = run.y + Math.sin(th) * r * .88, x = this.X(wx), y = this.Y(wy) - s * .42;
     this.chainTo(gx, gy, x, y, s * .22 * (1 - Math.sin(Math.PI * u)));
     this.pic('glow', x, y, 1.4, { c: C.kusari, add: 1, alpha: .5 }); this.pic('glow', x, y, .42, { c: [.85, .92, 1], add: 1, alpha: .85 });
     const spin = F.t * 26 * F.way, gx0 = wx, gy0 = wy - .5; this.glow.now(this, { kind: 0, x: gx0, y: gy0, r: .8, c: LE.FXC.crimson, q: .3, sq: 1, seed: 2, A: [spin, 4.4 * F.way, .5, .3] }); this.glow.now(this, { kind: 0, x: gx0, y: gy0, r: .6, c: LE.FXC.frost, q: .3, sq: 1, seed: 5, A: [spin + .5 * F.way, 3 * F.way, .34, .3] });
@@ -46,8 +48,9 @@
     const h = this.h; if (h.sw && !h.sw.n) { h.sw.n = 1; h.back = !h.back; h.sw.back = h.back; }
     const twin = !!o.quiet, moving = leg >= 0 ? true : run.moving && h.go > .25; let mode = moving ? 'run' : 'rest', q = 0;
     if (!twin) { if (run.over) { mode = 'rest'; } else if (h.up > 0) mode = 'cast'; else if (h.sw) { mode = 'strike'; q = eased(this, this.swing(h.sw), st === 'bow'); } else if (st === 'bow' && h.hold > .14) { mode = 'strike'; q = .72; } else if (st !== 'bow' && h.hold > (moving ? .14 : 0)) { mode = 'strike'; const k = 1 - Math.min(1, h.hold / .3); q = AFTER + (1 - AFTER) * k * k * (3 - 2 * k); } else if (st === 'bow' && h.calm > 0) { mode = 'strike'; q = 0; } }
+    if (!twin) { const F = this.fly, dt = this.dt_ || 1 / 60; if (this.caught > 0) this.caught -= dt; if (F && (F.t += dt) >= F.d) { this.fly = null; this.caught = .18; this.glint = 1; } }
     const d = twin ? this.twin3d || (this.twin3d = new LE.Hero3D(this.gl)) : this.h3d, pal = this.gl.pal; this.gl.pal = 0;
-    d.draw(x, y + this.s * .04, this.s * SMALL * size / 1.08, { st, mode, q, ph: h.ph, back: !twin && h.back, face, legs: moving && !twin ? run.face : null, moving: moving && !twin, dt: this.dt_ || 1 / 60, white: o.white || 0, bare: !twin && !!this.fly }, (o.alpha === undefined ? 1 : o.alpha) * (twin ? .45 : 1));
+    d.draw(x, y + this.s * .04, this.s * SMALL * size / 1.08, { st, mode, q, ph: h.ph, back: !twin && h.back, face, legs: moving && !twin ? run.face : null, moving: moving && !twin, dt: this.dt_ || 1 / 60, white: o.white || 0, bare: !twin && !!this.fly, reach: !twin && this.fly ? this.flight(run) : null, caught: twin ? 0 : this.caught || 0 }, (o.alpha === undefined ? 1 : o.alpha) * (twin ? .45 : 1));
     this.gl.pal = pal; if (twin) return; this.tip = d.tip; if (st === 'chain') this.thrown(run, d); if (st === 'bow') this.nockAt = d.grip;
     /* what drifts from the weapon while it rests */
     if (Math.random() < (this.dt_ || 0) * 9) { const [wx, wy] = this.at(d.tip); this.bit('dot', wx + rand(-.15, .15), wy + rand(-.15, .15), { c: C[run.H.art], vy: -rand(.25, .7), size: rand(.035, .075), end: 0, life: rand(.5, .9), add: 1 }); }

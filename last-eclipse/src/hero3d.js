@@ -130,7 +130,7 @@
         else { o.rh = [.24, -.18, .6 + br]; o.d = [-.45, -.45, .77 + .02 * cw]; }
         o.two = grip; o.lh = sub(o.rh, mul(nrm(o.d), grip));
       } else if (st === 'chain') {      // the sickle in the right hand, the chain gathered in the left; wound back, then thrown wide on its chain and reeled in
-        if (mode === 'strike') { o.rh = up(K([[.26, -.22, .66], [.02, -.36, .84], [.06, -.34, .9], [.52, -.06, .74], [.4, .16, .64], [.3, -.04, .66], [.26, -.22, .66]], q)); o.lh = up(K([[.2, .26, .58], [.3, .2, .7], [.32, .2, .72], [.02, .32, .72], [.06, .3, .68], [.16, .27, .6], [.2, .26, .58]], q)); o.d = K([[.65, -.35, .68], [-.6, -.6, .52], [-.4, -.7, .6], [1, -.05, .1], [.5, .85, .1], [.6, .3, .7], [.65, -.35, .68]], q); o.tw = K([-.2, -.6, -.7, .22, .55, .25, -.2], q); o.lean = K([.36, .28, .3, .56, .52, .42, .36], q); o.drop = .06 * Math.sin(q * Math.PI); o.roll = -o.tw * .2; }
+        if (mode === 'strike') { o.rh = up(K([[.26, -.22, .66], [.1, -.2, 1.04], [.0, -.38, .88], [.52, -.06, .74], [.4, .16, .64], [.3, -.04, .66], [.26, -.22, .66]], q)); o.lh = up(K([[.2, .26, .58], [.3, .2, .7], [.32, .2, .72], [.02, .32, .72], [.06, .3, .68], [.16, .27, .6], [.2, .26, .58]], q)); o.d = K([[.65, -.35, .68], [-.35, .75, .55], [-.8, -.5, .35], [1, -.05, .1], [.5, .85, .1], [.6, .3, .7], [.65, -.35, .68]], q); o.tw = K([-.2, -.6, -.7, .22, .55, .25, -.2], q); o.lean = K([.36, .28, .3, .56, .52, .42, .36], q); o.drop = .06 * Math.sin(q * Math.PI); o.roll = -o.tw * .2; }
         else if (mode === 'run') { o.rh = [-.04 - .1 * sw, -.33, .64]; o.d = [-.55, -.3, .75]; o.lh = [.06 + .3 * sw, .31, .64]; }
         else { o.rh = [.28, -.24, .66 + br]; o.d = [.65, -.35, .68 + .03 * cw]; o.lh = [.18, .28, .58 - br]; }
       } else if (st === 'dual') {      // low and ready: the right blade forward, the left one turned back along the arm. Two cuts, as the game strikes: the right at the middle of the blow, the left just after
@@ -148,6 +148,13 @@
         else { o.lh = [.42, .2, .7 + br]; o.d = [.85, .42, -.08]; o.rh = [.06, -.3, .68 - br]; o.nock = 0; }
       }
       o.d = nrm(o.d); if (o.d2) o.d2 = nrm(o.d2); if (mode === 'cast') { o.rh = [.1, -.24, 1.16]; o.d = nrm([.2, -.1, 1]); o.lh = st === 'bow' ? o.lh : [.08, .28, 1.02]; if (st === 'bow') { o.lh = [.34, .12, 1.16]; o.rh = [.02, -.1, 1.02]; o.d = nrm([.7, 0, .7]); o.pull = 1; o.draw = true; o.nock = 1; } if (st === 'dual') { o.rh = [.1, -.34, 1.12]; o.d = nrm([.3, -.5, .8]); o.d2 = nrm([.3, .5, .8]); } o.lean = .04; o.tw = 0; o.roll = 0; o.drop = .02; } return o;
+    }
+    /* the chain sickle away from the hand: the throwing arm and the body go with it, and on the way back both hands haul the chain in, one past the other */
+    follow(h, F, caught) {
+      if (F) { let a = -this.yaw - F.th; a = clamp(Math.atan2(Math.sin(a), Math.cos(a)), -1.9, 1.25); const back = clamp((F.u - .45) / .4, 0, 1), w = Math.min(1, F.u / .12), pull = Math.sin(F.u * 34) * back, R = .5 - .26 * back + .05 * pull, mix = (p, q) => lerp(p, q, w);
+        h.rh = mix(h.rh, [Math.cos(a) * R + .04, -.14 + Math.sin(a) * R * .8, .76 - .08 * back]); h.lh = mix(h.lh, [Math.cos(a) * (.22 + .1 * (1 - back) - .06 * pull), .1 + Math.sin(a) * .18, .66 + .03 * pull]);
+        h.tw += (clamp(a * .5, -.7, .6) - h.tw) * w; h.lean += (.54 - .34 * back - h.lean) * w; h.roll += (0 - h.roll) * w; h.two = 0; }
+      else { const k = Math.sin(clamp(caught / .18, 0, 1) * Math.PI); h.rh = lerp(h.rh, [.12, -.24, .78], k); h.lean -= .12 * k; h.tw -= .2 * k; }
     }
     /* every bone at this moment; face: where she looks, as the field counts it (y down) */
     skeleton(st, mode, q, ph, t, yaw, moving, legYaw, held, fall = 0) {
@@ -178,7 +185,7 @@
     /* the sickle in the hand, the chain to the other hand and on to the ball that circles below it. While the sickle flies only the ball is left */
     links(S) {
       const chain = (a, b, sag) => { const n = Math.max(4, Math.round(len(sub(b, a)) / .05)); let p = a; for (let i = 1; i <= n; i++) { const u = i / n, q = add(add(a, mul(sub(b, a), u)), [0, 0, -sag * Math.sin(u * Math.PI)]), F = frame(p, sub(q, p)), l = len(sub(q, p)) * 1.12; for (let k = 0; k < 11; k++) if (k % 4 !== 3) F[k] *= l; this.put(i % 2 ? 'link' : 'link2', F); p = q; } };
-      const L = S.arms[1].h, b = this.t * 6.5, end = add(L, [Math.cos(b) * .2, Math.sin(b) * .2, -.2]); chain(L, end, 0); this.put('bob', basis([1, 0, 0], [0, 1, 0], [0, 0, 1], end));
+      const L = S.arms[1].h, b = this.t * (S.o.bare ? 15 : 6.5), end = add(L, [Math.cos(b) * .2, Math.sin(b) * .2, -.2]); chain(L, end, 0); this.put('bob', basis([1, 0, 0], [0, 1, 0], [0, 0, 1], end));
       if (S.o.bare) return; this.put('kama', S.W1); chain(at(S.W1, [-.14, 0, 0]), L, .16);
     }
     scene(S, st) {
@@ -200,7 +207,8 @@
       const g = this.g, H = this.host, st = o.st, U = 1.34; this.back = !!o.back;
       H.flush(); const want = -o.face; if (this.yaw === null) this.yaw = want; if (o.dt > 0) { let d = Math.atan2(Math.sin(want - this.yaw), Math.cos(want - this.yaw)); this.yaw += d * Math.min(1, o.dt * (o.mode === 'strike' ? 24 : 13)); this.t += o.dt; }
       const want_ = this.pose(st, o.mode, o.q, o.ph, this.t), k_ = !this.held || this.was !== st ? 1 : Math.min(1, o.dt * (o.mode === 'strike' ? (o.q > .2 ? 90 : 28) : 14)); this.was = st;
-      if (k_ >= 1) this.held = want_; else for (const n in want_) { const a = this.held[n], b = want_[n]; this.held[n] = Array.isArray(b) ? lerp(a || b, b, k_) : typeof b === 'number' && typeof a === 'number' ? a + (b - a) * k_ : b; } this.held.bare = !!o.bare; this.held.draw = want_.draw; this.held.nock = want_.nock; this.held.d = nrm(this.held.d); if (this.held.d2) this.held.d2 = nrm(this.held.d2);
+      if (k_ >= 1) this.held = want_; else for (const n in want_) { const a = this.held[n], b = want_[n]; this.held[n] = Array.isArray(b) ? lerp(a || b, b, k_) : typeof b === 'number' && typeof a === 'number' ? a + (b - a) * k_ : b; } this.held.bare = !!o.bare;
+      if (st === 'chain' && (o.reach || o.caught > 0)) this.follow(this.held, o.reach, o.caught || 0); this.held.draw = want_.draw; this.held.nock = want_.nock; this.held.d = nrm(this.held.d); if (this.held.d2) this.held.d2 = nrm(this.held.d2);
       let ly = this.legYaw; const lw = o.legs === null ? this.yaw : -o.legs; if (ly === undefined) ly = lw; ly += Math.atan2(Math.sin(lw - ly), Math.cos(lw - ly)) * Math.min(1, o.dt * 16); this.legYaw = ly;
       const S = this.skeleton(st, o.mode, o.q, o.ph, this.t, this.yaw, o.moving, ly, this.held, o.fall || 0); this.S = S;
       this.moving('cape', this.cloth(S, o.mode, this.t, 0));

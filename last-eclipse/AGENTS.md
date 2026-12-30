@@ -68,3 +68,6 @@ The hidden `kusari` became the Crimson Chain Sickle, a seventh shown weapon (war
 
 ## 0.46
 - `tonfa` shown again as Moonshadow Claws (assassin): hero style `claw`, three-streak swipes and `rake` marks (six.js), skill Rending Moon, art Night Hunt, mastery Triple Fang. No animal, no hand ribbons. Handed out through `gear.ten`.
+
+## 0.47
+- Claws: repainted icon (`a_tonfa`, drawn in canvas); `rake` is three curved strokes; Night Hunt pounces (`e.from`) and ends in three curved great strokes.

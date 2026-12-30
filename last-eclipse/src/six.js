@@ -139,7 +139,7 @@
       if (e.k === 'art') { held.push(e); this.loose(run, e); }
       else if (e.k === 'ult' && String(e.id).startsWith('art_')) { held.push(e); this.h.up = .85; this.h.sw = null; this.sigil(k, run.x, run.y, HUE[k]); this.ringfx(run.x, run.y, 4, HUE[k], .6); this.light(run.x, run.y, 5, PAL[k], .9, .5); this.motes(run.x, run.y, 30, 2.2, C[k], { up: 2 }); }
       else if (e.k === 'fire' && k === 'voidorb') this.muzzle(e);
-      else if (e.k === 'rake' && k === 'tonfa') { held.push(e); this.rake(e.x, e.y, e.a, 1.6); }
+      else if (e.k === 'rake' && k === 'tonfa') { held.push(e); if (e.from) this.pounce(run.x, run.y, e.x, e.y); this.rake(e.x, e.y, e.a, e.from ? 1.85 : 1.7); }
       else if (e.k === 'anchor' && k === 'kusari' && !e.pal) { held.push(e); this.claw(e); }
       else if (e.k === 'siphon' && k === 'kusari') { for (let i = 0; i < 4; i++) { const T = .26 + i * .05, ox = e.x + rand(-.25, .25), oy = e.y - .4 + rand(-.3, .2); this.bit(i ? 'dot' : 'spark', ox, oy, { c: i % 2 ? [1, .16, .3] : [1, .55, .55], vx: (run.x - ox) / T, vy: (run.y - .5 - oy) / T, size: i ? rand(.07, .12) : .24, end: .3, life: T, add: 1 }); } }
       else if (e.k === 'burst' && k === 'voidorb' && (!e.el || e.el === 'fire')) { held.push(e); this.blaze(e); }
@@ -190,8 +190,15 @@
     this.glow.now(this, { kind: 6, x: z.x, y: z.y, r: r * .8, c: C_, q: .3, sq: .72, seed: 2, al: .55 * q, A: [-T * 3.4, 3, .022, .6] });
     if (Math.random() < .5) { const a = rand(0, TAU); this.bit(Math.random() < .25 ? 'spark' : 'dot', z.x + Math.cos(a) * r, z.y + Math.sin(a) * r * .72, { c: [1, .7, .9], vx: -Math.cos(a) * r * 1.7 - Math.sin(a), vy: -Math.sin(a) * r * 1.2 + Math.cos(a) - .3, size: rand(.06, .12), end: 0, life: .55, add: 1 }); }
   };
-  /* the mark of claws across a foe: three cuts side by side */
-  V.rake = function (x, y, a, size) { const n = a + Math.PI / 2; for (let i = -1; i <= 1; i++) this.slice(x + Math.cos(n) * i * .26 * size, y - .35 + Math.sin(n) * i * .26 * size, size * (i ? .8 : 1), a, HUE.tonfa, .34, { curve: .12, wait: (i + 1) * .025 }); this.motes(x, y - .3, 3, .4, C.tonfa); };
+  /* the mark of claws across a foe: three curved strokes side by side, over a soft dark bloom */
+  V.rake = function (x, y, a, size) {
+    const R = .95 * size, bend = a + Math.PI / 2, cx = x - Math.cos(bend) * R, cy = y - .25 - Math.sin(bend) * R * .8, way = Math.cos(a * 3) > 0 ? 1 : -1;
+    this.pic('glow', this.X(x), this.Y(y) - .35 * this.s, 1.7 * size, { c: [.45, .2, .85], add: 1, alpha: .3 });
+    for (let i = -1; i <= 1; i++) this.crescent(cx, cy, R + i * .27 * size, bend - i * .05 * way, i ? 1.35 : 1.6, way, HUE.tonfa, .42, { width: .2, tail: .6, wait: (i + 1) * .03 });
+    this.shards(x, y - .35, bend - way * Math.PI / 2, .7, 4, [.82, .68, 1], 3.4); this.motes(x, y - .3, 4, .45, C.tonfa);
+  };
+  /* the shadow that pounces: a trail of dusk from the hero to the prey */
+  V.pounce = function (x0, y0, x1, y1) { for (let i = 1; i < 26; i++) { const t = i / 26, x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t - .4 - Math.sin(t * Math.PI) * .55; this.bit('dot', x, y, { c: i % 2 ? [.62, .4, 1] : [.4, .18, .78], vx: rand(-.2, .2), vy: rand(-.4, 0), size: .1 + .34 * t * t, end: 0, life: .12 + .2 * t, add: .55 }); } };
   /* petals that drift off the fans */
   V.leaf_ = function (x, y, n, a) { if (this.calm) n = Math.ceil(n / 2); for (let i = 0; i < n; i++) { const b = a + rand(-1.2, 1.2) + (n > 12 ? i * TAU / n : 0), v = rand(1.6, 3.6); this.bit(i % 3 ? 'petal' : 'spark', x + rand(-.3, .3), y + rand(-.3, .3), { c: i % 2 ? [.82, .55, 1] : [1, .72, .92], vx: Math.cos(b) * v, vy: Math.sin(b) * v * .8 - .3, drag: 2.2, size: rand(.2, .42), end: 0, life: rand(.5, .95), add: .7, spin: rand(-7, 7) }); } };
   /* the mark on the ground as a great art is called: each weapon draws its own */
@@ -227,8 +234,8 @@
       else if (s === 'back') { if (this.wheel_) this.wheel_.back = .001; }
       else { this.wheel_ = null; this.flower(x, y, e.r * .8, hue, .55, { al: .5 }); this.shards(x, y - .3, -Math.PI / 2, Math.PI, 14, [1, .8, .92], 5); this.motes(x, y - .2, 22, e.r, c, { up: 1.8 }); }
     } else if (k === 'tonfa') {
-      if (s === 'melt') { this.flower(x, y, 1.5, hue, .6, { al: .6 }); this.motes(x, y - .3, 22, 1.4, c, { swirl: 2 }); }
-      else { this.weigh(.12); for (let i = -1; i <= 1; i++) this.slice(x + i * .25, y + i * 1.15, e.r * 1.05, .5, hue, .7, { curve: .16, wait: (i + 1) * .05 }); this.ringfx(x, y, e.r, hue, .6, { width: .05, al: .7 }); this.motes(x, y - .2, 28, e.r, c, { up: 1.8 }); this.light(x, y, e.r * 1.6, 'moon', .4, .2); }
+      if (s === 'melt') { this.light(x, y, 2.4, 'moon', .6, .22); this.motes(x, y - .3, 30, 1.5, c, { swirl: 2.4 }); }
+      else { this.weigh(.12); const a0 = -.75; for (let i = -1; i <= 1; i++) { const R = e.r * 1.25, cx = x - Math.cos(a0 + Math.PI / 2) * R, cy = y - Math.sin(a0 + Math.PI / 2) * R; this.crescent(cx, cy, R + i * .95, a0 + Math.PI / 2, 1.75, 1, hue, .75, { width: .2, tail: .65, wait: (i + 1) * .06 }); } this.motes(x, y - .2, 28, e.r, c, { up: 1.8 }); this.light(x, y, e.r * 1.4, 'moon', .4, .18); }
     } else if (k === 'fans') {
       if (s === 'turn') { const way = e.i % 2 ? -1 : 1; for (const o of [0, Math.PI]) this.crescent(x, y, e.r, e.a + o + e.i * 1.2, 3.4, way, hue, .6, { width: .4 }); this.ringfx(x, y, e.r * 1.1, hue, .5, { width: .05 }); this.leaf_(x, y - .5, 10, e.i * 2); this.light(x, y, e.r * 1.6, 'moon', .35, .3); }
       else { this.flower(x, y, 1.5, hue, .5, { al: .6 }); this.leaf_(x, y - .4, 26, 0); }

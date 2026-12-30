@@ -411,5 +411,5 @@
     /* chests and the great ones beyond the edge are shown at the edge */
     pointers(run) { const at = (x, y, k, c, size) => { const X = this.X(x), Y = this.Y(y), m = 30, t = 150, b = this.H - 40; if (X > 0 && X < this.W && Y > 0 && Y < this.H) return; const px = clamp(X, m, this.W - m), py = clamp(Y, t, b), a = Math.atan2(Y - py, X - px) || Math.atan2(Y - this.H / 2, X - this.W / 2); this.pic('glow', px, py, .9, { c, add: 1, alpha: .5 + .2 * Math.sin(this.time * 6) }); this.pic('spark', px + Math.cos(a) * 17, py + Math.sin(a) * 17, .4, { c, a: a, add: 1 }); if (k) this.pic(k, px, py, size, {}); }; for (const g of run.gems) if (g.k === 'chest') at(g.x, g.y, 'o_chest', [1, .82, .4], .62); for (const f of run.foes) if (f.boss || f.elite) at(f.x, f.y, '', f.boss ? [1, .4, .4] : col((MARKS[f.mark] || {}).c || '#ffffff'), 1); }
   }
-  const W1 = [1, 1, 1], K = [.02, .02, .05], GRAND = { pole: 1.16, dual: 1.22, heavy: 1.12, staff: 1.12, bow: .68, throw: 1.15 }; LE.View = View;
+  const W1 = [1, 1, 1], K = [.02, .02, .05], GRAND = { pole: 1.16, dual: 1.22, heavy: 1.12, staff: 1.12, bow: .92, throw: 1.15 }; LE.View = View;
 })(globalThis.LE);

@@ -34,7 +34,7 @@
     mirrors: W('Two Moons', 'Every 4th strike both blades sweep a full circle and pull foes in.', 'Total Eclipse', 'The full circle comes every 2nd strike.'),
     dragonbow: W('Piercing Cold', 'Arrows go through 2 more foes and hit 20% harder with each one.', 'Fangs of Winter', 'Every 4th shot raises a row of ice fangs from the ground.'),
     foxbow: W('The Hunt', 'Whoever you hit is prey for 4 seconds: +30% damage from your arrows.', 'White Foxes', 'Every 3rd shot a spirit fox runs along and bites 5 times.'),
-    runes: W('Ricochet', 'Each star leaps from foe to foe.', 'Endless Night', 'Every star leaps 3 more times.'),
+    runes: W('Ricochet', 'Stars fly straight and cut through foe after foe.', 'Endless Night', 'Every star cuts through 3 more foes.'),
     book: W('Three Gems', 'Fire, frost and lightning in turn. Where two meet, they react.', 'Convergence', 'Every 4th blow throws all three at once.'),
     vines: W('Holding On', 'Foes in the dark eyes cannot move.', 'Black Garden', 'Every eye ends in a burst of thorns that holds on for longer.'),
     soul: W('Gathering', 'Every 8 fallen foes: you heal 1%, and your next throw is twice as strong.', 'Lost Souls', 'Four souls circle around you, always.', 1)

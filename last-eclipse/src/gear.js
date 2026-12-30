@@ -49,7 +49,7 @@
     mirrors: N('Twin Moon Sickles', 'wind', 'cross', .46, 16, 2.4, 'An ember blade and a frost blade, sweeping wide.', { crit: 8 }),
     dragonbow: N('Dragonfrost Bow', 'ice', 'arrow', .72, 19, 7.4, 'Its arrows grow stronger with every foe they go through.', { fx: { chill: 1, freeze: .04 } }),
     foxbow: N('Bow of the White Fox', 'moon', 'arrow', .52, 15, 7.2, 'Whoever it hits becomes the prey.', {}),
-    runes: N('Shadow Shurikens', 'shadow', 'wave', .72, 12, 5.6, 'Spinning stars of night that leap from foe to foe.', { crit: 8 }),
+    runes: N('Shadow Shurikens', 'shadow', 'wave', .72, 12, 5.6, 'Spinning stars of night that fly straight and cut through foes.', { crit: 8 }),
     book: N('Elemental Gauntlets', 'fire', 'wave', .62, 15, 5.6, 'Fire, frost and lightning, one after another.', { crit: 6 }),
     vines: N('Eye of Thorns', 'shadow', 'hole', 1.2, 14, 5.4, 'It opens dark eyes in the ground that hold on to foes.', {}),
     soul: N('Soul Lantern', 'poison', 'spark', .66, 17, 6.6, 'Green ghost lights that burst. It gathers the fallen.', {}),

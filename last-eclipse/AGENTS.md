@@ -94,3 +94,4 @@ The hidden `kusari` became the Crimson Chain Sickle, a seventh shown weapon (war
 - `book` shown as Elemental Gauntlets (mage): fire orb, frost shard, lightning in turn (`throwGem`), hero style gaunt, skill Prism Burst, art Elemental Convergence, mastery Three as One, `gear.fourteen`.
 - `tally()` in view.js: ring of ticks at the feet shows the great skill charge (one tick a foe, at most 64); the weapon gauge moved inside it.
 - Gems: at MAXGEMS unclaimed a magnet fires by itself; when full, drop() gives up the farthest item, never the new one.
+- 0.55: runes stars fly straight and pierce (flyOwn, no seeking); new a_book picture.

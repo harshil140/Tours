@@ -20,7 +20,7 @@
     art_chakram: ART('Eclipse Wheel', 'a_chakram', 1.05, 'One great wheel of moonlight sweeps out, draws the foes back with it, and a Moon Gate opens around you.'),
     art_mirrors: ART('Execution Vortex', 'a_mirrors', 1, 'Spin inside a circle of ember and frost that drags foes in, then ends them in one great cut.'),
     art_shadowchain: ART('Passing Night', 'a_shadowchain', 1, 'Dash through your foes and back again. A breath later, every cut you made lands at once.'),
-    art_runes: ART('Thousand Stars', 'a_runes', 1, 'A great barrage: waves of stars fly out all around and leap among your foes.'),
+    art_runes: ART('Thousand Stars', 'a_runes', 1, 'A great barrage: waves of stars fly out all around and cut through your foes.'),
     art_book: ART('Elemental Convergence', 'a_book', 1, 'A ring of fire, a ring of frost and a ring of lightning, and then all three meet.'),
     art_tonfa: ART('Night Hunt', 'a_tonfa', 1, 'Claws strike from the shadows all around you, then one great rake tears the field.'),
     art_fans: ART('Moonlit Dance', 'a_fans', 1, 'Three turns of the dance, each wider, then a ring of petals flies out and returns.'),

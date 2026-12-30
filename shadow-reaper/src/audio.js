@@ -1,5 +1,16 @@
-// Fully synthesized audio (no asset files): layered adaptive music, ambience
-// and sound effects built on WebAudio.
+// Fully synthesized audio (no asset files): a bamboo-flute melody over a soft
+// drone, drums that join in a fight, ambience and sound effects, on WebAudio.
+
+// Bhupali, a calm five-note evening raga, in D
+const NOTE = { A: 440, B: 493.9, d: 587.3, e: 659.3, f: 740, a: 880, b: 987.8, D: 1174.7 };
+// each phrase is [note, length in beats]; a rest is '-'
+const PHRASES = [
+  [['d', 3], ['e', 1], ['f', 4], ['e', 2], ['d', 2], ['B', 2], ['A', 6]],
+  [['f', 2], ['a', 4], ['b', 2], ['a', 2], ['f', 2], ['e', 6]],
+  [['A', 2], ['B', 2], ['d', 4], ['f', 2], ['e', 2], ['d', 8]],
+  [['a', 3], ['b', 1], ['D', 6], ['b', 2], ['a', 2], ['f', 6]],
+  [['e', 2], ['f', 2], ['a', 2], ['f', 2], ['e', 2], ['d', 2], ['B', 2], ['d', 8]],
+];
 export class AudioEngine {
   constructor() {
     this.ctx = null;
@@ -32,21 +43,37 @@ export class AudioEngine {
     const d = this.noiseBuf.getChannelData(0);
     for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
 
-    // drone pad
+    // a quiet tanpura-like drone: root and fifth, gently beating
     this.pad = ctx.createGain();
-    this.pad.gain.value = 0.1;
+    this.pad.gain.value = 0.05;
     const lp = ctx.createBiquadFilter();
     lp.type = 'lowpass';
-    lp.frequency.value = 420;
+    lp.frequency.value = 900;
     this.pad.connect(lp).connect(this.musicBus);
-    for (const [f, detune] of [[55, -6], [55, 7], [82.4, 3], [110, -4]]) {
+    for (const [f, detune, type] of [[146.8, -3, 'triangle'], [146.8, 4, 'sine'], [220, 2, 'sine'], [293.7, -2, 'sine'], [73.4, 0, 'sine']]) {
       const o = ctx.createOscillator();
-      o.type = 'sawtooth';
+      o.type = type;
       o.frequency.value = f;
       o.detune.value = detune;
       o.connect(this.pad);
       o.start();
     }
+    // the flute plays into a long soft echo, like a stone hall
+    this.flute_ = ctx.createGain();
+    this.flute_.connect(this.musicBus);
+    const delay = ctx.createDelay(1.5);
+    delay.delayTime.value = 0.46;
+    const feedback = ctx.createGain();
+    feedback.gain.value = 0.38;
+    const damp = ctx.createBiquadFilter();
+    damp.type = 'lowpass';
+    damp.frequency.value = 1800;
+    this.flute_.connect(delay);
+    delay.connect(damp).connect(feedback).connect(delay);
+    damp.connect(this.musicBus);
+    this.phrase = 0;
+    this.noteAt = ctx.currentTime + 1.2;
+    this.notes = [];
     // wind ambience
     const wind = ctx.createBufferSource();
     wind.buffer = this.noiseBuf;
@@ -56,7 +83,7 @@ export class AudioEngine {
     bp.frequency.value = 330;
     bp.Q.value = 0.7;
     const wg = ctx.createGain();
-    wg.gain.value = 0.045;
+    wg.gain.value = 0.022;
     const lfo = ctx.createOscillator();
     const lg = ctx.createGain();
     lfo.frequency.value = 0.09;
@@ -110,35 +137,90 @@ export class AudioEngine {
     s.stop(t + dur + 0.02);
   }
 
+  // one breath of flute: a near-pure tone with vibrato that blooms late, a
+  // faint overtone, a little air, and a slide in from the note before
+  flute(f, from, at, dur, vol) {
+    const ctx = this.ctx;
+    const t = ctx.currentTime + at;
+    const end = t + dur;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.12);
+    g.gain.linearRampToValueAtTime(vol * 0.82, t + Math.max(0.14, dur * 0.7));
+    g.gain.linearRampToValueAtTime(0.0001, end + 0.14);
+    g.connect(this.flute_);
+
+    const vib = ctx.createOscillator();
+    const depth = ctx.createGain();
+    vib.frequency.value = 5;
+    depth.gain.setValueAtTime(0, t);
+    depth.gain.linearRampToValueAtTime(f * 0.009, t + Math.min(dur, 0.9));
+    vib.connect(depth);
+    vib.start(t);
+    vib.stop(end + 0.2);
+
+    for (const [mul, level] of [[1, 1], [2, 0.14], [3, 0.04]]) {
+      const o = ctx.createOscillator();
+      const og = ctx.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(from * mul, t);
+      o.frequency.exponentialRampToValueAtTime(f * mul, t + 0.09);
+      depth.connect(o.frequency);
+      og.gain.value = level;
+      o.connect(og).connect(g);
+      o.start(t);
+      o.stop(end + 0.2);
+    }
+    this.noise({ f: f * 2, q: 6, dur: Math.min(dur, 0.5), vol: vol * 0.22, at, bus: g });
+  }
+
+  melody(intensity) {
+    const ctx = this.ctx;
+    const beat = 0.42;
+    while (this.noteAt < ctx.currentTime + 0.3) {
+      if (!this.notes.length) {
+        const phrase = PHRASES[this.phrase++ % PHRASES.length];
+        this.notes = [...phrase, ['-', 4 + Math.floor(Math.random() * 5)]];
+        this.prev = null;
+      }
+      const [name, beats] = this.notes.shift();
+      const dur = beats * beat;
+      // the flute steps back once blades are out, and leaves the boss to the drums
+      const calm = this.boss ? 0 : 1 - Math.min(1, Math.max(0, intensity - 0.45) * 2);
+      if (name !== '-' && calm > 0.05) {
+        const f = NOTE[name];
+        this.flute(f, this.prev ?? f * 0.97, Math.max(0, this.noteAt - ctx.currentTime), dur * 0.94, 0.11 * calm);
+        this.prev = f;
+      }
+      this.noteAt += dur;
+    }
+  }
+
   schedule() {
     const ctx = this.ctx;
     if (ctx.state !== 'running') return;
     this.intensity += (this.target - this.intensity) * 0.08;
     const i = this.intensity;
     const bus = this.musicBus;
-    const beat = this.boss ? 0.16 : 0.2;
-    const scale = [220, 261.6, 293.7, 329.6, 392, 440, 523.3];
+    const beat = this.boss ? 0.16 : 0.21;
+    // after a pause or a hidden tab, carry on from now
+    if (this.next < ctx.currentTime - 0.5) this.next = ctx.currentTime;
+    if (this.noteAt < ctx.currentTime - 0.5) this.noteAt = ctx.currentTime;
+    this.melody(i);
     while (this.next < ctx.currentTime + 0.25) {
       const at = Math.max(0, this.next - ctx.currentTime);
       const s = this.step++;
-      // sparse bells during stealth
-      if (s % 16 === 0 || (s % 16 === 10 && i < 0.5)) {
-        const n = scale[(s * 5 + (s >> 4)) % scale.length];
-        this.tone({ f: n, type: 'triangle', dur: 2.2, vol: 0.045, at, attack: 0.02, bus });
-        this.tone({ f: n * 2.01, dur: 1.6, vol: 0.016, at: at + 0.02, bus });
-      }
       // heartbeat pulse when suspicious
-      if (i > 0.2 && s % 8 === 0) this.tone({ f: 70, to: 40, dur: 0.22, vol: 0.14 * Math.min(1, i * 2), at, bus });
-      if (i > 0.2 && s % 8 === 2) this.tone({ f: 62, to: 38, dur: 0.18, vol: 0.09 * Math.min(1, i * 2), at, bus });
-      // combat drums and ostinato
+      if (i > 0.2 && s % 8 === 0) this.tone({ f: 70, to: 40, dur: 0.22, vol: 0.1 * Math.min(1, i * 2), at, bus });
+      if (i > 0.2 && s % 8 === 2) this.tone({ f: 62, to: 38, dur: 0.18, vol: 0.06 * Math.min(1, i * 2), at, bus });
+      // hand drums and a plucked figure in combat, in the flute's own scale
       if (i > 0.55) {
         const k = (i - 0.55) * 2.2;
-        if (s % 4 === 0) this.tone({ f: 130, to: 38, dur: 0.18, vol: 0.28 * k, at, bus });
-        if (s % 8 === 4) this.noise({ f: 1700, dur: 0.12, vol: 0.16 * k, at, bus });
-        if (s % 2 === 1) this.noise({ f: 7000, type: 'highpass', dur: 0.04, vol: 0.06 * k, at, bus });
-        const riff = this.boss ? [110, 110, 116.5, 110, 146.8, 138.6, 116.5, 103.8] : [110, 110, 130.8, 110, 164.8, 146.8, 130.8, 123.5];
-        if (s % 2 === 0) this.tone({ f: riff[(s >> 1) % 8], type: 'sawtooth', dur: 0.17, vol: 0.055 * k, at, bus });
-        if (this.boss && s % 32 === 0) this.tone({ f: 440, to: 415, type: 'sawtooth', dur: 1.4, vol: 0.05, at, attack: 0.2, bus });
+        if (s % 4 === 0) this.tone({ f: 130, to: 45, dur: 0.2, vol: 0.2 * k, at, bus });
+        if (s % 8 === 4 || s % 16 === 14) this.tone({ f: 240, to: 180, dur: 0.1, vol: 0.09 * k, at, bus });
+        if (s % 2 === 1) this.noise({ f: 6000, type: 'highpass', dur: 0.03, vol: 0.025 * k, at, bus });
+        const riff = this.boss ? [146.8, 146.8, 164.8, 146.8, 220, 185, 164.8, 123.5] : [146.8, 220, 246.9, 220, 293.7, 246.9, 220, 164.8];
+        if (s % 2 === 0) this.tone({ f: riff[(s >> 1) % 8], type: 'triangle', dur: 0.24, vol: 0.075 * k, at, bus });
       }
       this.next += beat;
     }
@@ -180,6 +262,7 @@ export class AudioEngine {
       case 'ui': this.tone({ f: 660, to: 880, dur: 0.07, vol: 0.08 }); break;
       case 'deny': this.tone({ f: 180, type: 'square', dur: 0.09, vol: 0.05 }); break;
       case 'pickup': this.tone({ f: 880, to: 1760, dur: 0.18, vol: 0.12 }); break;
+      case 'vanish': this.noise({ f: 1400, to: 250, q: 0.6, dur: 0.55, vol: 0.2 }); this.tone({ f: 880, to: 1320, dur: 0.45, vol: 0.05, attack: 0.05 }); break;
       case 'boss': this.tone({ f: 55, to: 40, type: 'sawtooth', dur: 1.8, vol: 0.3, attack: 0.3 }); this.noise({ f: 120, q: 0.5, dur: 1.6, vol: 0.25 }); break;
       case 'win': [392, 523, 659, 784].forEach((f, i) => this.tone({ f, type: 'triangle', dur: 0.9, vol: 0.12, at: i * 0.13 })); break;
       case 'lose': [330, 277, 220, 165].forEach((f, i) => this.tone({ f, type: 'sawtooth', dur: 0.8, vol: 0.08, at: i * 0.22 })); break;

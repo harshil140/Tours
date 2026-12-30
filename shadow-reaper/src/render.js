@@ -33,6 +33,27 @@ function radialTexture(size, stops) {
   return Texture.from(c);
 }
 
+// a lumpy soft blob, so smoke reads as cloud rather than as discs
+function cloudTexture(size) {
+  const c = canvas(size, size);
+  const g = c.getContext('2d');
+  const rng = makeRng(31);
+  for (let i = 0; i < 16; i++) {
+    const a = rng.range(0, TAU);
+    const d = rng.range(0, size * 0.24);
+    const x = size / 2 + Math.cos(a) * d;
+    const y = size / 2 + Math.sin(a) * d;
+    const r = rng.range(size * 0.12, size * 0.26);
+    const gr = g.createRadialGradient(x, y, 0, x, y, r);
+    gr.addColorStop(0, 'rgba(255,255,255,0.95)');
+    gr.addColorStop(0.55, 'rgba(255,255,255,0.6)');
+    gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr;
+    g.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  return Texture.from(c);
+}
+
 export class Scene {
   async init(parent, settings) {
     this.settings = settings;
@@ -48,6 +69,9 @@ export class Scene {
     });
     parent.appendChild(app.canvas);
     this.glowTex = radialTexture(128, [[0, 'rgba(255,255,255,1)'], [0.35, 'rgba(255,255,255,0.35)'], [1, 'rgba(255,255,255,0)']]);
+    this.cloudTex = cloudTexture(128);
+    this.smokes = [];
+    this.smokePool = [];
     this.darkTex = radialTexture(128, [[0, 'rgba(3,0,10,0.96)'], [0.65, 'rgba(8,2,22,0.82)'], [1, 'rgba(8,2,22,0)']]);
 
     this.world = new Container();
@@ -57,13 +81,14 @@ export class Scene {
     this.actors.sortableChildren = true;
     this.lightLayer = new Container();
     this.veils = new Container();
+    this.smokeLayer = new Container();
     this.glows = new Container();
     this.auras = new Container(); // glows that sit behind the characters
     this.fx = new Graphics();
     this.fx.blendMode = 'add';
     this.over = new Graphics();
     this.texts = new Container();
-    this.world.addChild(this.ground, this.decals, this.auras, this.actors, this.lightLayer, this.veils, this.glows, this.fx, this.over, this.texts);
+    this.world.addChild(this.ground, this.decals, this.auras, this.actors, this.lightLayer, this.veils, this.smokeLayer, this.glows, this.fx, this.over, this.texts);
     app.stage.addChild(this.world);
 
     // drifting fog
@@ -125,6 +150,8 @@ export class Scene {
     this.ambient = 0.14;
     this.darkZones = [];
     this.bakeFloor();
+    this.waterTiles = [];
+    level.tiles.forEach((tile, i) => tile === T.WATER && this.waterTiles.push(i));
     this.placeShafts();
     this.buildWalls();
     this.bakeLight();
@@ -135,6 +162,8 @@ export class Scene {
 
   clear() {
     this.impacts.clear();
+    if (this.smokes) this.smokes.length = 0;
+    for (const s of this.smokePool ?? []) s.visible = false;
     for (const q of this.ghosts) q.g.destroy({ children: true, context: true });
     this.ghosts.length = 0;
     for (const layer of [this.ground, this.actors, this.lightLayer, this.veils]) {
@@ -406,6 +435,66 @@ export class Scene {
     this.burst(x, y, 0x9c93a8, n, { z: 2, up: 26, speed: 34, grav: -6, size: 3.2, life: 0.45, soft: true, dir, spread: 1.4 });
   }
 
+  // the cloud a vanishing foe leaves: soft puffs that swell, rise and thin out
+  smoke(x, y, size = 1, tint = 0x8a7da8) {
+    const n = this.settings.quality === 'low' ? 10 : 22;
+    for (let i = 0; i < n && this.smokes.length < 160; i++) {
+      const a = Math.random() * TAU;
+      const d = Math.random() * 12 * size;
+      this.smokes.push({
+        x: x + Math.cos(a) * d, y: y + Math.sin(a) * d * 0.6, z: (4 + Math.random() * 40) * size,
+        vx: Math.cos(a) * 26 * size, vy: Math.sin(a) * 14 * size, vz: (12 + Math.random() * 34) * size,
+        r: (15 + Math.random() * 14) * size, t: -Math.random() * 0.12, life: 0.75 + Math.random() * 0.7,
+        spin: (Math.random() - 0.5) * 1.6, rot: Math.random() * TAU,
+        tint: i % 5 === 0 ? 0xe6e0f4 : i % 2 === 0 ? 0x4a3f66 : tint,
+      });
+    }
+  }
+
+  updateSmoke(dt) {
+    let used = 0;
+    for (let i = this.smokes.length - 1; i >= 0; i--) {
+      const p = this.smokes[i];
+      p.t += dt;
+      if (p.t >= p.life) { this.smokes.splice(i, 1); continue; }
+      if (p.t < 0) continue;
+      const slow = Math.exp(-2.4 * dt);
+      p.x += (p.vx *= slow) * dt;
+      p.y += (p.vy *= slow) * dt;
+      p.z += p.vz * dt;
+      p.rot += p.spin * dt;
+      let s = this.smokePool[used];
+      if (!s) {
+        s = this.smokePool[used] = this.smokeLayer.addChild(new Sprite(this.cloudTex));
+        s.anchor.set(0.5);
+      }
+      used++;
+      const k = p.t / p.life;
+      s.visible = true;
+      s.position.set(p.x, p.y * SQUASH - p.z);
+      s.rotation = p.rot;
+      s.scale.set((p.r * (0.7 + k * 1.5) * 2) / 128);
+      s.tint = p.tint;
+      s.alpha = Math.min(1, p.t * 12) * (1 - k * k);
+    }
+    for (let i = used; i < this.smokePool.length; i++) this.smokePool[i].visible = false;
+  }
+
+  water(dt) {
+    if (!this.level || this.settings.quality === 'low') return;
+    this.waterTime = (this.waterTime ?? 0) + dt;
+    const { w, tiles } = this.level;
+    for (const i of (this.waterTiles ??= [])) {
+      const x = i % w;
+      const y = Math.floor(i / w);
+      const k = (this.waterTime * 0.35 + ((x * 7 + y * 13) % 17) / 17) % 1;
+      if ((x * 3 + y * 5) % 4 || tiles[i] !== T.WATER) continue;
+      const cx = (x + 0.5) * TILE;
+      const cy = (y + 0.5) * TILE * SQUASH;
+      this.decals.ellipse(cx, cy, 4 + k * 16, (4 + k * 16) * 0.42).stroke({ width: 1.2, color: 0xbfe0ff, alpha: 0.28 * Math.sin(k * Math.PI) });
+    }
+  }
+
   // a fading copy of a character's current pose
   ghost(rig, color, life = 0.24, alpha = 0.5) {
     if (this.settings.quality === 'low' || this.ghosts.length >= 14) return;
@@ -612,6 +701,8 @@ export class Scene {
         this.ghosts.splice(i, 1);
       }
     }
+    this.updateSmoke(dt);
+    this.water(dt);
     this.impacts.update(dt, this.decals, this.fx, (d) => this.dust(d.x, d.y, 2));
     for (let i = this.rings.length - 1; i >= 0; i--) {
       const r = this.rings[i];

@@ -107,6 +107,8 @@ export class Game {
     this.hazards = [];
     this.tasks = [];
     this.orbs = [];
+    this.chain = 0;
+    this.chainAt = -99;
     this.wisps = [];
     this.veils = [];
     this.wells = [];
@@ -478,7 +480,7 @@ export class Game {
       const material = e.def.construct ? 'spirit' : e.def.armor || e.def.shield ? 'metal' : 'flesh';
       const hard = !!(o.heavy || o.crit);
       sc.impacts.hit(e.x, e.y, a, o.crit ? 0xffe0a0 : this.player.weapon.color, material, hard, sc.settings.quality === 'low');
-      sc.burst(e.x, e.y, material === 'spirit' ? 0x80d0ff : material === 'metal' ? 0xffc060 : 0x801830, hard ? 8 : 5, { dir: a, spread: 1, speed: 90, grav: 220 });
+      sc.burst(e.x, e.y, material === 'spirit' ? 0x80d0ff : material === 'metal' ? 0xffc060 : 0xc8b8f0, hard ? 8 : 5, { dir: a, spread: 1, speed: 90, grav: 220 });
       e.rig.flinch(a, hard ? 1.2 : 0.75);
       if (material === 'metal' && o.source === 'weapon') this.audio.sfx('spark');
       sc.glow(e.x, e.y, 36, 0xffffff, 0.8, 30);
@@ -537,24 +539,42 @@ export class Game {
     if (e.def.boss) this.scene.shake(9);
   }
 
-  // which way the body goes over, and what it lets go of
-  topple(e, o) {
+  vanish(e, o) {
+    const sc = this.scene;
     const from = o.from ?? this.player;
     const away = Math.atan2(e.y - from.y, e.x - from.x);
-    e.knees = o.source === 'assassinate';
-    // struck from the front: over backwards. From behind: onto the face
-    const front = !e.knees && Math.cos(e.facing - away) < 0;
-    e.deathDir = front ? 1 : -1;
-    e.facing = front ? away + Math.PI : away;
-    e.rig.facing = e.facing;
-    if (!e.knees) {
-      const hard = o.heavy || o.source === 'blast';
-      e.push(away, hard ? 260 : 120);
-      if (hard) e.deathSpin = (this.rng.chance(0.5) ? 1 : -1) * (7 + this.rng() * 6);
+    if (!e.def.boss) e.push(away, 90);
+    const size = e.def.boss ? 2.4 : e.def.beast ? 0.8 : 1.15;
+    sc.smoke(e.x, e.y, size, e.def.construct ? 0x6aa0c8 : 0x8a7da8);
+    sc.burst(e.x, e.y, 0xd8c8ff, e.def.boss ? 40 : 8, { speed: 120, grav: -30 });
+    this.audio.sfx('vanish');
+    if (e.def.boss) this.after(0.35, () => sc.smoke(e.x, e.y, 2, 0xd8d0f0));
+    this.witness(e);
+    this.chainKill();
+  }
+
+  // there is no body to find, but seeing someone vanish is alarm enough
+  witness(victim) {
+    for (const other of this.enemies) {
+      if (other === victim || !other.alive || !other.calm || other.def.beast || other.ally > 0) continue;
+      if (!other.sees(victim.x, victim.y, other.viewRange() * 0.75, other.def.fov) || this.scene.lightAt(victim.x, victim.y) <= 0.16) continue;
+      other.detect = Math.max(other.detect, 0.55);
+      other.lastSeen = { x: victim.x, y: victim.y };
+      this.scene.number(other.x, other.y, 'vanished?!', 0xffd070);
+      this.wary = true;
+      other.shout(false);
     }
-    const w = e.def.weapon;
-    if (w && !e.def.style.beast && !e.def.style.sheet) this.scene.impacts.drop(e.x, e.y, away, Math.min(34, w.len ?? 22), w.color);
-    this.scene.impacts.stain(e.x, e.y, away, e.def.construct ? 0x5ab8e8 : 0x5a0f1e, 1.8);
+  }
+
+  // kills in quick succession feed the shadow
+  chainKill() {
+    const now = this.stats.time;
+    this.chain = now - (this.chainAt ?? -99) < 4 ? this.chain + 1 : 1;
+    this.chainAt = now;
+    if (this.chain < 2) return;
+    const p = this.player;
+    this.scene.number(p.x, p.y, `CHAIN ×${this.chain}`, 0x9fe8ff, true);
+    this.restoreEnergy(4 * Math.min(this.chain, 5));
   }
 
   kill(e, o = {}) {
@@ -566,13 +586,15 @@ export class Game {
     e.charging = null;
     if (this.controlled === e) this.releasePossession();
     const sc = this.scene;
+    // the fallen vanish in a cloud; nothing is left behind
+    e.dissolve = true;
     if (e.decoy || e.summoned || o.source === 'expire') {
-      e.dissolve = true;
+      sc.smoke(e.x, e.y, 0.8);
       sc.burst(e.x, e.y, 0xa080ff, 20);
       if (e.decoy) this.hazard(e.x, e.y, 46, 0.6, 10, 0xe0d8ff);
       return;
     }
-    this.topple(e, o);
+    this.vanish(e, o);
     this.stats.kills++;
     this.save.stats.kills++;
     this.orbs.push({ x: e.x, y: e.y, t: 0 });
@@ -614,6 +636,8 @@ export class Game {
     else if (e.def.elite || (e.target && e.maxHp > 140)) dmg = e.maxHp * 0.75;
     this.stats.assassinations++;
     this.save.stats.assassinations++;
+    // a clean kill hands back a Shadow Step, so strikes can be strung together
+    p.stepUsed = Math.max(0, p.stepUsed - 1);
     this.audio.sfx('crit');
     this.slowmo(0.28, 0.42);
     this.hitstop(0.09);

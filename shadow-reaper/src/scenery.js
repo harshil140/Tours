@@ -158,9 +158,33 @@ export function paintFloor(level, th, k = 1) {
           g.ellipse(px + rng.range(8, 40), py + rng.range(6, TH - 6), rng.range(5, 13), rng.range(1.5, 3.5), 0, rng.range(0, 3), rng.range(3.5, 6));
           g.stroke();
         }
-        if (!open(x, y - 1) || tiles[(y - 1) * w + x] !== T.WATER) {
-          g.fillStyle = 'rgba(0,0,0,0.45)';
-          g.fillRect(px, py, TILE + 1, 4);
+        // each shore: darker water under the edge, then a worn stone lip
+        const shore = (dx, dy) => tiles[(y + dy) * w + x + dx] !== T.WATER;
+        for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) {
+          if (!shore(dx, dy)) continue;
+          const flat = dy !== 0;
+          const deep = flat ? 14 : 16;
+          const ex = dx > 0 ? px + TILE : px;
+          const ey = dy > 0 ? py + TH : py;
+          const fade = g.createLinearGradient(ex, ey, ex - dx * deep, ey - dy * deep);
+          fade.addColorStop(0, 'rgba(0,0,0,0.55)');
+          fade.addColorStop(1, 'rgba(0,0,0,0)');
+          g.fillStyle = fade;
+          g.fillRect(dx > 0 ? ex - deep : px, dy > 0 ? ey - deep : py, flat ? TILE : deep, flat ? deep : TH);
+          for (let n = 0; n < 4; n++) {
+            const u = (n + 0.5) / 4;
+            const sx = flat ? px + u * TILE : ex;
+            const sy = flat ? ey : py + u * TH;
+            const rx = flat ? rng.range(6, 8.5) : rng.range(3.5, 5);
+            const ry = flat ? rng.range(3, 4.2) : rng.range(4.5, 6);
+            g.fillStyle = css(shade(th.wallFace, rng.range(0.85, 1.25)));
+            g.beginPath();
+            g.ellipse(sx, sy, rx, ry, 0, 0, Math.PI * 2);
+            g.fill();
+            g.strokeStyle = 'rgba(0,0,0,0.5)';
+            g.lineWidth = 1;
+            g.stroke();
+          }
         }
       }
       // brittle pottery shards: noisy underfoot

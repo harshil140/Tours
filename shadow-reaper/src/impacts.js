@@ -1,10 +1,8 @@
-// What a blow leaves behind: the contact flash and sparks, stains on the floor,
-// and weapons knocked out of dead hands.
+// What a blow leaves behind: the contact flash and sparks. No blood and no
+// bodies: the fallen vanish in smoke (see Scene.smoke).
 import { TAU, clamp } from './core.js';
 import { SQUASH } from './ik.js';
 
-const BLOOD = 0x5a0f1e;
-const SHARD = 0x5ab8e8;
 
 export class Impacts {
   constructor() {
@@ -14,7 +12,6 @@ export class Impacts {
   clear() {
     this.sparks = [];
     this.flashes = [];
-    this.stains = [];
     this.debris = [];
   }
 
@@ -30,18 +27,6 @@ export class Impacts {
       const hot = metal ? (i % 2 ? 0xffd27a : 0xffffff) : i % 3 === 0 ? 0xffffff : color;
       this.sparks.push({ x, y, z: 24 + Math.random() * 12, vx: Math.cos(dir) * speed, vy: Math.sin(dir) * speed, vz: Math.random() * 150 - 20, t: 0, life: 0.14 + Math.random() * 0.22, color: hot, w: heavy ? 2.4 : 1.7, grav: metal ? 420 : 160 });
     }
-    if (material !== 'metal') this.stain(x, y, a, material === 'spirit' ? SHARD : BLOOD, heavy ? 1.5 : 1);
-  }
-
-  stain(x, y, a, color, size = 1) {
-    const drops = [];
-    for (let i = 0; i < 7; i++) {
-      const d = (6 + Math.random() * 30) * size * (i ? 1 : 0.2);
-      const da = a + (Math.random() - 0.5) * 0.9;
-      drops.push({ x: x + Math.cos(da) * d, y: y + Math.sin(da) * d, r: (i ? 1 + Math.random() * 2.6 : 5) * size });
-    }
-    this.stains.push({ drops, color, t: 0, life: 14 });
-    if (this.stains.length > 36) this.stains.shift();
   }
 
   drop(x, y, a, len, color) {
@@ -53,13 +38,6 @@ export class Impacts {
 
   // ground goes under the characters, air over them
   update(dt, ground, air, onLand) {
-    for (let i = this.stains.length - 1; i >= 0; i--) {
-      const s = this.stains[i];
-      s.t += dt;
-      if (s.t >= s.life) { this.stains.splice(i, 1); continue; }
-      const alpha = 0.6 * clamp((s.life - s.t) / 4, 0, 1);
-      for (const d of s.drops) ground.ellipse(d.x, d.y * SQUASH, d.r, d.r * SQUASH).fill({ color: s.color, alpha });
-    }
     for (let i = this.debris.length - 1; i >= 0; i--) {
       const d = this.debris[i];
       d.t += dt;

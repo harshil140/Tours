@@ -207,25 +207,6 @@ export class Enemy {
       this.detect = Math.max(0, this.detect - decay * dt);
     }
 
-    // notice bodies
-    if (this.calm && !this.def.beast && this.ally <= 0) {
-      this.bodyCheck = (this.bodyCheck ?? 0) - dt;
-      if (this.bodyCheck <= 0) {
-        this.bodyCheck = 0.4;
-        for (const c of g.enemies) {
-          if (c.alive || c.found || c.dissolve) continue;
-          if (this.sees(c.x, c.y, range * 0.75, this.def.fov) && g.scene.lightAt(c.x, c.y) > 0.16) {
-            c.found = true;
-            this.detect = Math.max(this.detect, 0.55);
-            this.lastSeen = { x: c.x, y: c.y };
-            g.scene.number(this.x, this.y, 'a body!', 0xffd070);
-            g.wary = true;
-            this.shout(false);
-            break;
-          }
-        }
-      }
-    }
   }
 
   hear(x, y, radius, kind) {
@@ -332,7 +313,7 @@ export class Enemy {
     if (!this.alive) {
       this.flash = Math.max(0, this.flash - dt * 6);
       const before = this.dead;
-      this.dead = Math.min(1, this.dead + dt * (this.knees ? 1.25 : 1.8));
+      this.dead = Math.min(1, this.dead + dt * (this.def.boss ? 1.1 : 3));
       if (this.deathSpin) {
         this.facing += this.deathSpin * dt;
         this.deathSpin *= Math.exp(-5 * dt);
@@ -740,7 +721,7 @@ export class Enemy {
     gx.position.set(this.x, this.y * SQUASH);
     gx.zIndex = this.y * SQUASH;
     gx.alpha = !this.alive ? (this.dissolve ? 1 - this.dead : 0.75) : this.decoy ? 0.72 : 1;
-    gx.tint = this.flash > 0.4 ? 0xff9090 : this.frozen > 0 ? 0x90d8ff : this.ally > 0 || g.controlled === this ? 0xc89cff : !this.alive ? 0x6a6478 : 0xffffff;
+    gx.tint = this.flash > 0.4 ? 0xd8c4ff : this.frozen > 0 ? 0x90d8ff : this.ally > 0 || g.controlled === this ? 0xc89cff : !this.alive ? 0x6a6478 : 0xffffff;
     if (!this.alive) return;
     const s = this.def.style.scale ?? 1;
     sc.decals.ellipse(this.x, this.y * SQUASH, 13 * s, 7 * s).fill({ color: 0x000000, alpha: 0.45 });

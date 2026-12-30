@@ -8,11 +8,13 @@
    flinch, stains, directional and kneeling deaths, dropped weapons.
 4. Tomb theme: brighter chambers, shafts of daylight, sarcophagi, guardian
    statues, obelisks, carved walls, floor inlays, remains and treasure.
+5. Painted art: floor, walls, sarcophagus, statue, column and title screen.
+   Skeletons replaced by broken pottery and fallen masks.
 
 ## Next candidates (order to follow playtest feedback)
 - Atmosphere: chains, collapsing masonry, water reflections, per-theme weather.
-- Art direction: replace painted pieces with pre-rendered 3D sprites once the
-  owner supplies models or reference images.
+- Art: painted characters need animation-ready art (frames or separate body
+  parts) or 3D models; also doors, braziers, chests and more wall variants.
 - Interface: richer menu background, mission intro card, button art.
 - Animation: idle variations, turn and stop steps, per-enemy gaits.
 - Balance from real play: detection speed, damage, mission length.

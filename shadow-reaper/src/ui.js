@@ -233,7 +233,7 @@ export class UI {
         <li><b>Light betrays you.</b> Stay in darkness, crouch, and hide in tall grass. The ring under you dims when you are concealed.</li>
         <li><b>Read them.</b> Cones show where foes look. A filling yellow disc is suspicion; a red mark means combat.</li>
         <li><b>Strike from behind</b> to assassinate. Unaware foes take massive damage from any attack.</li>
-        <li><b>Noise travels:</b> running, water, bones, broken urns and fighting draw attention. So do bodies.</li>
+        <li><b>Noise travels:</b> running, water, pottery shards, broken urns and fighting draw attention. So do bodies.</li>
         <li><b>Shadow Step only reaches shadow.</b> Snuff torches to make your own.</li>
         <li>Red ground warnings show enemy strikes. Dodge as they flash white.</li>
       </ul>`, thenPlay ? this.btn('Begin', 'begin', '', 'primary') : ''), {

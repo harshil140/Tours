@@ -5,6 +5,7 @@ import { TAU, makeRng } from './core.js';
 import { SQUASH } from './ik.js';
 import { shade, mix } from './art.js';
 import { dressFloor, dressWall } from './tomb.js';
+import { ART } from './assets.js';
 
 const TH = TILE * SQUASH;
 export const WALL_H = 34;
@@ -15,6 +16,21 @@ function canvas(w, h) {
   c.width = Math.ceil(w);
   c.height = Math.ceil(h);
   return c;
+}
+
+function shard(g, x, y, s, rng) {
+  const a = rng.range(0, TAU);
+  const pt = (d, r) => [x + Math.cos(a + d) * r, y + Math.sin(a + d) * r * SQUASH];
+  g.beginPath();
+  g.moveTo(...pt(0, s));
+  g.lineTo(...pt(2.2, s * 0.8));
+  g.lineTo(...pt(4.1, s * 0.6));
+  g.closePath();
+  g.fillStyle = css(rng.pick([0xb8673c, 0x9a5230, 0xc98a52]));
+  g.fill();
+  g.strokeStyle = 'rgba(30,12,4,0.65)';
+  g.lineWidth = 1;
+  g.stroke();
 }
 
 function blob(g, x, y, rx, ry, color, alpha) {
@@ -29,78 +45,37 @@ function blob(g, x, y, rx, ry, color, alpha) {
   g.restore();
 }
 
-// one worn slab with a lit top edge and a shaded foot
-function slab(g, x, y, w, h, color, rng) {
-  const j = () => rng.range(-1.2, 1.2);
-  g.beginPath();
-  g.moveTo(x + 3, y + 1 + j());
-  g.lineTo(x + w - 3, y + 1 + j());
-  g.lineTo(x + w - 1, y + 3);
-  g.lineTo(x + w - 1 + j() * 0.5, y + h - 3);
-  g.lineTo(x + w - 3, y + h - 1);
-  g.lineTo(x + 3, y + h - 1 + j() * 0.5);
-  g.lineTo(x + 1, y + h - 3);
-  g.lineTo(x + 1 + j() * 0.5, y + 3);
-  g.closePath();
-  const gr = g.createLinearGradient(x, y, x + w * 0.3, y + h);
-  gr.addColorStop(0, css(shade(color, 1.16)));
-  gr.addColorStop(0.55, css(color));
-  gr.addColorStop(1, css(shade(color, 0.82)));
-  g.fillStyle = gr;
-  g.fill();
-  g.fillStyle = 'rgba(255,255,255,0.09)';
-  g.fillRect(x + 3, y + 1.6, w - 7, 1.1);
-  g.fillStyle = 'rgba(0,0,0,0.3)';
-  g.fillRect(x + 3, y + h - 2.4, w - 6, 1.3);
-  for (let i = 0; i < w / 7; i++) {
-    g.fillStyle = rng.chance(0.45) ? 'rgba(255,255,255,0.055)' : 'rgba(0,0,0,0.17)';
-    g.fillRect(x + rng.range(3, w - 6), y + rng.range(4, h - 6), rng.range(1, 3.2), rng.range(1, 2.2));
-  }
-  if (rng.chance(0.12)) {
-    // chipped corner
-    g.fillStyle = 'rgba(0,0,0,0.4)';
-    const left = rng.chance(0.5);
-    const cx = left ? x + 1 : x + w - 1;
-    g.beginPath();
-    g.moveTo(cx, y + 2);
-    g.lineTo(cx + (left ? 1 : -1) * rng.range(5, 10), y + 2);
-    g.lineTo(cx, y + rng.range(6, 10));
-    g.fill();
-  }
+// The floor is baked as sharply as the largest safe texture size allows.
+export function floorScale(level, quality) {
+  return quality === 'low' ? 1 : Math.min(1.6, 4096 / (level.w * TILE));
 }
 
-export function paintFloor(level, th) {
+export function paintFloor(level, th, k = 1) {
   const { w, h, tiles, seed } = level;
   const rng = makeRng(seed + 99);
-  const c = canvas(w * TILE, h * TH + 2);
+  const c = canvas(w * TILE * k, (h * TH + 2) * k);
   const g = c.getContext('2d');
+  g.scale(k, k);
   g.fillStyle = '#07060d';
-  g.fillRect(0, 0, c.width, c.height);
+  g.fillRect(0, 0, w * TILE, h * TH + 2);
   const open = (x, y) => x >= 0 && y >= 0 && x < w && y < h && (walkable(tiles[y * w + x]) || tiles[y * w + x] === T.PILLAR);
 
-  // grout, then slabs of uneven width along every run of floor
+  // painted flagstones across every run of floor, tinted for the region
+  const stones = g.createPattern(ART.floor, 'repeat');
+  const span = TILE * 6;
+  stones.setTransform(new DOMMatrix().scale(span / ART.floor.width, (span * SQUASH) / ART.floor.height));
   for (let y = 0; y < h; y++) {
-    const py = y * TH;
     for (let x = 0; x < w; x++) {
       if (!open(x, y)) continue;
       let end = x;
       while (open(end, y)) end++;
-      const x0 = x * TILE;
-      const x1 = end * TILE;
-      g.fillStyle = css(shade(th.floor, 0.45));
-      g.fillRect(x0, py, x1 - x0, TH + 1);
-      let px = x0;
-      while (px < x1) {
-        let sw = rng.range(30, 78);
-        if (x1 - px - sw < 26) sw = x1 - px;
-        const tone = shade(mix(th.floor, th.alt, rng()), rng.range(0.92, 1.14));
-        if (rng.chance(0.2) && sw > 34) {
-          const split = TH * rng.range(0.42, 0.58);
-          slab(g, px, py, sw, split, tone, rng);
-          slab(g, px, py + split, sw, TH - split, shade(tone, rng.range(0.92, 1.08)), rng);
-        } else slab(g, px, py, sw, TH, tone, rng);
-        px += sw;
-      }
+      const rect = [x * TILE, y * TH, (end - x) * TILE, TH + 0.6];
+      g.fillStyle = stones;
+      g.fillRect(...rect);
+      g.globalCompositeOperation = 'multiply';
+      g.fillStyle = css(th.tint);
+      g.fillRect(...rect);
+      g.globalCompositeOperation = 'source-over';
       x = end - 1;
     }
   }
@@ -112,11 +87,11 @@ export function paintFloor(level, th) {
   g.clip();
   const spots = Math.floor((w * h) / 11);
   for (let i = 0; i < spots; i++) {
-    const x = rng() * c.width;
-    const y = rng() * c.height;
+    const x = rng() * w * TILE;
+    const y = rng() * h * TH;
     const r = rng.range(40, 130);
     const kind = rng();
-    blob(g, x, y, r, r * SQUASH, kind < 0.45 ? 0x000000 : kind < 0.72 ? shade(th.floor, 1.9) : th.grass, kind < 0.45 ? rng.range(0.16, 0.34) : rng.range(0.1, 0.24));
+    blob(g, x, y, r, r * SQUASH, kind < 0.45 ? 0x000000 : kind < 0.72 ? shade(th.floor, 1.9) : th.grass, kind < 0.45 ? rng.range(0.14, 0.3) : rng.range(0.06, 0.18));
   }
   g.restore();
 
@@ -187,22 +162,9 @@ export function paintFloor(level, th) {
           g.fillRect(px, py, TILE + 1, 4);
         }
       }
+      // brittle pottery shards: noisy underfoot
       if (t === T.BONES) {
-        for (let i = 0; i < 6; i++) {
-          const bx = px + rng.range(8, TILE - 10);
-          const by = py + rng.range(6, TH - 8);
-          const dx = rng.range(-9, 9);
-          const dy = rng.range(-5, 5);
-          g.lineCap = 'round';
-          for (const [col, wd, off] of [['rgba(0,0,0,0.5)', 3, 1.5], ['rgba(214,206,184,0.85)', 2, 0]]) {
-            g.strokeStyle = col;
-            g.lineWidth = wd;
-            g.beginPath();
-            g.moveTo(bx, by + off);
-            g.lineTo(bx + dx, by + dy + off);
-            g.stroke();
-          }
-        }
+        for (let i = 0; i < 9; i++) shard(g, px + rng.range(8, TILE - 8), py + rng.range(6, TH - 6), rng.range(3, 7), rng);
       }
       if (t === T.GRASS) blob(g, px + TILE / 2, py + TH / 2, TILE * 0.8, TH * 0.8, th.grass, 0.75);
       // contact shadows where floor meets wall
@@ -260,108 +222,42 @@ export function paintFloor(level, th) {
   return c;
 }
 
-function column(g, c, th, rng) {
-  const cx = TILE / 2;
-  const foot = c.height - 14;
-  blob(g, cx + 4, foot + 3, 26, 13, 0x000000, 0.75);
-  const stone = th.wallFace;
-  const across = (x0, x1, k = 1) => {
-    const gr = g.createLinearGradient(x0, 0, x1, 0);
-    gr.addColorStop(0, css(shade(stone, 0.95 * k)));
-    gr.addColorStop(0.28, css(shade(stone, 1.6 * k)));
-    gr.addColorStop(0.62, css(shade(stone, 0.95 * k)));
-    gr.addColorStop(1, css(shade(stone, 0.42 * k)));
-    return gr;
-  };
-  // drum with curved top and bottom
-  const drum = (rx, top, bottom, k = 1) => {
-    const ry = rx * 0.36;
-    g.fillStyle = across(cx - rx, cx + rx, k);
-    g.beginPath();
-    g.moveTo(cx - rx, top);
-    g.lineTo(cx - rx, bottom);
-    g.ellipse(cx, bottom, rx, ry, 0, Math.PI, 0, true);
-    g.lineTo(cx + rx, top);
-    g.fill();
-    g.fillStyle = css(shade(stone, 1.45 * k));
-    g.beginPath();
-    g.ellipse(cx, top, rx, ry, 0, 0, TAU);
-    g.fill();
-    g.strokeStyle = 'rgba(0,0,0,0.45)';
-    g.lineWidth = 1;
-    g.beginPath();
-    g.ellipse(cx, bottom, rx, ry, 0, 0, Math.PI);
-    g.stroke();
-  };
-  drum(20, foot - 7, foot - 1, 0.85);
-  drum(17, foot - 12, foot - 7);
-  drum(13, 17, foot - 12);
-  for (const dx of [-7, -1, 6]) {
-    g.fillStyle = 'rgba(0,0,0,0.28)';
-    g.fillRect(cx + dx, 19, 1.6, foot - 34);
-    g.fillStyle = 'rgba(255,255,255,0.1)';
-    g.fillRect(cx + dx + 1.6, 19, 1, foot - 34);
-  }
-  for (let i = 0; i < 2; i++) {
-    g.strokeStyle = 'rgba(0,0,0,0.5)';
-    g.beginPath();
-    const y = rng.range(24, foot - 24);
-    g.moveTo(cx - 13, y);
-    g.quadraticCurveTo(cx, y + 5 + rng.range(-2, 2), cx + 13, y);
-    g.stroke();
-  }
-  drum(16, 14, 18);
-  drum(19, 7, 13, 1.05);
-}
+// Walls are painted at twice their world size so the stonework stays crisp.
+export const WALL_SCALE = 0.5;
 
 export function paintWall(kind, v, th) {
   const rng = makeRng(31 * v + kind.length);
-  const c = canvas(TILE, TH + WALL_H);
+  const c = canvas(TILE * 2, (TH + WALL_H) * 2);
   const g = c.getContext('2d');
-  if (kind === 'pillar') {
-    column(g, c, th, rng);
-    return c;
-  }
-  g.fillStyle = css(shade(th.wallFace, 0.45));
+  g.scale(2, 2);
+  const art = kind === 'glyphs' ? ART.wallCarved : ART.wallPlain;
+  const piece = (art.height * TILE) / WALL_H;
+  g.drawImage(art, (v % 3) * piece, 0, piece, art.height, 0, TH, TILE, WALL_H);
+  g.globalCompositeOperation = 'multiply';
+  g.fillStyle = css(shade(th.tint, 0.92));
   g.fillRect(0, TH, TILE, WALL_H);
-  for (let row = 0; row < 3; row++) {
-    const y = TH + row * (WALL_H / 3);
-    const off = (row % 2 ? 14 : 32) + rng.range(-5, 5);
-    for (const [x0, x1] of [[0, off], [off, TILE]]) {
-      const tone = shade(th.wallFace, rng.range(0.88, 1.18));
-      g.fillStyle = css(tone);
-      g.fillRect(x0 + 0.8, y + 0.8, x1 - x0 - 1.6, WALL_H / 3 - 1.6);
-      g.fillStyle = css(shade(tone, 1.4));
-      g.fillRect(x0 + 1.5, y + 1, x1 - x0 - 3, 1.3);
-      g.fillStyle = 'rgba(0,0,0,0.25)';
-      for (let i = 0; i < 5; i++) g.fillRect(x0 + rng.range(2, Math.max(3, x1 - x0 - 4)), y + rng.range(3, 9), rng.range(1, 3), 1.4);
-    }
-  }
-  const gr = g.createLinearGradient(0, TH, 0, c.height);
-  gr.addColorStop(0, 'rgba(255,255,255,0.07)');
-  gr.addColorStop(0.5, 'rgba(0,0,0,0.08)');
-  gr.addColorStop(1, 'rgba(0,0,0,0.6)');
+  g.globalCompositeOperation = 'source-over';
+  const gr = g.createLinearGradient(0, TH, 0, TH + WALL_H);
+  gr.addColorStop(0, 'rgba(255,255,255,0.05)');
+  gr.addColorStop(0.55, 'rgba(0,0,0,0.05)');
+  gr.addColorStop(1, 'rgba(0,0,0,0.55)');
   g.fillStyle = gr;
   g.fillRect(0, TH, TILE, WALL_H);
 
-  // cap stones
-  g.fillStyle = css(th.wallTop);
+  // cap stones, cut from the floor painting and shaded down
+  const f = ART.floor;
+  g.drawImage(f, rng.range(0, f.width * 0.8), rng.range(0, f.height * 0.8), f.width / 6, f.height / 6, 0, 0, TILE, TH);
+  g.fillStyle = css(th.wallTop, 0.76);
   g.fillRect(0, 0, TILE, TH);
-  g.fillStyle = css(shade(th.wallTop, 1.35));
-  g.fillRect(1.5, 2, TILE - 3, TH - 7);
-  g.fillStyle = css(shade(th.wallFace, 1.35), 0.8);
+  g.fillStyle = css(shade(th.wallFace, 1.35), 0.85);
   g.fillRect(0, TH - 3, TILE, 2.4);
   g.fillStyle = 'rgba(0,0,0,0.55)';
   g.fillRect(0, TH - 0.6, TILE, 2.2);
-  for (let i = 0; i < 12; i++) {
-    g.fillStyle = rng.chance(0.5) ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.28)';
-    g.fillRect(rng.range(0, 44), rng.range(0, TH - 6), rng.range(2, 7), 2);
-  }
-  if (rng.chance(0.35)) {
+  if (rng.chance(0.3)) {
     g.fillStyle = css(shade(th.grass, 1.35), 0.9);
-    for (let i = 0; i < 34; i++) g.fillRect(rng.range(0, 46), TH - 3 + Math.pow(rng(), 2) * 24, 2, rng.range(2, 4));
+    for (let i = 0; i < 28; i++) g.fillRect(rng.range(0, 46), TH - 3 + Math.pow(rng(), 2) * 24, 2, rng.range(2, 4));
   }
-  dressWall(g, kind, th, rng, WALL_H);
+  if (kind !== 'glyphs') dressWall(g, kind, th, rng, WALL_H);
   if (kind === 'banner') {
     const cloth = mix(th.mote, th.wallTop, 0.68);
     g.fillStyle = 'rgba(0,0,0,0.45)';
@@ -374,8 +270,6 @@ export function paintWall(kind, v, th) {
     g.lineTo(23.5, TH + WALL_H - 11);
     g.lineTo(13, TH + WALL_H - 5);
     g.fill();
-    g.fillStyle = 'rgba(0,0,0,0.3)';
-    g.fillRect(18, TH, 4, WALL_H - 9);
     g.strokeStyle = css(shade(th.mote, 0.8), 0.9);
     g.lineWidth = 1.2;
     g.beginPath();
@@ -389,7 +283,7 @@ export function paintWall(kind, v, th) {
     g.fillRect(10, TH - 2, 27, 2.4);
   }
   if (kind === 'secret') {
-    g.strokeStyle = 'rgba(190,150,255,0.55)';
+    g.strokeStyle = 'rgba(190,150,255,0.7)';
     g.lineWidth = 1.5;
     g.beginPath();
     g.moveTo(18, TH + 2);

@@ -15,6 +15,7 @@ async function bundle() {
     write: false,
     target: 'es2022',
     legalComments: 'inline',
+    loader: { '.webp': 'dataurl' },
   });
   const js = out.outputFiles[0].text.replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--');
   const html = readFileSync('src/index.html', 'utf8')

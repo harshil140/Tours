@@ -6,7 +6,7 @@ import { mix } from './art.js';
 import { clamp, approach, angDiff, TAU } from './core.js';
 
 export const SKINS = {
-  umbral: { name: 'Umbral', cost: 0, body: 0x3b2c60, legs: 0x2c2450, hood: 0x513c86, cloak: 0x332258, trim: 0xb46bff, eye: 0xd9a8ff },
+  umbral: { name: 'Umbral', cost: 0, body: 0x312a44, legs: 0x262236, hood: 0x3a3154, cloak: 0x292240, trim: 0xb46bff, eye: 0xd9a8ff },
   crimson: { name: 'Crimson Oath', cost: 70, body: 0x3a1620, legs: 0x22121a, hood: 0x6a1f2e, cloak: 0x46121f, trim: 0xff5466, eye: 0xffb0b8 },
   verdant: { name: 'Verdant Shade', cost: 70, body: 0x172f28, legs: 0x12211d, hood: 0x1f4b3a, cloak: 0x12352a, trim: 0x5dffb0, eye: 0xc8ffe0 },
   pale: { name: 'Pale Monarch', cost: 150, body: 0x8f8aa6, legs: 0x3a3650, hood: 0xd8d4ea, cloak: 0xb4aecb, trim: 0xffd76a, eye: 0xfff0b0 },

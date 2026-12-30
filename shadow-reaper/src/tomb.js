@@ -1,4 +1,4 @@
-// Tomb dressing: sarcophagi, guardian statues, obelisks, carved wall panels,
+// Tomb dressing: sarcophagi, guardian statues, carved wall panels,
 // floor inlays and remains. All original designs, painted to canvases.
 import { TILE, T, walkable } from './gen.js';
 import { TAU } from './core.js';
@@ -6,7 +6,6 @@ import { SQUASH } from './ik.js';
 import { shade, mix } from './art.js';
 
 const TH = TILE * SQUASH;
-export const PROP_H = 62;
 const GOLD = 0xe2b44c;
 const css = (c, a = 1) => `rgba(${(c >> 16) & 255},${(c >> 8) & 255},${c & 255},${a})`;
 
@@ -75,99 +74,11 @@ function carve(g, x, y, s, rng, stone) {
   }
 }
 
-function sarcophagus(g, H, stone, rng) {
-  const cx = TILE / 2;
-  const base = H - 4;
-  const lid = shade(mix(stone, GOLD, 0.16), 1.3);
-  shadow(g, cx + 3, base - 6, 27, 15, 0.75);
-  face(g, [[cx - 21, base - 24], [cx + 21, base - 24], [cx + 19, base - 4], [cx - 19, base - 4]], stone);
-  for (let i = -2; i <= 2; i++) carve(g, cx + i * 7.5, base - 14, 6, rng, stone);
-  face(g, [[cx - 23, base - 4], [cx + 23, base - 4], [cx + 23, base], [cx - 23, base]], shade(stone, 0.8));
-  // lid, seen from above, running back into the screen
-  face(g, [[cx - 14, base - 66], [cx + 14, base - 66], [cx + 22, base - 26], [cx - 22, base - 26]], lid, 1.2, 0.72);
-  face(g, [[cx - 22, base - 26], [cx + 22, base - 26], [cx + 22, base - 22], [cx - 22, base - 22]], shade(lid, 0.75));
-  // the sleeper's effigy: mask, headdress, crossed arms
-  face(g, [[cx - 9, base - 62], [cx + 9, base - 62], [cx + 11, base - 46], [cx - 11, base - 46]], 0x2e4a78, 1.3, 0.7);
-  g.strokeStyle = css(GOLD);
-  g.lineWidth = 1.2;
-  for (let y = base - 59; y < base - 46; y += 4) {
-    g.beginPath();
-    g.moveTo(cx - 10, y);
-    g.lineTo(cx + 10, y);
-    g.stroke();
-  }
-  face(g, [[cx - 5, base - 61], [cx + 5, base - 61], [cx + 5, base - 52], [cx, base - 47], [cx - 5, base - 52]], GOLD, 1.35, 0.75);
-  g.fillStyle = '#1a0e06';
-  g.fillRect(cx - 3.5, base - 57, 2.4, 1.4);
-  g.fillRect(cx + 1.2, base - 57, 2.4, 1.4);
-  g.lineWidth = 3;
-  g.strokeStyle = css(shade(GOLD, 0.85));
-  g.beginPath();
-  g.moveTo(cx - 13, base - 40);
-  g.lineTo(cx + 9, base - 32);
-  g.moveTo(cx + 13, base - 40);
-  g.lineTo(cx - 9, base - 32);
-  g.stroke();
-  g.fillStyle = css(0x2fd0c0);
-  path(g, [[cx, base - 40], [cx + 3, base - 36], [cx, base - 32], [cx - 3, base - 36]]);
-  g.fill();
-}
-
-// a hooded sentinel of stone, hands resting on a great blade
-function statue(g, H, stone) {
-  const cx = TILE / 2;
-  const base = H - 4;
-  shadow(g, cx + 4, base - 5, 25, 13, 0.75);
-  face(g, [[cx - 19, base - 15], [cx + 19, base - 15], [cx + 19, base - 2], [cx - 19, base - 2]], shade(stone, 0.85));
-  face(g, [[cx - 16, base - 19], [cx + 16, base - 19], [cx + 19, base - 15], [cx - 19, base - 15]], shade(stone, 1.3));
-  face(g, [[cx - 9, base - 55], [cx + 9, base - 55], [cx + 15, base - 19], [cx - 15, base - 19]], stone, 1.45, 0.6);
-  face(g, [[cx - 16, base - 58], [cx - 7, base - 61], [cx - 8, base - 46], [cx - 17, base - 44]], stone, 1.55, 0.95);
-  face(g, [[cx + 7, base - 61], [cx + 16, base - 58], [cx + 17, base - 44], [cx + 8, base - 46]], stone, 1, 0.6);
-  face(g, [[cx - 9, base - 66], [cx, base - 76], [cx + 9, base - 66], [cx + 8, base - 55], [cx - 8, base - 55]], stone, 1.5, 0.65);
-  g.fillStyle = '#0d0806';
-  path(g, [[cx - 5, base - 65], [cx + 5, base - 65], [cx + 4, base - 57], [cx - 4, base - 57]]);
-  g.fill();
-  g.fillStyle = css(0x4fe8d8);
-  g.fillRect(cx - 3.4, base - 62, 2.2, 1.6);
-  g.fillRect(cx + 1.2, base - 62, 2.2, 1.6);
-  face(g, [[cx - 2.4, base - 46], [cx + 2.4, base - 46], [cx + 2, base - 22], [cx, base - 17], [cx - 2, base - 22]], shade(stone, 1.5), 1.3, 0.75);
-  face(g, [[cx - 9, base - 50], [cx + 9, base - 50], [cx + 9, base - 47], [cx - 9, base - 47]], GOLD);
-  face(g, [[cx - 6, base - 49], [cx + 6, base - 49], [cx + 5, base - 43], [cx - 5, base - 43]], shade(stone, 1.25));
-}
-
-function obelisk(g, H, stone, rng) {
-  const cx = TILE / 2;
-  const base = H - 4;
-  shadow(g, cx + 5, base - 4, 22, 11, 0.7);
-  face(g, [[cx - 16, base - 10], [cx + 16, base - 10], [cx + 16, base - 2], [cx - 16, base - 2]], shade(stone, 0.85));
-  face(g, [[cx - 8, base - 72], [cx + 2, base - 72], [cx + 4, base - 10], [cx - 12, base - 10]], stone, 1.5, 1.05);
-  face(g, [[cx + 2, base - 72], [cx + 8, base - 72], [cx + 12, base - 10], [cx + 4, base - 10]], stone, 0.75, 0.55);
-  face(g, [[cx - 8, base - 72], [cx + 1, base - 84], [cx + 2, base - 72]], GOLD, 1.3, 1);
-  face(g, [[cx + 2, base - 72], [cx + 1, base - 84], [cx + 8, base - 72]], GOLD, 0.8, 0.6);
-  for (let y = base - 64; y < base - 16; y += 11) carve(g, cx - 3, y, 8, rng, stone);
-}
-
-export function paintProp(kind, th, rng) {
-  const c = canvas(TILE, TH + PROP_H);
-  const g = c.getContext('2d');
-  const stone = shade(th.wallFace, 1.12);
-  if (kind === 'sarcophagus') sarcophagus(g, c.height, stone, rng);
-  else if (kind === 'statue') statue(g, c.height, stone);
-  else obelisk(g, c.height, stone, rng);
-  return c;
-}
-
 // carvings laid over a finished wall face (y from TH to TH + wallH)
 export function dressWall(g, kind, th, rng, wallH) {
   const top = TH + 2;
   const stone = shade(th.wallFace, 1.1);
-  if (kind === 'glyphs') {
-    face(g, [[4, top], [44, top], [44, top + wallH - 5], [4, top + wallH - 5]], shade(stone, 1.06), 1.15, 0.85);
-    g.fillStyle = css(GOLD, 0.7);
-    g.fillRect(4, top, 40, 1.6);
-    g.fillRect(4, top + wallH - 7, 40, 1.6);
-    for (let row = 0; row < 2; row++) for (let col = 0; col < 4; col++) carve(g, 10 + col * 9.5, top + 9 + row * 12, 7, rng, stone);
-  } else if (kind === 'niche') {
+  if (kind === 'niche') {
     g.fillStyle = 'rgba(8,4,2,0.85)';
     g.beginPath();
     g.moveTo(12, top + wallH - 4);
@@ -203,6 +114,57 @@ export function dressWall(g, kind, th, rng, wallH) {
     g.fill();
     for (let col = 0; col < 3; col++) carve(g, 14 + col * 10, top + 27, 6, rng, stone);
   }
+}
+
+// a toppled clay jar with its pieces spilled around it
+function amphora(g, x, y, rng) {
+  shadow(g, x + 2, y + 3, 18, 8, 0.5);
+  g.save();
+  g.translate(x, y);
+  g.rotate(rng.range(-0.5, 0.5));
+  g.scale(rng.chance(0.5) ? -1 : 1, 1);
+  const body = g.createLinearGradient(0, -7, 0, 7);
+  body.addColorStop(0, '#d8945c');
+  body.addColorStop(1, '#6e3418');
+  g.fillStyle = body;
+  g.beginPath();
+  g.ellipse(0, 0, 11, 6.5, 0, 0, TAU);
+  g.fill();
+  g.fillRect(9, -3, 6, 6);
+  g.fillRect(14, -4.5, 2.5, 9);
+  g.strokeStyle = css(GOLD, 0.8);
+  g.lineWidth = 1.2;
+  g.beginPath();
+  g.ellipse(-1, 0, 3, 6.3, 0, -1.5, 1.5);
+  g.stroke();
+  g.fillStyle = '#2a1208';
+  g.beginPath();
+  g.moveTo(-11, -3);
+  g.lineTo(-5, -1);
+  g.lineTo(-8, 2);
+  g.lineTo(-10, 3);
+  g.fill();
+  for (let i = 0; i < 4; i++) {
+    g.fillStyle = css(rng.pick([0xb8673c, 0x8a4624]));
+    g.fillRect(-18 + rng.range(-3, 3), rng.range(-6, 6), rng.range(2, 4.5), rng.range(1.5, 3));
+  }
+  g.restore();
+}
+
+// a golden festival mask, dropped long ago
+function fallenMask(g, x, y, rng) {
+  shadow(g, x + 1, y + 3, 12, 6, 0.5);
+  g.save();
+  g.translate(x, y);
+  g.rotate(rng.range(-0.8, 0.8));
+  face(g, [[-7, -7], [7, -7], [8, -1], [4, 5], [0, 7], [-4, 5], [-8, -1]], GOLD, 1.3, 0.6);
+  g.fillStyle = '#1a0e06';
+  g.fillRect(-5, -3, 3.4, 1.8);
+  g.fillRect(1.6, -3, 3.4, 1.8);
+  g.fillRect(-2, 2, 4, 1.2);
+  g.fillStyle = css(0x2fd0c0);
+  g.fillRect(-1.2, -6.4, 2.4, 2.4);
+  g.restore();
 }
 
 // flat things painted onto the floor, which can all be walked over
@@ -335,34 +297,11 @@ export function dressFloor(g, level, th, rng) {
         g.fillStyle = css(rng.pick([0x30d0c0, 0xd04050, 0x5a80ff]));
         path(g, [[sx, sy - 7], [sx + 3, sy - 3], [sx, sy + 1], [sx - 3, sy - 3]]);
         g.fill();
-      } else if (rng.chance(byWall ? 0.045 : 0.006)) {
-        // old remains: skull and ribs
+      } else if (rng.chance(byWall ? 0.04 : 0.005)) {
         const sx = px + rng.range(14, 32);
         const sy = py + rng.range(10, 24);
-        // each one lies its own way
-        g.save();
-        g.translate(sx, sy);
-        g.rotate(rng.range(-0.6, 0.6));
-        g.scale(rng.chance(0.5) ? -1 : 1, 1);
-        g.translate(-sx, -sy);
-        shadow(g, sx + 4, sy + 2, 17, 7, 0.45);
-        g.strokeStyle = 'rgba(205,195,168,0.9)';
-        g.lineWidth = 1.5;
-        const ribs = rng.int(2, 5);
-        for (let i = 0; i < ribs; i++) {
-          g.beginPath();
-          g.ellipse(sx + 6 + i * 3.4, sy + 1, 2.4, 6 - i * 0.6, 0.35, Math.PI, TAU);
-          g.stroke();
-        }
-        g.fillStyle = '#d8ceb0';
-        g.beginPath();
-        g.ellipse(sx - 3, sy - 1, 5, 4.4, 0, 0, TAU);
-        g.fill();
-        g.fillRect(sx - 6, sy + 1, 5.4, 3);
-        g.fillStyle = '#1c1208';
-        g.fillRect(sx - 5.6, sy - 2, 2, 2.2);
-        g.fillRect(sx - 2.2, sy - 2, 2, 2.2);
-        g.restore();
+        if (rng.chance(0.6)) amphora(g, sx, sy, rng);
+        else fallenMask(g, sx, sy, rng);
       }
     }
   }

@@ -52,6 +52,7 @@ There are no external asset files. All characters, weapons, environments, icons,
 | `src/ik.js` | two-bone IK |
 | `src/impacts.js` | sparks, stains, dropped weapons |
 | `src/tomb.js` | sarcophagi, statues, carvings, floor dressing |
+| `src/art/`, `src/assets.js` | painted floor, walls, props and title art (supplied by the owner; rebuild with `python3 -I tools/prepare-art.py <folder>`, needs Pillow) |
 | `src/scenery.js` | floor, walls, columns, grass, torches |
 | `src/art.js` | shading toolkit (silhouette rim, lit volumes, tapered limbs) |
 | `src/body.js` | costumes: armour, coats, cloaks, hoods and helms |

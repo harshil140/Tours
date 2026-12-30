@@ -9,10 +9,13 @@ import { Rig } from './rig.js';
 import { WEAPONS } from './weapons.js';
 import { TYPES } from './enemies.js';
 import { playerStyle } from './player.js';
+import { loadArt, TITLE_URL } from './assets.js';
 
 async function boot() {
   const save = loadSave();
   const holder = document.getElementById('game');
+  await loadArt();
+  document.documentElement.style.setProperty('--title-art', `url("${TITLE_URL}")`);
   const scene = new Scene();
   await scene.init(holder, save.settings);
   const audio = new AudioEngine();

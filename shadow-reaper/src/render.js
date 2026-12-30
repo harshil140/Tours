@@ -4,9 +4,9 @@
 import { Application, Container, Graphics, Sprite, Texture, Text, TilingSprite } from 'pixi.js';
 import { TILE, T, THEMES, walkable } from './gen.js';
 import { SQUASH } from './rig.js';
-import { paintProp } from './tomb.js';
+import { ART } from './assets.js';
 import { Impacts } from './impacts.js';
-import { paintFloor, paintWall, paintGrass, drawTorch, WALL_H } from './scenery.js';
+import { paintFloor, floorScale, paintWall, paintGrass, drawTorch, WALL_SCALE } from './scenery.js';
 import { clamp, damp, TAU, makeRng } from './core.js';
 
 const TH = TILE * SQUASH;
@@ -160,7 +160,10 @@ export class Scene {
   }
 
   bakeFloor() {
-    this.ground.addChild(new Sprite(this.tex(paintFloor(this.level, this.theme))));
+    const k = floorScale(this.level, this.settings.quality);
+    const floor = new Sprite(this.tex(paintFloor(this.level, this.theme, k)));
+    floor.scale.set(1 / k);
+    this.ground.addChild(floor);
   }
 
   buildWalls() {
@@ -169,10 +172,7 @@ export class Scene {
     const walls = [0, 1, 2, 3].map((v) => paint('wall', v));
     const banner = paint('banner', 5);
     const carved = [paint('glyphs', 1), paint('relief', 2), banner, paint('niche', 3), paint('glyphs', 4)];
-    const rng = makeRng(this.level.seed + 41);
-    const props = {};
-    for (const [i, kind] of ['sarcophagus', 'statue', 'obelisk'].entries()) props[kind] = [0, 1].map((v) => this.tex(paintProp(kind, this.theme, makeRng(900 + i * 7 + v))));
-    const pillar = paint('pillar', 1);
+    const art = Object.fromEntries(['column', 'statue', 'sarcophagus'].map((n) => [n, this.tex(ART[n])]));
     const secret = paint('secret', 2);
     const grass = [0, 1, 2].map((v) => this.tex(paintGrass(v, this.theme)));
     this.grass = [];
@@ -181,8 +181,11 @@ export class Scene {
         const t = tiles[y * w + x];
         let tex = null;
         const prop = this.level.props?.[y * w + x];
-        if (prop) tex = props[prop][rng.int(0, 1)];
-        else if (t === T.PILLAR) tex = pillar;
+        if (prop === 'part') continue; // covered by the sarcophagus beside it
+        if (t === T.PILLAR) {
+          this.addProp(prop ?? 'column', art[prop ?? 'column'], x, y);
+          continue;
+        }
         else if (t === T.SECRET) tex = secret;
         else if (t === T.WALL) {
           let edge = false;
@@ -197,9 +200,9 @@ export class Scene {
         }
         if (tex) {
           const s = new Sprite(tex);
-          s.position.set(x * TILE, (y + 1) * TH - tex.height);
+          s.scale.set(WALL_SCALE);
+          s.position.set(x * TILE, (y + 1) * TH - tex.height * WALL_SCALE);
           s.zIndex = (y + 1) * TH - 1;
-          if (t === T.PILLAR) s.zIndex = y * TH + TH * 0.7;
           this.actors.addChild(s);
           this.wallSprites.set(y * w + x, s);
         }
@@ -244,6 +247,22 @@ export class Scene {
       g.fillRect(32 - half, y, half * 2, 1);
     }
     this.shaftTex = Texture.from(c, true);
+  }
+
+  // a painted piece standing on the tile whose lower left corner is (x, y)
+  addProp(kind, tex, x, y) {
+    const wide = kind === 'sarcophagus';
+    const width = wide ? 100 : kind === 'statue' ? 52 : 44;
+    const s = new Sprite(tex);
+    s.anchor.set(0.5, 1);
+    s.scale.set(width / tex.width);
+    s.position.set((x + (wide ? 1 : 0.5)) * TILE, (y + 1) * TH + 1);
+    s.tint = this.theme.tint;
+    s.zIndex = y * TH + TH * 0.7;
+    this.actors.addChild(s);
+    const keys = [y * this.level.w + x];
+    if (wide) keys.push(keys[0] + 1);
+    for (const k of keys) this.wallSprites.set(k, s);
   }
 
   // ---------- lighting ----------
@@ -629,7 +648,7 @@ export class Scene {
       const fx = Math.floor(focus.x / TILE);
       const fy = Math.floor(focus.y / TILE);
       const faded = new Set();
-      for (let dy = 0; dy <= 1; dy++) {
+      for (let dy = 0; dy <= 2; dy++) {
         for (let dx = -1; dx <= 1; dx++) {
           const key = (fy + dy) * this.level.w + fx + dx;
           const s = this.wallSprites.get(key);

@@ -96,3 +96,4 @@ The hidden `kusari` became the Crimson Chain Sickle, a seventh shown weapon (war
 - Gems: at MAXGEMS unclaimed a magnet fires by itself; when full, drop() gives up the farthest item, never the new one.
 - 0.55: runes stars fly straight and pierce (flyOwn, no seeking); new a_book picture.
 - 0.56: `soul` is Lantern of the Damned (Necromancer Class, id warlock): homing wisps, risen ghosts (`raise`, zone 'ghost'), skill Spirit Bell, art Procession of the Dead, mastery Death Knell, `gear.fifteen`.
+- 0.57: `venombow` is Thorn of Eden (ranger): `vine`/`flowerUp` zones, skill Garden of Eden, art Corrupted Forest, mastery Full Bloom, `gear.sixteen`. The lantern staff mesh is `soulstaff` (`lamp` is the hip lantern). Check new method and mesh names against existing ones.

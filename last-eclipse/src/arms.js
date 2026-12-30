@@ -21,7 +21,7 @@
     hammer: W('Glowing Iron', 'Stand still and the hammer heats up: up to double damage, and far wider.', 'The Sun Itself', 'A pillar of sun falls on the place of every blow.', 1),
     firebow: W('Far Shot', 'The farther the arrow flies, the bigger it bursts, up to double.', 'Obsidian Rain', 'Every burst comes twice and leaves burning ground.'),
     icebow: W('Splinters', 'Chilled foes may freeze. Frozen ones break into flying shards.', 'Glacier Lance', 'Every 3rd shot is a giant lance of ice that goes through everything.'),
-    venombow: W('Contagion', 'When a poisoned foe falls, its poison leaps to 4 others.', 'Wood of Thorns', 'Thorns grow where your arrows hit. They hold and hurt.'),
+    venombow: W('First Bloom', 'Vines burst under foes. Every 3rd strike leaves a flower that shoots.', 'Eden', 'Flowers bloom with every 2nd strike and shoot faster.'),
     tonfa: W('Prowl', 'Strike without a pause: up to 60% faster. A blow against you ends it.', 'Night Fury', 'At full pace every swipe rakes all around.', 1),
     kusari: W('Thirst', 'Cuts give life back. Every fourth throw circles you.', 'Red Gale', 'The chain never stops: it whirls between your throws too, and drinks as it goes.', 1),
     naginata: W('The Tip of the Blade', 'Foes at the edge of the sweep take double damage. Keep your distance.', 'Jade Tempest', 'Every 3rd sweep sends out 3 great blades of wind.'),
@@ -41,7 +41,7 @@
   };
   /* what a weapon is worth at each of its steps; the sixth is the final form */
   /* how hard its blows are beside the others, so that all of them carry about the same */
-  LE.HEFT = { fans: 1, lantern: 1.4, rod: 1.75, crescent: 1.05, maul: 0.9, bow: 1.45, flask: 0.95, greatsword: 0.48, scythe: 0.8, daggers: 1.1, glaive: 1.1, stormstaff: 0.95, voidorb: 1.3, starbow: 1.4, hammer: 0.95, firebow: 1.25, icebow: 1.5, venombow: 1.15, tonfa: 1.22, kusari: 1, naginata: .72, chakram: 1.15, sabre: 1, dragonsword: .7, axe: .85, bell: .8, shadowchain: .9, mirrors: 1.22, dragonbow: 1.4, foxbow: 1.3, runes: 1.4, book: 1.45, vines: .9, soul: 1.6 };
+  LE.HEFT = { fans: 1, lantern: 1.4, rod: 1.75, crescent: 1.05, maul: 0.9, bow: 1.45, flask: 0.95, greatsword: 0.48, scythe: 0.8, daggers: 1.1, glaive: 1.1, stormstaff: 0.95, voidorb: 1.3, starbow: 1.4, hammer: 0.95, firebow: 1.25, icebow: 1.5, venombow: .7, tonfa: 1.22, kusari: 1, naginata: .72, chakram: 1.15, sabre: 1, dragonsword: .7, axe: .85, bell: .8, shadowchain: .9, mirrors: 1.22, dragonbow: 1.4, foxbow: 1.3, runes: 1.4, book: 1.45, vines: .9, soul: 1.6 };
   LE.GROW = [1, 1.32, 1.75, 2.3, 3, 4.1]; LE.PRIME = 6;
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
   Object.defineProperties(LE.Run.prototype, Object.getOwnPropertyDescriptors({
@@ -137,7 +137,6 @@
         case 'naginata': if (!o.d && !this.asTwin && Math.hypot(f.x - this.x, f.y - this.y) > this.reach * .6) { this.say('edge', { x: f.x, y: f.y }); return 2; } break;
         case 'starbow': if (!o.d && (f.star = (f.star || 0) + 1) >= 3) { f.star = 0; const { x, y } = f; this.then(() => { this.say('starburst', { x, y, r: 1.25 * this.area }); this.burst(x, y, 1.25 * this.area, this.might * 1.5, { el: 'star', src: 'weapon', d: 1 }); }); } break;
         case 'icebow': if (!o.d) { if (f.frozen > 0) { const { x, y } = f, b = this.rnd(); this.then(() => { for (let i = 0; i < 4; i++) this.shoot({ k: 'shard', x, y, a: (i + b) * TAU / 4, v: 7, life: .55, r: .22, dmg: this.might * .5, pierce: 2, src: 'weapon' }); }); return 1.5; } if (f.chill > 0 && this.rnd() < .14) this.apply(f, 'freeze', o); } break;
-        case 'venombow': if (this.prime && !o.d && !((this.crownT || 0) > this.t)) { this.crownT = this.t + .28; this.zones.push({ k: 'roots', x: f.x, y: f.y, r: 1.05 * Math.sqrt(this.area), t: 0, life: 1.7, dmg: this.might * .55, src: 'weapon' }); } break;
       } return 1;
     },
     /* a foe has fallen, by whatever hand */
@@ -145,7 +144,6 @@
       const mine = o.src === 'weapon', k = this.H.art, d = o.d || 0;
       if (k === 'scythe' && mine) this.fill(.055); else if (k === 'dragonsword') this.fill(1 / 14);
       else if (k === 'stormstaff' && mine && d < 3) { const { x, y } = f; this.then(() => { const g = this.closest(x, y, 3.2); if (g) this.bolt(x, y - .35, g, this.might * .6, 1, { src: 'weapon', d: d + 1 }); }); }
-      else if (k === 'venombow' && f.poison > 0 && d < 5) { const { x, y } = f, v = this.might * .22, met = new Set(); this.then(() => { for (let i = 0; i < 4; i++) { const g = this.closest(x, y, 2.4, met); if (!g) break; met.add(g); this.say('spread', { x, y, x2: g.x, y2: g.y }); this.hit(g, v, { el: 'poison', poison: 1, pd: v * .5, src: 'weapon', d: d + 1 }); } }); }
     },
     /* what weapons leave behind. Gives whether it goes on */
     remains(z, dt) {

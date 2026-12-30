@@ -62,3 +62,6 @@ The hidden `kusari` became the Crimson Chain Sickle, a seventh shown weapon (war
 ## 0.40
 - New weapon `fans` (Moonshade Fans, assassin): hero style `fan` in hero3d.js, icon drawn into packs.json (`a_fans`), art `art_fans`, card skill Petal Storm, mastery Night Blossom. Handed out once through `gear.eight`.
 - The chain sickle's chain (`V.chainTo`) is a slim gold-to-crimson light whip. No linked rings or plain lines in its skills (the player's wish): Anchor is claws of light, the great art hooks with claws and draws souls back.
+
+## 0.45
+- `chakram` shown again as Eclipse Rings (assassin): hero style `ring` in hero3d.js, FX kind `halo` (fx.js), rings/gate/guard drawn in six.js; rings curve (`curl`) and come back; a full Catch opens a Moon Gate (rift zone, art chakram); card skill Halo Guard, art Eclipse Wheel, mastery Twin Eclipse. Handed out through `gear.nine`.

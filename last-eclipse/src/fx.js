@@ -48,10 +48,18 @@
       float y = v.y - A.x * (1. - v.x * v.x), w = .3 * sin(3.14159 * clamp((u - tail * .9) / max(.01, head - tail * .9), 0., 1.)) * (1. - q * .5); if (w < .002) discard;
       float core = line(y, w * .45), glow = line(y, w * 1.6); a = (core + glow * .45) * (1. - smoothstep(.6, 1., q)); e = .25 + core * .75; paint = .15;
     }
+    else if (kind == 6) {      /* a halo of moonlight: A = its turning, how many crescent moons ride it, the width of its line, how strong the runes within */
+      float grow = .55 + .45 * smoothstep(0., .25, q), R = r / grow, d = R - .8, u = fract((th - A.x) / TAU), k = TAU / max(1., A.y);
+      float core = line(d, A.z), soft = line(d, A.z * 5.), comet = pow(u, 4.) * line(d, A.z * 2.6);
+      float m = mod(th - A.x + k * .5, k) - k * .5; vec2 p = vec2(cos(m), sin(m)) * R - vec2(.8, 0.); float ms = clamp(A.z * 2.5, .045, .18); float moon = smoothstep(ms * 1.08, ms * .86, length(p)) * smoothstep(ms * .66, ms * .92, length(p - vec2(ms * .47, ms * .22)));
+      float rot = th + A.x * .6, runes = (line(R - .58, .008) + line(R - .66, .006) + step(.5, h(vec2(floor(rot * 5.), 2.))) * step(.58, R) * step(R, .66) * step(.45, fract(rot * 15.))) * A.w;
+      float mist = smoothstep(.82, .3, R) * smoothstep(.1, .5, R) * fbm(vec2(th * 2. + t * 1.3, R * 5. - t)) * .22;
+      a = (core * .72 + soft * .24 + comet * .7 + moon * .95 + runes * .55 + mist) * (1. - smoothstep(.7, 1., q)); e = .3 + core * .32 + moon * .65 + comet * .42; paint = .12;
+    }
     a = clamp(a * al, 0., 1.) * (kind == 4 ? .74 : kind == 2 ? .82 : .94); if (a < .004) discard; /* the broad ones are held down: the player plays at night */ vec3 c = ramp(min(e, kind == 4 ? .72 : .9)); o = vec4(c * a, a * paint); }`;
-  const rgb = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16) / 255), KIND = { slash: 0, ring: 1, seal: 2, hole: 3, burst: 4, cut: 5 };
+  const rgb = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16) / 255), KIND = { slash: 0, ring: 1, seal: 2, hole: 3, burst: 4, cut: 5, halo: 6 };
   /* the colours of each weapon: deep, rich, bright */
-  const HUE = { frost: ['#12489e', '#59c4ff', '#e6fbff'], sun: ['#8a3400', '#ffab1e', '#fff1c0'], void: ['#22046a', '#a748ff', '#ffd2ff'], leaf: ['#02583a', '#2fe094', '#e2ffd8'], blood: ['#62052e', '#ff3a72', '#ffd6dc'], soul: ['#043c4e', '#2fe0bd', '#e4fff4'], ember: ['#5c0d04', '#ff5c14', '#ffd580'], crimson: ['#3a0214', '#e0143c', '#ffb4a8'], orchid: ['#2c0a56', '#c566f2', '#ffe6fb'] };
+  const HUE = { frost: ['#12489e', '#59c4ff', '#e6fbff'], sun: ['#8a3400', '#ffab1e', '#fff1c0'], void: ['#22046a', '#a748ff', '#ffd2ff'], leaf: ['#02583a', '#2fe094', '#e2ffd8'], blood: ['#62052e', '#ff3a72', '#ffd6dc'], soul: ['#043c4e', '#2fe0bd', '#e4fff4'], ember: ['#5c0d04', '#ff5c14', '#ffd580'], crimson: ['#3a0214', '#e0143c', '#ffb4a8'], orchid: ['#2c0a56', '#c566f2', '#ffe6fb'], rose: ['#3c0832', '#ff6fb8', '#fff0f8'] };
   const COL = {}; for (const k in HUE) COL[k] = HUE[k].map(rgb);
   class FX {
     constructor(gl) { this.host = gl; this.g = gl.g; this.list = []; this.time = 0; this.build(); }

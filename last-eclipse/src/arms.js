@@ -25,7 +25,7 @@
     tonfa: W('Combo', 'Strike without a pause: up to 60% faster. A blow against you ends it.', 'Hundred Blows', 'At full combo every blow hits all around and throws lightning.', 1),
     kusari: W('Thirst', 'Cuts give life back. Every fourth throw circles you.', 'Red Gale', 'The chain never stops: it whirls between your throws too, and drinks as it goes.', 1),
     naginata: W('The Tip of the Blade', 'Foes at the edge of the sweep take double damage. Keep your distance.', 'Jade Tempest', 'Every 3rd sweep sends out 3 great blades of wind.'),
-    chakram: W('Catch', 'Every disc that returns to you makes the next ones stronger, up to 90%.', 'Orbit', 'Four discs circle around you, always.', 1),
+    chakram: W('Moon Gate', 'Caught rings build power. When full, a Moon Gate draws foes in.', 'Orbit', 'Four rings always circle you.', 1),
     sabre: W('Bleeding Rose', 'Every hit makes the next one on the same foe 8% stronger, up to 80%.', 'Rose Garden', 'Every 3rd sweep makes roses bloom and burst under 5 foes.'),
     dragonsword: W('Hungry Dragon', 'Fallen foes feed the dragon. When it is full, the next sweep breathes fire far ahead.', 'The Dragon Wakes', 'A dragon of embers circles around you, always.', 1),
     axe: W('Split the Earth', 'A crack runs forward from every blow and hits all on its way.', 'Broken World', 'Three cracks at once, and fire stays in them.'),
@@ -41,7 +41,7 @@
   };
   /* what a weapon is worth at each of its steps; the sixth is the final form */
   /* how hard its blows are beside the others, so that all of them carry about the same */
-  LE.HEFT = { fans: 1, lantern: 1.4, rod: 1.75, crescent: 1.05, maul: 0.9, bow: 1.45, flask: 0.95, greatsword: 0.48, scythe: 0.8, daggers: 1.1, glaive: 1.1, stormstaff: 0.95, voidorb: 1.3, starbow: 1.4, hammer: 0.95, firebow: 1.25, icebow: 1.5, venombow: 1.15, tonfa: 1.1, kusari: 1, naginata: .72, chakram: 2, sabre: 1, dragonsword: .7, axe: .85, bell: .8, shadowchain: .9, mirrors: 1.1, dragonbow: 1.4, foxbow: 1.3, runes: 1.4, book: 1.2, vines: .9, soul: 1.2 };
+  LE.HEFT = { fans: 1, lantern: 1.4, rod: 1.75, crescent: 1.05, maul: 0.9, bow: 1.45, flask: 0.95, greatsword: 0.48, scythe: 0.8, daggers: 1.1, glaive: 1.1, stormstaff: 0.95, voidorb: 1.3, starbow: 1.4, hammer: 0.95, firebow: 1.25, icebow: 1.5, venombow: 1.15, tonfa: 1.1, kusari: 1, naginata: .72, chakram: 1.15, sabre: 1, dragonsword: .7, axe: .85, bell: .8, shadowchain: .9, mirrors: 1.1, dragonbow: 1.4, foxbow: 1.3, runes: 1.4, book: 1.2, vines: .9, soul: 1.2 };
   LE.GROW = [1, 1.32, 1.75, 2.3, 3, 4.1]; LE.PRIME = 6;
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
   Object.defineProperties(LE.Run.prototype, Object.getOwnPropertyDescriptors({
@@ -88,7 +88,7 @@
         case 'greatsword': if (this.fuel >= 1) { N.full = true; N.a = 1.5; N.d = 2.1; this.fuel = 0; } break;
         case 'scythe': N.a = 1 + .5 * this.fuel; break; case 'hammer': N.d = 1 + this.fuel; N.a = 1 + .4 * this.fuel; N.full = this.fuel >= 1; break;
         case 'dragonsword': if (this.fuel >= 1) { N.breath = true; this.fuel = 0; } break; case 'soul': if (this.fuel >= 1) { N.d = 2; N.a = 1.45; N.full = true; this.fuel = 0; this.heal(this.max * .01); } break;
-        case 'voidorb': this.fuel = (c % 5) / 5; if (c % 5 === 0) { N.full = true; N.d = 2; N.a = 1.6; this.fuel = 1; } break; case 'tonfa': this.fill(.07); break; case 'kusari': N.a = 1 + .45 * this.fuel; N.d = 1 + .3 * this.fuel; if (c % 4 === 0) { N.full = true; N.d *= 1.35; } break; case 'chakram': N.d = 1 + .9 * this.fuel; N.a = 1 + .25 * this.fuel; break;
+        case 'voidorb': this.fuel = (c % 5) / 5; if (c % 5 === 0) { N.full = true; N.d = 2; N.a = 1.6; this.fuel = 1; } break; case 'tonfa': this.fill(.07); break; case 'kusari': N.a = 1 + .45 * this.fuel; N.d = 1 + .3 * this.fuel; if (c % 4 === 0) { N.full = true; N.d *= 1.35; } break; case 'chakram': N.d = 1 + .9 * this.fuel; N.a = 1 + .25 * this.fuel; if (this.fuel >= 1) { N.gate = N.full = true; this.fuel = 0; } break;
       } return N;
     },
     /* asked after every strike: the final form */

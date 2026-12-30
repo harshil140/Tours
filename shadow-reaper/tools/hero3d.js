@@ -70,82 +70,140 @@ function dagger(hand) {
   return g;
 }
 
-export function buildHero() {
+// the soldiers: the hero's skeleton in other clothes, holding other weapons
+export const OUTFITS = {
+  guard: { cloth: 0x5a2c30, armor: 0x8d8478, trim: 0xd0b070, hood: 0x3a2024, eye: 0xffb060, helm: true, weapon: 'sword' },
+  knight: { cloth: 0x2e3650, armor: 0x8b93ad, trim: 0xe0c478, hood: 0x6e7690, eye: 0xffd070, helm: true, plume: 0x8a2c34, cape: 0x2a3358, weapon: 'greatsword', bulk: 1.2 },
+  shield: { cloth: 0x4a3c28, armor: 0x9a8050, trim: 0xe8c878, hood: 0x6a5836, eye: 0xffb060, helm: true, weapon: 'mace', shield: true, bulk: 1.14 },
+  archer: { cloth: 0x1f4a50, armor: 0x3f6a6e, trim: 0x9fd8cc, hood: 0x2a6064, eye: 0x9ffff0, cape: 0x1c4246, weapon: 'bow' },
+  mage: { cloth: 0x452a62, armor: 0x5c3c80, trim: 0xd0a0ff, hood: 0x583078, eye: 0xf090ff, cape: 0x3a2056, weapon: 'staff', orb: 0xd070ff, robe: true },
+  summoner: { cloth: 0x2c4a2a, armor: 0x8a8a6a, trim: 0xe0d8b0, hood: 0x36602e, eye: 0xa0ff80, cape: 0x24401e, weapon: 'staff', orb: 0x80ff70, robe: true, horns: true },
+};
+
+export function buildHero(o = null) {
+  const M = o ? { ...MAT, cloth: toon(o.cloth, 0.2), hood: toon(o.hood, 0.3), armor: toon(o.armor, 0.3), trim: toon(o.trim, 0.14), cape: toon(o.cape ?? o.cloth, 0.3), sash: toon(o.trim, 0.14), glow: new THREE.MeshBasicMaterial({ color: o.eye }) } : MAT;
   const root = new THREE.Group();
   const body = group(root);               // turns and tumbles as a whole
   const hips = group(body, 0, HIP_Y, 0);
-  part(hips, lathe([[0.001, -0.11], [0.15, -0.08], [0.165, 0.02], [0.145, 0.09]]), MAT.cloth).scale.z = 0.75;
-  part(hips, new THREE.CylinderGeometry(0.152, 0.163, 0.07, 18), MAT.sash, 0, 0.06, 0).scale.z = 0.78;
-  part(hips, box(0.07, 0.06, 0.02), MAT.trim, 0, 0.06, 0.128);
+  part(hips, lathe([[0.001, -0.11], [0.15, -0.08], [0.165, 0.02], [0.145, 0.09]]), M.cloth).scale.z = 0.75;
+  part(hips, new THREE.CylinderGeometry(0.152, 0.163, 0.07, 18), M.sash, 0, 0.06, 0).scale.z = 0.78;
+  part(hips, box(0.07, 0.06, 0.02), M.trim, 0, 0.06, 0.128);
   // coat tails at the front and sides
   const tails = [[0, 0.13, 0], [-0.15, -0.02, -1.35], [0.15, -0.02, 1.35]].map(([x, z, yaw]) => {
     const t = group(hips, x, 0.02, z); t.rotation.y = yaw;
     const s = new THREE.Shape();
     s.moveTo(-0.08, 0); s.lineTo(0.08, 0); s.lineTo(0.065, -0.26); s.lineTo(0, -0.34); s.lineTo(-0.065, -0.26); s.closePath();
-    part(t, new THREE.ExtrudeGeometry(s, { depth: 0.016, bevelEnabled: false }), MAT.hood);
+    part(t, new THREE.ExtrudeGeometry(s, { depth: 0.016, bevelEnabled: false }), M.hood);
     return t;
   });
 
   const spine = group(hips, 0, 0.08, 0);
-  part(spine, lathe([[0.13, -0.02], [0.135, 0.12], [0.19, 0.3], [0.2, 0.4], [0.13, 0.49], [0.06, 0.52]]), MAT.cloth).scale.z = 0.72;
-  part(spine, lathe([[0.15, 0.17], [0.205, 0.31], [0.21, 0.41], [0.15, 0.47]]), MAT.armor).scale.z = 0.74;
+  part(spine, lathe([[0.13, -0.02], [0.135, 0.12], [0.19, 0.3], [0.2, 0.4], [0.13, 0.49], [0.06, 0.52]]), M.cloth).scale.z = 0.72;
+  part(spine, lathe([[0.15, 0.17], [0.205, 0.31], [0.21, 0.41], [0.15, 0.47]]), M.armor).scale.z = 0.74;
   for (const side of [-1, 1]) {           // crossed straps, front and back
-    for (const z of [0.158, -0.158]) part(spine, box(0.045, 0.46, 0.018), MAT.leather, 0, 0.27, z, false).rotation.z = side * 0.62;
+    for (const z of [0.158, -0.158]) part(spine, box(0.045, 0.46, 0.018), M.leather, 0, 0.27, z, false).rotation.z = side * 0.62;
   }
-  part(spine, ball(0.035), MAT.trim, 0, 0.29, 0.165);
-  for (const x of [-0.13, 0.13]) part(hips, box(0.075, 0.09, 0.055), MAT.leather, x, 0.0, -0.1);
+  part(spine, ball(0.035), M.trim, 0, 0.29, 0.165);
+  for (const x of [-0.13, 0.13]) part(hips, box(0.075, 0.09, 0.055), M.leather, x, 0.0, -0.1);
 
   const neck = group(spine, 0, 0.52, 0);
   const head = group(neck, 0, 0.13, 0.025);
   head.scale.setScalar(1.22);
-  part(head, ball(0.108), MAT.void, 0, 0.01, 0);
+  part(head, ball(0.108), M.void, 0, 0.01, 0);
   // the hood: an open shell with a peak and a drape over the shoulders
-  const hood = part(head, new THREE.SphereGeometry(0.148, 22, 16, Math.PI / 2 + 1.12, TAU - 2.24, 0, Math.PI * 0.82), MAT.hood, 0, 0.038, -0.022);
+  const hood = part(head, new THREE.SphereGeometry(0.148, 22, 16, Math.PI / 2 + 1.12, TAU - 2.24, 0, Math.PI * 0.82), M.hood, 0, 0.038, -0.022);
   hood.rotation.x = -0.26;
   hood.scale.set(1, 1.08, 1.14);
-  const peak = part(head, new THREE.ConeGeometry(0.1, 0.25, 12), MAT.hood, 0, 0.165, -0.085);
+  const peak = part(head, new THREE.ConeGeometry(0.1, 0.25, 12), M.hood, 0, 0.165, -0.085);
   peak.rotation.x = -0.85;
-  part(neck, lathe([[0.24, -0.09], [0.17, 0.0], [0.1, 0.06]]), MAT.hood).scale.z = 0.8;
-  part(head, new THREE.SphereGeometry(0.11, 16, 8, 0, TAU, Math.PI * 0.55, Math.PI * 0.3), MAT.dark, 0, 0.012, 0.004, false); // mask
-  for (const x of [-0.04, 0.04]) part(head, ball(0.026), MAT.glow, x, 0.025, 0.1, false).scale.set(1.35, 0.75, 0.6);
-  part(head, new THREE.TorusGeometry(0.142, 0.01, 6, 24, Math.PI * 1.25), MAT.trim, 0, 0.03, 0.045, false).rotation.set(-0.3, 0, -0.39);
+  part(neck, lathe([[0.24, -0.09], [0.17, 0.0], [0.1, 0.06]]), M.hood).scale.z = 0.8;
+  part(head, new THREE.SphereGeometry(0.11, 16, 8, 0, TAU, Math.PI * 0.55, Math.PI * 0.3), M.dark, 0, 0.012, 0.004, false); // mask
+  for (const x of [-0.04, 0.04]) part(head, ball(0.026), M.glow, x, 0.025, 0.1, false).scale.set(1.35, 0.75, 0.6);
+  part(head, new THREE.TorusGeometry(0.142, 0.01, 6, 24, Math.PI * 1.25), M.trim, 0, 0.03, 0.045, false).rotation.set(-0.3, 0, -0.39);
+
+  // side -1 is the off hand (shield or bow), +1 the weapon hand
+  function equip(hand, side) {
+    const g = group(hand, 0, -0.02, 0);
+    const rod = (len, r, mat, y) => part(g, new THREE.CylinderGeometry(r, r, len, 8), mat, 0, y, 0);
+    const w = o.weapon;
+    if (side === -1) {
+      if (o.shield) {
+        const s = group(g, -0.02, 0.06, 0.09);
+        part(s, box(0.44, 0.6, 0.045), M.armor);
+        part(s, box(0.47, 0.05, 0.055), M.trim, 0, 0.3, 0); part(s, box(0.47, 0.05, 0.055), M.trim, 0, -0.3, 0);
+        part(s, ball(0.085), M.trim, 0, 0, 0.03).scale.z = 0.5;
+      }
+      if (w === 'bow') {
+        const b = part(g, new THREE.TorusGeometry(0.42, 0.026, 8, 24, Math.PI * 0.9), M.leather, 0, 0, -0.34);
+        b.rotation.set(0, -Math.PI / 2, -Math.PI * 0.45);
+      }
+      return g;
+    }
+    if (w === 'sword' || w === 'greatsword') {
+      const big = w === 'greatsword';
+      rod(0.16, 0.024, M.leather, 0);
+      part(g, box(big ? 0.24 : 0.17, 0.035, 0.05), M.trim, 0, -0.095, 0);
+      part(g, box(big ? 0.095 : 0.07, big ? 0.9 : 0.62, 0.02), M.trim, 0, big ? -0.56 : -0.42, 0);
+    } else if (w === 'mace') {
+      rod(0.5, 0.028, M.leather, -0.18);
+      part(g, ball(0.1), M.armor, 0, -0.44, 0);
+      for (const [x, z] of [[0.1, 0], [-0.1, 0], [0, 0.1], [0, -0.1]]) part(g, ball(0.035), M.trim, x, -0.44, z);
+    } else if (w === 'staff') {
+      rod(1.5, 0.028, M.leather, 0.12);
+      part(g, ball(0.09), new THREE.MeshBasicMaterial({ color: o.orb }), 0, 0.95, 0);
+      part(g, new THREE.TorusGeometry(0.12, 0.018, 6, 20), M.trim, 0, 0.95, 0, false);
+    } else if (w === 'bow') rod(0.5, 0.012, M.trim, -0.1); // the nocked arrow
+    return g;
+  }
+
+  if (o?.helm) {
+    hood.visible = false; peak.visible = false;
+    part(head, new THREE.SphereGeometry(0.142, 18, 10, 0, TAU, 0, Math.PI * 0.55), M.armor, 0, 0.035, -0.004);
+    part(head, new THREE.TorusGeometry(0.14, 0.016, 6, 24), M.trim, 0, 0.022, -0.004, false).rotation.x = Math.PI / 2;
+    part(head, box(0.022, 0.13, 0.03), M.trim, 0, -0.01, 0.132, false);
+    if (o.plume) part(head, box(0.04, 0.12, 0.22), toon(o.plume, 0.2), 0, 0.2, -0.03);
+  }
+  if (o?.horns) for (const x of [-1, 1]) { const h = part(head, new THREE.ConeGeometry(0.035, 0.2, 8), M.trim, x * 0.11, 0.17, 0); h.rotation.z = -x * 0.6; }
+  if (o?.robe) part(hips, lathe([[0.3, -0.72], [0.24, -0.4], [0.17, 0.0]]), M.cloth).scale.z = 0.85;
 
   const arms = [-1, 1].map((side) => {
     const shoulder = group(spine, side * 0.235, 0.43, 0);
-    const pad = part(shoulder, new THREE.SphereGeometry(0.115, 16, 10, 0, TAU, 0, Math.PI * 0.55), MAT.armor, side * 0.015, 0.0, 0);
+    const pad = part(shoulder, new THREE.SphereGeometry(0.115, 16, 10, 0, TAU, 0, Math.PI * 0.55), M.armor, side * 0.015, 0.0, 0);
     pad.rotation.z = -side * 0.35;
-    part(shoulder, new THREE.TorusGeometry(0.108, 0.012, 6, 20), MAT.trim, side * 0.018, -0.012, 0, false).rotation.set(Math.PI / 2, side * 0.35, 0);
-    limb(shoulder, UPPER, 0.085, 0.07, MAT.cloth);
+    part(shoulder, new THREE.TorusGeometry(0.108, 0.012, 6, 20), M.trim, side * 0.018, -0.012, 0, false).rotation.set(Math.PI / 2, side * 0.35, 0);
+    limb(shoulder, UPPER, 0.085, 0.07, M.cloth);
     const elbow = group(shoulder, 0, -UPPER, 0);
-    limb(elbow, FORE, 0.07, 0.056, MAT.cloth);
-    part(elbow, new THREE.CylinderGeometry(0.085, 0.066, 0.2, 12), MAT.armor, 0, -0.16, 0);
+    limb(elbow, FORE, 0.07, 0.056, M.cloth);
+    part(elbow, new THREE.CylinderGeometry(0.085, 0.066, 0.2, 12), M.armor, 0, -0.16, 0);
     const hand = group(elbow, 0, -FORE, 0);
-    part(hand, ball(0.064), MAT.leather);
-    part(elbow, new THREE.TorusGeometry(0.082, 0.012, 6, 18), MAT.trim, 0, -0.07, 0, false).rotation.x = Math.PI / 2;
-    const blade = dagger(hand);
-    return { side, shoulder, elbow, hand, blade };
+    part(hand, ball(0.064), M.leather);
+    part(elbow, new THREE.TorusGeometry(0.082, 0.012, 6, 18), M.trim, 0, -0.07, 0, false).rotation.x = Math.PI / 2;
+    const held = o ? equip(hand, side) : dagger(hand);
+    return { side, shoulder, elbow, hand, held };
   });
 
   const legs = [-1, 1].map((side) => {
     const hip = group(hips, side * 0.11, -0.03, 0);
-    limb(hip, THIGH, 0.11, 0.082, MAT.cloth);
-    part(hip, new THREE.CylinderGeometry(0.096, 0.092, 0.035, 12), MAT.leather, 0, -0.17, 0, false);
+    limb(hip, THIGH, 0.11, 0.082, M.cloth);
+    part(hip, new THREE.CylinderGeometry(0.096, 0.092, 0.035, 12), M.leather, 0, -0.17, 0, false);
     const knee = group(hip, 0, -THIGH, 0);
-    limb(knee, SHIN - 0.05, 0.084, 0.066, MAT.dark);
-    part(knee, ball(0.07), MAT.armor, 0, -0.005, 0.038).scale.set(0.95, 1.2, 0.8);
-    part(knee, new THREE.CylinderGeometry(0.098, 0.076, 0.3, 14), MAT.boot, 0, -0.27, 0);
-    part(knee, new THREE.CylinderGeometry(0.108, 0.108, 0.05, 14), MAT.trim, 0, -0.12, 0);
+    limb(knee, SHIN - 0.05, 0.084, 0.066, M.dark);
+    part(knee, ball(0.07), M.armor, 0, -0.005, 0.038).scale.set(0.95, 1.2, 0.8);
+    part(knee, new THREE.CylinderGeometry(0.098, 0.076, 0.3, 14), M.boot, 0, -0.27, 0);
+    part(knee, new THREE.CylinderGeometry(0.108, 0.108, 0.05, 14), M.trim, 0, -0.12, 0);
     const ankle = group(knee, 0, -SHIN, 0);
-    part(ankle, new THREE.CapsuleGeometry(0.075, 0.12, 4, 10), MAT.boot, 0, -0.012, 0.06).rotation.x = Math.PI / 2;
+    part(ankle, new THREE.CapsuleGeometry(0.075, 0.12, 4, 10), M.boot, 0, -0.012, 0.06).rotation.x = Math.PI / 2;
     return { side, hip, knee, ankle };
   });
 
   // cape: a sheet from the shoulders whose rows trail and ripple
   const COLS = 10, ROWS = 12;
   const capeGeo = new THREE.PlaneGeometry(1, 1, COLS, ROWS);
-  const cape = new THREE.Mesh(capeGeo, MAT.cape);
+  const cape = new THREE.Mesh(capeGeo, M.cape);
   cape.add(new THREE.Mesh(capeGeo, ink));
   spine.add(cape);
+  if (o && !o.cape) cape.visible = false;
+  if (o?.bulk) { spine.scale.set(o.bulk, 1, o.bulk); for (const l of legs) l.hip.scale.set(o.bulk, 1, o.bulk); }
   function drape(trail, flutter, phase, len = 0.82) {
     const p = capeGeo.attributes.position;
     for (let r = 0; r <= ROWS; r++) {
@@ -305,25 +363,78 @@ export function buildHero() {
     },
   };
 
-  return { root, pose(name, t, ...rest) { reset(); POSES[name](t, ...rest); } };
+  // how each weapon is carried and swung, laid over the body poses
+  const upright = (a) => { a.hand.rotation.x = -(a.shoulder.rotation.x - -a.elbow.rotation.x); };
+  function carry(name, t) {
+    const w = o.weapon;
+    const walking = name === 'walk' ? Math.sin(t * TAU) * 0.12 : 0;
+    if (name === 'fall') return;
+    if (w === 'staff') { arm(1, -0.25 + walking, 0.3, 0.9); upright(arms[1]); }
+    else if (w === 'bow') { arm(0, -0.3 + walking, 0.28, 0.5); arm(1, -walking, 0.2, 0.35); arms[1].held.visible = false; }
+    else if (w === 'greatsword') { arm(1, -0.7 + walking, 0.05, 1.2, -1.2); arm(0, -0.75 + walking, -0.35, 1.25, -0.8); }
+    else arm(1, -0.35 + walking, 0.22, 0.8, -0.9);
+    if (o.shield) arm(0, -0.55, 0.12, 1.15, -0.55);
+  }
+  // wind up (0-.4), strike (.4-.65), recover: the pause before the blow is the warning
+  function strike(t) {
+    const up = ease(Math.min(1, t / 0.4)), hit = ease(THREE.MathUtils.clamp((t - 0.4) / 0.25, 0, 1)), rest = ease(THREE.MathUtils.clamp((t - 0.7) / 0.3, 0, 1));
+    const w = o.weapon, on = up * (1 - rest), k = hit * (1 - rest);
+    if (w === 'bow') {
+      spine.rotation.y = 0.5 * on;
+      arm(0, -1.55 * on - 0.3, 0.12, 0.08 + (1 - on) * 0.4);
+      arm(1, -1.5 * on, 0.15 + on * 0.25, 0.3 + on * 2.0 * (1 - hit * 0.6), -0.2);
+      arms[1].held.visible = t < 0.45;
+    } else if (w === 'staff') {
+      spine.rotation.x = 0.05 - on * 0.2 + k * 0.45;
+      arm(1, lerp(-0.25, -2.5, on) + k * 1.3, 0.3, lerp(0.9, 0.25, on)); upright(arms[1]); arms[1].hand.rotation.x += k * 0.9;
+      arm(0, -1.6 * on, 0.3 + on * 0.3, 0.5);
+      hips.position.y -= k * 0.08;
+    } else if (w === 'greatsword') {
+      spine.rotation.x = -on * 0.22 + k * 0.75;
+      for (const i of [0, 1]) arm(i, lerp(-0.7, -2.7, on) + k * 2.0, i ? 0.02 : -0.3, lerp(1.2, 0.5, on) * (1 - k * 0.5), lerp(-1.2, -0.3, on) - k * 0.9);
+      hips.position.y -= k * 0.14; hips.position.z = k * 0.14;
+    } else {
+      spine.rotation.set(0.1 + k * 0.25, -0.7 * on + k * 1.4, 0);
+      arm(1, lerp(-0.35, -2.5, on) + k * 1.6, lerp(0.22, 0.9, on) - k * 1.2, lerp(0.8, 0.9, on) - k * 0.65, lerp(-0.9, -0.2, on) - k);
+      hips.position.z = k * 0.12;
+    }
+    feet({ z: -0.12 - k * 0.1, spread: 0.12 }, { z: 0.14 + k * 0.22, spread: 0.12 });
+    if (o.cape) drape(0.2 + k * 0.4, 0.03, t * 6);
+  }
+
+  return {
+    root,
+    pose(name, t, ...rest) {
+      reset();
+      if (name === 'attack') { POSES.idle(0); strike(t); if (o.shield) arm(0, -0.55, 0.12, 1.15, -0.55); return; }
+      if (name === 'hit') {
+        POSES.idle(0); if (o) carry('idle', 0);
+        hips.position.set(0, HIP_Y - 0.12, -0.1); spine.rotation.set(-0.42, 0.25, 0.08); neck.rotation.x = -0.3;
+        feet({ z: -0.28, spread: 0.14 }, { z: 0.08, spread: 0.12, y: 0.06 });
+        return;
+      }
+      POSES[name](t, ...rest);
+      if (o) carry(name, t);
+    },
+  };
 }
 
 // frames are rendered at 2x and scaled down for clean edges
 export const CELL = { w: 210, h: 214, ax: 105, ay: 158, tall: 124 };
 
-export function studio() {
+export function studio(outfit = null, cell = CELL) {
   const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
-  renderer.setSize(CELL.w * 2, CELL.h * 2);
+  renderer.setSize(cell.w * 2, cell.h * 2);
   renderer.setClearColor(0x000000, 0);
   const scene = new THREE.Scene();
   scene.add(new THREE.HemisphereLight(0xe4e0f0, 0x2c2420, 1.35));
   const key = new THREE.DirectionalLight(0xfff0dd, 2.4); key.position.set(-2.5, 4, 3); scene.add(key);
   const back = new THREE.DirectionalLight(0x9a7cff, 0.9); back.position.set(3, 2, -3); scene.add(back);
-  const hero = buildHero();
+  const hero = buildHero(outfit ? OUTFITS[outfit] : null);
   scene.add(hero.root);
   // pixels per metre: 1.8 m stands `tall` pixels high
-  const ppm = CELL.tall / 1.72;
-  const cam = new THREE.OrthographicCamera(-CELL.ax / ppm, (CELL.w - CELL.ax) / ppm, CELL.ay / ppm, -(CELL.h - CELL.ay) / ppm, 0.1, 40);
+  const ppm = cell.tall / 1.72;
+  const cam = new THREE.OrthographicCamera(-cell.ax / ppm, (cell.w - cell.ax) / ppm, cell.ay / ppm, -(cell.h - cell.ay) / ppm, 0.1, 40);
   const tilt = 0.56; // looking down about 32 degrees, like the rest of the art
   cam.position.set(0, Math.sin(tilt) * 10, Math.cos(tilt) * 10);
   cam.lookAt(0, 0, 0);

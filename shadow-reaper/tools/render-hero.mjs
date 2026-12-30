@@ -1,5 +1,5 @@
-// Renders the 3D hero (tools/hero3d.js) into src/art/reaper.webp + reaper-rim.webp
-// and his entry in sprites.json. Usage: node tools/render-hero.mjs [preview.png]
+// Renders the 3D hero and soldiers (tools/hero3d.js) into src/art/<name>.webp +
+// <name>-rim.webp and their entries in sprites.json. Usage: node tools/render-hero.mjs [preview.png]
 import { build } from 'esbuild';
 import { createRequire } from 'node:module';
 
@@ -9,6 +9,11 @@ import path from 'node:path';
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const code = (await build({ entryPoints: [path.join(root, 'tools/hero3d.js')], bundle: true, write: false, format: 'iife', globalName: 'H', nodePaths: [path.join(root, 'node_modules')] })).outputFiles[0].text;
+
+// soldiers need fewer: walk, one telegraphed strike, a flinch and a fall
+const SOLDIER = { idle: ['idle', 4, true], walk: ['walk', 10, true], attack: ['attack', 10, false], hit: ['hit', 1, false], fall: ['fall', 6, false] };
+const SOLDIER_CELL = { w: 220, h: 226, ax: 110, ay: 172, tall: 106 };
+const SOLDIERS = ['guard', 'knight', 'shield', 'archer', 'mage', 'summoner'];
 
 // name: [pose, frames, loops, extra argument]
 const ANIMS = {
@@ -20,13 +25,14 @@ const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable
 const page = await browser.newPage();
 page.on('pageerror', (e) => { console.error(e.message); process.exitCode = 1; });
 await page.addScriptTag({ content: code });
-const out = await page.evaluate((ANIMS) => {
-  const { studio, CELL } = window.H;
-  const s = studio();
+const render = ([ANIMS, outfit, CELL]) => {
+  const { studio } = window.H;
+  CELL ??= window.H.CELL;
+  const s = studio(outfit, CELL);
   // left-facing views are mirrored from right-facing ones at run time
   const VIEWS = [0, 1, 2, 6, 7], DIRS = VIEWS.length;
   const per = Object.values(ANIMS).reduce((n, a) => n + a[1], 0);
-  const total = per * DIRS, cols = Math.floor(4096 / CELL.w), rows = Math.ceil(total / cols);
+  const total = per * DIRS, cols = Math.min(Math.floor(4096 / CELL.w), Math.ceil(Math.sqrt(total * CELL.h / CELL.w)) + (outfit ? 0 : 99)), rows = Math.ceil(total / cols);
   const make = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
   const atlas = make(cols * CELL.w, rows * CELL.h), rim = make(atlas.width / 2, atlas.height / 2); // the rim is soft: half size saves memory
   const a = atlas.getContext('2d'), r = rim.getContext('2d');
@@ -61,33 +67,37 @@ const out = await page.evaluate((ANIMS) => {
   r.fillStyle = '#fff';
   r.fillRect(0, 0, rim.width, rim.height);
   return { info, body: atlas.toDataURL('image/webp', 0.86), rim: rim.toDataURL('image/webp', 0.5), size: [atlas.width, atlas.height] };
-}, ANIMS);
+};
 
 const art = path.join(root, 'src/art');
-for (const [file, url] of [['reaper.webp', out.body], ['reaper-rim.webp', out.rim]]) {
-  fs.writeFileSync(path.join(art, file), Buffer.from(url.split(',')[1], 'base64'));
-}
 const meta = JSON.parse(fs.readFileSync(path.join(art, 'sprites.json')));
-console.log('frames touching their border:', out.info.clipped);
-delete out.info.clipped;
-meta.reaper = out.info;
+for (const name of ['reaper', ...SOLDIERS]) {
+  const hero = name === 'reaper';
+  const out = await page.evaluate(render, hero ? [ANIMS, null, null] : [SOLDIER, name, SOLDIER_CELL]);
+  for (const [file, url] of [[`${name}.webp`, out.body], [`${name}-rim.webp`, out.rim]]) {
+    fs.writeFileSync(path.join(art, file), Buffer.from(url.split(',')[1], 'base64'));
+  }
+  console.log(name, out.size, out.info.per, 'frames x', out.info.views.length, 'touching border:', out.info.clipped,
+    (fs.statSync(path.join(art, `${name}.webp`)).size + fs.statSync(path.join(art, `${name}-rim.webp`)).size) >> 10, 'KB');
+  delete out.info.clipped;
+  meta[name] = out.info;
+}
+for (const gone of ['marshal', 'archer_old', 'pavise', 'necromancer']) delete meta[gone];
 fs.writeFileSync(path.join(art, 'sprites.json'), JSON.stringify(meta));
-console.log(out.size, out.info.per, 'frames x', out.info.views.length, (fs.statSync(path.join(art, 'reaper.webp')).size + fs.statSync(path.join(art, 'reaper-rim.webp')).size) >> 10, 'KB');
 
 if (process.argv[2]) {
-  // a sheet of eight directions for a few poses, enlarged, for checking
-  const url = await page.evaluate(() => {
-    const { studio, CELL } = window.H;
-    const s = studio();
-    const shots = [['idle', 0], ['walk', 0], ['run', 0], ['run', 0.25], ['creep', 0], ['slash', 0.45]];
-    const c = Object.assign(document.createElement('canvas'), { width: CELL.w * 8 * 2, height: CELL.h * shots.length * 2 });
+  // every soldier in eight facings, standing, striking and flinching
+  const url = await page.evaluate(([names, CELL]) => {
+    const shots = [['idle', 0], ['attack', 0.4], ['attack', 0.6], ['hit', 0]];
+    const c = Object.assign(document.createElement('canvas'), { width: CELL.w * 8, height: CELL.h * names.length * shots.length });
     const g = c.getContext('2d');
     g.fillStyle = '#a98a62'; g.fillRect(0, 0, c.width, c.height);
-    shots.forEach(([p, t], y) => {
-      for (let d = 0; d < 8; d++) { s.draw((d / 8) * Math.PI * 2, p, t, 1); g.drawImage(s.canvas, d * CELL.w * 2, y * CELL.h * 2, CELL.w * 2, CELL.h * 2); }
+    names.forEach((n, i) => {
+      const s = window.H.studio(n, CELL);
+      shots.forEach(([p, t], j) => { for (let d = 0; d < 8; d++) { s.draw((d / 8) * Math.PI * 2, p, t); g.drawImage(s.canvas, d * CELL.w, (i * shots.length + j) * CELL.h, CELL.w, CELL.h); } });
     });
     return c.toDataURL();
-  });
+  }, [SOLDIERS, SOLDIER_CELL]);
   fs.writeFileSync(process.argv[2], Buffer.from(url.split(',')[1], 'base64'));
 }
 await browser.close();

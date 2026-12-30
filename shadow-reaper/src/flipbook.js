@@ -35,11 +35,20 @@ function paintTurnaround(rig, info, body, rim) {
   const view = info.views.indexOf(mirrored ? (12 - rig.dir) % 8 : rig.dir);
 
   const pick = (kind, t) => info[kind][0] + Math.max(0, Math.min(info[kind][1] - 1, Math.floor(t * info[kind][1])));
-  const loop = (kind, t) => pick(kind, ((t % 1) + 1) % 1);
+  // soldiers have no run, sneak or dodge of their own: they walk
+  const loop = (kind, t) => pick(info[kind] ? kind : 'walk', ((t % 1) + 1) % 1);
+  const reeling = info.hit && (s.stunned || Math.hypot(rig.reel.f, rig.reel.r) > 0.3);
   let frame;
   if (s.dead >= 0) frame = pick('fall', s.dead * 1.3);
-  else if (s.roll >= 0) frame = pick('roll', s.roll);
-  else if (s.move && s.move === rig.moveRef) {
+  else if (reeling) frame = info.hit[0];
+  else if (s.roll >= 0 && info.roll) frame = pick('roll', s.roll);
+  else if (s.move && s.move === rig.moveRef && info.attack) {
+    // the pose is held back through the wind-up, then lands with the hit window
+    const [h0, h1] = s.move.hit;
+    const t = Math.min(0.999, s.t);
+    const f = t < h0 ? (t / h0) * 4 : t < h1 ? 4 + ((t - h0) / (h1 - h0)) * 2 : 6 + ((t - h1) / (1 - h1)) * 4;
+    frame = info.attack[0] + Math.min(info.attack[1] - 1, Math.floor(f));
+  } else if (s.move && s.move === rig.moveRef) {
     // hands take turns; the cut (frames 2-5) lands inside the hit window
     if (s.move !== rig.swingMove || s.t < rig.swingT) rig.swing = !rig.swing;
     rig.swingMove = s.move;

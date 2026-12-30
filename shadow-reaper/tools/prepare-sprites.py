@@ -7,13 +7,9 @@ from PIL import Image, ImageChops, ImageFilter
 SRC = sys.argv[1]
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'art')
 CHARS = {  # name: (pack folder, sheet name, standing height in atlas pixels)
-    'archer': ('smooth_enemies_3_1', 'archer', 140),
     'hound': ('smooth_enemies_3_1', 'hound', 96),
-    'pavise': ('smooth_enemies_3_1', 'pavise', 150),
     'golem': ('heroes_2_part1', 'golem', 160),
-    'necromancer': ('women_heroes_3_1', 'necromancer', 144),
     'colossus': ('hd_bosses_1', 'colossus', 220),
-    'marshal': ('women_heroes_3_1', 'marshal', 150),
 }
 
 
@@ -43,7 +39,7 @@ def solid(im):
     return im.getchannel('A').point(lambda v: 255 if v > 40 else 0).getbbox()
 
 
-# the hero's entry comes from tools/render-hero.mjs: keep it
+# the hero's and soldiers' entries come from tools/render-hero.mjs: keep them
 meta = json.load(open(os.path.join(OUT, 'sprites.json')))
 for name, (folder, sheet, tall) in CHARS.items():
     anims = {k: cells(find(folder, f'{k}_{sheet}.png')) for k in ('walk', 'attack', 'fall') if find(folder, f'{k}_{sheet}.png')}

@@ -6,20 +6,24 @@ import sarcophagus from './art/sarcophagus.webp';
 import statue from './art/statue.webp';
 import column from './art/column.webp';
 import title from './art/title.webp';
+import guard from './art/guard.webp';
+import guardRim from './art/guard-rim.webp';
+import knight from './art/knight.webp';
+import knightRim from './art/knight-rim.webp';
+import shield from './art/shield.webp';
+import shieldRim from './art/shield-rim.webp';
+import mage from './art/mage.webp';
+import mageRim from './art/mage-rim.webp';
+import summoner from './art/summoner.webp';
+import summonerRim from './art/summoner-rim.webp';
 import archer from './art/archer.webp';
 import archerRim from './art/archer-rim.webp';
 import hound from './art/hound.webp';
 import houndRim from './art/hound-rim.webp';
-import pavise from './art/pavise.webp';
-import paviseRim from './art/pavise-rim.webp';
 import golem from './art/golem.webp';
 import golemRim from './art/golem-rim.webp';
-import necromancer from './art/necromancer.webp';
-import necromancerRim from './art/necromancer-rim.webp';
 import colossus from './art/colossus.webp';
 import colossusRim from './art/colossus-rim.webp';
-import marshal from './art/marshal.webp';
-import marshalRim from './art/marshal-rim.webp';
 import ground from './art/ground.webp';
 import reaper from './art/reaper.webp';
 import reaperRim from './art/reaper-rim.webp';
@@ -53,7 +57,7 @@ function picture(name, url) {
 }
 
 export async function loadArt(progress) {
-  const files = { reaper, reaperRim, ground, relics, archer, archerRim, hound, houndRim, pavise, paviseRim, golem, golemRim, necromancer, necromancerRim, colossus, colossusRim, marshal, marshalRim, king, weapons, hero, floor, wallPlain, wallCarved, sarcophagus, statue, column };
+  const files = { reaper, reaperRim, summoner, summonerRim, mage, mageRim, shield, shieldRim, knight, knightRim, guard, guardRim, ground, relics, archer, archerRim, hound, houndRim, golem, golemRim, colossus, colossusRim, king, weapons, hero, floor, wallPlain, wallCarved, sarcophagus, statue, column };
   const names = Object.keys(files);
   let done = 0;
   // one at a time: easier on a phone's memory, and the bar moves steadily

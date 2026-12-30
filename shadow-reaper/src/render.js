@@ -368,6 +368,7 @@ export class Scene {
         for (let dy = -3; dy <= 3 && !want[y * w + x]; dy++) for (let dx = -3; dx <= 3; dx++) if (walkable(tiles[(y + dy) * w + x + dx] ?? 0)) { want[y * w + x] = 1; break; }
       }
     }
+    let built = 0, decorated = 0;
     for (let y = 0; y < h; y++) {
       for (let x = 0; x < w; x++) {
         if (!want[y * w + x]) continue;
@@ -379,7 +380,9 @@ export class Scene {
         while (bh < 3 && y + bh < h && row(bh)) bh++;
         for (let j = 0; j < bh; j++) for (let i = 0; i < bw; i++) want[(y + j) * w + x + i] = 0;
         const roomy = bw >= 2 && bh >= 2 && bw / (bh * SQUASH) < 2;
-        const roof = roomy ? ['roofA', 'roofPots', 'roofB', 'roofReed', 'roofHatch', 'roofRugs', 'roofA', 'roofB'][hash % 8] : hash % 2 ? 'roofA' : 'roofB';
+        built++;
+        // every other roomy house is furnished, taking the furnishings in turn
+        const roof = roomy && built % 2 ? ['roofPots', 'roofReed', 'roofRugs', 'roofHatch'][decorated++ % 4] : built % 3 ? 'roofA' : 'roofB';
         const open = (i) => walkable(tiles[(y + bh) * w + x + i] ?? 0);
         const fronts = [];
         for (let i = 0; i < bw; i += 2) {
@@ -391,6 +394,7 @@ export class Scene {
         s.scale.set(WALL_SCALE);
         s.position.set(x * TILE, y * TH - CITY_H);
         s.zIndex = (y + bh) * TH - 1;
+        s.tint = [0xffffff, 0xeeddc6, 0xfff0d8, 0xe2d2c0, 0xf6e4d4][(built * 3 + (hash % 3)) % 5];
         this.actors.addChild(s);
         for (let j = 0; j < bh; j++) for (let i = 0; i < bw; i++) this.wallSprites.set((y + j) * w + x + i, s);
       }
@@ -523,7 +527,7 @@ export class Scene {
     const shade = canvas(c.width, c.height);
     const s = shade.getContext('2d');
     s.scale(1 / LS, SQUASH / LS);
-    s.fillStyle = '#948cb4';
+    s.fillStyle = '#8c84aa';
     s.beginPath();
     const poly = (pts) => { pts.forEach(([x, y], i) => s[i ? 'lineTo' : 'moveTo'](x, y)); s.closePath(); };
     for (let y = 0; y < h; y++) {
@@ -541,7 +545,9 @@ export class Scene {
     for (const m of this.level.marks) s.clearRect(m.x * TILE + 4, m.y * TILE - TILE * 0.5, m.w * TILE - 8, (m.h + 0.5) * TILE);
     g.fillStyle = '#fff6e0';
     g.fillRect(0, 0, c.width, c.height);
+    g.filter = `blur(${5 / LS}px)`; // the edge of a shadow is never razor sharp
     g.drawImage(shade, 0, 0);
+    g.filter = 'none';
     // roofs stay in full sun
     g.fillStyle = '#fff2d8';
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (tiles[y * w + x] === T.WALL) g.fillRect((x * TILE) / LS, ((y * TH) - CITY_H) / LS, TILE / LS + 0.5, TH / LS + 0.5);

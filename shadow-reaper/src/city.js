@@ -59,9 +59,12 @@ export function paintCityFloor(level, th, k) {
   const get = (x, y) => (x >= 0 && y >= 0 && x < w && y < h ? tiles[y * w + x] : T.WALL);
   // the painted paving, a few stones to every tile
   const stones = g.createPattern(ART.paving, 'repeat');
-  const span = TILE * 6.5;
+  const span = TILE * 8;
   stones.setTransform(new DOMMatrix().scale(span / ART.paving.width, (span * SQUASH) / ART.paving.height));
   g.fillStyle = stones;
+  g.fillRect(0, 0, w * TILE, h * TH + 2);
+  // a veil of sand quiets the joints, so whoever stands on it reads clearly
+  g.fillStyle = 'rgba(214,172,112,0.42)';
   g.fillRect(0, 0, w * TILE, h * TH + 2);
   // warmer and darker patches so the pattern never reads as a grid
   for (let i = (w * h) / 14; i > 0; i--) {

@@ -83,3 +83,6 @@ The hidden `kusari` became the Crimson Chain Sickle, a seventh shown weapon (war
 
 ## 0.51
 - Rolled back 0.50 at the user’s wish: sickles use Crescent Hooks again, exactly as in 0.49.
+
+## 0.52
+- Sickles back to Moon Snare (as 0.50). `shadowchain` shown again as Shadow Katana (assassin): hero style `katana` (two hands), crescent wave every 3rd cut, skill Phantom Cuts, art Passing Night (dash out and back, then delayed cuts), mastery Black Moon. Handed out through `gear.twelve`.

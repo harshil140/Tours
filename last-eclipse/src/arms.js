@@ -30,7 +30,7 @@
     dragonsword: W('Hungry Dragon', 'Fallen foes feed the dragon. When it is full, the next sweep breathes fire far ahead.', 'The Dragon Wakes', 'A dragon of embers circles around you, always.', 1),
     axe: W('Split the Earth', 'A crack runs forward from every blow and hits all on its way.', 'Broken World', 'Three cracks at once, and fire stays in them.'),
     bell: W('Ringing', 'Every blow sends out a ring of sound that hurts and stuns all around you.', 'The Great Bell', 'Every 4th blow rings across the whole field.'),
-    shadowchain: W('Undertow', 'Whoever the chain hits is dragged towards you.', 'Shackles of Night', 'Every strike also chains 3 foes farther away.'),
+    shadowchain: W('Still Blade', 'Every 3rd cut sends a crescent of shadow far ahead.', 'Night Without End', 'The crescent flies with every 2nd cut.'),
     mirrors: W('Two Moons', 'Every 4th strike both blades sweep a full circle and pull foes in.', 'Total Eclipse', 'The full circle comes every 2nd strike.'),
     dragonbow: W('Piercing Cold', 'Arrows go through 2 more foes and hit 20% harder with each one.', 'Fangs of Winter', 'Every 4th shot raises a row of ice fangs from the ground.'),
     foxbow: W('The Hunt', 'Whoever you hit is prey for 4 seconds: +30% damage from your arrows.', 'White Foxes', 'Every 3rd shot a spirit fox runs along and bites 5 times.'),
@@ -106,7 +106,7 @@
         case 'voidorb': if (N.full) { const { x, y } = f; this.scorch(x, y, 1.3, 2.6, dmg * .09); for (let i = 0; i < 3; i++) this.after(.12 + i * .16, () => { const px = x + (this.rnd() - .5) * 2.4, py = y + (this.rnd() - .5) * 2; this.say('pop', { x: px, y: py, r: 1.1 * S }); this.burst(px, py, 1.1 * S, dmg * .4, { el: 'fire', burn: .5, src, d: 1 }); }); } break;
         case 'sabre': if (c % 3 === 0) this.bloom(5, dmg * .8, .9 * S, 'rose'); break;
         case 'mirrors': if (c % (P ? 2 : 4) === 0) { this.near(x, y, this.reach * 1.7, g => this.drag(g, .4)); this.round(this.reach * 1.25, dmg * .6, a, { all: 1, late: 1 }); } break;
-        case 'shadowchain': { const met = new Set(); this.near(x, y, this.reach, g => { met.add(g); }); for (let i = 0; i < 3; i++) { const g = this.closest(x, y, 5.4, met); if (!g) break; met.add(g); this.say('anchor', { x, y, x2: g.x, y2: g.y, pal: 'shadow' }); this.hit(g, dmg * .9, { el: 'shadow', stun: .5, src, d: 1 }); this.drag(g, 1); } break; }
+        case 'shadowchain': if (c % (P ? 2 : 3) === 0) { this.say('moonwave', { x, y, a }); const cx = Math.cos(a), cy = Math.sin(a); this.near(x, y, 6.2, g => { const dx = g.x - x, dy = g.y - y, u = dx * cx + dy * cy; if (u > .5 && Math.abs(dy * cx - dx * cy) < .9) this.after(u * .045, () => { if (!g.dead) this.hit(g, dmg * .7, { el: 'shadow', src }); }); }); } break;
         case 'dragonbow': if (c % 4 === 0) this.fangs(a, 5, dmg * .7, .1); break;
         case 'foxbow': if (c % 3 === 0) this.own_({ k: 'hunter', look: 'fox', i: 0, n: 1, r: .45, dmg: dmg * .8, left: 5, el: 'moon', life: 6, a }); break;
         case 'book': for (let i = 0; i < 2; i++) this.after(.06 + i * .08, () => { const g = this.any(5.6); if (g) this.smite(g, dmg * .8, .95); }); break;
@@ -137,7 +137,6 @@
       switch (this.H.art) {
         case 'greatsword': if (!o.d) this.fill(1 / 26); break;
         case 'sabre': if (!o.d && !this.asTwin) { f.rose = Math.min(10, (f.rose || 0) + 1); return .92 + .08 * f.rose; } break;
-        case 'shadowchain': if (!o.d && !this.asTwin) this.drag(f, .35); break;
         case 'foxbow': { const was = f.fox > this.t; if (!o.d) f.fox = this.t + 4; return was ? 1.3 : 1; }
         case 'naginata': if (!o.d && !this.asTwin && Math.hypot(f.x - this.x, f.y - this.y) > this.reach * .6) { this.say('edge', { x: f.x, y: f.y }); return 2; } break;
         case 'starbow': if (!o.d && (f.star = (f.star || 0) + 1) >= 3) { f.star = 0; const { x, y } = f; this.then(() => { this.say('starburst', { x, y, r: 1.25 * this.area }); this.burst(x, y, 1.25 * this.area, this.might * 1.5, { el: 'star', src: 'weapon', d: 1 }); }); } break;

@@ -53,13 +53,13 @@
     }
     get rate() { return (this.frenzy > 0 ? 2 : 1) * (1 + (this.A.rate + (this.moving ? 22 * this.has('runner') : 0) + 2 * this.buff.conductor + this.swift + (this.T.study && !LE.WAYS[this.H.art].gauge ? this.T.study / 3 : 0) + this.danced * (this.C.dance || 0)) / 100); }
     get area() { return (1 + this.A.area / 100) * (this.frenzy > 0 ? 1.5 : 1); }
-    get min() { return this.t / 60; }
+    get min() { return this.t / 45; } /* the night's own minute: eight of them pass in six, so its whole rise is kept */
     /* what the slain are worth: paid at the end of every run, also when the hero falls early; and the coins that still lie on the field */
     get bounty() { return Math.floor(this.kills / 5 * (1 + (this.T.bounty || 0) / 100) * (1 + .25 * (this.night.n - 1)) * (1 + this.A.gold / 100)); }
     get lying() { let n = 0; for (const g of this.gems) if (g.k === 'coin') n += g.v; return n; }
-    get need() { return Math.round(4 + this.level * 3.8 + Math.pow(this.level, 1.8)); }
+    get need() { return Math.round((4 + this.level * 3.8 + Math.pow(this.level, 1.8)) / 1.6); } /* quick levels, so fusions come early; the night is hardier for it */
     /* so many foes must fall before the great skill comes, by itself */
-    get ultNeed() { return Math.round((55 + Math.min(130, this.level * 5)) * ULTS[this.ultId].at / (1 + (this.C.ult || 0) / 100)); }
+    get ultNeed() { return Math.round((42 + Math.min(100, this.level * 3.4)) * ULTS[this.ultId].at / (1 + (this.C.ult || 0) / 100)); }
     /* every skill that is at work, also those inside a wild fusion or an Eclipse */
     get skills() { const l = [], add = p => { if (p.sub) p.sub.forEach(add); else l.push(p); }; this.powers.forEach(add); return l; }
     power(id) { const find = l => { for (const p of l) { if (p.id === id) return p; const q = p.sub && find(p.sub); if (q) return q; } }; return find(this.powers); }
@@ -326,7 +326,7 @@
     /* ---------- who comes, and when: tides that rise and fall ---------- */
     edge(a) { const c = Math.cos(a), s = Math.sin(a), w = this.vw + 1, h = this.vh + 1, k = Math.min(w / Math.max(.001, Math.abs(c)), h / Math.max(.001, Math.abs(s))); return [this.x + c * k, this.y + s * k]; }
     spawn(type, x, y, o = {}) {
-      if (this.foes.length >= MAXFOES && !o.elite && !FOES[type].boss) return null; const F = FOES[type], m = this.min, big = o.elite ? 8.5 : 1, hp = F.hp * (F.boss ? 1 + Math.max(0, m - { stag: 4, king: 6, queen: 8 }[type]) * .55 + (type === 'queen' ? 1.3 : .5) : 1 + .56 * m + .67 * m * m + .21 * m * m * m + .0076 * Math.pow(m, 5) + Math.pow(Math.max(0, m - 8), 2.6) * 2) * big * (this.has('midas') ? 1.15 : 1) * this.night.hp;
+      if (this.foes.length >= MAXFOES && !o.elite && !FOES[type].boss) return null; const F = FOES[type], m = this.min, big = o.elite ? 8.5 : 1, hp = F.hp * (F.boss ? 1 + Math.max(0, m - { stag: 4, king: 6, queen: 8 }[type]) * .55 + (type === 'queen' ? 1.3 : .5) : 1 + .56 * m + .67 * m * m + .21 * m * m * m + .0076 * Math.pow(m, 5) + Math.pow(Math.max(0, m - 8), 2.6) * 2) * big * (this.has('midas') ? 1.15 : 1) * this.night.hp * (F.boss ? 1.35 : 1 + Math.min(.5, m * .14));
       const f = { id: this.nid++, type, F, x, y, vx: 0, vy: 0, hp, max: hp, r: F.r * (o.elite ? 1.45 : 1), t: this.rnd() * 3, pace: .9 + this.rnd() * .22, hitT: 0, flash: 0, face: 0, go: 0, sh: 1 + this.rnd() * 2, elite: !!o.elite, mark: o.mark || '', boss: !!F.boss, act: 2.2 }; this.foes.push(f); if (f.elite || f.boss) this.say('comes', { f }); return f;
     }
     who() { const l = Object.entries(FOES).filter(([, F]) => F.w && this.t >= F.from); let s = 0; for (const [, F] of l) s += F.w; let r = this.rnd() * s; for (const [k, F] of l) if ((r -= F.w) <= 0) return k; return 'hoodling'; }
@@ -337,7 +337,7 @@
       if (this.endless && t > this.endless + 110) { this.endless = t; this.arrive(['stag', 'king', 'queen'][Math.floor(this.rnd() * 3)]); }
       while (this.eliteN < LE.ELITE_AT.length && t >= LE.ELITE_AT[this.eliteN]) { this.eliteN++; this.elite(); } if (this.endless && Math.floor(t / 28) > (this.eN || 0)) { this.eN = Math.floor(t / 28); this.elite(); }
       if (this.offerN < LE.OFFER_AT.length && t >= LE.OFFER_AT[this.offerN] && !boss) { this.offerN++; this.open('offer'); }
-      const SET = [70, 115, 165, 205, 275, 315, 360, 405, 450]; if (this.setN < SET.length && t >= SET[this.setN]) { const i = this.setN++; if (i % 3 === 0) { const n = 16 + i * 3, r = 5.2; this.say('ring'); for (let k = 0; k < n; k++) { const a = k * TAU / n; this.spawn('hoodling', this.x + Math.cos(a) * r * .95, this.y + Math.sin(a) * r * 1.35); } } else { const a = this.rnd() * TAU, [x, y] = this.edge(a), k = i % 3 === 1 ? 'hound' : 'moth'; for (let n = 0; n < 9 + i * 2; n++) this.spawn(k, x + (this.rnd() - .5) * 3, y + (this.rnd() - .5) * 3); } }
+      const SET = [52, 86, 124, 154, 206, 236, 270, 304, 338]; if (this.setN < SET.length && t >= SET[this.setN]) { const i = this.setN++; if (i % 3 === 0) { const n = 16 + i * 3, r = 5.2; this.say('ring'); for (let k = 0; k < n; k++) { const a = k * TAU / n; this.spawn('hoodling', this.x + Math.cos(a) * r * .95, this.y + Math.sin(a) * r * 1.35); } } else { const a = this.rnd() * TAU, [x, y] = this.edge(a), k = i % 3 === 1 ? 'hound' : 'moth'; for (let n = 0; n < 9 + i * 2; n++) this.spawn(k, x + (this.rnd() - .5) * 3, y + (this.rnd() - .5) * 3); } }
       if ((this.spawnT -= dt) > 0) return; this.spawnT = .42; const tide = .62 + .38 * Math.sin((t - 12) / 46 * TAU), want = Math.min(MAXFOES - 20, (10 + 17 * m) * tide * many * this.night.many * (boss ? .32 : 1) + 5); if (this.foes.length >= want) return;
       const n = Math.min(want - this.foes.length, (2 + m * .72) * this.night.many), a = this.rnd() * TAU, k = this.who(); for (let i = 0; i < n; i++) { const [x, y] = this.edge(a + (this.rnd() - .5) * 1.1); this.spawn(i % 3 ? k : this.who(), x + (this.rnd() - .5), y + (this.rnd() - .5)); }
     }

@@ -21,7 +21,7 @@
   const slab = (m, pts, th, col, e = 0) => { /* a flat piece with a ridge: blades, feathers */ const n = pts.length; for (let i = 0; i < n - 1; i++) for (const s of [1, -1]) { const [x0, w0] = pts[i], [x1, w1] = pts[i + 1]; for (const side of [1, -1]) { const q = [[x0, 0, s * th], [x1, 0, s * th], [x1, side * w1, 0], [x0, side * w0, 0]], nn = nrm(cross(sub(q[1], q[0]), sub(q[3], q[0]))), N = dot(nn, [0, 0, s]) < 0 ? mul(nn, -1) : nn, b = q.map(p => vert(m, p, N, col, e)); m.i.push(b[0], b[1], b[2], b[0], b[2], b[3]); } } return m; };
   /* a curved blade: a spine (where each point lies) and how broad it is there, with a ridge along the middle */
   const sickle = (m, spine, broad, col, e, n = 14) => { for (const up of [1, -1]) for (let i = 0; i < n; i++) { const q = [i / n, (i + 1) / n].map(t => { const p = spine(t), w = broad(t); return [[p[0] + w, p[1], p[2]], [p[0], p[1], p[2] + up * (w * .22 + .004)], [p[0] - w, p[1], p[2]]]; }); for (let k = 0; k < 2; k++) { const a = q[0][k], b = q[1][k], c = q[1][k + 1], d = q[0][k + 1]; let nn = nrm(cross(sub(b, a), sub(d, a))); if (nn[2] * up < 0) nn = mul(nn, -1); const v = [a, b, c, d].map(p => vert(m, p, nn, col, e)); m.i.push(v[0], v[1], v[2], v[0], v[2], v[3]); } } return m; };
-  const TRAIL = { pole: [.3, 1.38, [.4, .76, 1]], heavy: [.3, 1.24, [1, .7, .24]], scythe: [.45, 1.42, [.18, .9, .72]], dual: [.56, 1.08, [1, .22, .46]], staff: [.5, 1.3, [.68, .34, 1]] };
+  const TRAIL = { pole: [.3, 1.38, [.4, .76, 1]], heavy: [.3, 1.24, [1, .7, .24]], scythe: [.45, 1.42, [.18, .9, .72]], dual: [.56, 1.08, [1, .22, .46]], staff: [.5, 1.3, [1, .46, .12]] };
   /* ---------- the hero and what she holds ---------- */
   const COAT = hex('#e3c492'), DARK = hex('#5a3434'), BOOT = hex('#6e3c22'), GLOVE = hex('#7a4426'), GOLD = hex('#f0b038'), HAT = hex('#7c1c2c'), CAPE = hex('#d0262c'), SKIN = hex('#f2bc92'), HAIR = hex('#8e3a1a'), FUR = hex('#f4e8d4'), STEEL = hex('#c8d4ee'), NIGHT = hex('#40305e'), ICE = hex('#bfeaff'), WOOD = hex('#7a4a28'), LEAF = hex('#6cae3c');
   function build() {
@@ -49,10 +49,10 @@
       sickle(m, t => [.95 + .1 * Math.sin(t * 2.2) - .42 * t * t, .06 + .68 * t, 0], t => .115 * (1 - t) + .004, BLADE, 0); sickle(m, t => [.95 + .1 * Math.sin(t * 2.2) - .42 * t * t - (.115 * (1 - t) + .004), .06 + .68 * t, 0], t => .026 * (1 - t) + .002, SPIRIT, 1); tube(m, [.95, -.03, 0], [.8, -.17, 0], .032, .003, BLADE); });
     M('dagger', m => { const BLADE = hex('#f3d8e4'), EDGE = hex('#ff5a86'); tube(m, [-.09, 0, 0], [.05, 0, 0], .022, .022, hex('#3a2038')); ball(m, [-.11, 0, 0], [.03, .03, .03], GOLD); tube(m, [.055, -.07, 0], [.055, .07, 0], .018, .018, GOLD);
       sickle(m, t => [.07 + .66 * t, .12 * t * t, 0], t => .062 * (1 - t * t) + .003, BLADE, 0); sickle(m, t => [.07 + .66 * t, .12 * t * t - (.062 * (1 - t * t) + .003), 0], t => .022 * (1 - t) + .002, EDGE, 1); });
-    M('staff', m => { const HAFT = hex('#352452'), TRIM = hex('#b9a0ff'), ORB = hex('#d8a8ff');
+    M('staff', m => { const HAFT = hex('#4a2a22'), TRIM = hex('#e8a24a'), ORB = hex('#ff8a2a');
       tube(m, [-.5, 0, 0], [.72, 0, 0], .022, .03, HAFT); ball(m, [-.52, 0, 0], [.035, .035, .035], TRIM, .2); for (const x of [-.1, .08, .62]) tube(m, [x, 0, 0], [x + .05, 0, 0], .037, .037, TRIM, .15);
       for (const s of [-1, 1]) sickle(m, t => [.72 + .34 * Math.sin(t * 1.9), s * (.04 + .17 * Math.sin(t * 3.14) * (1 - .35 * t)), 0], t => .045 * (1 - t) + .004, TRIM, .2);
-      ball(m, [.93, 0, 0], [.085, .085, .085], ORB, .9); ball(m, [.93, 0, 0], [.045, .045, .045], hex('#fff0ff'), 1); });
+      ball(m, [.93, 0, 0], [.085, .085, .085], ORB, .9); ball(m, [.93, 0, 0], [.045, .045, .045], hex('#ffe7a8'), 1); });
     M('string', m => tube(m, [0, 0, 0], [1, 0, 0], .0065, .0065, hex('#bfffd8'), .8, 5));
     M('arrow', m => { tube(m, [0, 0, 0], [.72, 0, 0], .012, .012, hex('#e8d8b0'), .2, 6); slab(m, [[.7, .05], [.86, 0]], .012, hex('#d8fff0'), .9); for (let k = 0; k < 3; k++) ball(m, [.06 + k * .03, 0, 0], [.02, .045 - k * .012, .004], hex('#7dffc0'), .7); });
     return P;
@@ -99,11 +99,12 @@
       } else if (st === 'heavy') {
         if (mode === 'strike') { o.rh = up(K([[.16, -.3, .66], [-.04, -.26, .94], [0, -.08, 1.18], [.42, -.03, .46], [.38, -.04, .54], [.26, -.2, .62], [.16, -.32, .68]], q)); o.d = K([[-.75, -.5, .45], [-.9, -.3, .3], [-.5, -.05, .87], [.9, 0, -.44], [.93, 0, -.3], [.3, -.5, .65], [-.75, -.55, .4]], q); o.tw = K([-.3, -.8, -.5, .16, .1, -.1, -.3], q); o.lean = K([.38, .14, -.02, .88, .74, .5, .38], q); o.drop = K([0, .01, -.05, .15, .11, .04, 0], q); o.roll = 0; o.lh = add(sub(o.rh, mul(nrm(o.d), .2)), [0, .06, 0]); }
         else { o.rh = mode === 'run' ? [.1 - .05 * sw, -.3, .74] : [.16, -.33, .7 + br]; o.d = mode === 'run' ? [-.85, -.4, .3 + .08 * cw] : [-.8, -.55, .3 + .04 * cw]; o.lh = mode === 'run' ? [.04 + .32 * sw, .33, .66] : [.16, .34, .62 - br]; }
-      } else if (st === 'scythe') {      // held wide in both hands; the whole body turns with the cut
-        if (mode === 'strike') { o.rh = up(K([[.22, -.3, .62], [0, -.38, .66], [.08, -.38, .64], [.4, -.16, .58], [.34, .14, .6], [.26, .12, .62], [.22, -.26, .62]], q)); o.d = K([[.4, -.9, .15], [-.55, -.84, .2], [-.8, -.6, .16], [.35, -.94, .02], [.95, .3, .06], [.6, .8, .2], [.45, -.88, .16]], q); o.tw = K([-.3, -.8, -1, .1, .8, .7, -.2], q); o.lean = K([.38, .3, .3, .52, .52, .46, .38], q); o.drop = .06 * Math.sin(q * Math.PI); o.roll = -o.tw * .22; }
-        else if (mode === 'run') { o.rh = [0 - .05 * sw, -.36, .64]; o.d = [-.72, -.68 + .08 * sw, .26 + .08 * cw]; }
-        else { o.rh = [.24, -.34, .6 + br]; o.d = [.42, -.9, .2 + .05 * cw]; }
-        o.lh = sub(o.rh, mul(nrm(o.d), .22)); if (mode === 'run') o.lh = [.06 + .32 * sw, .32, .66 + .06 * Math.abs(sw)];
+      } else if (st === 'scythe') {      // the reaper's carry: the haft rests back over the shoulder, one hand high and one low; to reap it swings wide and flat in both hands
+        let grip = .24;
+        if (mode === 'strike') { o.rh = up(K([[.24, -.18, .6], [.04, -.3, .72], [.08, -.3, .68], [.4, -.1, .58], [.32, .1, .6], [.24, .06, .64], [.24, -.18, .6]], q)); o.d = K([[-.45, -.45, .77], [-.7, -.64, .32], [-.2, -.97, .14], [.95, -.25, 0], [.4, .91, .1], [-.1, .98, .2], [-.45, -.45, .77]], q); o.tw = K([-.2, -.75, -.9, .1, .75, .65, -.2], q); o.lean = K([.36, .28, .3, .54, .52, .44, .36], q); o.drop = .06 * Math.sin(q * Math.PI); o.roll = -o.tw * .18; }
+        else if (mode === 'run') { grip = -.28; o.rh = [-.02 - .03 * sw, -.27, .58]; o.d = [-.88, -.32, .34 + .06 * cw]; }
+        else { o.rh = [.24, -.18, .6 + br]; o.d = [-.45, -.45, .77 + .02 * cw]; }
+        o.lh = sub(o.rh, mul(nrm(o.d), grip));
       } else if (st === 'dual') {      // low and ready: the right blade forward, the left one turned back along the arm; the blow crosses in front and opens outwards
         if (mode === 'strike') { o.rh = up(K([[.3, -.22, .56], [.04, -.34, .78], [.06, -.3, .82], [.48, .02, .62], [.36, .1, .54], [.3, -.14, .56], [.3, -.22, .56]], q)); o.lh = up(K([[.24, .24, .64], [.04, .34, .82], [.08, .3, .86], [.48, -.02, .68], [.36, -.1, .6], [.28, .16, .62], [.24, .24, .64]], q)); o.d = K([[.93, -.3, -.2], [-.1, -.55, .83], [.1, -.5, .86], [.85, .5, -.15], [.55, .82, -.15], [.9, .1, -.2], [.93, -.3, -.2]], q); o.d2 = K([[-.72, .55, -.3], [-.1, .55, .83], [.1, .5, .86], [.85, -.5, .05], [.55, -.82, .05], [.3, .5, -.4], [-.72, .55, -.3]], q); o.tw = K([-.2, -.35, -.3, .18, .26, .06, -.2], q); o.lean = K([.5, .36, .38, .74, .68, .56, .5], q); o.drop = .05 + .07 * Math.sin(q * Math.PI); o.roll = 0; }
         else if (mode === 'run') { o.lean = .72; o.rh = [-.04 - .16 * sw, -.27, .58]; o.lh = [-.04 + .16 * sw, .27, .58]; o.d = [-.95, -.18, -.22]; o.d2 = [-.95, .18, -.22]; }

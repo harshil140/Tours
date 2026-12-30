@@ -1,7 +1,7 @@
 'use strict';
 /* Everything that can be tuned: heroes and the one weapon each carries, powers, fusions, traits, foes, offers. No code of the game itself. */
 (function (LE) {
-  LE.RUN = 480; /* seconds until the Eclipse herself comes */
+  LE.RUN = 360; /* seconds until the Eclipse herself comes */
   LE.RARITY = ['common', 'rare', 'epic', 'legendary'];
   LE.ELEMENT = { fire: '#ff9a3c', ice: '#7fdcff', storm: '#a9b8ff', star: '#ffe08a', moon: '#d9c8ff', poison: '#8ee05a', shadow: '#c07aff', wind: '#a8f0dc' };
   /* one weapon in the hand. text: what it does. levels: what each step of it brings */
@@ -127,11 +127,11 @@
   /* r: how wide it is. from: the second it first appears */
   LE.FOES = {
     hoodling: { hp: 17, speed: 1.22, dmg: 8, r: .3, xp: 1, from: 0, w: 10 },
-    hound: { hp: 15, speed: 2.25, dmg: 7, r: .32, xp: 1, from: 55, w: 5, flank: true },
-    moth: { hp: 11, speed: 1.75, dmg: 6, r: .28, xp: 1, from: 105, w: 5, fly: true },
-    gloomcap: { hp: 26, speed: 1.05, dmg: 9, r: .3, xp: 2, from: 135, w: 3, shoots: true },
-    cinder: { hp: 24, speed: 1.8, dmg: 20, r: .28, xp: 2, from: 185, w: 2.4, bursts: true },
-    brute: { hp: 135, speed: .82, dmg: 17, r: .55, xp: 6, from: 215, w: 1.4 },
+    hound: { hp: 15, speed: 2.25, dmg: 7, r: .32, xp: 1, from: 41, w: 5, flank: true },
+    moth: { hp: 11, speed: 1.75, dmg: 6, r: .28, xp: 1, from: 79, w: 5, fly: true },
+    gloomcap: { hp: 34, speed: 1.2, dmg: 11, r: .3, xp: 2, from: 101, w: 3 },
+    cinder: { hp: 24, speed: 1.8, dmg: 20, r: .28, xp: 2, from: 139, w: 2.4, bursts: true },
+    brute: { hp: 135, speed: .82, dmg: 17, r: .55, xp: 6, from: 161, w: 1.4 },
     stag: { hp: 4400, speed: .9, dmg: 15, r: .85, xp: 60, boss: 'Old Antler', title: 'The forest gone dark', w: 0 },
     king: { hp: 14500, speed: .8, dmg: 15, r: .95, xp: 90, boss: 'The Marsh King', title: 'He swallowed the moon’s reflection', w: 0 },
     queen: { hp: 42000, speed: .85, dmg: 22, r: .8, xp: 0, boss: 'The Eclipse', title: 'She who put out the light', w: 0, fly: true }
@@ -145,6 +145,6 @@
     coin: { name: 'The Coin', icon: 'p_bounty', gain: 'Half the time: a legendary card', price: 'Half the time: half of your health is gone' },
     chase: { name: 'The Chase', icon: 'p_valor', gain: '+35% damage until the end', price: 'Foes run 15% faster until the end' }
   };
-  LE.OFFER_AT = [150, 330];
-  LE.ELITE_AT = [80, 125, 185, 285, 345, 395, 440]; LE.STAG_AT = 240; LE.KING_AT = 360; /* when the great ones come */
+  LE.OFFER_AT = [112, 248];
+  LE.ELITE_AT = [60, 94, 139, 214, 259, 296, 330]; LE.STAG_AT = 180; LE.KING_AT = 270; /* when the great ones come */
 })(globalThis.LE = globalThis.LE || {});

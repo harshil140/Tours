@@ -3,7 +3,7 @@
 (function (LE) {
   const TAU = Math.PI * 2, SHOWN = LE.SHOWN = ['greatsword', 'hammer', 'voidorb', 'bow', 'daggers', 'scythe'];
   LE.shown = k => !LE.ARMS[k] || SHOWN.includes(k);
-  LE.ARMS.voidorb.name = 'Void Staff'; LE.ARMS.scythe.name = 'Reaper’s Scythe';
+  LE.ARMS.scythe.name = 'Reaper’s Scythe';
   /* six weapons, six classes: the staff belongs to the mage now */
   { const C = LE.CLASSES; C.warlock.arms = C.warlock.arms.filter(k => k !== 'voidorb'); C.mage.arms = ['voidorb', ...C.mage.arms]; LE.ARMS.voidorb.cls = 'mage'; }
   /* each of the six has an art of its own in place of the great skill of its class */
@@ -11,7 +11,7 @@
   Object.assign(LE.ULTS, {
     art_greatsword: ART('Moonfall Tempest', 'a_greatsword', 1, 'Three widening rings of frost-light, then great crescents fly out before you.'),
     art_hammer: ART('Sunfall', 'a_hammer', 1.05, 'A hammer of sunlight comes down on the thickest crowd and sends out waves.'),
-    art_voidorb: ART('Event Horizon', 'a_voidorb', 1.05, 'A great black sun drinks in all around it, then bursts.'),
+    art_voidorb: ART('Meteor Fall', 'a_voidorb', 1.05, 'Meteors of fire rain on the thickest crowd, and a great one ends it.'),
     art_bow: ART('Sky Phoenix', 'a_bow', 1, 'Fans of arrows fly ahead while a rain of them falls on the crowd.'),
     art_daggers: ART('Phantom Dance', 'a_daggers', 1, 'You step between the worlds and cut foe after foe.'),
     art_scythe: ART('Reaping Moon', 'a_scythe', 1.05, 'Two vast circles of the scythe. The fallen give you back your strength.')
@@ -37,7 +37,9 @@
       const x = mid.x, y = mid.y; see('raise', { x, y, r: 3 * A }); this.after(.55, () => { see('fall', { x, y, r: 3.2 * A }); struck(x, y, 3.2 * A, D * 1.6, { el: 'star', stun: 1 }); });
       for (let i = 0; i < 3; i++) this.after(.72 + i * .2, () => { const r = (3.6 + i) * A; see('wave', { x, y, r, i }); struck(x, y, r, D * .3, { el: 'star' }); });
     } else if (art === 'voidorb') {
-      const x = mid.x, y = mid.y, r = 3.1 * A; see('open', { x, y, r }); this.zones.push({ k: 'rift', art: 'voidorb', big: 1, x, y, r, t: 0, life: 2.3, dmg: D * .14, src: 'ult' }); this.after(2.3, () => { see('collapse', { x, y, r: r * 1.2 }); struck(x, y, r * 1.2, D * 1.5, { el: 'shadow' }); });
+      const x = mid.x, y = mid.y, fall = (t, px, py, r, dmg, big) => { this.after(t, () => see('drop', { x: px, y: py, r, big })); this.after(t + .42, () => { see('land', { x: px, y: py, r, big }); struck(px, py, r, dmg, { el: 'fire', burn: .8 }); }); };
+      see('mark', { x, y, r: 3 * A }); for (let i = 0; i < 9; i++) { const q = this.rnd() * TAU, d = Math.sqrt(this.rnd()) * 2.5 * A; fall(.05 + i * .13, x + Math.cos(q) * d, y + Math.sin(q) * d * .85, 1.35 * A, D * .38); }
+      fall(1.35, x, y, 2.9 * A, D * 1.2, 1);
     } else if (art === 'bow') {
       for (let w = 0; w < 4; w++) this.after(.08 + w * .2, () => { see('volley', { i: w }); for (let i = -3; i <= 3; i++) this.shoot({ k: 'arrow', art: 'bow', el: 'wind', child: 1, x: this.x, y: this.y, a: a + i * .11 + (w % 2 ? .05 : -.05), v: 12, life: .75, r: .26, dmg: D * .24, pierce: 6 }); });
       see('mark', { x: mid.x, y: mid.y, r: 2.6 * A }); for (let i = 0; i < 22; i++) { const q = this.rnd() * TAU, d = Math.sqrt(this.rnd()) * 2.6 * A; this.zones.push({ k: 'rain', x: mid.x + Math.cos(q) * d, y: mid.y + Math.sin(q) * d, r: .8, t: 0, wait: .4 + i * .05, dmg: D * .4, src: 'ult' }); }

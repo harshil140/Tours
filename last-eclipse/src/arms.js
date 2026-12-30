@@ -15,7 +15,7 @@
     daggers: W('In the Thick of It', 'Each foe close to you: 8% faster cuts, up to 80%.', 'Red Dance', 'Every 3rd strike also cuts 6 foes all over the field.', 1),
     glaive: W('Burning Path', 'You leave a trail of fire wherever you run.', 'Wings of the Phoenix', 'Every 3rd sweep sends out two great wings of fire.'),
     stormstaff: W('Living Lightning', 'When a foe falls to your lightning, a new bolt leaps from it.', 'Crown of Storms', 'Lightning strikes down around you without end.'),
-    voidorb: W('Hungry', 'Every foe that falls in a black hole makes it larger and lets it live longer.', 'Collapse', 'Every black hole ends in a mighty burst.'),
+    voidorb: W('Kindling', 'Every fifth cast is a great fireball, twice as strong.', 'Firestorm', 'Where the great fireball is aimed, meteors fall and the ground burns.'),
     starbow: W('Three Marks', 'The 3rd arrow in the same foe makes a star burst.', 'Falling Stars', 'Every shot takes 3 stars along that find their way.'),
     hammer: W('Glowing Iron', 'Stand still and the hammer heats up: up to double damage, and far wider.', 'The Sun Itself', 'A pillar of sun falls on the place of every blow.', 1),
     firebow: W('Far Shot', 'The farther the arrow flies, the bigger it bursts, up to double.', 'Obsidian Rain', 'Every burst comes twice and leaves burning ground.'),
@@ -40,7 +40,7 @@
   };
   /* what a weapon is worth at each of its steps; the sixth is the final form */
   /* how hard its blows are beside the others, so that all of them carry about the same */
-  LE.HEFT = { lantern: 1.4, rod: 1.75, crescent: 1.05, maul: 0.9, bow: 1.45, flask: 0.95, greatsword: 0.48, scythe: 0.8, daggers: 1.1, glaive: 1.1, stormstaff: 0.95, voidorb: 0.75, starbow: 1.4, hammer: 0.95, firebow: 1.25, icebow: 1.5, venombow: 1.15, tonfa: 1.1, kusari: 0.82, naginata: .72, chakram: 2, sabre: 1, dragonsword: .7, axe: .85, bell: .8, shadowchain: .9, mirrors: 1.1, dragonbow: 1.4, foxbow: 1.3, runes: 1.4, book: 1.2, vines: .9, soul: 1.2 };
+  LE.HEFT = { lantern: 1.4, rod: 1.75, crescent: 1.05, maul: 0.9, bow: 1.45, flask: 0.95, greatsword: 0.48, scythe: 0.8, daggers: 1.1, glaive: 1.1, stormstaff: 0.95, voidorb: 1.3, starbow: 1.4, hammer: 0.95, firebow: 1.25, icebow: 1.5, venombow: 1.15, tonfa: 1.1, kusari: 0.82, naginata: .72, chakram: 2, sabre: 1, dragonsword: .7, axe: .85, bell: .8, shadowchain: .9, mirrors: 1.1, dragonbow: 1.4, foxbow: 1.3, runes: 1.4, book: 1.2, vines: .9, soul: 1.2 };
   LE.GROW = [1, 1.32, 1.75, 2.3, 3, 4.1]; LE.PRIME = 6;
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
   Object.defineProperties(LE.Run.prototype, Object.getOwnPropertyDescriptors({
@@ -87,7 +87,7 @@
         case 'greatsword': if (this.fuel >= 1) { N.full = true; N.a = 1.5; N.d = 2.1; this.fuel = 0; } break;
         case 'scythe': N.a = 1 + .5 * this.fuel; break; case 'hammer': N.d = 1 + this.fuel; N.a = 1 + .4 * this.fuel; N.full = this.fuel >= 1; break;
         case 'dragonsword': if (this.fuel >= 1) { N.breath = true; this.fuel = 0; } break; case 'soul': if (this.fuel >= 1) { N.d = 2; N.a = 1.45; N.full = true; this.fuel = 0; this.heal(this.max * .01); } break;
-        case 'tonfa': this.fill(.07); break; case 'kusari': N.a = 1 + .45 * this.fuel; N.d = 1 + .3 * this.fuel; break; case 'chakram': N.d = 1 + .9 * this.fuel; N.a = 1 + .25 * this.fuel; break;
+        case 'voidorb': this.fuel = (c % 5) / 5; if (c % 5 === 0) { N.full = true; N.d = 2; N.a = 1.6; this.fuel = 1; } break; case 'tonfa': this.fill(.07); break; case 'kusari': N.a = 1 + .45 * this.fuel; N.d = 1 + .3 * this.fuel; break; case 'chakram': N.d = 1 + .9 * this.fuel; N.a = 1 + .25 * this.fuel; break;
       } return N;
     },
     /* asked after every strike: the final form */
@@ -102,6 +102,7 @@
       }
       if (!P) return;
       switch (this.H.art) {
+        case 'voidorb': if (N.full) { const { x, y } = f; this.scorch(x, y, 1.3, 2.6, dmg * .09); for (let i = 0; i < 3; i++) this.after(.12 + i * .16, () => { const px = x + (this.rnd() - .5) * 2.4, py = y + (this.rnd() - .5) * 2; this.say('pop', { x: px, y: py, r: 1.1 * S }); this.burst(px, py, 1.1 * S, dmg * .4, { el: 'fire', burn: .5, src, d: 1 }); }); } break;
         case 'sabre': if (c % 3 === 0) this.bloom(5, dmg * .8, .9 * S, 'rose'); break;
         case 'shadowchain': { const met = new Set(); this.near(x, y, this.reach, g => { met.add(g); }); for (let i = 0; i < 3; i++) { const g = this.closest(x, y, 5.4, met); if (!g) break; met.add(g); this.say('anchor', { x, y, x2: g.x, y2: g.y, pal: 'shadow' }); this.hit(g, dmg * .9, { el: 'shadow', stun: .5, src, d: 1 }); this.drag(g, 1); } break; }
         case 'dragonbow': if (c % 4 === 0) this.fangs(a, 5, dmg * .7, .1); break;
@@ -148,7 +149,6 @@
       if (k === 'scythe' && mine) this.fill(.055); else if (k === 'dragonsword') this.fill(1 / 14); else if (k === 'soul') this.fill(1 / 8);
       else if (k === 'stormstaff' && mine && d < 3) { const { x, y } = f; this.then(() => { const g = this.closest(x, y, 3.2); if (g) this.bolt(x, y - .35, g, this.might * .6, 1, { src: 'weapon', d: d + 1 }); }); }
       else if (k === 'venombow' && f.poison > 0 && d < 5) { const { x, y } = f, v = this.might * .22, met = new Set(); this.then(() => { for (let i = 0; i < 4; i++) { const g = this.closest(x, y, 2.4, met); if (!g) break; met.add(g); this.say('spread', { x, y, x2: g.x, y2: g.y }); this.hit(g, v, { el: 'poison', poison: 1, pd: v * .5, src: 'weapon', d: d + 1 }); } }); }
-      else if (k === 'voidorb' && mine) for (const z of this.zones) if (z.k === 'rift' && z.src === 'weapon' && Math.hypot(f.x - z.x, f.y - z.y) < z.r + .4) { z.r0 = z.r0 || z.r; z.r = Math.min(z.r0 * 1.7, z.r * 1.05); z.life = Math.min(4, z.life + .12); break; }
     },
     /* what weapons leave behind. Gives whether it goes on */
     remains(z, dt) {

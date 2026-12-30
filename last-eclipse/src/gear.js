@@ -31,7 +31,7 @@
     daggers: W('Twin Fangs', 'shadow', 'cross', .4, 13, 2.0, 'Two quick cuts. Often critical.', ['Red Moon', 'crit', [16, 20, 26, 40], 'reap'], ['Thirst', 'kill', [25, 25, 18, 10], 'heal'], { crit: 14 }),
     glaive: W('Phoenix Glaive', 'fire', 'sweep', .8, 25, 2.5, 'Wide, flat sweeps of fire.', ['Rebirth in Fire', 'strike', [6, 5, 4, 3], 'sun'], ['Phoenix Heart', 'low', [40, 40, 30, 16], 'heal', 3], { fx: { burn: .5 } }),
     stormstaff: W('Stormcaller', 'storm', 'chain', .62, 13, 6, 'Forked lightning with a long reach.', ['Thunderhead', 'strike', [7, 6, 5, 3], 'bolt'], ['Eye of the Storm', 'timer', [8, 8, 6, 4], 'whirl'], {}),
-    voidorb: W('Void Sceptre', 'shadow', 'hole', 1.25, 15, 5.5, 'Opens small black holes that pull foes in.', ['Hunger', 'strike', [6, 5, 4, 3], 'comet'], ['Event Horizon', 'timer', [9, 9, 7, 5], 'rift'], {}),
+    voidorb: W('Ember Staff', 'fire', 'spark', .62, 16, 6.6, 'Throws fireballs that burst and set foes on fire.', ['Cinders', 'strike', [6, 5, 4, 3], 'sun'], ['Wildfire', 'timer', [9, 9, 7, 5], 'firewhirl'], {}),
     starbow: W('Starpiercer', 'star', 'arrow', .62, 14, 7.4, 'Three star arrows at once.', ['Constellation', 'strike', [8, 7, 6, 4], 'star'], ['Shooting Star', 'crit', [10, 10, 15, 24], 'comet'], { more: 2 }),
     hammer: W('Sunforged Warhammer', 'star', 'blow', 1.1, 46, 2.7, 'The heaviest blow there is.', ['Pillars of Dawn', 'strike', [5, 4, 3, 2], 'sword'], ['Sunforged', 'hurt', [10, 10, 8, 4], 'sun'], {}),
     firebow: W('Obsidian Bow', 'fire', 'spark', .7, 20, 7, 'Burning arrows that explode.', ['Wings of Fire', 'strike', [9, 8, 7, 5], 'firewhirl'], ['Black Glass', 'crit', [12, 12, 18, 30], 'sun'], {}),

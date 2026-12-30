@@ -116,6 +116,7 @@ export class Player {
     this.action = { type: 'dodge', t: 0, dur: 0.36, a, perfect: false };
     this.invuln = Math.max(this.invuln, 0.27);
     this.game.audio.sfx('dodge');
+    this.game.scene.dust(this.x, this.y, 9, a + Math.PI);
     this.game.noise(this.x, this.y, 90 * this.stats.noise, 'dodge');
     this.game.bus.emit('dodge');
   }
@@ -250,6 +251,11 @@ export class Player {
         const k = 1 - act.t * act.t * 0.7;
         this.vx = Math.cos(act.a) * 330 * k;
         this.vy = Math.sin(act.a) * 330 * k;
+        act.echo = (act.echo ?? 0) - dt;
+        if (act.echo <= 0 && act.t < 0.8) {
+          act.echo = 0.04;
+          g.scene.ghost(this.rig, this.weapon.color);
+        }
         if (act.t >= 1) this.action = null;
       } else if (act.type === 'hurt') {
         act.t += dt / act.dur;
@@ -311,7 +317,13 @@ export class Player {
   accelerate(dt, dir, speed) {
     const tx = Math.cos(dir) * speed || 0;
     const ty = Math.sin(dir) * speed || 0;
-    const rate = (speed ? 1500 : 1900) * dt;
+    // a short wind-up and settle gives the body weight; reversing bites harder
+    const reverse = tx * this.vx + ty * this.vy < 0;
+    const rate = (speed ? (reverse ? 2100 : 1050) : 1350) * dt;
+    if (!speed && this.ran) {
+      this.game.scene.dust(this.x, this.y, 5, Math.atan2(this.vy, this.vx));
+      this.ran = false;
+    } else if (Math.hypot(this.vx, this.vy) > 150) this.ran = true;
     this.vx = approach(this.vx, tx, rate);
     this.vy = approach(this.vy, ty, rate);
   }
@@ -321,6 +333,7 @@ export class Player {
     this.stepDist += moved;
     if (this.stepDist < 34) return;
     this.stepDist = 0;
+    if (Math.hypot(this.vx, this.vy) > 125) g.scene.dust(this.x, this.y, 2, Math.atan2(-this.vy, -this.vx));
     const tile = g.nav.tile(this.x, this.y);
     const spd = Math.hypot(this.vx, this.vy);
     let loud = spd > 125 ? 120 : this.crouch ? 0 : 45;
@@ -429,7 +442,8 @@ export class Player {
     const sc = g.scene;
     sc.decals.ellipse(this.x, this.y * SQUASH, 13, 7).fill({ color: 0x000000, alpha: 0.45 });
     sc.decals.ellipse(this.x, this.y * SQUASH, 16, 16 * SQUASH).stroke({ width: 1.6, color: this.rig.style.trim, alpha: concealed ? 0.25 : 0.65 });
-    sc.glow(this.x, this.y, 52, this.rig.style.trim, 0.2, 26);
+    sc.glow(this.x, this.y, 58, this.rig.style.trim, 0.3, 26);
+    sc.glow(this.x, this.y, 80, 0x8a94c8, 0.14);
 
     // trails sampled from the same keyframes that move the blade
     if (act?.type === 'attack' && !this.weapon.ranged && this.rig.from) {

@@ -1,0 +1,14 @@
+# Upgrade passes
+
+## Done
+1. Detailed, shaded characters, armour and weapons.
+2. World art (flagstones, columns, brickwork, banners, grass, flames), closer
+   camera, character backlight, weighted movement, dash afterimages, dust.
+
+## Next candidates (order to follow playtest feedback)
+- Combat feel: impact sparks, directional hit reactions, knockback, death poses.
+- Atmosphere: room props (crates, statues, chains), moonlight shafts, rain or
+  embers per theme, water reflections.
+- Interface: richer menu background, mission intro card, button art.
+- Animation: idle variations, turn and stop steps, per-enemy gaits.
+- Balance from real play: detection speed, damage, mission length.

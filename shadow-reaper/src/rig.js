@@ -74,6 +74,8 @@ export class Rig {
     this.time = Math.random() * 10;
     this.speedPrev = 0;
     this.accel = 0;
+    this.land = 0;
+    this.rolling = false;
     this.trail = { x: 0, y: 0 };
     this.sockets = { r: { x: 0, y: 0 }, l: { x: 0, y: 0 }, tipR: { x: 0, y: 0 }, tipL: { x: 0, y: 0 } };
     this.blade = { r: 0, l: 0 };
@@ -118,8 +120,12 @@ export class Rig {
     }
     this.accel += (clamp((speed - this.speedPrev) / Math.max(dt, 0.001) / 900, -1, 1) - this.accel) * damp(9, dt);
     this.speedPrev = speed;
-    this.trail.x += (-s.vx * 0.075 - this.trail.x) * damp(7, dt);
-    this.trail.y += (-s.vy * 0.075 - this.trail.y) * damp(7, dt);
+    // knees take the weight coming out of a roll
+    if (this.rolling && !(s.roll >= 0)) this.land = 1;
+    this.rolling = s.roll >= 0;
+    this.land = Math.max(0, this.land - dt * 5);
+    this.trail.x += (-s.vx * 0.11 - this.trail.x) * damp(7, dt);
+    this.trail.y += (-s.vy * 0.11 - this.trail.y) * damp(7, dt);
 
     const stance = this.stance;
     let target;
@@ -189,9 +195,9 @@ export class Rig {
     const roll = s.roll ?? -1;
     const dead = s.dead ?? -1;
     const bob = Math.abs(Math.cos(this.phase * TAU)) * this.move * lerp(1, 2.6, this.run) + Math.sin(this.time * 2.2) * 0.5 * (1 - this.move);
-    const drop = a.drop + this.crouch * 8.5 + this.run * 1.5 * this.move;
+    const drop = a.drop + this.crouch * 8.5 + this.run * 1.5 * this.move + Math.sin(this.land * Math.PI) * 6;
     const hipZ = 23 - drop + bob - 1;
-    const lean = a.lean + this.crouch * 0.32 + this.run * 0.24 * this.move + this.accel * 0.16;
+    const lean = a.lean + this.crouch * 0.32 + this.run * 0.32 * this.move + this.accel * 0.16;
 
     // whole-body transforms for rolling and falling
     const tumble = roll >= 0 ? smooth(roll) * TAU : dead >= 0 ? -smooth(clamp(dead, 0, 1)) * 1.45 : 0;

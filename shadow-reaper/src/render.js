@@ -4,9 +4,9 @@
 import { Application, Container, Graphics, Sprite, Texture, Text, TilingSprite } from 'pixi.js';
 import { TILE, T, THEMES, walkable } from './gen.js';
 import { SQUASH } from './rig.js';
+import { paintFloor, paintWall, paintGrass, drawTorch, WALL_H } from './scenery.js';
 import { clamp, damp, TAU, makeRng } from './core.js';
 
-const WALL_H = 34;
 const TH = TILE * SQUASH;
 const LS = 4; // lightmap downscale
 export const LIGHT_R = 230;
@@ -91,6 +91,7 @@ export class Scene {
     app.stage.addChild(this.fog, this.vignette, this.flashSprite);
 
     this.particles = [];
+    this.ghosts = [];
     this.rings = [];
     this.bolts = [];
     this.numbers = [];
@@ -125,6 +126,8 @@ export class Scene {
   }
 
   clear() {
+    for (const q of this.ghosts) q.g.destroy({ context: true });
+    this.ghosts.length = 0;
     for (const layer of [this.ground, this.actors, this.lightLayer, this.veils]) {
       for (const child of layer.removeChildren()) {
         if (child.isRig) continue;
@@ -149,187 +152,17 @@ export class Scene {
   }
 
   bakeFloor() {
-    const { w, h, tiles, seed } = this.level;
-    const th = this.theme;
-    const rng = makeRng(seed + 99);
-    const c = canvas(w * TILE, h * TH + 2);
-    const g = c.getContext('2d');
-    g.fillStyle = '#07060d';
-    g.fillRect(0, 0, c.width, c.height);
-    for (let y = 0; y < h; y++) {
-      for (let x = 0; x < w; x++) {
-        const t = tiles[y * w + x];
-        if (!walkable(t) && t !== T.PILLAR) continue;
-        const px = x * TILE;
-        const py = y * TH;
-        g.fillStyle = hex(mul(rng.chance(0.5) ? th.floor : th.alt, rng.range(0.9, 1.1)));
-        g.fillRect(px, py, TILE + 1, TH + 1);
-        // stone seams with bevel highlight
-        const off = y % 2 ? TILE / 2 : 0;
-        g.fillStyle = 'rgba(0,0,0,0.38)';
-        g.fillRect(px, py, TILE, 1.4);
-        g.fillRect(px + off, py, 1.4, TH);
-        g.fillStyle = 'rgba(255,255,255,0.06)';
-        g.fillRect(px, py + 1.4, TILE, 1);
-        for (let i = 0; i < 9; i++) {
-          g.fillStyle = rng.chance(0.5) ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.16)';
-          g.fillRect(px + rng.range(2, TILE - 4), py + rng.range(2, TH - 4), rng.range(1, 4), rng.range(1, 2.5));
-        }
-        if (rng.chance(0.09)) {
-          g.strokeStyle = 'rgba(0,0,0,0.45)';
-          g.lineWidth = 1;
-          g.beginPath();
-          let cx = px + rng.range(8, 40);
-          let cy = py + rng.range(6, 28);
-          g.moveTo(cx, cy);
-          for (let i = 0; i < 4; i++) g.lineTo((cx += rng.range(-9, 9)), (cy += rng.range(-6, 9)));
-          g.stroke();
-        }
-        if (rng.chance(0.14)) {
-          g.fillStyle = hex(th.grass, 0.55);
-          for (let i = 0; i < 14; i++) g.fillRect(px + rng.range(0, TILE), py + rng.range(0, TH), 2, 2);
-        }
-        if (t === T.WATER) {
-          g.fillStyle = hex(th.water, 0.92);
-          g.fillRect(px, py, TILE + 1, TH + 1);
-          g.fillStyle = 'rgba(170,200,255,0.18)';
-          for (let i = 0; i < 3; i++) g.fillRect(px + rng.range(0, 30), py + rng.range(2, TH - 3), rng.range(8, 20), 1);
-        }
-        if (t === T.BONES) {
-          g.strokeStyle = 'rgba(214,206,184,0.75)';
-          g.lineWidth = 2;
-          for (let i = 0; i < 6; i++) {
-            const bx = px + rng.range(6, TILE - 10);
-            const by = py + rng.range(5, TH - 8);
-            g.beginPath();
-            g.moveTo(bx, by);
-            g.lineTo(bx + rng.range(-9, 9), by + rng.range(-5, 5));
-            g.stroke();
-          }
-        }
-        if (t === T.GRASS) {
-          g.fillStyle = hex(th.grass, 0.6);
-          g.fillRect(px, py, TILE + 1, TH + 1);
-        }
-        // contact shadow under walls
-        if (tiles[(y - 1) * w + x] === T.WALL) {
-          const gr = g.createLinearGradient(0, py, 0, py + 16);
-          gr.addColorStop(0, 'rgba(0,0,0,0.6)');
-          gr.addColorStop(1, 'rgba(0,0,0,0)');
-          g.fillStyle = gr;
-          g.fillRect(px, py, TILE, 16);
-        }
-      }
-    }
-    // rune circles at objective spots
-    for (const room of this.level.rooms) {
-      if (!rng.chance(0.45)) continue;
-      g.save();
-      g.translate(room.spot.x, room.spot.y * SQUASH);
-      g.scale(1, SQUASH);
-      g.strokeStyle = hex(th.mote, 0.13);
-      g.lineWidth = 2;
-      for (const r of [34, 52, 58]) {
-        g.beginPath();
-        g.arc(0, 0, r, 0, TAU);
-        g.stroke();
-      }
-      g.beginPath();
-      for (let i = 0; i <= 5; i++) {
-        const a = (i * 2 * TAU) / 5;
-        g[i ? 'lineTo' : 'moveTo'](Math.cos(a) * 52, Math.sin(a) * 52);
-      }
-      g.stroke();
-      g.restore();
-    }
-    this.ground.addChild(new Sprite(this.tex(c)));
-  }
-
-  wallTexture(kind, v) {
-    const th = this.theme;
-    const rng = makeRng(31 * v + kind.length);
-    const c = canvas(TILE, TH + WALL_H);
-    const g = c.getContext('2d');
-    if (kind === 'pillar') {
-      const cx = TILE / 2;
-      g.fillStyle = 'rgba(0,0,0,0.5)';
-      g.beginPath();
-      g.ellipse(cx, c.height - 14, 22, 12, 0, 0, TAU);
-      g.fill();
-      const gr = g.createLinearGradient(cx - 16, 0, cx + 16, 0);
-      gr.addColorStop(0, hex(mul(th.wallFace, 1.35)));
-      gr.addColorStop(1, hex(mul(th.wallFace, 0.55)));
-      g.fillStyle = gr;
-      g.fillRect(cx - 14, 10, 28, c.height - 26);
-      g.fillRect(cx - 19, c.height - 26, 38, 11);
-      g.fillStyle = hex(mul(th.wallFace, 1.5));
-      g.fillRect(cx - 19, 4, 38, 10);
-      g.fillStyle = 'rgba(0,0,0,0.35)';
-      for (let i = 0; i < 4; i++) g.fillRect(cx - 14, 22 + i * 11 + rng.range(-3, 3), 28, 1.5);
-      return this.tex(c);
-    }
-    g.fillStyle = hex(mul(th.wallFace, rng.range(0.92, 1.08)));
-    g.fillRect(0, TH, TILE, WALL_H);
-    g.fillStyle = 'rgba(0,0,0,0.42)';
-    for (let row = 0; row < 3; row++) {
-      const yy = TH + row * 12;
-      g.fillRect(0, yy + 11, TILE, 1.5);
-      const off = (row % 2 ? 12 : 30) + rng.range(-4, 4);
-      g.fillRect(off, yy, 1.5, 12);
-    }
-    const gr = g.createLinearGradient(0, TH, 0, c.height);
-    gr.addColorStop(0, 'rgba(255,255,255,0.08)');
-    gr.addColorStop(1, 'rgba(0,0,0,0.45)');
-    g.fillStyle = gr;
-    g.fillRect(0, TH, TILE, WALL_H);
-    g.fillStyle = hex(th.wallTop);
-    g.fillRect(0, 0, TILE, TH);
-    g.fillStyle = 'rgba(255,255,255,0.12)';
-    g.fillRect(0, TH - 2, TILE, 2);
-    for (let i = 0; i < 8; i++) {
-      g.fillStyle = rng.chance(0.5) ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.25)';
-      g.fillRect(rng.range(0, 44), rng.range(0, TH - 4), rng.range(2, 7), 2);
-    }
-    if (rng.chance(0.3)) {
-      g.fillStyle = hex(th.grass, 0.85);
-      for (let i = 0; i < 26; i++) g.fillRect(rng.range(0, 46), TH - 2 + Math.pow(rng(), 2) * 22, 2, 3);
-    }
-    if (kind === 'secret') {
-      g.strokeStyle = 'rgba(190,150,255,0.55)';
-      g.lineWidth = 1.5;
-      g.beginPath();
-      g.moveTo(18, TH + 2);
-      g.lineTo(26, TH + 12);
-      g.lineTo(20, TH + 22);
-      g.lineTo(28, TH + 33);
-      g.stroke();
-    }
-    return this.tex(c);
-  }
-
-  grassTexture(v) {
-    const rng = makeRng(77 + v);
-    const c = canvas(TILE, 34);
-    const g = c.getContext('2d');
-    for (let i = 0; i < 46; i++) {
-      const x = rng.range(3, TILE - 3);
-      const base = rng.range(24, 34);
-      g.strokeStyle = hex(mul(this.theme.grass, rng.range(1.1, 2.1)), 0.93);
-      g.lineWidth = rng.range(1.2, 2.6);
-      g.beginPath();
-      g.moveTo(x, base);
-      g.quadraticCurveTo(x + rng.range(-4, 4), base - 12, x + rng.range(-9, 9), base - rng.range(13, 23));
-      g.stroke();
-    }
-    return this.tex(c);
+    this.ground.addChild(new Sprite(this.tex(paintFloor(this.level, this.theme))));
   }
 
   buildWalls() {
     const { w, h, tiles } = this.level;
-    const walls = [0, 1, 2, 3].map((v) => this.wallTexture('wall', v));
-    const pillar = this.wallTexture('pillar', 1);
-    const secret = this.wallTexture('secret', 2);
-    const grass = [0, 1, 2].map((v) => this.grassTexture(v));
+    const paint = (kind, v) => this.tex(paintWall(kind, v, this.theme));
+    const walls = [0, 1, 2, 3].map((v) => paint('wall', v));
+    const banner = paint('banner', 5);
+    const pillar = paint('pillar', 1);
+    const secret = paint('secret', 2);
+    const grass = [0, 1, 2].map((v) => this.tex(paintGrass(v, this.theme)));
     this.grass = [];
     for (let y = 0; y < h; y++) {
       for (let x = 0; x < w; x++) {
@@ -345,7 +178,8 @@ export class Scene {
               if (n !== undefined && n !== T.WALL) edge = true;
             }
           }
-          if (edge) tex = walls[(x * 7 + y * 13) % 4];
+          // banners only where the wall faces the room, spaced out
+          if (edge) tex = y + 1 < h && walkable(tiles[(y + 1) * w + x]) && (x * 5 + y) % 9 === 0 ? banner : walls[(x * 7 + y * 13) % 4];
         }
         if (tex) {
           const s = new Sprite(tex);
@@ -378,7 +212,7 @@ export class Scene {
     c.width = Math.ceil((w * TILE) / LS);
     c.height = Math.ceil((h * TH) / LS);
     const g = c.getContext('2d');
-    g.fillStyle = `rgb(${th.moon.join(',')})`;
+    g.fillStyle = `rgb(${th.moon.map((v) => Math.min(255, Math.round(v * 1.14))).join(',')})`;
     g.fillRect(0, 0, c.width, c.height);
     g.globalCompositeOperation = 'lighter';
     // moonlight pools
@@ -475,9 +309,26 @@ export class Scene {
         x, y, z: o.z ?? 26,
         vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, vz: (Math.random() - 0.3) * (o.up ?? 70),
         life: (o.life ?? 0.45) * (0.6 + Math.random() * 0.8), t: 0,
-        size: (o.size ?? 2.6) * (0.6 + Math.random() * 0.8), color, grav: o.grav ?? 90,
+        size: (o.size ?? 2.6) * (0.6 + Math.random() * 0.8), color, grav: o.grav ?? 90, soft: o.soft,
       });
     }
+  }
+
+  dust(x, y, n = 3, dir) {
+    this.burst(x, y, 0x9c93a8, n, { z: 2, up: 26, speed: 34, grav: -6, size: 3.2, life: 0.45, soft: true, dir, spread: 1.4 });
+  }
+
+  // a fading copy of a character's current pose
+  ghost(rig, color, life = 0.24, alpha = 0.5) {
+    if (this.settings.quality === 'low' || this.ghosts.length >= 14) return;
+    const g = new Graphics(rig.g.context.clone());
+    g.position.copyFrom(rig.g.position);
+    g.zIndex = rig.g.zIndex - 1;
+    g.tint = color;
+    g.alpha = alpha;
+    g.isRig = true;
+    this.actors.addChild(g);
+    this.ghosts.push({ g, t: 0, life, alpha });
   }
 
   ring(x, y, r, color, life = 0.35, width = 4) {
@@ -547,18 +398,22 @@ export class Scene {
   // ---------- per-frame ----------
   get baseZoom() {
     const { width, height } = this.app.screen;
-    return clamp(Math.min(height / 405, width / 715), 0.55, 2.2);
+    return clamp(Math.min(height / 362, width / 660), 0.55, 2.2);
   }
 
   follow(dt, x, y, ax, ay) {
     const c = this.cam;
-    c.x += (x + ax - c.x) * damp(6, dt);
-    c.y += (y * SQUASH + ay - 18 - c.y) * damp(6, dt);
+    // the look-ahead eases in separately, so turning never snaps the view
+    c.ax = (c.ax ?? 0) + (ax - (c.ax ?? 0)) * damp(3.2, dt);
+    c.ay = (c.ay ?? 0) + (ay - (c.ay ?? 0)) * damp(3.2, dt);
+    c.x += (x + c.ax - c.x) * damp(9, dt);
+    c.y += (y * SQUASH + c.ay - 18 - c.y) * damp(9, dt);
   }
 
   snap(x, y) {
     this.cam.x = x;
     this.cam.y = y * SQUASH - 18;
+    this.cam.ax = this.cam.ay = 0;
   }
 
   begin() {
@@ -593,18 +448,14 @@ export class Scene {
     const vh = height / zoom / 2 + 260;
     for (const t of this.level.torches) {
       if (Math.abs(t.x - c.x) > vw || Math.abs(t.y * SQUASH - c.y) > vh) continue;
-      const base = t.brazier ? 14 : 30;
-      this.over.rect(t.x - 2, t.y * SQUASH - base, 4, base).fill(0x2b2028);
-      this.over.ellipse(t.x, t.y * SQUASH - base, t.brazier ? 10 : 5, 3).fill(0x5a4650);
-      if (!t.lit) continue;
       const col = this.level.theme === 'crypt' ? 0x9a7bff : 0xff9a3c;
-      const f = 1 + Math.sin(this.time * 13 + t.x) * 0.12 + Math.sin(this.time * 7.3 + t.y) * 0.1;
-      this.glow(t.x, t.y, 64 * f, col, 0.3, base + 6);
-      this.glow(t.x, t.y, 130 * f, col, 0.1);
-      const y = t.y * SQUASH - base - 2;
-      this.fx.poly([t.x - 5 * f, y, t.x + Math.sin(this.time * 9 + t.x) * 3, y - 17 * f, t.x + 5 * f, y]).fill({ color: col, alpha: 0.9 });
-      this.fx.circle(t.x, y - 3, 3.4 * f).fill({ color: 0xfff0c0, alpha: 0.95 });
-      if (Math.random() < realDt * 4) this.burst(t.x, t.y, col, 1, { z: base + 8, speed: 12, grav: -30, life: 1.1, size: 1.4 });
+      const base = drawTorch(this.over, this.fx, t, this.time, col);
+      if (!t.lit) continue;
+      const height = t.y * SQUASH - base;
+      const f = 1 + Math.sin(this.time * 13 + t.x) * 0.1 + Math.sin(this.time * 7.3 + t.y) * 0.08;
+      this.glow(t.x, t.y, 46 * f, col, 0.34, height + 8);
+      this.glow(t.x, t.y, 120 * f, col, 0.13);
+      if (Math.random() < realDt * 4) this.burst(t.x, t.y, col, 1, { z: height + 8, speed: 12, grav: -30, life: 1.1, size: 1.4 });
     }
 
     // drifting spirit motes around the camera
@@ -629,7 +480,17 @@ export class Scene {
       p.vx *= 1 - 2.5 * dt;
       p.vy *= 1 - 2.5 * dt;
       const k = 1 - p.t / p.life;
-      this.fx.circle(p.x, p.y * SQUASH - p.z, p.size * k).fill({ color: p.color, alpha: 0.35 + 0.6 * k });
+      if (p.soft) this.fx.circle(p.x, p.y * SQUASH - p.z, p.size * (1.8 - k)).fill({ color: p.color, alpha: 0.2 * k });
+      else this.fx.circle(p.x, p.y * SQUASH - p.z, p.size * k).fill({ color: p.color, alpha: 0.35 + 0.6 * k });
+    }
+    for (let i = this.ghosts.length - 1; i >= 0; i--) {
+      const q = this.ghosts[i];
+      q.t += dt;
+      q.g.alpha = q.alpha * Math.max(0, 1 - q.t / q.life);
+      if (q.t >= q.life) {
+        q.g.destroy({ context: true });
+        this.ghosts.splice(i, 1);
+      }
     }
     for (let i = this.rings.length - 1; i >= 0; i--) {
       const r = this.rings[i];

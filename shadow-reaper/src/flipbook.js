@@ -11,7 +11,7 @@ function frames(name) {
   const info = sheets[name];
   const cut = (key) => {
     const source = Texture.from(ART[key]).source;
-    const count = Math.max(...['walk', 'attack', 'fall'].map((k) => (info[k] ? info[k][0] + info[k][1] : 0)));
+    const count = Math.max(...['walk', 'attack', 'fall', 'crouch', 'dodge'].map((k) => (info[k] ? info[k][0] + info[k][1] : 0)));
     return Array.from({ length: count }, (_, i) => new Texture({
       source,
       frame: new Rectangle((i % info.cols) * info.w, Math.floor(i / info.cols) * info.h, info.w, info.h),
@@ -51,6 +51,8 @@ export function paintFlipbook(rig, sheet) {
         squash = 1 - down * 0.25;
       }
     }
+  } else if (s.roll >= 0 && info.dodge) {
+    frame = info.dodge[0] + Math.min(info.dodge[1] - 1, Math.floor(s.roll * info.dodge[1]));
   } else if (s.move && s.move === rig.moveRef) {
     // the painted strike (frames 6-8) lands exactly inside the move's hit window
     const [h0, h1] = s.move.hit;
@@ -58,6 +60,10 @@ export function paintFlipbook(rig, sheet) {
     const t = Math.min(0.999, s.t);
     const f = t < h0 ? (t / h0) * from : t < h1 ? from + ((t - h0) / (h1 - h0)) * (to - from) : to + ((t - h1) / (1 - h1)) * (hitN - to);
     frame = hitAt + Math.min(hitN - 1, Math.floor(f));
+  } else if (rig.crouch > 0.5 && info.crouch) {
+    // the last three frames hold still; the ones before them creep
+    const still = info.crouch[1] - 3;
+    frame = info.crouch[0] + (rig.move > 0.3 ? Math.floor(rig.phase * still) % still : still + (Math.floor(rig.time * 2) % 3));
   } else if (rig.move > 0.4) {
     frame = walkAt + (Math.floor(rig.phase * walkN) % walkN);
   } else {
@@ -67,12 +73,12 @@ export function paintFlipbook(rig, sheet) {
 
   const height = st.height ?? st.frameHeight;
   const k = height / info.tall;
-  // no painted tumble or crouch: the figure ducks, and a dodge rolls it over
+  // without painted frames the figure ducks, and a dodge rolls it over
   let lift = 0;
   let pivot = info.ay;
   if (s.dead < 0) {
-    squash *= 1 - rig.crouch * 0.14;
-    if (s.roll >= 0) {
+    if (!info.crouch) squash *= 1 - rig.crouch * 0.14;
+    if (s.roll >= 0 && !info.dodge) {
       tilt = s.roll * Math.PI * 2 * rig.flip;
       lift = height * 0.36;
       pivot = info.ay - info.tall * 0.42;

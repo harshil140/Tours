@@ -24,10 +24,9 @@ The hero has whole painted frames with the daggers; with other weapons the joint
 
 ## Next improvements (from a review of the current build)
 
-1. Painted crouch and dodge frames for the hero (prompts written).
-2. Painted frames for the other weapons, so switching keeps the solid hero.
-3. Up and down facing for characters.
-4. An on-screen arrow pointing to the objective or extraction rift.
-5. Turn the text tutorial into a short playable one.
-6. A real play-through of the boss fights and difficulty tuning on a phone.
+1. Painted frames for the other weapons, so switching keeps the solid hero.
+2. Up and down facing for characters.
+3. An on-screen arrow pointing to the objective or extraction rift.
+4. Turn the text tutorial into a short playable one.
+5. A real play-through of the boss fights and difficulty tuning on a phone.
 

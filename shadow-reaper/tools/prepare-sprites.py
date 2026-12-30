@@ -1,4 +1,5 @@
-# Turns frame-animation sheets (4x4 cells of walk / attack / fall) into compact
+# Turns frame-animation sheets (4x4 cells of walk / attack / fall, and the
+# hero's crouch / dodge) into compact
 # atlases for src/flipbook.js, and the relic icons into one card-art sheet.
 # Usage: python3 -I tools/prepare-sprites.py <folder holding the unpacked packs>
 import sys, os, json, glob
@@ -40,6 +41,27 @@ def unwhite(im):
     return Image.merge('RGBA', (r, g, b, a))
 
 
+def defringe(im):
+    """Peel the speckled white and pink rim a rough background removal leaves."""
+    r, g, b, a = im.split()
+    a = a.point(lambda v: 255 if v > 150 else 0)
+    light = Image.merge('RGB', (r, g, b)).convert('L').point(lambda v: 255 if v > 138 else 0)
+    for _ in range(7):
+        edge = ImageChops.subtract(a, a.filter(ImageFilter.MinFilter(3)))
+        a = ImageChops.subtract(a, ImageChops.darker(edge, light))
+    # drop stray specks
+    a = ImageChops.darker(a, a.filter(ImageFilter.MinFilter(5)).filter(ImageFilter.MaxFilter(7)))
+    return Image.merge('RGBA', (r, g, b, a.filter(ImageFilter.GaussianBlur(0.7))))
+
+
+def aligned(frames, ground, middle):
+    """Move a whole sheet so its figure stands where the walk sheet's does."""
+    boxes = [solid(f) for f in frames]
+    dy = ground - sorted(b[3] for b in boxes)[len(boxes) // 2]
+    dx = round(middle - sum((b[0] + b[2]) / 2 for b in boxes) / len(boxes))
+    return [ImageChops.offset(f, dx, dy) for f in frames]
+
+
 def solid(im):
     return im.getchannel('A').point(lambda v: 255 if v > 40 else 0).getbbox()
 
@@ -52,6 +74,14 @@ for name, (folder, sheet, tall) in CHARS.items():
         anims['walk'] = anims['walk'][:15]
         for kind in ('attack', 'fall'):
             anims[kind][15] = anims[kind][14]
+        base = [solid(f) for f in anims['walk']]
+        ground = sorted(b[3] for b in base)[len(base) // 2]
+        middle = sum((b[0] + b[2]) / 2 for b in base) / len(base)
+        low = [defringe(f) for f in cells(find(folder, f'crouch_{sheet}.png'))]
+        low = aligned(low[:15], ground, middle)
+        # 10 frames of creeping, then 3 of holding still
+        anims['crouch'] = low[1:11] + low[12:15]
+        anims['dodge'] = aligned([defringe(f) for f in cells(find(folder, f'dodge_{sheet}.png'))[:15]], ground, middle)
         for kind, frames in anims.items():
             for n, f in enumerate(frames):
                 r, g, b, a = f.split()

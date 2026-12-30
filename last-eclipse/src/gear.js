@@ -38,7 +38,7 @@
     icebow: W('Crystal Bow', 'ice', 'arrow', .6, 15, 7, 'Arrows of ice that chill whole rows.', ['Crystal Rain', 'strike', [9, 8, 7, 5], 'icesword'], ['Frozen Heart', 'hurt', [12, 12, 9, 5], 'frost'], { fx: { chill: 1, freeze: .06 } }),
     venombow: W('Thorn Bow', 'poison', 'arrow', .55, 14, 7, 'Every arrow is poisoned.', ['Marsh Rain', 'strike', [10, 9, 7, 5], 'mist'], ['Spreading Thorns', 'kill', [30, 30, 22, 12], 'wave'], { fx: { poison: 1, pd: 5 } }),
     tonfa: W('Starlight Tonfa', 'storm', 'cross', .46, 16, 2.1, 'A flurry of blue blows.', ['Combo', 'strike', [6, 5, 4, 3], 'echo'], ['Flash Step', 'run', [30, 30, 22, 12], 'bolt'], { crit: 6 }),
-    kusari: W('Crimson Chain Sickle', 'shadow', 'sweep', .74, 19, 3.1, 'The sickle is thrown on its chain. What it cuts gives you life back.', ['Cyclone', 'strike', [7, 6, 5, 3], 'whirl'], ['Anchor', 'timer', [10, 10, 8, 5], 'still'], {}),
+    kusari: W('Crimson Chain Sickle', 'shadow', 'sweep', .74, 19, 3.1, 'A thrown sickle that drinks life.', ['Cyclone', 'strike', [7, 6, 5, 3], 'whirl'], ['Anchor', 'timer', [10, 10, 8, 5], 'still'], {}),
     naginata: W('Jade Naginata', 'wind', 'sweep', .7, 22, 3.0, 'Long green sweeps, quick as wind.', ['Dragon’s Coil', 'strike', [6, 5, 4, 3], 'whirl'], ['Jade Oath', 'kill', [30, 30, 22, 14], 'ult'], {}),
     chakram: W('Violet Chakrams', 'moon', 'wave', .75, 17, 5, 'Discs that fly out and come back.', ['Orbit', 'strike', [7, 6, 5, 4], 'star'], ['Moonrise', 'crit', [12, 12, 18, 28], 'wave'], { back: true }),
     sabre: N('Thornrose Sabre', 'shadow', 'sweep', .62, 20, 2.6, 'Quick, wide cuts in a storm of rose petals.', { look: 'rose' }),

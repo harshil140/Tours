@@ -27,7 +27,7 @@ export function paintCloak(rig, c, add, shared) {
         const k = col / (COLS - 1) - 0.5;
         const wave = Math.sin(rig.time * 4.2 - v * 4 + col * 1.9) * (0.7 + rig.move * 1.4) * v;
         const fold = (col % 2 ? -1.5 : 0.6) * v;
-        const rr = k * lerp(14.5, 19, v) * b * (st.paint ? 0.74 : 1) + tr * v + wave * 0.5;
+        const rr = k * lerp(14.5, 19, v) * b * (st.paint ? (st.cape ?? 0.74) : 1) + tr * v + wave * 0.5;
         const f = -4.6 + (tf + 4) * Math.pow(v, 1.35) + wave + fold;
         const uu = lerp(41.5, hemZ + (col % 2 ? 3.2 : 0) + (col === 0 || col === COLS - 1 ? 2 : 0), v);
         line.push(v < 0.3 ? U(f, rr, lerp(41.5, 36, v / 0.3)) : P([f, rr, uu]));

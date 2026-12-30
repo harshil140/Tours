@@ -10,9 +10,9 @@
    statues, obelisks, carved walls, floor inlays, remains and treasure.
 5. Painted art: floor, walls, sarcophagus, statue, column and title screen.
    Skeletons replaced by broken pottery and fallen masks.
-6. Painted characters: jointed hero (and the ranks that share that body), frame-animated enemies, painted upgrade relics.
+6. Painted characters: jointed hero (and the ranks that share that body) and Hollow King, frame-animated enemies, painted upgrade relics.
 
-Still code-drawn: the Hollow King and every weapon except the daggers.
+Still code-drawn: every weapon except the daggers and the Hollow King's scythe.
 
 ## Next candidates (order to follow playtest feedback)
 - Atmosphere: chains, collapsing masonry, water reflections, per-theme weather.

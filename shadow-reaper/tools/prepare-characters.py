@@ -1,6 +1,6 @@
 # Cuts the hero turnaround painting into jointed body parts, packed
 # into one atlas (src/art/<name>.webp + .json) for src/puppet.js.
-# Usage: python3 -I tools/prepare-characters.py <folder with hero.png>
+# Usage: python3 -I tools/prepare-characters.py <folder with hero.png and king.png>
 import sys, os, json, math
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageEnhance
 
@@ -48,6 +48,41 @@ HERO = {
     'weapon': ('side', '410,646 447,668 428,696 398,760 398,836 375,838 345,812 320,872 300,918 255,958 215,1032 150,1082 44,1114 100,1068 170,976 205,944 250,874 290,844 335,770 380,694', '372,768', '48,1112'),
 }
 
+# The Hollow King's painting. Points here are read off a 2000px-wide copy of it,
+# measured from the corner of each view.
+KING = {
+    'front': {
+        'head': ('180,40 258,15 340,40 340,150 352,225 310,270 258,285 200,270 160,228 178,150', '258,250', '258,25', 0),
+        'torso': ('150,240 365,240 372,330 385,420 360,520 355,600 160,600 162,540 140,420 145,330', '258,580', '258,260', 0),
+        'pelvis': ('140,555 380,555 432,740 425,790 380,830 340,805 262,882 195,815 135,832 90,780 110,670', '258,560', '258,860', 0),
+        'uarm': ('110,200 180,240 172,330 142,420 122,480 108,520 42,500 40,420 15,330 55,255', '110,300', '76,505', -1),
+        'farm': ('20,468 68,498 114,522 88,635 76,700 86,722 68,762 30,758 8,700 5,630 10,545', '76,505', '45,690', -1),
+        'thigh': ('110,790 228,810 222,872 202,920 204,965 100,965 105,870', '180,775', '148,925', -1),
+        'shin': ('95,925 208,930 207,1000 182,1080 172,1200 145,1242 55,1248 45,1225 82,1180 100,1080 84,990', '148,925', '118,1180', -1),
+    },
+    'back': {
+        'head': ('180,40 262,15 345,40 345,150 358,228 300,252 228,252 168,230 185,150', '262,245', '262,25', 0),
+        'torso': ('150,235 375,235 385,330 380,420 366,520 370,600 155,600 160,520 140,420 140,330', '262,580', '262,260', 0),
+        'pelvis': ('148,555 372,555 432,760 425,790 380,832 340,810 262,882 190,815 140,832 95,780 110,680', '262,560', '262,860', 0),
+        'uarm': ('140,200 192,250 168,340 142,420 122,500 106,530 45,512 42,420 18,330 60,255', '105,300', '80,505', -1),
+        'farm': ('18,472 70,500 114,525 92,630 76,700 88,725 72,762 34,757 8,700 6,630 12,548', '80,505', '46,690', -1),
+        'thigh': ('115,790 232,810 232,880 207,920 212,965 108,965 108,870', '180,775', '156,925', -1),
+        'shin': ('88,928 212,930 207,1010 182,1050 172,1120 168,1222 132,1242 68,1232 60,1188 106,1150 106,1050 86,1000', '156,925', '122,1180', -1),
+    },
+    'side': {
+        'head': ('168,45 250,20 345,22 352,130 338,220 322,262 262,272 200,238 150,200 176,130', '240,248', '240,30', 0),
+        'torso': ('150,240 300,240 356,330 354,420 346,520 358,580 340,602 168,602 112,480 105,330', '260,580', '250,268', 0),
+        'uarm': ('135,212 232,208 288,322 270,348 215,362 226,420 202,482 120,502 114,360 98,340 108,258', '185,268', '156,505', 0),
+        'farm': ('118,478 182,488 218,540 238,650 262,700 272,742 242,762 198,752 190,690 150,640 104,522', '156,505', '215,700', 0),
+        'thigh': ('155,788 272,820 277,862 256,902 217,962 143,948 164,860', '210,775', '194,932', 0),
+        'shin': ('128,912 220,930 266,898 272,952 222,1050 207,1140 242,1190 298,1215 288,1248 198,1254 118,1218 126,1150 130,1050 108,1000', '194,932', '156,1192', 0),
+    },
+    # held near the top third; the far joint is the neck of the blade
+    'weapon': ('12,160 80,95 200,56 326,68 346,96 362,92 375,30 386,98 380,122 408,106 440,158 452,222 420,184 396,184 376,210 378,222 358,248 340,292 340,332 322,412 304,520 266,900 256,1050 250,1100 256,1130 246,1168 256,1176 218,1240 190,1170 212,1138 208,1098 222,1092 226,1048 240,900 268,540 266,498 280,400 286,320 294,258 312,228 306,196 322,172 290,172 180,134 80,138', '290,520', '345,170'),
+}
+KING_ORIGIN = {'front': (100, 40), 'side': (700, 40), 'back': (1150, 40), 'weapon': (1520, 40)}
+
+
 def keyed(img, key):
     r, g, b = img.convert('RGB').split()
     if key == 'green':
@@ -63,34 +98,27 @@ def keyed(img, key):
     return Image.merge('RGBA', (r, g, b, alpha))
 
 
-def src(view, p):
-    ox, oy = ORIGIN[view]
-    return (ox + p[0] / 2, oy + p[1] / 2)
-
-
-def poly(draw, view, text, **kw):
-    draw.polygon([src(view, p) for p in P(text)], **kw)
-
-
-def cut(img, view, outline, a, b):
+def cut(img, at, outline, a, b, scale):
     """Cut one part and turn it so the line from a to b points straight down."""
     mask = Image.new('L', img.size, 0)
-    poly(ImageDraw.Draw(mask), view, outline, fill=255)
+    ImageDraw.Draw(mask).polygon([at(p) for p in P(outline)], fill=255)
     part = img.copy()
     part.putalpha(ImageChops.darker(img.getchannel('A'), mask))
-    a, b = src(view, P(a)[0]), src(view, P(b)[0])
-    big = Image.new('RGBA', (900, 900), (0, 0, 0, 0))
-    big.paste(part, (round(450 - a[0]), round(450 - a[1])))
+    a, b = at(P(a)[0]), at(P(b)[0])
+    x0, y0, x1, y1 = part.getchannel('A').getbbox()
+    half = int(max(math.dist(a, (x, y)) for x in (x0, x1) for y in (y0, y1))) + 8
+    big = Image.new('RGBA', (half * 2, half * 2), (0, 0, 0, 0))
+    big.paste(part, (round(half - a[0]), round(half - a[1])))
     turn = math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])) - 90
-    big = big.rotate(turn, Image.BICUBIC, center=(450, 450))
-    small = big.resize((round(900 * SCALE), round(900 * SCALE)), Image.LANCZOS)
+    big = big.rotate(turn, Image.BICUBIC, center=(half, half))
+    small = big.resize((round(half * 2 * scale), round(half * 2 * scale)), Image.LANCZOS)
     alpha = small.getchannel('A').point(lambda v: 0 if v < 24 else v)
     small.putalpha(alpha)
     x0, y0, x1, y1 = alpha.getbbox()
     pad = RIM + 1
     box = (x0 - pad, y0 - pad, x1 + pad, y1 + pad)
-    c = 450 * SCALE
-    return small.crop(box), (c - box[0], c - box[1]), math.dist(a, b) * SCALE
+    c = half * scale
+    return small.crop(box), (c - box[0], c - box[1]), math.dist(a, b) * scale
 
 
 def rim_of(part):
@@ -99,23 +127,26 @@ def rim_of(part):
     return Image.merge('RGBA', (white, white, white, fat))
 
 
-def build(name, file, key, spec, brighten=1.0):
+def build(name, file, key, spec, mapping, scale, brighten=1.0):
     img = keyed(Image.open(os.path.join(SRC, file)), key)
     rgb = ImageEnhance.Brightness(img.convert('RGB')).enhance(brighten)
     img = Image.merge('RGBA', (*rgb.split(), img.getchannel('A')))
     parts = {}
     for view in ('front', 'back', 'side'):
         for part, (outline, a, b, side) in spec[view].items():
-            parts[f'{view}.{part}'] = (*cut(img, view, outline, a, b), side)
-    view, outline, a, b = spec['weapon']
-    parts['weapon'] = (*cut(img, view, outline, a, b), 0)
+            parts[f'{view}.{part}'] = (*cut(img, mapping(img, view), outline, a, b, scale), side)
+    if name == 'hero':
+        view, outline, a, b = spec['weapon']
+    else:
+        view, (outline, a, b) = 'weapon', spec['weapon']
+    parts['weapon'] = (*cut(img, mapping(img, view), outline, a, b, scale), 0)
     # shelf packing, each part beside its rim
     tiles = []
     for key_, (im, anchor, length, side) in parts.items():
         tiles.append((key_, im, anchor, length, side))
         tiles.append((key_ + '.rim', rim_of(im), anchor, length, side))
     tiles.sort(key=lambda t: -t[1].height)
-    width, x, y, row, frames = 640, 0, 0, 0, {}
+    width, x, y, row, frames = 800, 0, 0, 0, {}
     places = []
     for k, im, anchor, length, side in tiles:
         if x + im.width > width:
@@ -133,4 +164,16 @@ def build(name, file, key, spec, brighten=1.0):
     print(name, atlas.size, os.path.getsize(os.path.join(OUT, name + '.webp')) // 1024, 'KB')
 
 
-build('hero', 'hero.png', 'green', HERO, brighten=1.28)
+def hero_points(img, view):
+    ox, oy = ORIGIN[view]
+    return lambda p: (ox + p[0] / 2, oy + p[1] / 2)
+
+
+def king_points(img, view):
+    ox, oy = KING_ORIGIN[view]
+    k = img.width / 2000
+    return lambda p: ((ox + p[0]) * k, (oy + p[1]) * k)
+
+
+build('hero', 'hero.png', 'green', HERO, hero_points, 0.34, brighten=1.28)
+build('king', 'king.png', 'green', KING, king_points, 0.216, brighten=1.3)

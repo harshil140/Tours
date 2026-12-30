@@ -7,12 +7,13 @@ import { paintWeapon } from './gear.js';
 import { paintCloak } from './body.js';
 import { mix } from './art.js';
 import heroFrames from './art/hero.json';
+import kingFrames from './art/king.json';
 
 const D2R = Math.PI / 180;
-const FRAMES = { hero: heroFrames };
+const FRAMES = { hero: heroFrames, king: kingFrames };
 // world units per atlas pixel
-const SIZE = { hero: 0.222 };
-const ownWeapon = { hero: 'dagger' };
+const SIZE = { hero: 0.222, king: 0.173 };
+const ownWeapon = { hero: 'dagger', king: 'scythe' };
 const cache = {};
 
 function atlas(name) {
@@ -82,7 +83,8 @@ export function paintPuppet(rig, c) {
   const sway = Math.sin(rig.time * 2.2) * 0.25 * (1 - rig.move);
   bone(chest.d + 1.5, `${view}.head`, U(0.6, 0, 41), U(1 + lean * 2 + sway, 0, 51.5), { min: 0.85, wide: st.head ?? 1 });
 
-  if (st.cloak != null) paintCloak(rig, c, add);
+  // a long cape would hide the King's painted back, which has its own mantle
+  if (st.cloak != null && !(view === 'back' && st.paint === 'king')) paintCloak(rig, c, add);
 
   // ---------- arms, hands, weapons ----------
   const two = rig.weapon?.hands === 'two';
@@ -135,7 +137,7 @@ export function paintPuppet(rig, c) {
     sock.x = tip.x;
     sock.y = tip.y;
     const front = Math.max(Ha.d, tip.d) + 0.1;
-    if (w.blade === ownWeapon[st.paint] || (st.paint === 'hero' && w.blade === 'mirror')) bone(front, 'weapon', Ha, tip, { min: 0.5, wide: limb.side });
+    if (w.blade === ownWeapon[st.paint] || (st.paint === 'hero' && w.blade === 'mirror')) bone(front, 'weapon', Ha, tip, w.blade === 'scythe' ? { min: 0.75, wide: cos < 0 ? -1 : 1 } : { min: 0.5, wide: limb.side });
     else add(front, () => paintWeapon(rig, w, at, len, S, s));
   }
 

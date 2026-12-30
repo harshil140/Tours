@@ -333,6 +333,8 @@ export class Abilities {
         if (e.push) e.push(Math.atan2(e.y - p.y, e.x - p.x), 260);
       }
       g.scene.burst(p.x, p.y, p.weapon.color, 40, { speed: 260 });
+      g.scene.slash(p.x, p.y, p.facing, 115, p.weapon.color, { sweep: 6.2, life: 0.4 });
+      g.scene.slash(p.x, p.y, p.facing + Math.PI, 80, p.weapon.color, { sweep: 6.2, flip: -1, life: 0.34 });
       g.scene.shake(8);
       g.hitstop(0.06);
     } else if (id === 'nova') {

@@ -127,6 +127,9 @@ export class Scene {
     this.life = new Life((name, k) => this.sound?.(name, k));
     this.rings = [];
     this.bolts = [];
+    this.arcs = [];
+    this.stars = [];
+    this.streaks = [];
     this.numbers = [];
     this.textPool = [];
     this.glowPool = [];
@@ -183,6 +186,7 @@ export class Scene {
     this.textures = [];
     this.wallSprites.clear();
     this.particles.length = this.rings.length = this.bolts.length = 0;
+    this.arcs.length = this.stars.length = this.streaks.length = 0;
     for (const n of this.numbers) n.text.visible = false;
     this.textPool.push(...this.numbers.map((n) => n.text));
     this.numbers.length = 0;
@@ -695,6 +699,81 @@ export class Scene {
     this.rings.push({ x, y, r, color, life, t: 0, width });
   }
 
+  // a great crescent of light sweeping through the strike
+  slash(x, y, angle, radius, color, { flip = 1, sweep = 2.6, life = 0.24 } = {}) {
+    this.arcs.push({ x, y, angle, radius, color, flip, sweep, life, t: 0 });
+  }
+
+  // the flash where a blow lands
+  star(x, y, color, size = 30) {
+    this.stars.push({ x, y, color, size, a: Math.random() * TAU, t: 0, life: 0.2 });
+  }
+
+  // a blade of light along the line of a dash
+  streak(from, to, color) {
+    this.streaks.push({ ax: from.x, ay: from.y, bx: to.x, by: to.y, color, t: 0, life: 0.32 });
+  }
+
+  updateStrikes(dt) {
+    const g = this.over, fx = this.fx;
+    for (let i = this.arcs.length - 1; i >= 0; i--) {
+      const s = this.arcs[i];
+      s.t += dt;
+      const k = s.t / s.life;
+      if (k >= 1) { this.arcs.splice(i, 1); continue; }
+      const head = Math.min(1, k * 2.4), tail = Math.max(0, k * 1.7 - 0.7);
+      const blade = (inner, width) => {
+        const outer = [], back = [];
+        for (let n = 0; n <= 18; n++) {
+          const u = tail + ((head - tail) * n) / 18;
+          const a = s.angle + s.flip * s.sweep * (u - 0.5);
+          const thick = s.radius * width * Math.sin((n / 18) * Math.PI) ** 0.7;
+          const c = Math.cos(a), d = Math.sin(a);
+          outer.push(s.x + c * s.radius * inner, (s.y + d * s.radius * inner) * SQUASH - 20);
+          back.unshift(s.x + c * (s.radius * inner - thick), (s.y + d * (s.radius * inner - thick)) * SQUASH - 20);
+        }
+        return outer.concat(back);
+      };
+      const a = 1 - k * k;
+      g.poly(blade(1, 0.5)).fill({ color: s.color, alpha: 0.75 * a });
+      fx.poly(blade(1.08, 0.7)).fill({ color: s.color, alpha: 0.3 * a });
+      g.poly(blade(0.99, 0.2)).fill({ color: 0xffffff, alpha: a });
+    }
+    for (let i = this.stars.length - 1; i >= 0; i--) {
+      const s = this.stars[i];
+      s.t += dt;
+      const k = s.t / s.life;
+      if (k >= 1) { this.stars.splice(i, 1); continue; }
+      const cy = s.y * SQUASH - 22, r = s.size * (0.55 + k * 0.8);
+      const spikes = (scale) => {
+        const pts = [];
+        for (let n = 0; n < 16; n++) {
+          const q = s.a + (n / 16) * TAU, d = r * scale * (n % 2 ? 0.16 : n % 4 ? 0.55 : 1) * (n % 2 ? 1 - k : 1);
+          pts.push(s.x + Math.cos(q) * d, cy + Math.sin(q) * d);
+        }
+        return pts;
+      };
+      g.poly(spikes(1.2)).fill({ color: s.color, alpha: 0.85 * (1 - k) });
+      g.poly(spikes(0.75)).fill({ color: 0xffffff, alpha: 1 - k * k });
+    }
+    for (let i = this.streaks.length - 1; i >= 0; i--) {
+      const s = this.streaks[i];
+      s.t += dt;
+      const k = s.t / s.life;
+      if (k >= 1) { this.streaks.splice(i, 1); continue; }
+      const ay = s.ay * SQUASH - 22, by = s.by * SQUASH - 22;
+      const len = Math.hypot(s.bx - s.ax, by - ay) || 1;
+      const nx = -(by - ay) / len, ny = (s.bx - s.ax) / len;
+      // it runs on past the target, thick in the middle and needle sharp
+      const ex = s.bx + (s.bx - s.ax) * 0.25, ey = by + (by - ay) * 0.25;
+      const mx = (s.ax + ex) / 2, my = (ay + ey) / 2;
+      const lens = (w) => [s.ax, ay, mx + nx * w, my + ny * w, ex, ey, mx - nx * w, my - ny * w];
+      g.poly(lens(11 * (1 - k))).fill({ color: s.color, alpha: 0.85 * (1 - k) });
+      fx.poly(lens(22 * (1 - k))).fill({ color: s.color, alpha: 0.3 * (1 - k) });
+      g.poly(lens(3.5 * (1 - k))).fill({ color: 0xffffff, alpha: 1 - k });
+    }
+  }
+
   bolt(a, b, color) {
     const pts = [];
     const n = 8;
@@ -885,6 +964,7 @@ export class Scene {
         this.ghosts.splice(i, 1);
       }
     }
+    this.updateStrikes(dt);
     this.updateSmoke(dt);
     this.water(dt);
     this.impacts.update(dt, this.decals, this.fx, (d) => this.dust(d.x, d.y, 2));

@@ -488,6 +488,7 @@ export class Game {
       sc.impacts.hit(e.x, e.y, a, o.crit ? 0xffe0a0 : this.player.weapon.color, material, hard, sc.settings.quality === 'low');
       sc.burst(e.x, e.y, material === 'spirit' ? 0x80d0ff : material === 'metal' ? 0xffc060 : 0xc8b8f0, hard ? 8 : 5, { dir: a, spread: 1, speed: 90, grav: 220 });
       e.rig.flinch(a, hard ? 1.2 : 0.75);
+      sc.star(e.x, e.y, o.crit ? 0xffd860 : this.player.weapon.color, hard ? 36 : 24);
       if (material === 'metal' && o.source === 'weapon') this.audio.sfx('spark');
       sc.glow(e.x, e.y, 36, 0xffffff, 0.8, 30);
       this.audio.sfx(o.crit ? 'crit' : 'hit');

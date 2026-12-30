@@ -7,7 +7,7 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const lerp = THREE.MathUtils.lerp;
 const ease = (t) => t * t * (3 - 2 * t);
 
-const ramp = new THREE.DataTexture(new Uint8Array([70, 125, 195, 255]), 4, 1, THREE.RedFormat);
+const ramp = new THREE.DataTexture(new Uint8Array([150, 150, 255, 255]), 4, 1, THREE.RedFormat);
 ramp.needsUpdate = true;
 // toon shading with a violet rim so he reads against dark floors
 function toon(color, rim = 0.55) {
@@ -24,7 +24,7 @@ function toon(color, rim = 0.55) {
 const ink = new THREE.ShaderMaterial({
   side: THREE.BackSide,
   vertexShader: `void main(){ vec3 n = normalize(normalMatrix * normal);
-    vec4 p = modelViewMatrix * vec4(position,1.0); p.xy += n.xy * 0.012;
+    vec4 p = modelViewMatrix * vec4(position,1.0); p.xy += n.xy * 0.026;
     gl_Position = projectionMatrix * p; }`,
   fragmentShader: `void main(){ gl_FragColor = vec4(0.035,0.025,0.06,1.0); }`,
 });
@@ -108,7 +108,7 @@ export function buildHero(o = null) {
 
   const neck = group(spine, 0, 0.52, 0);
   const head = group(neck, 0, 0.13, 0.025);
-  head.scale.setScalar(1.22);
+  head.scale.setScalar(1.5);
   part(head, ball(0.108), M.void, 0, 0.01, 0);
   // the hood: an open shell with a peak and a drape over the shoulders
   const hood = part(head, new THREE.SphereGeometry(0.148, 22, 16, Math.PI / 2 + 1.12, TAU - 2.24, 0, Math.PI * 0.82), M.hood, 0, 0.038, -0.022);
@@ -401,6 +401,15 @@ export function buildHero(o = null) {
     feet({ z: -0.12 - k * 0.1, spread: 0.12 }, { z: 0.14 + k * 0.22, spread: 0.12 });
     if (o.cape) drape(0.2 + k * 0.4, 0.03, t * 6);
   }
+
+  // strip the small gear: at play size it only reads as noise
+  const hands = arms.map((a) => a.hand);
+  root.traverse((m) => {
+    if (!m.isMesh || m.material === ink) return;
+    let inHand = false;
+    for (let p = m.parent; p; p = p.parent) if (hands.includes(p)) inHand = true;
+    if (!inHand && (m.material === M.leather || (m.material === M.trim && m.geometry.type === 'TorusGeometry'))) m.visible = false;
+  });
 
   return {
     root,

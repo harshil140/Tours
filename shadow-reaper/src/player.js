@@ -13,7 +13,7 @@ export const SKINS = {
 };
 
 export const playerStyle = (skin) => ({
-  ...SKINS[skin], arms: 0x2a2244, boots: 0x1a1428, hands: 0x4a3c66, face: 0x0a0712, pauldron: SKINS[skin].hood, paint: 'hero', frames: 'reaper', frameHeight: 66, gait: { walk: 53, run: 90, creep: 38 }, frameOutline: mix(SKINS[skin].trim, 0x0d0a14, 0.72), frameTint: skin === 'umbral' ? 0xffffff : mix(0xffffff, SKINS[skin].trim, 0.4), lift: 6, stride: 1.12, cloak: mix(SKINS[skin].cloak, 0x14121c, 0.45), metal: mix(SKINS[skin].hood, 0xb8b4d8, 0.3), leather: 0x3a2634, scale: 1.14, outline: 0x0b0812, edge: mix(SKINS[skin].trim, 0xffffff, 0.12),
+  ...SKINS[skin], arms: 0x2a2244, boots: 0x1a1428, hands: 0x4a3c66, face: 0x0a0712, pauldron: SKINS[skin].hood, paint: 'hero', frames: 'reaper', frameHeight: 50, gait: { walk: 40, run: 68, creep: 29 }, frameOutline: mix(SKINS[skin].trim, 0xffffff, 0.45), frameTint: skin === 'umbral' ? 0xffffff : mix(0xffffff, SKINS[skin].trim, 0.4), lift: 6, stride: 1.12, cloak: mix(SKINS[skin].cloak, 0x14121c, 0.45), metal: mix(SKINS[skin].hood, 0xb8b4d8, 0.3), leather: 0x3a2634, scale: 1.14, outline: 0x0b0812, edge: mix(SKINS[skin].trim, 0xffffff, 0.12),
 });
 
 export const baseStats = () => ({
@@ -124,7 +124,9 @@ export class Player {
     this.invuln = Math.max(this.invuln, 0.45);
     this.startMove('cast', this.weapon.moves[0]);
     const soldier = !e.def?.boss && !e.def?.elite && e.kind !== 'anchor';
-    g.scene.bolt(from, this, this.weapon.color);
+    g.scene.streak(from, this, this.weapon.color);
+    g.scene.slash(e.x, e.y, a, 62, this.weapon.color, { sweep: 4.2, life: 0.3 });
+    g.scene.star(e.x, e.y, this.weapon.color, 52);
     g.scene.ring(e.x, e.y, 46, 0xffffff, 0.25, 6);
     g.scene.burst(e.x, e.y, this.weapon.color, 22, { speed: 230, dir: a, spread: 1.6 });
     g.scene.flash(this.weapon.color, 0.18);
@@ -365,7 +367,14 @@ export class Player {
         }
         // gentle steering keeps attacks mobile
         if (mag > 0.05 && act.type !== 'assassinate') g.nav.move(this, mv.x * 34 * dt, mv.y * 34 * dt, true);
-        if (act.type === 'attack') this.strike(act, prev);
+        if (act.type === 'attack') {
+          if (!this.weapon.ranged && prev < m.hit[0] && act.t >= m.hit[0]) {
+            const big = act.heavy || m === this.weapon.heavy;
+            this.swingSide = -(this.swingSide ?? -1);
+            g.scene.slash(this.x, this.y, this.facing, Math.min(100, this.weapon.reach * (big ? 1.5 : 1.15)), this.weapon.color, { flip: this.swingSide, sweep: big ? 4.6 : 2.7, life: big ? 0.34 : 0.22 });
+          }
+          this.strike(act, prev);
+        }
         if (act.type === 'assassinate' && prev < 0.42 && act.t >= 0.42) g.resolveAssassination(act.target, act.execute);
         if (act.t >= 1) {
           this.action = null;

@@ -1,7 +1,8 @@
 // Procedural skeletal rig. Joints live in local 3D space [forward, right, up],
 // are rotated by facing and projected to the 3/4 view. Legs and arms use
 // two-bone IK; weapons are drawn from the hand bone, so they cannot detach.
-import { Graphics } from 'pixi.js';
+import { Graphics, Container, Sprite } from 'pixi.js';
+import { paintPuppet } from './puppet.js';
 import { shade } from './art.js';
 import { SQUASH } from './ik.js';
 import { paintHumanoid } from './body.js';
@@ -60,7 +61,9 @@ export function sampleMove(move, t, from, stance) {
 
 export class Rig {
   constructor(style, weapon) {
-    this.g = new Graphics();
+    this.g = new Container();
+    this.g.sortableChildren = true;
+    this.gfx = this.g.addChild(new Graphics());
     this.style = style;
     this.setWeapon(weapon);
     this.facing = Math.PI / 2;
@@ -83,6 +86,30 @@ export class Rig {
     this.arms = clonePose(this.stance);
     this.from = null;
     this.moveRef = null;
+  }
+
+  destroy() {
+    this.g.destroy({ children: true, context: true });
+  }
+
+  // a frozen copy of the current pose, for afterimages
+  snapshot() {
+    const copy = new Container();
+    copy.sortableChildren = true;
+    for (const child of this.g.children) {
+      if (!child.visible) continue;
+      let c;
+      if (child instanceof Sprite) {
+        c = new Sprite(child.texture);
+        c.anchor.copyFrom(child.anchor);
+        c.position.copyFrom(child.position);
+        c.scale.copyFrom(child.scale);
+        c.rotation = child.rotation;
+      } else c = new Graphics(child.context.clone());
+      c.zIndex = child.zIndex;
+      copy.addChild(c);
+    }
+    return copy;
   }
 
   setWeapon(weapon) {
@@ -119,7 +146,7 @@ export class Rig {
       this.moveDir = Math.atan2(s.vy, s.vx);
       // gait length follows speed; phase advances by distance, so planted
       // feet stay planted
-      const want = lerp(lerp(40, 62, this.run), 30, this.crouch);
+      const want = lerp(lerp(40, 62, this.run), 30, this.crouch) * (this.style.stride ?? 1);
       this.stride += (want - this.stride) * damp(10, dt);
       this.phase = (this.phase + (speed * dt) / (this.stride * scale)) % 1;
     } else {
@@ -184,8 +211,8 @@ export class Rig {
   }
 
   draw() {
-    const g = this.g;
-    g.clear();
+    if (this.style.paint) return this.drawHumanoid();
+    this.gfx.clear();
     if (this.style.beast) paintBeast(this);
     else this.drawHumanoid();
   }
@@ -207,7 +234,7 @@ export class Rig {
     const dead = s.dead ?? -1;
     const bob = Math.abs(Math.cos(this.phase * TAU)) * this.move * lerp(1, 2.6, this.run) + Math.sin(this.time * 2.2) * 0.5 * (1 - this.move);
     const drop = a.drop + this.crouch * 8.5 + this.run * 1.5 * this.move + Math.sin(this.land * Math.PI) * 6 + (dead >= 0 && s.knees ? smooth(clamp(dead / 0.4, 0, 1)) * 11 : 0);
-    const hipZ = 23 - drop + bob - 1;
+    const hipZ = 23 - drop + bob - 1 + (st.lift ?? 0);
     const lean = a.lean + this.crouch * 0.32 + this.run * 0.32 * this.move + this.accel * 0.16 + this.reel.f * 0.55;
 
     // whole-body transforms for rolling and falling
@@ -261,7 +288,7 @@ export class Rig {
       return fr;
     };
 
-    paintHumanoid(this, { s, a, P, upper, foot, cos, sin, yaw, tw, hipZ, lean, S, roll, bulk });
+    (st.paint ? paintPuppet : paintHumanoid)(this, { s, a, P, upper, foot, cos, sin, yaw, tw, hipZ, lean, S, roll, bulk });
   }
 
   // Projected blade segment for an arbitrary pose (used for smooth trails).
@@ -272,7 +299,7 @@ export class Rig {
     const cos = Math.cos(yaw);
     const sin = Math.sin(yaw);
     const tw = pose.tw * D2R;
-    const hipZ = 22 - pose.drop - this.crouch * 8.5;
+    const hipZ = 22 - pose.drop - this.crouch * 8.5 + (this.style.lift ?? 0);
     const h = pose[key];
     const hu = Math.max(0, h[2] - 23);
     const f = h[0] * Math.cos(tw) - h[1] * Math.sin(tw) + pose.lean * hu;

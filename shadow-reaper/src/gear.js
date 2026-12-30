@@ -4,7 +4,7 @@ import { clamp, TAU } from './core.js';
 import { SQUASH } from './ik.js';
 
 export function paintWeapon(rig, w, at, len, S, s) {
-  const pen = new Pen(rig.g, S, 0, 0);
+  const pen = new Pen(rig.gfx, S, 0, 0);
   pen.pass = 1;
   const glow = w.color;
   const steel = 0xc4cee4;
@@ -100,7 +100,7 @@ export function paintWeapon(rig, w, at, len, S, s) {
       const n = Math.max(4, Math.round(len / 4.4));
       for (let i = 1; i <= n; i++) {
         const p = at((len * i) / n, Math.sin(i * 0.9 + rig.time * 9) * 2 * (i / n));
-        rig.g.ellipse(p.x, p.y, (i % 2 ? 2.2 : 1.2) * S, (i % 2 ? 1.3 : 2) * S).stroke({ width: 1.3 * S, color: i % 2 ? 0xaaa4bc : 0x6c667c });
+        rig.gfx.ellipse(p.x, p.y, (i % 2 ? 2.2 : 1.2) * S, (i % 2 ? 1.3 : 2) * S).stroke({ width: 1.3 * S, color: i % 2 ? 0xaaa4bc : 0x6c667c });
       }
       shaft(-4, 3, 2.6, dark);
       wraps(-4, 3, 2.6, glow);
@@ -152,7 +152,7 @@ export function paintBeast(rig) {
   const st = rig.style;
   const s = rig.state;
   const S = st.scale ?? 1;
-  const pen = new Pen(rig.g, S, st.outline ?? 0x07060c, 2.2);
+  const pen = new Pen(rig.gfx, S, st.outline ?? 0x07060c, 2.2);
   const cos = Math.cos(rig.facing);
   const sin = Math.sin(rig.facing);
   const dead = s.dead >= 0 ? clamp(s.dead, 0, 1) : 0;

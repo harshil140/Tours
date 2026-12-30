@@ -291,7 +291,7 @@ export class Abilities {
       if (c.life <= 0 || c.hp <= 0) {
         if (g.flags.living) g.explode(c.x, c.y, 80, 24, 0x9a70ff);
         g.scene.burst(c.x, c.y, 0x9a70ff, 16);
-        c.rig.g.destroy();
+        c.rig.destroy();
         g.allies.splice(i, 1);
       }
     }

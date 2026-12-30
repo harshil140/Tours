@@ -134,7 +134,7 @@ export class Scene {
 
   clear() {
     this.impacts.clear();
-    for (const q of this.ghosts) q.g.destroy({ context: true });
+    for (const q of this.ghosts) q.g.destroy({ children: true, context: true });
     this.ghosts.length = 0;
     for (const layer of [this.ground, this.actors, this.lightLayer, this.veils]) {
       for (const child of layer.removeChildren()) {
@@ -408,7 +408,7 @@ export class Scene {
   // a fading copy of a character's current pose
   ghost(rig, color, life = 0.24, alpha = 0.5) {
     if (this.settings.quality === 'low' || this.ghosts.length >= 14) return;
-    const g = new Graphics(rig.g.context.clone());
+    const g = rig.snapshot();
     g.position.copyFrom(rig.g.position);
     g.zIndex = rig.g.zIndex - 1;
     g.tint = color;
@@ -606,7 +606,7 @@ export class Scene {
       q.t += dt;
       q.g.alpha = q.alpha * Math.max(0, 1 - q.t / q.life);
       if (q.t >= q.life) {
-        q.g.destroy({ context: true });
+        q.g.destroy({ children: true, context: true });
         this.ghosts.splice(i, 1);
       }
     }

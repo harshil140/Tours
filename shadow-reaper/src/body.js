@@ -7,8 +7,72 @@ import { paintWeapon } from './gear.js';
 
 const D2R = Math.PI / 180;
 
+// Cloth simulated as a small grid. Without a shared pen it draws itself in full
+// (rim, then paint) into the rig's current layer.
+export function paintCloak(rig, c, add, shared) {
+  const st = rig.style;
+  const { P, upper, cos, sin, hipZ, S, bulk: b } = c;
+  const U = (f, r, u) => P(upper([f, r, u]));
+  const tl = rig.trail.x * cos + rig.trail.y * sin;
+    const tf = tl - 6.4 - rig.crouch * 3;
+    const tr = -rig.trail.x * sin + rig.trail.y * cos;
+    const hemZ = Math.max(2.5, hipZ - 17) + rig.run * 10;
+    const ROWS = 5;
+    const COLS = 5;
+    const grid = [];
+    for (let row = 0; row <= ROWS; row++) {
+      const v = row / ROWS;
+      const line = [];
+      for (let col = 0; col < COLS; col++) {
+        const k = col / (COLS - 1) - 0.5;
+        const wave = Math.sin(rig.time * 4.2 - v * 4 + col * 1.9) * (0.7 + rig.move * 1.4) * v;
+        const fold = (col % 2 ? -1.5 : 0.6) * v;
+        const rr = k * lerp(14.5, 19, v) * b * (st.paint ? 0.74 : 1) + tr * v + wave * 0.5;
+        const f = -4.6 + (tf + 4) * Math.pow(v, 1.35) + wave + fold;
+        const uu = lerp(41.5, hemZ + (col % 2 ? 3.2 : 0) + (col === 0 || col === COLS - 1 ? 2 : 0), v);
+        line.push(v < 0.3 ? U(f, rr, lerp(41.5, 36, v / 0.3)) : P([f, rr, uu]));
+      }
+      grid.push(line);
+    }
+    const hemPts = [];
+    for (let col = COLS - 1; col >= 0; col--) {
+      hemPts.push(grid[ROWS][col]);
+      if (col > 0) {
+        const m = between(grid[ROWS][col], grid[ROWS][col - 1], 0.5);
+        hemPts.push({ x: m.x, y: m.y - (st.paint ? 3.4 + col * 1.3 : 3.4) * S });
+      }
+    }
+    const outline = [...grid[0], ...grid.slice(1, ROWS).map((r) => r[COLS - 1]), ...hemPts, ...grid.slice(1, ROWS).reverse().map((r) => r[0])];
+    // facing the camera we see the lining, from behind the outer cloth
+    const inside = sin > 0.15;
+    const cloth = inside ? mix(st.cloak, st.trim, st.paint ? 0.05 : 0.14) : st.cloak;
+    const stitch = st.paint ? mix(st.cloak, st.trim, 0.3) : st.trim;
+    add(P([-9, 0, hipZ + 8]).d, () => {
+      const pen = shared ?? new Pen(rig.gfx, S, st.outline ?? 0x07060c, 1.9);
+      if (!shared) {
+        pen.solid(outline, cloth);
+        pen.pass = 1;
+      }
+      if (!pen.solid(outline, cloth)) return;
+      for (let col = 0; col < COLS - 1; col++) {
+        const strip = [...grid.map((r) => r[col]), ...grid.map((r) => r[col + 1]).reverse()];
+        pen.flat(strip, shade(cloth, [1.22, 0.7, 1.08, 0.6][col] * (inside ? 0.8 : 1)), st.paint ? 0.6 : 0.9);
+      }
+      for (const col of [1, 3]) pen.line(grid.map((r) => r[col]), 0.7, shade(cloth, 1.7), 0.45);
+      pen.line(hemPts, 0.9, stitch, 0.7);
+      pen.line(grid.map((r) => r[0]), 0.8, stitch, 0.55);
+      pen.line(grid.map((r) => r[COLS - 1]), 0.8, stitch, 0.55);
+      if (!inside && !st.paint) {
+        // emblem stitched on the back
+        const m = grid[2][2];
+        pen.line([{ x: m.x, y: m.y - 4 * S }, { x: m.x + 2.6 * S, y: m.y }, { x: m.x, y: m.y + 5 * S }, { x: m.x - 2.6 * S, y: m.y }, { x: m.x, y: m.y - 4 * S }], 0.8, st.trim, 0.75);
+        pen.dot(m, 0.9, st.eye, 0.9);
+      }
+    });
+}
+
 export function paintHumanoid(rig, c) {
-  const { g } = rig;
+  const g = rig.gfx;
   const st = rig.style;
   const { s, a, P, upper, foot, cos, sin, yaw, tw, hipZ, lean, S, roll, bulk } = c;
   const pen = new Pen(g, S, st.outline ?? 0x07060c, st.outline ? 1.9 : 1.8);
@@ -125,58 +189,7 @@ export function paintHumanoid(rig, c) {
     });
   }
 
-  // ---------- cloak ----------
-  if (st.cloak != null) {
-    const tf = tl - 6.4 - rig.crouch * 3;
-    const tr = -rig.trail.x * sin + rig.trail.y * cos;
-    const hemZ = Math.max(2.5, hipZ - 17) + rig.run * 10;
-    const ROWS = 5;
-    const COLS = 5;
-    const grid = [];
-    for (let row = 0; row <= ROWS; row++) {
-      const v = row / ROWS;
-      const line = [];
-      for (let col = 0; col < COLS; col++) {
-        const k = col / (COLS - 1) - 0.5;
-        const wave = Math.sin(rig.time * 4.2 - v * 4 + col * 1.9) * (0.7 + rig.move * 1.4) * v;
-        const fold = (col % 2 ? -1.5 : 0.6) * v;
-        const rr = k * lerp(14.5, 19, v) * b + tr * v + wave * 0.5;
-        const f = -4.6 + (tf + 4) * Math.pow(v, 1.35) + wave + fold;
-        const uu = lerp(41.5, hemZ + (col % 2 ? 3.2 : 0) + (col === 0 || col === COLS - 1 ? 2 : 0), v);
-        line.push(v < 0.3 ? U(f, rr, lerp(41.5, 36, v / 0.3)) : P([f, rr, uu]));
-      }
-      grid.push(line);
-    }
-    const hemPts = [];
-    for (let col = COLS - 1; col >= 0; col--) {
-      hemPts.push(grid[ROWS][col]);
-      if (col > 0) {
-        const m = between(grid[ROWS][col], grid[ROWS][col - 1], 0.5);
-        hemPts.push({ x: m.x, y: m.y - 3.4 * S });
-      }
-    }
-    const outline = [...grid[0], ...grid.slice(1, ROWS).map((r) => r[COLS - 1]), ...hemPts, ...grid.slice(1, ROWS).reverse().map((r) => r[0])];
-    // facing the camera we see the lining, from behind the outer cloth
-    const inside = sin > 0.15;
-    const cloth = inside ? mix(st.cloak, st.trim, 0.14) : st.cloak;
-    add(P([-9, 0, hipZ + 8]).d, () => {
-      if (!pen.solid(outline, cloth)) return;
-      for (let col = 0; col < COLS - 1; col++) {
-        const strip = [...grid.map((r) => r[col]), ...grid.map((r) => r[col + 1]).reverse()];
-        pen.flat(strip, shade(cloth, [1.22, 0.7, 1.08, 0.6][col] * (inside ? 0.8 : 1)), 0.9);
-      }
-      for (const col of [1, 3]) pen.line(grid.map((r) => r[col]), 0.7, shade(cloth, 1.7), 0.45);
-      pen.line(hemPts, 0.9, st.trim, 0.7);
-      pen.line(grid.map((r) => r[0]), 0.8, st.trim, 0.55);
-      pen.line(grid.map((r) => r[COLS - 1]), 0.8, st.trim, 0.55);
-      if (!inside) {
-        // emblem stitched on the back
-        const m = grid[2][2];
-        pen.line([{ x: m.x, y: m.y - 4 * S }, { x: m.x + 2.6 * S, y: m.y }, { x: m.x, y: m.y + 5 * S }, { x: m.x - 2.6 * S, y: m.y }, { x: m.x, y: m.y - 4 * S }], 0.8, st.trim, 0.75);
-        pen.dot(m, 0.9, st.eye, 0.9);
-      }
-    });
-  }
+  if (st.cloak != null) paintCloak(rig, c, add, pen);
 
   paintHead(rig, c, pen, { add, U, metal, leather });
 

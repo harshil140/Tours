@@ -13,7 +13,7 @@ export const SKINS = {
 };
 
 export const playerStyle = (skin) => ({
-  ...SKINS[skin], arms: 0x2a2244, boots: 0x1a1428, hands: 0x4a3c66, face: 0x0a0712, pauldron: SKINS[skin].hood, metal: mix(SKINS[skin].hood, 0xb8b4d8, 0.3), leather: 0x3a2634, scale: 1.14, outline: SKINS[skin].trim,
+  ...SKINS[skin], arms: 0x2a2244, boots: 0x1a1428, hands: 0x4a3c66, face: 0x0a0712, pauldron: SKINS[skin].hood, paint: 'hero', lift: 6, stride: 1.12, cloak: mix(SKINS[skin].cloak, 0x14121c, 0.45), metal: mix(SKINS[skin].hood, 0xb8b4d8, 0.3), leather: 0x3a2634, scale: 1.14, outline: mix(SKINS[skin].trim, 0x181028, 0.3),
 });
 
 export const baseStats = () => ({

@@ -10,6 +10,7 @@
    statues, obelisks, carved walls, floor inlays, remains and treasure.
 5. Painted art: floor, walls, sarcophagus, statue, column and title screen.
    Skeletons replaced by broken pottery and fallen masks.
+6. Painted, jointed characters for the hero and four enemy ranks.
 
 ## Next candidates (order to follow playtest feedback)
 - Atmosphere: chains, collapsing masonry, water reflections, per-theme weather.

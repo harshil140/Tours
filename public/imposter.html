@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Find the Imposter</title>
+<style>
+  body { font-family: system-ui, sans-serif; background: #1e1f33; color: #fff; text-align: center; margin: 0; padding: 24px 12px; }
+  .cards { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; margin: 24px 0; }
+  .card { width: 180px; min-height: 230px; box-sizing: border-box; padding: 16px; border-radius: 14px; background: #fff; color: #222; display: flex; flex-direction: column; justify-content: space-between; align-items: center; }
+  .card input { width: 100%; box-sizing: border-box; font: inherit; font-weight: bold; text-align: center; border: 0; border-bottom: 2px solid #ccc; }
+  .word { font-size: 28px; font-weight: bold; }
+  .card.imposter { background: #ffd6d6; outline: 4px solid #e5484d; }
+  button { font: inherit; border: 0; border-radius: 8px; padding: 10px 16px; background: #5b5bd6; color: #fff; cursor: pointer; }
+  button:disabled { opacity: .4; cursor: default; }
+  #message { font-size: 20px; min-height: 56px; }
+</style>
+</head>
+<body>
+  <h1>Find the Imposter</h1>
+  <p id="message"></p>
+  <div class="cards" id="cards"></div>
+  <button id="next"></button>
+
+<script>
+// Each pair is two similar words. One is shared by two players, the other goes to the imposter.
+const PAIRS = [
+  ["Bus", "Car"], ["Apple", "Orange"], ["Tea", "Coffee"], ["Cat", "Dog"],
+  ["Pen", "Pencil"], ["Sun", "Moon"], ["Beach", "Desert"], ["Guitar", "Violin"],
+  ["Train", "Metro"], ["Pizza", "Burger"], ["Chair", "Sofa"], ["Cricket", "Baseball"]
+];
+
+const names = ["Player 1", "Player 2", "Player 3"];
+const cards = document.getElementById("cards");
+const message = document.getElementById("message");
+const next = document.getElementById("next");
+let words, imposter, seen, phase, lastPair;
+
+const random = n => Math.floor(Math.random() * n);
+
+function newRound() {
+  let pair;
+  do { pair = random(PAIRS.length); } while (pair === lastPair);
+  lastPair = pair;
+  // Either word of the pair can be the common one.
+  const [common, odd] = random(2) ? PAIRS[pair] : [...PAIRS[pair]].reverse();
+  imposter = random(3);
+  words = [0, 1, 2].map(i => i === imposter ? odd : common);
+  seen = new Set();
+  phase = "look";
+  render();
+}
+
+function render(open = null, voted = null) {
+  cards.replaceChildren(...names.map((name, i) => {
+    const card = document.createElement("div");
+    card.className = "card" + (phase === "result" && i === imposter ? " imposter" : "");
+
+    const input = document.createElement("input");
+    input.value = name;
+    input.maxLength = 15;
+    input.setAttribute("aria-label", "Name of player " + (i + 1));
+    input.oninput = () => names[i] = input.value;
+
+    const word = document.createElement("div");
+    word.className = "word";
+    word.textContent = phase === "result" || open === i ? words[i] : "?";
+
+    const button = document.createElement("button");
+    if (phase === "look") {
+      button.textContent = open === i ? "Hide word" : "Show my word";
+      button.disabled = open !== null && open !== i;
+      button.onclick = () => {
+        if (open === i) { seen.add(i); render(); } else render(i);
+      };
+    } else if (phase === "vote") {
+      button.textContent = "Vote imposter";
+      button.onclick = () => { phase = "result"; render(null, i); };
+    } else {
+      button.textContent = i === imposter ? "Imposter" : "Not imposter";
+      button.disabled = true;
+    }
+
+    card.append(input, word, button);
+    return card;
+  }));
+
+  next.hidden = phase === "vote" || (phase === "look" && (seen.size < 3 || open !== null));
+  if (phase === "look") {
+    message.textContent = "Type your names. One at a time, look at your word while the others look away, then hide it.";
+    next.textContent = "Start describing";
+    next.onclick = () => { phase = "describe"; render(); };
+  } else if (phase === "describe") {
+    message.textContent = "Take turns describing your word without saying it. When you're done, vote.";
+    cards.querySelectorAll("button").forEach(b => b.hidden = true);
+    next.textContent = "Go to voting";
+    next.onclick = () => { phase = "vote"; render(); };
+  } else if (phase === "vote") {
+    message.textContent = "Agree as a group: who is the imposter?";
+  } else {
+    message.textContent = (voted === imposter ? "Correct! " : "Wrong! The imposter wins. ")
+      + (names[imposter] || "Player " + (imposter + 1)) + " was the imposter.";
+    next.textContent = "Play again";
+    next.onclick = newRound;
+  }
+}
+
+newRound();
+</script>
+</body>
+</html>

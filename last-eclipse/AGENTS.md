@@ -58,3 +58,7 @@ The hidden `kusari` became the Crimson Chain Sickle, a seventh shown weapon (war
 - Clever foes (all melee): pouncer (leaps to a marked spot), warden (shield takes 3/4 of blows until 4 have landed), brood (splits into 2 sprouts). They wear other foes' figures (`as`, `tint`, `size`); own art would need pictures from the player.
 - Mastery: 600 foes = colour, 2500 = the weapon's own skill, 6000 and a night won = second colour. The weapon's own colour stays the default.
 - Balance measured with tools/bot.js, which always backs away, so short weapons look weaker than for a person. 10 nights each: every weapon wins 3 to 8.
+
+## 0.40
+- New weapon `fans` (Moonshade Fans, assassin): hero style `fan` in hero3d.js, icon drawn into packs.json (`a_fans`), art `art_fans`, card skill Petal Storm, mastery Night Blossom. Handed out once through `gear.eight`.
+- The chain sickle's chain (`V.chainTo`) is a slim gold-to-crimson light whip. No linked rings or plain lines in its skills (the player's wish): Anchor is claws of light, the great art hooks with claws and draws souls back.

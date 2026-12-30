@@ -4,6 +4,7 @@
 (function (LE) {
   const TAU = Math.PI * 2, W = (way, text, last, big, gauge) => ({ way, text, last, big, gauge: !!gauge });
   const WAYS = LE.WAYS = {
+    fans: W('Drifting Petals', 'Every third sweep sends two petals of moonlight out, and they come back to you.', 'Moon Dance', 'Every third sweep, petals fly all around you and come back.'),
     lantern: W('Kindled', 'Sparks burst half as wide again on foes that already burn.', 'Wandering Sun', 'Every 4th throw is a little sun that rolls through the crowd and bursts.'),
     rod: W('Static', 'Running charges the rod: the next bolt leaps to up to 5 more foes.', 'Spear of Heaven', 'A charged strike calls down lightning on 6 foes.', 1),
     crescent: W('Waxing Moon', 'Every crescent is larger than the last. The 6th is a full moon, twice as big.', 'Moonrise', 'Every full moon sends 8 crescents out all around. They come back.', 1),
@@ -40,7 +41,7 @@
   };
   /* what a weapon is worth at each of its steps; the sixth is the final form */
   /* how hard its blows are beside the others, so that all of them carry about the same */
-  LE.HEFT = { lantern: 1.4, rod: 1.75, crescent: 1.05, maul: 0.9, bow: 1.45, flask: 0.95, greatsword: 0.48, scythe: 0.8, daggers: 1.1, glaive: 1.1, stormstaff: 0.95, voidorb: 1.3, starbow: 1.4, hammer: 0.95, firebow: 1.25, icebow: 1.5, venombow: 1.15, tonfa: 1.1, kusari: 1, naginata: .72, chakram: 2, sabre: 1, dragonsword: .7, axe: .85, bell: .8, shadowchain: .9, mirrors: 1.1, dragonbow: 1.4, foxbow: 1.3, runes: 1.4, book: 1.2, vines: .9, soul: 1.2 };
+  LE.HEFT = { fans: 1, lantern: 1.4, rod: 1.75, crescent: 1.05, maul: 0.9, bow: 1.45, flask: 0.95, greatsword: 0.48, scythe: 0.8, daggers: 1.1, glaive: 1.1, stormstaff: 0.95, voidorb: 1.3, starbow: 1.4, hammer: 0.95, firebow: 1.25, icebow: 1.5, venombow: 1.15, tonfa: 1.1, kusari: 1, naginata: .72, chakram: 2, sabre: 1, dragonsword: .7, axe: .85, bell: .8, shadowchain: .9, mirrors: 1.1, dragonbow: 1.4, foxbow: 1.3, runes: 1.4, book: 1.2, vines: .9, soul: 1.2 };
   LE.GROW = [1, 1.32, 1.75, 2.3, 3, 4.1]; LE.PRIME = 6;
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
   Object.defineProperties(LE.Run.prototype, Object.getOwnPropertyDescriptors({
@@ -95,6 +96,7 @@
       if (this.asTwin) return; const P = this.prime, c = this.beatN, src = 'weapon', x = this.x, y = this.y, A = this.area, S = Math.sqrt(A), fly = (q, o) => this.shoot({ k: 'slash', x: x + Math.cos(q) * .4, y: y + Math.sin(q) * .4, a: q, v: 7, life: .85, r: 1.2 * A, dmg, pierce: 99, art: '', extra: 1, ...o });
       /* what some weapons do with every strike, long before their final form */
       switch (this.H.art) {
+        case 'fans': if (c % 3 === 0) { const n = P ? 8 : 2; for (let i = 0; i < n; i++) fly(P ? a + i * TAU / n : a + (i ? .38 : -.38), { art: 'fans', pal: 'moon', v: 8, life: .8, r: .6 * S, dmg: dmg * .55, back: true }); } break;
         case 'dragonsword': if (N.breath) for (const q of [-.4, 0, .4]) fly(a + q, { pal: 'fire', r: 1.15 * A, life: .75, dmg: dmg * 1.05, burn: .5 }); break;
         case 'axe': for (const q of P ? [-.55, 0, .55] : [0]) { this.tear(x + Math.cos(a) * 1.2, y + Math.sin(a) * 1.1, a + q, 2.6 * S, dmg * .4, src); if (P) for (let d = 1; d < 4; d++) this.after(.2 + d * .1, () => this.scorch(x + Math.cos(a + q) * (1 + d * .8), y + Math.sin(a + q) * (1 + d * .74), .55, 2, dmg * .05)); } break;
         case 'bell': this.after(.2, () => this.zones.push({ k: 'drum', pal: 'star', x: this.x, y: this.y, r: 0, R: (P && c % 4 === 0 ? 5.6 : 2.4) * S, t: 0, dmg: dmg * (P && c % 4 === 0 ? .8 : .3), stun: P && c % 4 === 0 ? .9 : .4, met: new Set() })); break;

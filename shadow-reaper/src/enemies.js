@@ -745,7 +745,7 @@ export class Enemy {
     const s = this.def.style.scale ?? 1;
     sc.decals.ellipse(this.x, this.y * SQUASH, 13 * s, 7 * s).fill({ color: 0x000000, alpha: 0.45 });
     // a faint backlight so silhouettes read against dark floor
-    sc.glow(this.x, this.y, 38 * s, 0x8296d0, 0.16, 28 * s);
+    sc.glow(this.x, this.y, 38 * s, 0x8296d0, 0.2, 28 * s, true);
     if (this.target) {
       sc.decals.ellipse(this.x, this.y * SQUASH, 20 * s, 14 * s).stroke({ width: 2, color: 0xffcc40, alpha: 0.9 });
       sc.over.poly([this.x - 5, this.y * SQUASH - 82 * s, this.x + 5, this.y * SQUASH - 82 * s, this.x, this.y * SQUASH - 74 * s]).fill(0xffcc40);

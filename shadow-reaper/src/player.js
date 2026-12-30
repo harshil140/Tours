@@ -13,7 +13,7 @@ export const SKINS = {
 };
 
 export const playerStyle = (skin) => ({
-  ...SKINS[skin], arms: 0x2a2244, boots: 0x1a1428, hands: 0x4a3c66, face: 0x0a0712, pauldron: SKINS[skin].hood, paint: 'hero', lift: 6, stride: 1.12, cloak: mix(SKINS[skin].cloak, 0x14121c, 0.45), metal: mix(SKINS[skin].hood, 0xb8b4d8, 0.3), leather: 0x3a2634, scale: 1.14, outline: mix(SKINS[skin].trim, 0x181028, 0.3),
+  ...SKINS[skin], arms: 0x2a2244, boots: 0x1a1428, hands: 0x4a3c66, face: 0x0a0712, pauldron: SKINS[skin].hood, paint: 'hero', lift: 6, stride: 1.12, cloak: mix(SKINS[skin].cloak, 0x14121c, 0.45), metal: mix(SKINS[skin].hood, 0xb8b4d8, 0.3), leather: 0x3a2634, scale: 1.14, outline: 0x0b0812, edge: mix(SKINS[skin].trim, 0xffffff, 0.35),
 });
 
 export const baseStats = () => ({
@@ -438,14 +438,15 @@ export class Player {
     this.rig.g.position.set(this.x, this.y * SQUASH);
     this.rig.g.zIndex = this.y * SQUASH;
     const concealed = this.vis < 0.22;
-    this.rig.g.alpha = this.dead >= 0 ? 1 - this.dead * 0.6 : this.hidden > 0 || g.controlled ? 0.3 : concealed ? 0.82 : 1;
-    this.rig.g.tint = this.hurtFlash > 0 ? 0xff8090 : 0xffffff;
+    this.rig.g.alpha = this.dead >= 0 ? 1 - this.dead * 0.6 : this.hidden > 0 || g.controlled ? 0.3 : 1;
+    // in shadow he darkens; turning see-through made him look like a flat decal
+    this.rig.g.tint = this.hurtFlash > 0 ? 0xff8090 : concealed ? 0xb4b0d0 : 0xffffff;
 
     const sc = g.scene;
     sc.decals.ellipse(this.x, this.y * SQUASH, 13, 7).fill({ color: 0x000000, alpha: 0.45 });
     sc.decals.ellipse(this.x, this.y * SQUASH, 16, 16 * SQUASH).stroke({ width: 1.6, color: this.rig.style.trim, alpha: concealed ? 0.25 : 0.65 });
-    sc.glow(this.x, this.y, 58, this.rig.style.trim, 0.3, 26);
-    sc.glow(this.x, this.y, 80, 0x8a94c8, 0.14);
+    sc.glow(this.x, this.y, 52, this.rig.style.trim, 0.26, 28, true);
+    sc.glow(this.x, this.y, 80, 0x8a94c8, 0.1, 0, true);
 
     // trails sampled from the same keyframes that move the blade
     if (act?.type === 'attack' && !this.weapon.ranged && this.rig.from) {

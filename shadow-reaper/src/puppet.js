@@ -226,6 +226,11 @@ function compose(rig, items) {
   };
   const rim = rig.style.outline ?? 0x07060c;
   let z = 0;
+  // light from the upper left catches one edge of the whole silhouette
+  const edge = rig.style.edge;
+  if (edge != null) {
+    for (const item of items) if (item.part) place({ ...item, x: item.x - 1, y: item.y - 0.9 }, item.part.rim, edge, z++);
+  }
   for (const item of items) if (item.part) place(item, item.part.rim, rim, z++);
   for (const item of items) {
     if (item.part) {

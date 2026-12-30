@@ -58,11 +58,12 @@ export class Scene {
     this.lightLayer = new Container();
     this.veils = new Container();
     this.glows = new Container();
+    this.auras = new Container(); // glows that sit behind the characters
     this.fx = new Graphics();
     this.fx.blendMode = 'add';
     this.over = new Graphics();
     this.texts = new Container();
-    this.world.addChild(this.ground, this.decals, this.actors, this.lightLayer, this.veils, this.glows, this.fx, this.over, this.texts);
+    this.world.addChild(this.ground, this.decals, this.auras, this.actors, this.lightLayer, this.veils, this.glows, this.fx, this.over, this.texts);
     app.stage.addChild(this.world);
 
     // drifting fog
@@ -450,15 +451,16 @@ export class Scene {
     this.numbers.push({ text: t, x: x + (Math.random() - 0.5) * 16, y: y * SQUASH - 62, t: 0 });
   }
 
-  glow(x, y, radius, color, alpha = 0.6, z = 0) {
+  glow(x, y, radius, color, alpha = 0.6, z = 0, behind = false) {
     let s = this.glowPool[this.glowUsed];
     if (!s) {
       s = new Sprite(this.glowTex);
       s.anchor.set(0.5);
       s.blendMode = 'add';
-      this.glows.addChild(s);
       this.glowPool.push(s);
     }
+    const layer = behind ? this.auras : this.glows;
+    if (s.parent !== layer) layer.addChild(s);
     this.glowUsed++;
     s.visible = true;
     s.position.set(x, y * SQUASH - z);

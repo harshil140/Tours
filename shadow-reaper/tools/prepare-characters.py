@@ -127,9 +127,10 @@ def rim_of(part):
     return Image.merge('RGBA', (white, white, white, fat))
 
 
-def build(name, file, key, spec, mapping, scale, brighten=1.0):
+def build(name, file, key, spec, mapping, scale, brighten=1.0, contrast=1.0):
     img = keyed(Image.open(os.path.join(SRC, file)), key)
     rgb = ImageEnhance.Brightness(img.convert('RGB')).enhance(brighten)
+    rgb = ImageEnhance.Contrast(rgb).enhance(contrast)
     img = Image.merge('RGBA', (*rgb.split(), img.getchannel('A')))
     parts = {}
     for view in ('front', 'back', 'side'):
@@ -175,5 +176,5 @@ def king_points(img, view):
     return lambda p: ((ox + p[0]) * k, (oy + p[1]) * k)
 
 
-build('hero', 'hero.png', 'green', HERO, hero_points, 0.34, brighten=1.28)
+build('hero', 'hero.png', 'green', HERO, hero_points, 0.34, brighten=1.42, contrast=1.28)
 build('king', 'king.png', 'green', KING, king_points, 0.216, brighten=1.3)

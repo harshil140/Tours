@@ -25,12 +25,16 @@
     this.h3d.draw(x, y + this.s * .04, this.s * SMALL, { st: ST[run.H.art], mode: 'rest', q: 0, ph: 0, face: h.face, legs: null, moving: false, dt, fall: 1.45 * q * q }, Math.max(.35, Math.min(1, 2.6 - h.fall)));
   };
   /* the middle of the swing is when the blow lands */
-  const eased = (v, sq) => { const H = v.who.hit; return sq < H ? sq / H * .5 : .5 + .5 * (sq - H) / (1 - H); };
+  const AFTER = .76; /* where in the pose's blow the swing leaves off: the rest of the way is the easing back, and nothing is ever played twice */
+  const eased = (v, sq, bow) => { const H = v.who.hit; return sq < H ? sq / H * .5 : .5 + ((bow ? 1 : AFTER) - .5) * (sq - H) / (1 - H); };
   V.figure = function (run, leg, legs, up, face, x, y, yy, size, o, was) {
     const st = ST[run.H.art]; if (!st) return plain.figure.call(this, run, leg, legs, up, face, x, y, yy, size, o, was);
+    /* the see-through copy that keeps the hero in sight among foes and light: the very picture just painted, laid on once more.
+       Painted anew it stood in another pose than the hero, and showed as a second one beside them */
+    if (o.quiet && !this.gl.pal) { if (this.h3d.box) this.h3d.lay((o.alpha === undefined ? 1 : o.alpha) * .4); return; }
     const h = this.h; if (h.sw && !h.sw.n) { h.sw.n = 1; h.back = !h.back; h.sw.back = h.back; }
     const twin = !!o.quiet, moving = leg >= 0 ? true : run.moving && h.go > .25; let mode = moving ? 'run' : 'rest', q = 0;
-    if (!twin) { if (run.over) { mode = 'rest'; } else if (h.up > 0) mode = 'cast'; else if (h.sw) { mode = 'strike'; q = eased(this, this.swing(h.sw)); } else if (st === 'bow' && h.hold > .14) { mode = 'strike'; q = .72; } else if (st !== 'bow' && h.hold > (moving ? .14 : 0)) { mode = 'strike'; const k = 1 - Math.min(1, h.hold / .3); q = .76 + .24 * k * k * (3 - 2 * k); } else if (st === 'bow' && h.calm > 0) { mode = 'strike'; q = 0; } }
+    if (!twin) { if (run.over) { mode = 'rest'; } else if (h.up > 0) mode = 'cast'; else if (h.sw) { mode = 'strike'; q = eased(this, this.swing(h.sw), st === 'bow'); } else if (st === 'bow' && h.hold > .14) { mode = 'strike'; q = .72; } else if (st !== 'bow' && h.hold > (moving ? .14 : 0)) { mode = 'strike'; const k = 1 - Math.min(1, h.hold / .3); q = AFTER + (1 - AFTER) * k * k * (3 - 2 * k); } else if (st === 'bow' && h.calm > 0) { mode = 'strike'; q = 0; } }
     const d = twin ? this.twin3d || (this.twin3d = new LE.Hero3D(this.gl)) : this.h3d, pal = this.gl.pal; this.gl.pal = 0;
     d.draw(x, y + this.s * .04, this.s * SMALL * size / 1.08, { st, mode, q, ph: h.ph, back: !twin && h.back, face, legs: moving && !twin ? run.face : null, moving: moving && !twin, dt: this.dt_ || 1 / 60, white: o.white || 0 }, (o.alpha === undefined ? 1 : o.alpha) * (twin ? .45 : 1));
     this.gl.pal = pal; if (twin) return; this.tip = d.tip; if (st === 'bow') this.nockAt = d.grip;

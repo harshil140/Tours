@@ -4,13 +4,17 @@ import { Sprite, Graphics, Texture, Rectangle } from 'pixi.js';
 import { ART } from './assets.js';
 import { ik } from './ik.js';
 import { paintWeapon } from './gear.js';
+import { Pen } from './art.js';
 import { paintCloak } from './body.js';
 import { mix } from './art.js';
 import heroFrames from './art/hero.json';
 import kingFrames from './art/king.json';
+import weaponFrames from './art/weapons.json';
 
 const D2R = Math.PI / 180;
-const FRAMES = { hero: heroFrames, king: kingFrames };
+const FRAMES = { hero: heroFrames, king: kingFrames, weapons: weaponFrames };
+// how long a painted weapon looks, as a multiple of its reach from the grip
+const SHOW = { bow: 1, scythe: 1.1, hammer: 1.1, spear: 1.2, chain: 1.15 };
 // world units per atlas pixel
 const SIZE = { hero: 0.222, king: 0.173 };
 const ownWeapon = { hero: 'dagger', king: 'scythe' };
@@ -23,6 +27,7 @@ function atlas(name) {
   for (const [key, [x, y, w, h, ax, ay, len, side]] of Object.entries(FRAMES[name])) {
     parts[key] = { texture: new Texture({ source, frame: new Rectangle(x, y, w, h) }), ax: ax / w, ay: ay / h, len, side };
   }
+  for (const [key, part] of Object.entries(parts)) part.rim = parts[`${key}.rim`];
   return (cache[name] = parts);
 }
 
@@ -55,6 +60,49 @@ export function paintPuppet(rig, c) {
       sy: o.rigid ? k : Math.min(1.45, Math.max(o.min ?? 0.62, dist / (part.len * k))) * k,
       tint: o.tint ?? dye,
     });
+  };
+
+  // ---------- painted weapons ----------
+  const painted = atlas('weapons');
+  // grip at the hand, striking end toward the tip. `reach` is the true grip-to-tip
+  // distance, so the art shortens only as much as the view foreshortens it.
+  const wield = (d, part, A, B, size, mirror, reach) => {
+    const dx = B.x - A.x;
+    const dy = B.y - A.y;
+    const dist = Math.hypot(dx, dy);
+    items.push({
+      d, part, x: A.x, y: A.y,
+      rot: dist > 0.5 ? Math.atan2(dy, dx) - Math.PI / 2 : 0,
+      sx: size * mirror,
+      sy: Math.min(1.1, Math.max(0.65, dist / reach)) * size,
+      tint: dye,
+    });
+  };
+  const chain = (from, to) => {
+    const pen = new Pen(rig.gfx, S, 0, 0);
+    pen.pass = 1;
+    pen.line([from, to], 2.6, 0x15121c);
+    const links = Math.max(2, Math.round(Math.hypot(to.x - from.x, to.y - from.y) / (4 * S)));
+    for (let i = 0; i < links; i++) {
+      const t = (i + 0.5) / links;
+      pen.glow({ x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t }, 0.9, 0x8a84a0);
+    }
+  };
+  // held upright, string toward the archer, with an arrow while being drawn
+  const holdBow = (d, w, at, pull) => {
+    const part = painted.bow;
+    const size = (w.len * SHOW.bow * S) / part.len;
+    const facing = cos > 0 ? -1 : 1;
+    items.push({ d, part, x: at.x, y: at.y, rot: 0, sx: size * facing * Math.max(0.4, Math.abs(cos)), sy: size, tint: dye });
+    if (s.move) {
+      add(d + 0.05, () => {
+        const pen = new Pen(rig.gfx, S, 0, 0);
+        pen.pass = 1;
+        const tip = { x: at.x + (at.x - pull.x) * 0.35, y: at.y + (at.y - pull.y) * 0.35 };
+        pen.line([pull, tip], 1.3, 0xdfe8f0);
+        pen.glow(tip, 1.4, w.color);
+      });
+    }
   };
 
   // ---------- legs ----------
@@ -137,16 +185,24 @@ export function paintPuppet(rig, c) {
     sock.x = tip.x;
     sock.y = tip.y;
     const front = Math.max(Ha.d, tip.d) + 0.1;
-    if (w.blade === ownWeapon[st.paint] || (st.paint === 'hero' && w.blade === 'mirror')) bone(front, 'weapon', Ha, tip, w.blade === 'scythe' ? { min: 0.75, wide: cos < 0 ? -1 : 1 } : { min: 0.5, wide: limb.side });
-    else add(front, () => paintWeapon(rig, w, at, len, S, s));
+    const curved = cos < 0 ? -1 : 1;
+    if (w.blade === ownWeapon[st.paint]) bone(front, 'weapon', Ha, tip, w.blade === 'scythe' ? { min: 0.75, wide: curved } : { min: 0.5, wide: limb.side });
+    else if (w.blade === 'bow') holdBow(front, w, Ha, P(handR));
+    else if (painted[w.blade]) {
+      // thrown out on its chain, the blade flies ahead of the hand
+      const flung = w.blade === 'chain' && len > w.len * 1.15;
+      const grip = flung ? at(len - w.len) : Ha;
+      if (flung) add(front - 0.05, () => chain(Ha, grip));
+      wield(front, painted[w.blade], grip, tip, (w.len * (SHOW[w.blade] ?? 1.15) * S) / painted[w.blade].len, w.hands === 'dual' ? limb.side : curved, w.len * S);
+    } else add(front, () => paintWeapon(rig, w, at, len, S, s));
   }
 
-  compose(rig, items.sort((p, q) => p.d - q.d), parts);
+  compose(rig, items.sort((p, q) => p.d - q.d));
 }
 
 // Lay the sorted parts out as sprites, reusing them from frame to frame. A
 // white copy of every part, tinted, makes one continuous rim underneath.
-function compose(rig, items, parts) {
+function compose(rig, items) {
   const sprites = (rig.sprites ??= []);
   const layers = (rig.layers ??= []);
   let used = 0;
@@ -169,9 +225,8 @@ function compose(rig, items, parts) {
     sp.zIndex = z;
   };
   const rim = rig.style.outline ?? 0x07060c;
-  const names = new Map(Object.entries(parts).map(([n, p]) => [p, n]));
   let z = 0;
-  for (const item of items) if (item.part) place(item, parts[`${names.get(item.part)}.rim`], rim, z++);
+  for (const item of items) if (item.part) place(item, item.part.rim, rim, z++);
   for (const item of items) {
     if (item.part) {
       place(item, item.part, item.tint, z++);

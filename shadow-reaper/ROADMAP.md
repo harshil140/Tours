@@ -12,7 +12,7 @@
    Skeletons replaced by broken pottery and fallen masks.
 6. Painted characters: jointed hero (and the ranks that share that body) and Hollow King, frame-animated enemies, painted upgrade relics.
 
-Still code-drawn: every weapon except the daggers and the Hollow King's scythe.
+All characters and player weapons now use painted art. The old code-drawn painters in body.js and gear.js are only a fallback and can be removed.
 
 ## Next candidates (order to follow playtest feedback)
 - Atmosphere: chains, collapsing masonry, water reflections, per-theme weather.

@@ -24,13 +24,14 @@ import ground from './art/ground.webp';
 import relics from './art/relics.webp';
 import hero from './art/hero.webp';
 import king from './art/king.webp';
+import weapons from './art/weapons.webp';
 
 export const ART = {};
 export const TITLE_URL = title;
 export const RELICS_URL = relics;
 
 export async function loadArt() {
-  const files = { ground, relics, archer, archerRim, hound, houndRim, pavise, paviseRim, golem, golemRim, necromancer, necromancerRim, colossus, colossusRim, marshal, marshalRim, king, hero, floor, wallPlain, wallCarved, sarcophagus, statue, column };
+  const files = { ground, relics, archer, archerRim, hound, houndRim, pavise, paviseRim, golem, golemRim, necromancer, necromancerRim, colossus, colossusRim, marshal, marshalRim, king, weapons, hero, floor, wallPlain, wallCarved, sarcophagus, statue, column };
   await Promise.all(Object.entries(files).map(async ([name, url]) => {
     const img = new Image();
     img.src = url;

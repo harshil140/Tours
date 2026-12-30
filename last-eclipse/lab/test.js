@@ -15,7 +15,10 @@
     if (way === 'a') {
       if (!this.h3d) this.h3d = new LE.Hero3D(this.gl);
       this.h3d.draw(x, y + this.s * .04, this.s * size / 1.08, { st, mode, q, ph: h.ph, face, legs: moving ? run.face : null, moving, dt, white: o.white || 0 }, o.alpha === undefined ? 1 : o.alpha);
-      this.tip = this.h3d.tip; if (st === 'bow') this.nockAt = this.h3d.grip; return;
+      this.tip = this.h3d.tip; if (st === 'bow') this.nockAt = this.h3d.grip;
+      /* the great sword: the soft light the point leaves behind, just as in the game the player liked */
+      const P = this.h3d.path; if (P.length) { const c = [.56, .86, 1], al = Math.max(0, Math.min(1, (q - .18) * 7) * Math.min(1, (.92 - q) * 5)); for (let j = 1; j < P.length; j++) { const u = j / (P.length - 1), go = Math.max(0, Math.min(1.6, Math.hypot(P[j][0] - P[j - 1][0], P[j][1] - P[j - 1][1]) / (this.s * .045))); if (go < .05) continue; this.pic('glow', P[j][0], P[j][1], .13 + .27 * u, { c, add: 1, alpha: al * .3 * u * go }); if (u > .5) this.pic('glow', P[j][0], P[j][1], .06 + .08 * u, { add: 1, alpha: al * .3 * (u - .5) * go }); } }
+      return;
     }
     if (leg >= 0) plain.piece.call(this, leg, legs, x, y, size, o); plain.piece.call(this, up, face, x, yy, size, o); this.hover(run, st, mode, q, x, y, dt);
   };
@@ -37,6 +40,32 @@
     if (st === 'bow') { const pull = mode === 'strike' ? at(q)[4] : 0, a = last[2], nx = last[0] - Math.cos(a) * s * (.1 + .4 * pull), ny = last[1] - Math.sin(a) * s * (.1 + .4 * pull); if (mode === 'strike' && q < .48) { this.strip(nx, ny, a, s * .95, s * .05, [.8, 1, .9], 1, .6); this.pic('glow', nx + Math.cos(a) * s * .95, ny + Math.sin(a) * s * .95, .35 + .3 * pull, { c: [.6, 1, .8], add: 1, alpha: .8 }); } this.nockAt = [last[0], last[1]]; }
     if (Math.random() < dt * 14) this.bit('dot', (last[0] - x) / s + run.x + (Math.random() - .5) * .5, (last[1] - y) / s + run.y + (Math.random() - .5) * .5, { c, vy: -.5, size: .07, life: .6, add: 1 });
     this.tip = [last[0] + Math.cos(last[2]) * s * .7, last[1] + Math.sin(last[2]) * s * .7];
+  };
+  /* the great sword is shown as it was when it first turned snow blue: without the burst of lines that came later */
+  const impact = V.impact; V.impact = function (run) { if (run.H.art === 'greatsword') return; return impact.call(this, run); };
+  /* ---------- the hammer's blow: light on the ground instead of broken earth ---------- */
+  const take = V.take; V.take = function (run) {
+    if (run.H.art === 'greatsword') for (const e of run.events) if (e.k === 'hit' && e.el === 'shadow') e.el = 'ice';      // snow blue, also where a blow strikes
+    const all = run.events, mine = all.filter(e => e.k === 'hammer' && e.art === 'hammer' && !e.again && !e.twin); if (!mine.length) return take.call(this, run);
+    run.events = all.filter(e => !mine.includes(e)); try { take.call(this, run); } finally { run.events = all; } for (const e of mine) this.slam(e); };
+  V.slam = function (e) {
+    const R = e.r, x = e.x, y = e.y, seal = (mg, r, life, alpha) => { if (this.floor.length > 60) this.floor.shift(); this.floor.push({ mg, x, y, r, pal: 'star', life, t: 0, a: Math.random() * TAU, alpha }); };
+    seal('rune', R * 1.05, 1.15, 1); seal('eyering', R * .72, .8, .9);
+    for (let i = 0; i < 3; i++) this.cast_('ring', x, y, R * (.75 + i * .32), i === 1 ? 'gold' : 'star', .5 + i * .06, { low: 1, sq: .8, wait: i * .075, alpha: .85 - i * .22, add: .6 });
+    this.cast_('blast', x, y - .2, R * .72, 'star', .42, { alpha: .5 }); this.light(x, y, R * 2.4, 'star', .55);
+    /* sparks leap up in a ring and drift down again; motes rise slowly out of the seal */
+    for (let i = 0; i < (this.calm ? 8 : 18); i++) { const a = i / 18 * TAU + Math.random() * .2, v = 2 + Math.random() * 1.6; this.bit('streak', x + Math.cos(a) * R * .25, y + Math.sin(a) * R * .2, { c: i % 2 ? [1, .9, .55] : [1, .68, .2], a: Math.atan2(Math.sin(a) * .8 - .35, Math.cos(a)), vx: Math.cos(a) * v, vy: Math.sin(a) * v * .8 - 1, drag: 4.5, size: .2 + Math.random() * .16, sy: .6, end: .2, life: .3 + Math.random() * .25, add: .9 }); }
+    for (let i = 0; i < (this.calm ? 6 : 14); i++) { const a = Math.random() * TAU, d = R * (.2 + .8 * Math.sqrt(Math.random())); this.bit('dot', x + Math.cos(a) * d, y + Math.sin(a) * d * .8, { c: [1, .84, .4], vx: -Math.sin(a) * .5, vy: -.6 - Math.random() * .9, drag: 1, size: .05 + Math.random() * .06, end: 0, life: .6 + Math.random() * .7, add: 1 }); }
+  };
+  /* ---------- the arrow: a long soft wake, two motes winding about it, and a breath of light as it leaves ---------- */
+  const dartly = V.dartly; V.dartly = function (o, x, y, art, pal, k) {
+    if (art !== 'bow') return dartly.call(this, o, x, y, art, pal, k);
+    const s = this.s, C = Math.cos(o.a), D = Math.sin(o.a), off = o.off || [0, 0], f = Math.pow(1 - Math.max(0, Math.min(1, o.t / .2)), 2), X = x + off[0] * f * s, Y = y + off[1] * f * s, L = Math.min(2.3, o.t * 9) * s * k, c = [.34, 1, .72];
+    for (const [len, w, col, al] of [[1, .24, c, .2], [.7, .12, c, .4], [.4, .045, [.85, 1, .93], .75]]) if (L > 4) this.strip(X - C * L * len, Y - D * L * len, o.a, L * len, s * w * k, col, al, 1);
+    for (let i = 1; i < 9; i++) for (const m of [-1, 1]) { const d = L * i / 9, q = Math.sin(o.t * 22 - i * .9) * s * .16 * m * k; this.pic('glow', X - C * d - D * q, Y - D * d + C * q, .17 * (1 - i / 11) * k, { c: m > 0 ? c : [.7, 1, .5], add: 1, alpha: .8 * (1 - i / 9) }); }
+    if (!o.left_) { o.left_ = true; const n = this.nockAt; if (n && !o.child) { const [wx, wy] = this.at([n[0] + C * s * .45, n[1] + D * s * .45]); this.cast_('ring', wx, wy, .62, 'wind', .3, { a: o.a, sq: .9, alpha: .7, add: .7 }); for (let i = 0; i < 6; i++) { const a = o.a + (Math.random() - .5) * 1.3, v = 2.5 + Math.random() * 3; this.bit('streak', wx, wy, { c: [.7, 1, .85], a, vx: Math.cos(a) * v, vy: Math.sin(a) * v, drag: 7, size: .22, sy: .55, life: .18, add: .9 }); } } }
+    if (Math.random() < .35) this.bit('petal', o.x - C * .4, o.y - .32 - D * .4, { c: [.55, 1, .5], size: .32, end: 0, life: .55, add: .5, spin: 5, vy: -.3 });
+    return dartly.call(this, o, x, y, art, pal, k);
   };
   const draw = V.draw; V.draw = function (run, dt, rdt) { this.run_ = run; this.dt_ = rdt; return draw.call(this, run, dt, rdt); };
   /* ---------- the two rows of buttons, and straight into the fight ---------- */

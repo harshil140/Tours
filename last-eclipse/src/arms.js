@@ -34,7 +34,7 @@
     mirrors: W('Two Moons', 'Every 4th strike both blades sweep a full circle and pull foes in.', 'Total Eclipse', 'The full circle comes every 2nd strike.'),
     dragonbow: W('Piercing Cold', 'Arrows go through 2 more foes and hit 20% harder with each one.', 'Fangs of Winter', 'Every 4th shot raises a row of ice fangs from the ground.'),
     foxbow: W('The Hunt', 'Whoever you hit is prey for 4 seconds: +30% damage from your arrows.', 'White Foxes', 'Every 3rd shot a spirit fox runs along and bites 5 times.'),
-    runes: W('Two Signs', 'The stones chill on their way out and burn on their way back. Where both meet, steam bursts.', 'Living Signs', 'Three stones circle around you, always.'),
+    runes: W('Ricochet', 'Each star leaps from foe to foe.', 'Endless Night', 'Every star leaps 3 more times.'),
     book: W('Turning Pages', 'Every 3rd bolt also falls from the sky.', 'The Open Book', 'Every strike brings down lightning on 2 more foes.'),
     vines: W('Holding On', 'Foes in the dark eyes cannot move.', 'Black Garden', 'Every eye ends in a burst of thorns that holds on for longer.'),
     soul: W('Gathering', 'Every 8 fallen foes: you heal 1%, and your next throw is twice as strong.', 'Lost Souls', 'Four souls circle around you, always.', 1)
@@ -62,7 +62,6 @@
         case 'chakram': if (this.idle > 3) this.fill(-dt * .5); if (P) this.orbit(dt, 4, 2.05, .42, base * .6, 3.4, { el: 'moon' }); break;
         case 'glaive': if (go && (this.trod += this.H.speed * dt) > .55) { this.trod = 0; this.scorch(this.x, this.y, .62, 2.4, base * .26); } break;
         case 'dragonsword': if (P) this.orbit(dt, 1, 2.5, .8, base * .85, 3.3, { el: 'fire', burn: .35 }); break;
-        case 'runes': if (P) this.orbit(dt, 3, 2, .45, base * .6, 2.9, { el: 'wind' }); break;
         case 'soul': if (P) this.orbit(dt, 4, 1.95, .42, base * .5, -2.7, { el: 'poison', poison: 1, pd: base * .08 }); break;
         case 'stormstaff': if (P && (this.crownT -= dt * Math.min(2, this.rate)) <= 0) { this.crownT = .34; const f = this.any(5); if (f) this.smite(f, base * 1.15, .95); } break;
       }

@@ -86,3 +86,6 @@ The hidden `kusari` became the Crimson Chain Sickle, a seventh shown weapon (war
 
 ## 0.52
 - Sickles back to Moon Snare (as 0.50). `shadowchain` shown again as Shadow Katana (assassin): hero style `katana` (two hands), crescent wave every 3rd cut, skill Phantom Cuts, art Passing Night (dash out and back, then delayed cuts), mastery Black Moon. Handed out through `gear.twelve`.
+
+## 0.53
+- `runes` shown as Shadow Shurikens, moved to the assassin class: stars are `own_` discs that leap foe to foe (`top` speed), drawn as FX kind 7; hero uses the ring pose with a `shuriken` mesh. Skill Star Wheel, art Thousand Stars, mastery Night Flower. Handed out through `gear.thirteen`.

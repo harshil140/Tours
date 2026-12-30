@@ -56,6 +56,10 @@
       float mist = smoothstep(.82, .3, R) * smoothstep(.1, .5, R) * fbm(vec2(th * 2. + t * 1.3, R * 5. - t)) * .22;
       a = (core * .72 + soft * .24 + comet * .7 + moon * .95 + runes * .55 + mist) * (1. - smoothstep(.7, 1., q)); e = .3 + core * .32 + moon * .65 + comet * .42; paint = .12;
     }
+    else if (kind == 7) {      /* a throwing star, a solid thing and not a light: four hooked blades of dark steel, a violet edge, a small cold heart. A = its turning */
+      float phi = th - A.x + r * 1.9, k = pow(abs(cos(phi * 2.)), 5.), edge = .2 + .62 * k, body = smoothstep(edge + .03, edge - .03, r), rim = line(r - edge + .045, .035) * smoothstep(edge + .08, edge, r), halo = smoothstep(edge + .2, edge, r) * (1. - body) * .3, heart = smoothstep(.13, .08, r), hole = line(r - .17, .03);
+      a = max(body, max(rim, halo)); e = clamp(body * .13 + rim * .6 + halo * .45 + hole * .45 + heart * .8 + body * k * .08, 0., 1.); paint = body * (1. - rim * .5) * .96;
+    }
     a = clamp(a * al, 0., 1.) * (kind == 4 ? .74 : kind == 2 ? .82 : .94); if (a < .004) discard; /* the broad ones are held down: the player plays at night */ vec3 c = ramp(min(e, kind == 4 ? .72 : .9)); o = vec4(c * a, a * paint); }`;
   const rgb = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16) / 255), KIND = { slash: 0, ring: 1, seal: 2, hole: 3, burst: 4, cut: 5, halo: 6 };
   /* the colours of each weapon: deep, rich, bright */

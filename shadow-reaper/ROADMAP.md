@@ -25,7 +25,7 @@ The hero has whole painted frames with the daggers; with other weapons the joint
 ## Next improvements (from a review of the current build)
 
 1. Painted frames for the other weapons, so switching keeps the solid hero.
-2. Painted walk sheets for up, down and a better side step (up and down are currently bent from the turnaround paintings); up and down facing for enemies.
+2. Attack, crouch and dodge facing up and down; up and down facing for enemies.
 3. Turn the text tutorial into a short playable one.
 4. A real play-through of the boss fights and difficulty tuning on a phone.
 

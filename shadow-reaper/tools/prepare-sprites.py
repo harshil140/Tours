@@ -54,6 +54,37 @@ def defringe(im):
     return Image.merge('RGBA', (r, g, b, a.filter(ImageFilter.GaussianBlur(0.7))))
 
 
+def cleaned(im):
+    """Remove the pale grey specks and halo a painted walk sheet comes with."""
+    r, g, b, a = im.split()
+    a = a.point(lambda v: 255 if v > 150 else 0)
+    hi = ImageChops.lighter(ImageChops.lighter(r, g), b)
+    lo = ImageChops.darker(ImageChops.darker(r, g), b)
+    # grey and light: the violet daggers are saturated, so they survive
+    grey = ImageChops.darker(ImageChops.subtract(hi, lo).point(lambda v: 255 if v < 38 else 0),
+                             hi.point(lambda v: 255 if v > 80 else 0))
+    for _ in range(5):
+        edge = ImageChops.subtract(a, a.filter(ImageFilter.MinFilter(3)))
+        a = ImageChops.subtract(a, ImageChops.darker(edge, grey))
+    # keep only what is near a solid part of the figure
+    core = a.filter(ImageFilter.MinFilter(9)).filter(ImageFilter.MaxFilter(17))
+    a = ImageChops.darker(a, core)
+    return Image.merge('RGBA', (r, g, b, a.filter(ImageFilter.GaussianBlur(0.6))))
+
+
+def resized(frames, stand, ground, middle):
+    """Scale a sheet to the given standing height, then align it."""
+    heights = sorted(solid(f)[3] - solid(f)[1] for f in frames)
+    k = stand / heights[len(heights) // 2]
+    out = []
+    for f in frames:
+        small = f.resize((round(f.width * k), round(f.height * k)), Image.LANCZOS)
+        cell = Image.new('RGBA', f.size, (0, 0, 0, 0))
+        cell.paste(small, ((f.width - small.width) // 2, (f.height - small.height) // 2))
+        out.append(cell)
+    return aligned(out, ground, middle)
+
+
 def aligned(frames, ground, middle):
     """Move a whole sheet so its figure stands where the walk sheet's does."""
     boxes = [solid(f) for f in frames]
@@ -82,11 +113,15 @@ for name, (folder, sheet, tall) in CHARS.items():
         # 10 frames of creeping, then 3 of holding still
         anims['crouch'] = low[1:11] + low[12:15]
         anims['dodge'] = aligned([defringe(f) for f in cells(find(folder, f'dodge_{sheet}.png'))[:15]], ground, middle)
-        # toward and away from the camera (tools/make-turn-walk.py, or painted sheets)
-        for way in ('down', 'up'):
-            path = find(folder, f'walk_{way}_{sheet}.png')
+        # painted walks: to the side, toward the camera and away from it.
+        # The 16th frame of each carries the watermark.
+        stand = sorted(b[3] - b[1] for b in base)[len(base) // 2]
+        for kind, file in (('walk', 'walk_side'), ('down', 'walk_down'), ('up', 'walk_up')):
+            path = find(folder, f'{file}_{sheet}.png')
             if path:
-                anims[way] = aligned(cells(path), ground, middle)
+                # front and back stand a little taller than the leaning side view
+                tall_ = stand if kind == 'walk' else stand * 1.06
+                anims[kind] = resized([cleaned(f) for f in cells(path)[:15]], tall_, ground, middle)
         for kind, frames in anims.items():
             for n, f in enumerate(frames):
                 r, g, b, a = f.split()

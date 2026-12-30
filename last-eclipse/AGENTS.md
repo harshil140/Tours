@@ -98,3 +98,4 @@ The hidden `kusari` became the Crimson Chain Sickle, a seventh shown weapon (war
 - 0.56: `soul` is Lantern of the Damned (Necromancer Class, id warlock): homing wisps, risen ghosts (`raise`, zone 'ghost'), skill Spirit Bell, art Procession of the Dead, mastery Death Knell, `gear.fifteen`.
 - 0.57: `venombow` is Thorn of Eden (ranger): `vine`/`flowerUp` zones, skill Garden of Eden, art Corrupted Forest, mastery Full Bloom, `gear.sixteen`. The lantern staff mesh is `soulstaff` (`lamp` is the hip lantern). Check new method and mesh names against existing ones.
 - 0.58: `icebow` is Frost Bow (ranger): mesh `frostbow`, skill Winter Dragon (kept), art Glacier Volley, mastery Frost Bloom, `gear.seventeen`.
+- 0.59: Thorn of Eden is now a circling whip (zone 'eden', hero style 'lash', `whiphilt` while swung); skills unchanged.

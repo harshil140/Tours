@@ -21,7 +21,7 @@
     hammer: W('Glowing Iron', 'Stand still and the hammer heats up: up to double damage, and far wider.', 'The Sun Itself', 'A pillar of sun falls on the place of every blow.', 1),
     firebow: W('Far Shot', 'The farther the arrow flies, the bigger it bursts, up to double.', 'Obsidian Rain', 'Every burst comes twice and leaves burning ground.'),
     icebow: W('Splinters', 'Chilled foes may freeze. Frozen ones break into flying shards.', 'Glacier Lance', 'Every 3rd shot is a giant lance of ice that goes through everything.'),
-    venombow: W('First Bloom', 'Vines burst under foes. Every 3rd strike leaves a flower that shoots.', 'Eden', 'Flowers bloom with every 2nd strike and shoot faster.'),
+    venombow: W('Circle of Thorns', 'The whip sweeps a full circle. Every 3rd swing leaves a flower that shoots.', 'Eden', 'Two whips circle at once, and flowers bloom sooner.'),
     tonfa: W('Prowl', 'Strike without a pause: up to 60% faster. A blow against you ends it.', 'Night Fury', 'At full pace every swipe rakes all around.', 1),
     kusari: W('Thirst', 'Cuts give life back. Every fourth throw circles you.', 'Red Gale', 'The chain never stops: it whirls between your throws too, and drinks as it goes.', 1),
     naginata: W('The Tip of the Blade', 'Foes at the edge of the sweep take double damage. Keep your distance.', 'Jade Tempest', 'Every 3rd sweep sends out 3 great blades of wind.'),

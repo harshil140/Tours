@@ -36,7 +36,7 @@
     hammer: W('Sunforged Warhammer', 'star', 'blow', 1.05, 56, 2.9, 'The heaviest blow there is.', ['Pillars of Dawn', 'strike', [5, 4, 3, 2], 'sword'], ['Sunforged', 'hurt', [10, 10, 8, 4], 'sun'], {}),
     firebow: W('Obsidian Bow', 'fire', 'spark', .7, 20, 7, 'Burning arrows that explode.', ['Wings of Fire', 'strike', [9, 8, 7, 5], 'firewhirl'], ['Black Glass', 'crit', [12, 12, 18, 30], 'sun'], {}),
     icebow: N('Frost Bow', 'ice', 'arrow', .6, 14, 7, 'Frost arrows that chill, freeze and shatter.', { fx: { chill: 1, freeze: .08 } }),
-    venombow: N('Thorn of Eden', 'poison', 'wave', .62, 14, 6, 'Thorn vines burst up, and flowers shoot petals.', {}),
+    venombow: N('Thorn of Eden', 'poison', 'wave', .66, 15, 2.9, 'A living thorn whip, swung in wide circles.', {}),
     tonfa: W('Moonshadow Claws', 'shadow', 'cross', .46, 16, 2.1, 'Claws that rake in threes of light.', ['Combo', 'strike', [6, 5, 4, 3], 'echo'], ['Shadow Step', 'run', [30, 30, 22, 12], 'wave'], { crit: 6 }),
     kusari: W('Crimson Chain Sickle', 'shadow', 'sweep', .8, 15, 2.9, 'A thrown sickle that drinks life.', ['Cyclone', 'strike', [7, 6, 5, 3], 'whirl'], ['Anchor', 'timer', [10, 10, 8, 5], 'still'], {}),
     naginata: W('Jade Naginata', 'wind', 'sweep', .7, 22, 3.0, 'Long green sweeps, quick as wind.', ['Dragon’s Coil', 'strike', [6, 5, 4, 3], 'whirl'], ['Jade Oath', 'kill', [30, 30, 22, 14], 'ult'], {}),

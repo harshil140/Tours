@@ -64,6 +64,10 @@
     },
     /* zones of the signs */
     signZone(z, dt) {
+      if (z.k === 'eden') {       /* the whip comes round: whoever it passes is cut */
+        z.x = this.x; z.y = this.y; const swept = Math.PI * 2.1 * Math.min(1, z.t / z.d);
+        this.near(z.x, z.y, z.R, f => { if (z.met.has(f)) return; const rel = ((Math.atan2(f.y - z.y, f.x - z.x) - z.a0) * z.way % (Math.PI * 2) + Math.PI * 4) % (Math.PI * 2); if (rel > swept) return; z.met.add(f); this.say('nip', { x: f.x, y: f.y - .1, look: 'thorn' }); this.hit(f, z.dmg, { el: 'poison', src: 'weapon', w: true }); });
+        return z.t < z.life; }
       if (z.k === 'vine') { if (!z.fell && z.t >= .1) { z.fell = true; this.say('thorns', { x: z.x, y: z.y, r: z.r }); this.burst(z.x, z.y, z.r, z.dmg, { el: 'poison', src: z.src, d: z.src === 'ult' ? 1 : 0, w: z.src === 'weapon', stun: .35 }); } return z.t < z.life; }
       if (z.k === 'bloom') { if ((z.cd -= dt) <= 0) { const g = this.closest(z.x, z.y, 4.5); z.cd = g ? (this.wlv > 4 ? .42 : .6) : .2; if (g) { const s = this.own_({ k: 'disc', art: 'venombow', x: z.x, y: z.y, dmg: z.dmg, r: .3, left: 1, life: 1.5, a: Math.atan2(g.y - z.y, g.x - z.x), top: 8 }); if (s) s.goal = g; } } return z.t < z.life; }
       if (z.k === 'ghost') {       /* seeks a foe of its own, strikes it, and keeps near the hero when there is none */

@@ -63,7 +63,9 @@
     /* the chain sickle as its picture shows it: a short blue haft with silver rings, a curved blue blade; the chain ends in a spiked ball */
     M('kama', m => { const HAFT = hex('#1f3c6e'), SILVER = hex('#c4d2ec'), BLADE = hex('#5f9be0'), EDGE = hex('#d8f2ff');
       tube(m, [-.13, 0, 0], [.34, 0, 0], .026, .03, HAFT); for (const x of [-.14, -.02, .12, .3]) tube(m, [x, 0, 0], [x + .045, 0, 0], .038, .038, SILVER);
-      ball(m, [.38, 0, 0], [.058, .058, .05], SILVER); let p = [.39, .02, 0]; for (const [x, y, r] of [[.47, .12, .06], [.46, .25, .052], [.37, .35, .038], [.24, .4, .022], [.14, .4, .003]]) { const q = [x, y, 0], w = r > .05 ? .06 : r; tube(m, p, q, w, r * .8, BLADE); tube(m, add(p, [.035, .012, 0]), add(q, [.022, .014, 0]), .012, .008, EDGE, .85, 6); p = q; } ball(m, [.38, 0, .05], [.022, .022, .016], EDGE, 1); });
+      ball(m, [.38, 0, 0], [.058, .058, .05], SILVER);
+      /* a true crescent, broad at the neck and drawn out to a point, with a bright edge on its inner side */
+      const spine = t => [.4 + .17 * Math.sin(t * 2.5) - .36 * t * t, .02 + .47 * t, 0], broad = t => .095 * (1 - t) + .003; sickle(m, spine, broad, BLADE, 0); sickle(m, t => { const p = spine(t); return [p[0] - broad(t), p[1], p[2]]; }, t => .022 * (1 - t) + .002, EDGE, .9); tube(m, [.38, -.03, 0], [.3, -.13, 0], .03, .003, SILVER); ball(m, [.38, 0, .05], [.022, .022, .016], EDGE, 1); });
     M('link', m => tube(m, [0, 0, 0], [1, 0, 0], .3, .3, hex('#b8c6e2'), 0, 6)); M('link2', m => tube(m, [0, 0, 0], [1, 0, 0], .17, .17, hex('#6d7aa0'), 0, 6));
     M('bob', m => { ball(m, [0, 0, 0], [.07, .07, .07], hex('#2c4f8c')); for (const d of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) tube(m, mul(d, .05), mul(d, .125), .026, .002, hex('#c4d2ec'), 0, 6); ball(m, [0, 0, .065], [.022, .022, .016], hex('#d8f2ff'), 1); });
     M('dagger', m => { const BLADE = hex('#f3d8e4'), EDGE = hex('#ff5a86'); tube(m, [-.09, 0, 0], [.05, 0, 0], .022, .022, hex('#3a2038')); ball(m, [-.11, 0, 0], [.03, .03, .03], GOLD); tube(m, [.055, -.07, 0], [.055, .07, 0], .018, .018, GOLD);

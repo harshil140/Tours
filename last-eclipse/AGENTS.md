@@ -45,6 +45,9 @@ A survivors-like for one thumb, phone held upright. Plain HTML, CSS, JavaScript 
 ## Pace (0.26)
 Levels need less XP and ultimates charge sooner; foes get up to 1.5x health (bosses 1.35x) to match.
 
+## Chain sickle (0.30)
+The hidden `kusari` became the Crimson Chain Sickle, a seventh shown weapon (warlock). Lifesteal: `arts.js` wraps `Run.hit` (3% of what it cuts, at most 3% of full life a second). In hand it is mesh `kama` with chain and ball (`Hero3D.links`); while thrown, `View.thrown` in `six.js` draws it. Saves from before get one once (`gear.seven`).
+
 ## The six weapons (0.24)
 - Only `LE.SHOWN` (src/arts.js) is offered: great sword, hammer, ember staff (id `voidorb`), wind bow, twin fangs, reaper’s scythe. The player asked to **hide, not delete** the others: keep their code and tests.
 - Those six are not painted: `src/hero3d.js` draws the hero live with plain solid weapons (also the menu pictures), `src/fx.js` computes slashes, rings, seals and fire in a shader, `src/six.js` joins both to the view, `src/arts.js` gives each weapon its great art.

@@ -60,6 +60,12 @@
     M('scythe', m => { const HAFT = hex('#3a3050'), BLADE = hex('#cfeee8'), SPIRIT = hex('#7dffd8');
       tube(m, [-.42, 0, 0], [.96, 0, 0], .024, .028, HAFT); ball(m, [-.45, 0, 0], [.04, .04, .04], STEEL); for (const x of [-.06, .2, .84]) tube(m, [x, 0, 0], [x + .06, 0, 0], .036, .036, STEEL); ball(m, [.93, 0, 0], [.075, .065, .065], HAFT); ball(m, [.93, 0, .06], [.032, .032, .03], SPIRIT, 1);
       sickle(m, t => [.95 + .1 * Math.sin(t * 2.2) - .42 * t * t, .06 + .68 * t, 0], t => .115 * (1 - t) + .004, BLADE, 0); sickle(m, t => [.95 + .1 * Math.sin(t * 2.2) - .42 * t * t - (.115 * (1 - t) + .004), .06 + .68 * t, 0], t => .026 * (1 - t) + .002, SPIRIT, 1); tube(m, [.95, -.03, 0], [.8, -.17, 0], .032, .003, BLADE); });
+    /* the chain sickle as its picture shows it: a short blue haft with silver rings, a curved blue blade; the chain ends in a spiked ball */
+    M('kama', m => { const HAFT = hex('#1f3c6e'), SILVER = hex('#c4d2ec'), BLADE = hex('#5f9be0'), EDGE = hex('#d8f2ff');
+      tube(m, [-.13, 0, 0], [.34, 0, 0], .026, .03, HAFT); for (const x of [-.14, -.02, .12, .3]) tube(m, [x, 0, 0], [x + .045, 0, 0], .038, .038, SILVER);
+      ball(m, [.38, 0, 0], [.058, .058, .05], SILVER); let p = [.39, .02, 0]; for (const [x, y, r] of [[.47, .12, .06], [.46, .25, .052], [.37, .35, .038], [.24, .4, .022], [.14, .4, .003]]) { const q = [x, y, 0], w = r > .05 ? .06 : r; tube(m, p, q, w, r * .8, BLADE); tube(m, add(p, [.035, .012, 0]), add(q, [.022, .014, 0]), .012, .008, EDGE, .85, 6); p = q; } ball(m, [.38, 0, .05], [.022, .022, .016], EDGE, 1); });
+    M('link', m => tube(m, [0, 0, 0], [1, 0, 0], .3, .3, hex('#b8c6e2'), 0, 6)); M('link2', m => tube(m, [0, 0, 0], [1, 0, 0], .17, .17, hex('#6d7aa0'), 0, 6));
+    M('bob', m => { ball(m, [0, 0, 0], [.07, .07, .07], hex('#2c4f8c')); for (const d of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) tube(m, mul(d, .05), mul(d, .125), .026, .002, hex('#c4d2ec'), 0, 6); ball(m, [0, 0, .065], [.022, .022, .016], hex('#d8f2ff'), 1); });
     M('dagger', m => { const BLADE = hex('#f3d8e4'), EDGE = hex('#ff5a86'); tube(m, [-.09, 0, 0], [.05, 0, 0], .022, .022, hex('#3a2038')); ball(m, [-.11, 0, 0], [.03, .03, .03], GOLD); tube(m, [.055, -.07, 0], [.055, .07, 0], .018, .018, GOLD);
       sickle(m, t => [.07 + .66 * t, .12 * t * t, 0], t => .062 * (1 - t * t) + .003, BLADE, 0); sickle(m, t => [.07 + .66 * t, .12 * t * t - (.062 * (1 - t * t) + .003), 0], t => .022 * (1 - t) + .002, EDGE, 1); });
     M('staff', m => { const HAFT = hex('#4a2a22'), TRIM = hex('#e8a24a'), ORB = hex('#ff8a2a');
@@ -100,7 +106,7 @@
     }
     /* what she does at this moment: hands, weapon, bearing. q: how far the blow is, 0 to 1 */
     pose(st, mode, q, ph, t) {
-      const back = this.back && (st === 'pole' || st === 'scythe'); const K = (l0, u) => { const l = back && l0.length === 7 ? [l0[0], l0[5], l0[4], l0[3], l0[2], l0[1], l0[6]] : l0, n = l.length - 1, x = clamp(u, 0, 1) * n, i = Math.min(n - 1, Math.floor(x)), f = x - i, p0 = l[Math.max(0, i - 1)], p1 = l[i], p2 = l[i + 1], p3 = l[Math.min(n, i + 2)], c = (a, b, c_, d) => .5 * (2 * b + (-a + c_) * f + (2 * a - 5 * b + 4 * c_ - d) * f * f + (-a + 3 * b - 3 * c_ + d) * f * f * f); return Array.isArray(p1) ? [0, 1, 2].map(k => c(p0[k], p1[k], p2[k], p3[k])) : c(p0, p1, p2, p3); };
+      const back = this.back && (st === 'pole' || st === 'scythe' || st === 'chain'); const K = (l0, u) => { const l = back && l0.length === 7 ? [l0[0], l0[5], l0[4], l0[3], l0[2], l0[1], l0[6]] : l0, n = l.length - 1, x = clamp(u, 0, 1) * n, i = Math.min(n - 1, Math.floor(x)), f = x - i, p0 = l[Math.max(0, i - 1)], p1 = l[i], p2 = l[i + 1], p3 = l[Math.min(n, i + 2)], c = (a, b, c_, d) => .5 * (2 * b + (-a + c_) * f + (2 * a - 5 * b + 4 * c_ - d) * f * f + (-a + 3 * b - 3 * c_ + d) * f * f * f); return Array.isArray(p1) ? [0, 1, 2].map(k => c(p0[k], p1[k], p2[k], p3[k])) : c(p0, p1, p2, p3); };
       const up = h => [h[0] * 1.22, h[1] * 1.28, (h[2] - .73) * 1.05 + .82]; const o = { lean: .38 + .03 * Math.sin(t * 2.4), roll: .05 * Math.cos(t * 1.7), tw: -.3 + .05 * Math.sin(t * 1.9), drop: 0, pull: 0, nock: 1 };
       o.two = 0; const br = .025 * Math.sin(t * 2.4), sw = Math.sin(ph * TAU), cw = Math.cos(ph * TAU);
       if (mode === 'run') { o.lean = .6; o.tw = -.34 * sw; o.roll = .13 * sw; }
@@ -121,6 +127,10 @@
         else if (mode === 'run') { grip = -.28; o.rh = [-.02 - .03 * sw, -.27, .58]; o.d = [-.88, -.32, .34 + .06 * cw]; }
         else { o.rh = [.24, -.18, .6 + br]; o.d = [-.45, -.45, .77 + .02 * cw]; }
         o.two = grip; o.lh = sub(o.rh, mul(nrm(o.d), grip));
+      } else if (st === 'chain') {      // the sickle in the right hand, the chain gathered in the left; wound back, then thrown wide on its chain and reeled in
+        if (mode === 'strike') { o.rh = up(K([[.26, -.22, .66], [.02, -.36, .84], [.06, -.34, .9], [.52, -.06, .74], [.4, .16, .64], [.3, -.04, .66], [.26, -.22, .66]], q)); o.lh = up(K([[.2, .26, .58], [.3, .2, .7], [.32, .2, .72], [.02, .32, .72], [.06, .3, .68], [.16, .27, .6], [.2, .26, .58]], q)); o.d = K([[.65, -.35, .68], [-.6, -.6, .52], [-.4, -.7, .6], [1, -.05, .1], [.5, .85, .1], [.6, .3, .7], [.65, -.35, .68]], q); o.tw = K([-.2, -.6, -.7, .22, .55, .25, -.2], q); o.lean = K([.36, .28, .3, .56, .52, .42, .36], q); o.drop = .06 * Math.sin(q * Math.PI); o.roll = -o.tw * .2; }
+        else if (mode === 'run') { o.rh = [-.04 - .1 * sw, -.33, .64]; o.d = [-.55, -.3, .75]; o.lh = [.06 + .3 * sw, .31, .64]; }
+        else { o.rh = [.28, -.24, .66 + br]; o.d = [.65, -.35, .68 + .03 * cw]; o.lh = [.18, .28, .58 - br]; }
       } else if (st === 'dual') {      // low and ready: the right blade forward, the left one turned back along the arm. Two cuts, as the game strikes: the right at the middle of the blow, the left just after
         if (mode === 'strike') { o.rh = up(K([[.3, -.22, .56], [.04, -.34, .78], [.06, -.3, .82], [.48, .02, .62], [.34, .12, .54], [.28, -.1, .56], [.3, -.22, .56]], q)); o.lh = up(K([[.24, .24, .64], [.1, .34, .8], [.06, .34, .86], [.1, .32, .88], [.46, .06, .7], [.4, -.14, .6], [.24, .24, .64]], q)); o.d = K([[.93, -.3, -.2], [-.1, -.55, .83], [.1, -.5, .86], [.92, -.22, -.15], [.6, .78, -.15], [.9, .1, -.2], [.93, -.3, -.2]], q); o.d2 = K([[-.72, .55, -.3], [-.1, .55, .83], [.1, .5, .86], [.15, .5, .85], [.9, .1, .2], [.6, -.78, -.1], [-.72, .55, -.3]], q); o.tw = K([-.2, -.35, -.3, .26, -.12, -.26, -.2], q); o.lean = K([.5, .36, .38, .74, .72, .6, .5], q); o.drop = .05 + .07 * Math.sin(q * Math.PI); o.roll = 0; }
         else if (mode === 'run') { o.lean = .72; o.rh = [-.04 - .16 * sw, -.27, .58]; o.lh = [-.04 + .16 * sw, .27, .58]; o.d = [-.95, -.18, -.22]; o.d2 = [-.95, .18, -.22]; }
@@ -163,6 +173,12 @@
     }
     put(part, M) { const g = this.g, p = this.parts[part] || this.dyn[part]; g.uniformMatrix4fv(this.P.u.M, false, M); g.bindVertexArray(p.vao); g.drawElements(g.TRIANGLES, p.n, g.UNSIGNED_SHORT, 0); }
     moving(name, m) { const g = this.g; let d = this.dyn[name]; if (!d) d = this.dyn[name] = this.buf(m, g.DYNAMIC_DRAW); else { g.bindBuffer(g.ARRAY_BUFFER, d.vb); g.bufferSubData(g.ARRAY_BUFFER, 0, new Float32Array(m.v)); } }
+    /* the sickle in the hand, the chain to the other hand and on to the ball that circles below it. While the sickle flies only the ball is left */
+    links(S) {
+      const chain = (a, b, sag) => { const n = Math.max(4, Math.round(len(sub(b, a)) / .05)); let p = a; for (let i = 1; i <= n; i++) { const u = i / n, q = add(add(a, mul(sub(b, a), u)), [0, 0, -sag * Math.sin(u * Math.PI)]), F = frame(p, sub(q, p)), l = len(sub(q, p)) * 1.12; for (let k = 0; k < 11; k++) if (k % 4 !== 3) F[k] *= l; this.put(i % 2 ? 'link' : 'link2', F); p = q; } };
+      const L = S.arms[1].h, b = this.t * 6.5, end = add(L, [Math.cos(b) * .2, Math.sin(b) * .2, -.2]); chain(L, end, 0); this.put('bob', basis([1, 0, 0], [0, 1, 0], [0, 0, 1], end));
+      if (S.o.bare) return; this.put('kama', S.W1); chain(at(S.W1, [-.14, 0, 0]), L, .16);
+    }
     scene(S, st) {
       const I = basis([1, 0, 0], [0, 1, 0], [0, 0, 1], [0, 0, 0]), seg = (part, a, b) => { const F = frame(a, sub(b, a)), l = len(sub(b, a)); F[0] *= l; F[1] *= l; F[2] *= l; this.put(part, F); }, ballAt = (part, p, r = 1) => this.put(part, basis([r, 0, 0], [0, r, 0], [0, 0, r], p));
       for (const l of S.legs) { seg('thigh', l.hip, l.knee); ballAt('knee', l.knee); seg('shin', l.knee, l.foot); this.put('foot', l.F); }
@@ -173,7 +189,7 @@
         let v = sub(u, mul(haft, dot(u, haft))); if (len(v) < .08) v = cross(haft, [0, 0, 1]); v = nrm(v); this.put('fist', frame(a.h, haft, v)); seg('cuff', sub(a.h, mul(u, .09)), sub(a.h, mul(u, .045))); });
       if (this.dyn.cape) this.put('cape', I);
       { const o0 = at(S.head, [-.12, 0, -.06]), back = dir(S.body, [-1, 0, 0]); for (let i = 0; i < 8; i++) { const u = i / 7, p = add(o0, add(mul(back, .02 + .26 * u), [0, 0, -.27 * u + .02 * Math.sin(this.t * 7 - i)])); ballAt(i === 6 ? 'tie' : 'braid', p, i === 6 ? .036 : .055 * (1 - u * .6)); } }
-      if (st === 'pole') this.put('sword', S.W1); else if (st === 'heavy') this.put('hammer', S.W1); else if (st === 'scythe') this.put('scythe', S.W1); else if (st === 'dual') { this.put('dagger', S.W1); this.put('dagger', S.W2); } else if (st === 'staff') { this.put('staff', S.W1); const c = at(S.W1, [.93, 0, 0]); for (let i = 0; i < 3; i++) { const b = this.t * 3.4 + i * TAU / 3; ballAt('tie', add(c, [Math.cos(b) * .17, Math.sin(b) * .17, .05 * Math.sin(b * 2)]), .022); } } else {
+      if (st === 'chain') this.links(S); else if (st === 'pole') this.put('sword', S.W1); else if (st === 'heavy') this.put('hammer', S.W1); else if (st === 'scythe') this.put('scythe', S.W1); else if (st === 'dual') { this.put('dagger', S.W1); this.put('dagger', S.W2); } else if (st === 'staff') { this.put('staff', S.W1); const c = at(S.W1, [.93, 0, 0]); for (let i = 0; i < 3; i++) { const b = this.t * 3.4 + i * TAU / 3; ballAt('tie', add(c, [Math.cos(b) * .17, Math.sin(b) * .17, .05 * Math.sin(b * 2)]), .022); } } else {
         this.put('bow', S.W1); const tip = s => at(S.W1, [-.2 + .05 * .3, s * .56, 0]), mid = S.o.draw && S.o.pull > .05 ? S.arms[0].h : at(S.W1, [-.19, 0, 0]); seg('string', tip(-1), mid); seg('string', mid, tip(1)); if (S.o.nock) this.put('arrow', frame(mid, sub(at(S.W1, [.05, 0, .01]), mid)));
       }
     }
@@ -182,7 +198,7 @@
       const g = this.g, H = this.host, st = o.st, U = 1.34; this.back = !!o.back;
       H.flush(); const want = -o.face; if (this.yaw === null) this.yaw = want; if (o.dt > 0) { let d = Math.atan2(Math.sin(want - this.yaw), Math.cos(want - this.yaw)); this.yaw += d * Math.min(1, o.dt * (o.mode === 'strike' ? 24 : 13)); this.t += o.dt; }
       const want_ = this.pose(st, o.mode, o.q, o.ph, this.t), k_ = !this.held || this.was !== st ? 1 : Math.min(1, o.dt * (o.mode === 'strike' ? (o.q > .2 ? 90 : 28) : 14)); this.was = st;
-      if (k_ >= 1) this.held = want_; else for (const n in want_) { const a = this.held[n], b = want_[n]; this.held[n] = Array.isArray(b) ? lerp(a || b, b, k_) : typeof b === 'number' && typeof a === 'number' ? a + (b - a) * k_ : b; } this.held.draw = want_.draw; this.held.nock = want_.nock; this.held.d = nrm(this.held.d); if (this.held.d2) this.held.d2 = nrm(this.held.d2);
+      if (k_ >= 1) this.held = want_; else for (const n in want_) { const a = this.held[n], b = want_[n]; this.held[n] = Array.isArray(b) ? lerp(a || b, b, k_) : typeof b === 'number' && typeof a === 'number' ? a + (b - a) * k_ : b; } this.held.bare = !!o.bare; this.held.draw = want_.draw; this.held.nock = want_.nock; this.held.d = nrm(this.held.d); if (this.held.d2) this.held.d2 = nrm(this.held.d2);
       let ly = this.legYaw; const lw = o.legs === null ? this.yaw : -o.legs; if (ly === undefined) ly = lw; ly += Math.atan2(Math.sin(lw - ly), Math.cos(lw - ly)) * Math.min(1, o.dt * 16); this.legYaw = ly;
       const S = this.skeleton(st, o.mode, o.q, o.ph, this.t, this.yaw, o.moving, ly, this.held, o.fall || 0); this.S = S;
       this.moving('cape', this.cloth(S, o.mode, this.t, 0));
@@ -199,7 +215,7 @@
       g.disable(g.DEPTH_TEST); g.disable(g.CULL_FACE); g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA); g.viewport(0, 0, g.canvas.width, g.canvas.height);
       this.box = [x - TILES * s / 2, y - TILES * s * (1 + .24) / 2, TILES * s, TILES * s]; this.lay(alpha);
       /* where the weapon's head is on the screen, for arrows and sparks */
-      const tipW = at(S.W1, [st === 'bow' ? .6 : st === 'heavy' ? .7 : st === 'dual' ? .5 : st === 'staff' ? .93 : 1.0, 0, 0]), grip = st === 'bow' ? S.arms[1].h : S.arms[0].h, scr = w => [x + w[0] * U * s, y - (w[2] * .669 + w[1] * .743) * U * s]; this.tip = scr(tipW); this.grip = scr(grip);
+      const tipW = at(S.W1, [st === 'bow' ? .6 : st === 'heavy' ? .7 : st === 'dual' ? .5 : st === 'staff' ? .93 : st === 'chain' ? .36 : 1.0, 0, 0]), grip = st === 'bow' ? S.arms[1].h : S.arms[0].h, scr = w => [x + w[0] * U * s, y - (w[2] * .669 + w[1] * .743) * U * s]; this.tip = scr(tipW); this.grip = scr(grip);
     }
     /* a still picture of her with one weapon, for the menus */
     portrait(st, face = st === 'heavy' ? -1.65 : -1.1, size = 420, more = null) {

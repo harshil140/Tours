@@ -1,11 +1,12 @@
 'use strict';
 /* The six weapons the player plays with now, and their great arts. The other weapons are not gone: they are only not shown (the player's wish). To bring one back, put it into SHOWN. */
 (function (LE) {
-  const TAU = Math.PI * 2, SHOWN = LE.SHOWN = ['greatsword', 'hammer', 'voidorb', 'bow', 'daggers', 'scythe'];
+  const TAU = Math.PI * 2, SHOWN = LE.SHOWN = ['greatsword', 'hammer', 'voidorb', 'bow', 'daggers', 'scythe', 'kusari'];
   LE.shown = k => !LE.ARMS[k] || SHOWN.includes(k);
   LE.ARMS.scythe.name = 'Reaper’s Scythe';
   /* six weapons, six classes: the staff belongs to the mage now */
-  { const C = LE.CLASSES; C.warlock.arms = C.warlock.arms.filter(k => k !== 'voidorb'); C.mage.arms = ['voidorb', ...C.mage.arms]; LE.ARMS.voidorb.cls = 'mage'; }
+  { const C = LE.CLASSES; C.warlock.arms = C.warlock.arms.filter(k => k !== 'voidorb'); C.mage.arms = ['voidorb', ...C.mage.arms]; LE.ARMS.voidorb.cls = 'mage';
+    C.hammer.arms = C.hammer.arms.filter(k => k !== 'kusari'); C.warlock.arms = [...C.warlock.arms, 'kusari']; LE.ARMS.kusari.cls = 'warlock'; }
   /* each of the six has an art of its own in place of the great skill of its class */
   const ART = (name, icon, at, text) => ({ name, icon, at, text });
   Object.assign(LE.ULTS, {
@@ -14,17 +15,27 @@
     art_voidorb: ART('Meteor Fall', 'a_voidorb', 1.05, 'Meteors of fire rain on the thickest crowd, and a great one ends it.'),
     art_bow: ART('Sky Phoenix', 'a_bow', 1, 'Fans of arrows fly ahead while a rain of them falls on the crowd.'),
     art_daggers: ART('Phantom Dance', 'a_daggers', 1, 'You step between the worlds and cut foe after foe.'),
+    art_kusari: ART('Crimson Harvest', 'a_kusari', 1.05, 'Chains hook every foe near and drag them in, then one great whirl drinks their life.'),
     art_scythe: ART('Reaping Moon', 'a_scythe', 1.05, 'Two vast circles of the scythe. The fallen give you back your strength.')
   });
   /* what lies and what was worn: every one of the six is in the bag, as good as the best weapon owned, and one of them is in the hand */
   LE.sixfold = g => {
     const arms = g.items.filter(i => LE.ARMS[i.k]), best = arms.reduce((a, b) => !a || b.r > a.r || (b.r === a.r && b.lv > a.lv) ? b : a, null);
-    if (!g.six) { g.six = true; for (const k of SHOWN) if (!g.items.some(i => i.k === k && (!best || i.r >= best.r))) LE.give(g, k, best ? best.r : 0, best ? best.lv : 1); }
+    if (!g.six || !g.seven) { g.six = g.seven = true; /* a weapon added later is handed out once */ for (const k of SHOWN) if (!g.items.some(i => i.k === k && (!best || i.r >= best.r))) LE.give(g, k, best ? best.r : 0, best ? best.lv : 1); }
     const worn = LE.item(g, g.worn.weapon); if (!worn || !LE.shown(worn.k)) { const mine = g.items.filter(i => SHOWN.includes(i.k)).sort((a, b) => b.r - a.r || b.lv - a.lv); const it = mine[0] || LE.give(g, 'greatsword', 0); g.worn.weapon = it.id; it.new = false; }
     return g;
   };
   const R = LE.Run.prototype, arm = R.arm, ult = R.ult;
   R.arm = function (...a) { const v = arm.apply(this, a); if (SHOWN.includes(this.H.art)) this.ultId = 'art_' + this.H.art; return v; };
+  /* the thirst of the chain sickle: a part of what it cuts comes back as life, never more than a little in one second */
+  const hit = R.hit;
+  R.hit = function (f, dmg, o) {
+    if (this.H.art !== 'kusari' || o.tick || (o.src !== 'weapon' && o.src !== 'ult')) return hit.call(this, f, dmg, o);
+    const was = f.hp, v = hit.call(this, f, dmg, o), dealt = Math.min(was, was - f.hp); if (!(dealt > 0)) return v;
+    if (this.sipT === undefined || this.t - this.sipT >= 1) { this.sipT = this.t; this.sipped = 0; this.motes_ = 0; }
+    const gain = Math.min(dealt * .03, this.max * .03 - this.sipped); if (gain > 0 && this.hp < this.max) { this.sipped += gain; this.heal(gain, true); }
+    if (this.motes_++ < 6) this.say('siphon', { x: f.x, y: f.y }); return v;
+  };
   R.ult = function () {
     if (!this.ultId.startsWith('art_')) return ult.call(this); if (this.charge < this.ultNeed || this.over || this.choice) return false; this.charge = 0;
     const D = this.ultDmg = (42 + this.min * 13) * this.lift, A = this.area, art = this.ultId.slice(4), f = this.closest(this.x, this.y, 9), a = f ? Math.atan2(f.y - this.y, f.x - this.x) : this.face || 0, mid = this.crowd(6) || f || this;
@@ -45,6 +56,10 @@
       see('mark', { x: mid.x, y: mid.y, r: 2.6 * A }); for (let i = 0; i < 22; i++) { const q = this.rnd() * TAU, d = Math.sqrt(this.rnd()) * 2.6 * A; this.zones.push({ k: 'rain', x: mid.x + Math.cos(q) * d, y: mid.y + Math.sin(q) * d, r: .8, t: 0, wait: .4 + i * .05, dmg: D * .4, src: 'ult' }); }
     } else if (art === 'daggers') {
       this.inv = Math.max(this.inv, 1.6); see('veil', {}); for (let i = 0; i < 16; i++) this.after(.08 + i * .07, () => { const g = this.any(6) || this.closest(this.x, this.y, 8); if (!g) return; see('cut', { x: g.x, y: g.y, i, a: this.rnd() * TAU }); struck(g.x, g.y, .95 * A, D * .5, { el: 'shadow' }); });
+    } else if (art === 'kusari') {
+      const met = new Set(); for (let i = 0; i < 14; i++) { const g = this.closest(this.x, this.y, 7 * A, met); if (!g) break; met.add(g); }
+      const hooked = [...met]; see('lash', { foes: hooked }); for (const g of hooked) { struck(g.x, g.y, .3, D * .4, { el: 'shadow', stun: .7 }); this.drag(g, 1); }
+      this.after(.5, () => { const r = 3.6 * A; see('whirl', { r }); struck(this.x, this.y, r, D * 1.35, { el: 'shadow' }); this.heal(this.max * .12); });
     } else if (art === 'scythe') {
       for (let i = 0; i < 2; i++) this.after(.1 + i * .5, () => { const r = (3.4 + i * .6) * A; see('circle', { r, i }); struck(this.x, this.y, r, D * .85, { el: 'ice', chill: 1 }); });
       this.after(1.15, () => { see('gather', { r: 4 * A }); this.heal(this.max * .1); });

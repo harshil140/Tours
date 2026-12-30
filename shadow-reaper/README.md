@@ -48,7 +48,11 @@ There are no external asset files. All characters, weapons, environments, icons,
 |---|---|
 | `src/game.js` | run/mission flow, combat resolution, area effects |
 | `src/player.js`, `src/enemies.js` | state machines and AI |
-| `src/rig.js` | skeleton, IK, character and weapon drawing |
+| `src/rig.js` | skeleton pose and gait |
+| `src/ik.js` | two-bone IK |
+| `src/art.js` | shading toolkit (silhouette rim, lit volumes, tapered limbs) |
+| `src/body.js` | costumes: armour, coats, cloaks, hoods and helms |
+| `src/gear.js` | weapons and beasts |
 | `src/weapons.js` | weapon and attack data |
 | `src/abilities.js`, `src/upgrades.js`, `src/missions.js` | abilities, cards, objectives |
 | `src/gen.js`, `src/nav.js` | generation/validation, collision, line of sight, pathfinding |

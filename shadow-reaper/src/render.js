@@ -547,7 +547,7 @@ export class Scene {
   // ---------- per-frame ----------
   get baseZoom() {
     const { width, height } = this.app.screen;
-    return clamp(Math.min(height / 450, width / 760), 0.55, 2.2);
+    return clamp(Math.min(height / 405, width / 715), 0.55, 2.2);
   }
 
   follow(dt, x, y, ax, ay) {

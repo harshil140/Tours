@@ -33,23 +33,16 @@
   const AFTER = .76; /* where in the pose's blow the swing leaves off: the rest of the way is the easing back, and nothing is ever played twice */
   const eased = (v, sq, bow) => { const H = v.who.hit; return sq < H ? sq / H * .5 : .5 + ((bow ? 1 : AFTER) - .5) * (sq - H) / (1 - H); };
   /* the sickle away from the hand: it flies out along a wide curve, spinning, and is reeled back; its chain runs to the hero's hand */
-  V.chainTo = function (x0, y0, x1, y1, sag, al = 1) { const s = this.s, L = Math.hypot(x1 - x0, y1 - y0), n = Math.max(3, Math.min(40, Math.round(L / (s * .14)))); let px = x0, py = y0; for (let i = 1; i <= n; i++) { const u = i / n, x = x0 + (x1 - x0) * u, y = y0 + (y1 - y0) * u + Math.sin(u * Math.PI) * sag, a = Math.atan2(y - py, x - px), l = Math.hypot(x - px, y - py) * 1.15; this.strip(px, py, a, l, s * (i % 2 ? .085 : .045), i % 2 ? [.74, .8, .95] : [.42, .48, .66], al, 0); px = x; py = y; } };
+  /* the same broad chain of linked rings as Anchor's: fine lines read as rope */
+  V.chainTo = function (x0, y0, x1, y1, sag, al = 1) {
+    const s = this.s, L = Math.hypot(x1 - x0, y1 - y0), n = Math.max(2, Math.min(44, Math.round(L / (s * .15)))); let px = x0, py = y0;
+    for (let i = 1; i <= n; i++) { const u = i / n, x = x0 + (x1 - x0) * u, y = y0 + (y1 - y0) * u + Math.sin(u * Math.PI) * sag, a = Math.atan2(y - py, x - px);
+      this.pic('ring', x, y, i % 2 ? .13 : .1, { c: [.78, .9, 1], a, sx: i % 2 ? 1.35 : .8, sy: i % 2 ? .75 : 1, alpha: al });
+      if (i % 3 === 0) this.pic('glow', x, y, .34, { c: [.9, .22, .34], add: 1, alpha: .5 * al }); px = x; py = y; }
+  };
   /* where the flying sickle is now: its bearing from the hero, how far out, and how far through its flight */
   V.flight = function (run) { const F = this.fly, u = Math.min(1, F.t / F.d), e = u * u * (3 - 2 * u), th = F.a + F.way * (e - .5) * F.sweep, r = F.R * (.25 + .75 * Math.sin(Math.PI * Math.min(.92, u * .96 + .04))); return { u, th, r, w: Math.min(1, .3 + (F.t - F.from) / .09) }; };
-  /* Anchor: a red mark opens under the foe and two claws of light close on it from the ground. No lines: fine chains looked like a fault */
-  V.claw = function (e) {
-    const x = e.x2, y = e.y2; (this.claws || (this.claws = [])).push({ x, y, t: 0, seed: this.claws.length });
-    this.seal(x, y, .95, HUE.kusari, .7, 4, 2.4, { al: .8 }); this.ringfx(x, y, 1.05, HUE.kusari, .34, { width: .1 }); this.shards(x, y - .15, -Math.PI / 2, .7, 5, [1, .5, .55], 3.6);
-  };
-  V.clawing = function () {
-    const dt = this.dt_ || 1 / 60; this.claws = this.claws.filter(c => (c.t += dt) < .5);
-    for (const c of this.claws) { const u = c.t / .5, al = Math.min(1, u * 8, (1 - u) * 2.2), shut = Math.min(1, u * 1.8), e = 1 - (1 - shut) * (1 - shut);
-      for (const m of [-1, 1]) this.glow.now(this, { kind: 0, x: c.x, y: c.y - .2 - .3 * e, r: 1.55 - .6 * e, c: LE.FXC[HUE.kusari], q: .3, sq: .95, seed: c.seed % 9 + 1, al, A: [Math.PI / 2 + m * (.5 + 2 * e), m * 2.2, .6, .55] });
-      this.pic('glow', this.X(c.x), this.Y(c.y) - this.s * .4, 1, { c: C.kusari, add: 1, alpha: .5 * al });
-    }
-  };
   V.thrown = function (run, d) {
-    if (this.claws && this.claws.length) this.clawing();
     const s = this.s, gx = d.grip[0], gy = d.grip[1];
     if (this.lashes) { const q = this.lashes; q.t += this.dt_ || 1 / 60; if (q.t > .6) this.lashes = null; else for (const f of q.foes) { const x = this.X(f.x), y = this.Y(f.y) - s * .35; this.chainTo(gx, gy, x, y, s * .2 * q.t, 1 - Math.max(0, q.t - .45) / .15); this.pic('glow', x, y, .6, { c: C.kusari, add: 1, alpha: .6 }); } }
     if (this.glint && !this.fly) { this.glint = 0; const [wx, wy] = this.at(d.tip); this.bit('spark', wx, wy, { c: [.85, .93, 1], size: .5, end: .2, life: .2, add: 1 }); this.shards(wx, wy + .4, run.aim || 0, TAU / 2, 4, [1, .5, .55], 2.6); }
@@ -109,7 +102,6 @@
       if (e.k === 'art') { held.push(e); this.loose(run, e); }
       else if (e.k === 'ult' && String(e.id).startsWith('art_')) { held.push(e); this.h.up = .85; this.h.sw = null; this.sigil(k, run.x, run.y, HUE[k]); this.ringfx(run.x, run.y, 4, HUE[k], .6); this.light(run.x, run.y, 5, PAL[k], .9, .5); this.motes(run.x, run.y, 30, 2.2, C[k], { up: 2 }); }
       else if (e.k === 'fire' && k === 'voidorb') this.muzzle(e);
-      else if (e.k === 'anchor' && k === 'kusari' && !e.pal) { held.push(e); this.claw(e); }
       else if (e.k === 'siphon' && k === 'kusari') { for (let i = 0; i < 4; i++) { const T = .26 + i * .05, ox = e.x + rand(-.25, .25), oy = e.y - .4 + rand(-.3, .2); this.bit(i ? 'dot' : 'spark', ox, oy, { c: i % 2 ? [1, .16, .3] : [1, .55, .55], vx: (run.x - ox) / T, vy: (run.y - .5 - oy) / T, size: i ? rand(.07, .12) : .24, end: .3, life: T, add: 1 }); } }
       else if (e.k === 'burst' && k === 'voidorb' && (!e.el || e.el === 'fire')) { held.push(e); this.blaze(e); }
       else if (e.k === 'hammer' && e.art === 'hammer' && !e.twin) { held.push(e); this.smite(e); if (e.hot > .5) this.flower(e.x, e.y, e.r * .9, 'sun', .5, { wait: .08 }); }

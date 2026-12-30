@@ -54,7 +54,7 @@ There are no external asset files. All characters, weapons, environments, icons,
 | `src/tomb.js` | sarcophagi, statues, carvings, floor dressing |
 | `src/art/`, `src/assets.js` | painted floor, walls, props and title art (supplied by the owner; rebuild with `python3 -I tools/prepare-art.py <folder>`, needs Pillow) |
 | `src/puppet.js` | painted characters: body parts on the skeleton (cut by `tools/prepare-characters.py`) |
-| `src/flipbook.js` | frame-animated painted enemies and relic card art (packed by `tools/prepare-sprites.py`) |
+| `src/flipbook.js` | frame-animated painted enemies and relic card art (packed by `tools/prepare-sprites.py`; includes the hero with daggers) |
 | `src/art/weapons.webp` | the painted weapons (cut by `tools/prepare-weapons.py`) |
 | `src/ground.js` | painted moss, roots, rubble and puddles for each region (packed by `tools/prepare-ground.py`) |
 | `src/scenery.js` | floor, walls, columns, grass, torches |

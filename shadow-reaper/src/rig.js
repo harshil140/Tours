@@ -62,7 +62,7 @@ export function sampleMove(move, t, from, stance) {
 
 // A painted body seen dead side-on is a flat profile, so it is drawn turned a
 // little toward the camera. Purely visual: aim and hits use the true facing.
-const shownYaw = (yaw, style) => (style.paint ? yaw + 0.55 * Math.cos(yaw) : yaw);
+const shownYaw = (yaw, style) => (style.paint && !style.frames ? yaw + 0.55 * Math.cos(yaw) : yaw);
 
 export class Rig {
   constructor(style, weapon) {
@@ -216,7 +216,9 @@ export class Rig {
   }
 
   draw() {
-    if (this.style.sheet) return paintFlipbook(this);
+    // whole painted frames where they exist for the weapon in hand
+    const sheet = this.style.sheet ?? (this.weapon?.blade === 'dagger' ? this.style.frames : null);
+    if (sheet) return paintFlipbook(this, sheet);
     if (this.style.paint) return this.drawHumanoid();
     this.gfx.clear();
     if (this.style.beast) paintBeast(this);

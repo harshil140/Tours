@@ -20,10 +20,10 @@ function frames(name) {
   return (cache[name] = { info, body: cut(name), rim: cut(`${name}Rim`) });
 }
 
-export function paintFlipbook(rig) {
+export function paintFlipbook(rig, sheet) {
   const st = rig.style;
   const s = rig.state;
-  const { info, body, rim } = frames(st.sheet);
+  const { info, body, rim } = frames(sheet);
   if (!rig.sprites) {
     rig.sprites = [rig.g.addChild(new Sprite()), rig.g.addChild(new Sprite())];
     rig.flip = Math.cos(rig.facing) < 0 ? -1 : 1;
@@ -54,8 +54,9 @@ export function paintFlipbook(rig) {
   } else if (s.move && s.move === rig.moveRef) {
     // the painted strike (frames 6-8) lands exactly inside the move's hit window
     const [h0, h1] = s.move.hit;
+    const [from, to] = info.strike ?? [6, 8];
     const t = Math.min(0.999, s.t);
-    const f = t < h0 ? (t / h0) * 6 : t < h1 ? 6 + ((t - h0) / (h1 - h0)) * 2 : 8 + ((t - h1) / (1 - h1)) * (hitN - 8);
+    const f = t < h0 ? (t / h0) * from : t < h1 ? from + ((t - h0) / (h1 - h0)) * (to - from) : to + ((t - h1) / (1 - h1)) * (hitN - to);
     frame = hitAt + Math.min(hitN - 1, Math.floor(f));
   } else if (rig.move > 0.4) {
     frame = walkAt + (Math.floor(rig.phase * walkN) % walkN);
@@ -64,11 +65,25 @@ export function paintFlipbook(rig) {
     squash = 1 + Math.sin(rig.time * 2.2) * 0.012;
   }
 
-  const k = st.height / info.tall;
+  const height = st.height ?? st.frameHeight;
+  const k = height / info.tall;
+  // no painted tumble or crouch: the figure ducks, and a dodge rolls it over
+  let lift = 0;
+  let pivot = info.ay;
+  if (s.dead < 0) {
+    squash *= 1 - rig.crouch * 0.14;
+    if (s.roll >= 0) {
+      tilt = s.roll * Math.PI * 2 * rig.flip;
+      lift = height * 0.36;
+      pivot = info.ay - info.tall * 0.42;
+      squash *= 0.82;
+    }
+  }
   const [under, over] = rig.sprites;
-  for (const [sprite, set, tint] of [[under, rim, st.outline ?? 0x07060c], [over, body, st.tint ?? 0xffffff]]) {
+  for (const [sprite, set, tint] of [[under, rim, st.frameOutline ?? st.outline ?? 0x07060c], [over, body, st.frameTint ?? st.tint ?? 0xffffff]]) {
     sprite.texture = set[frame];
-    sprite.anchor.set(info.ax / info.w, info.ay / info.h);
+    sprite.anchor.set(info.ax / info.w, pivot / info.h);
+    sprite.position.set(0, -lift);
     sprite.scale.set(k * rig.flip, k * squash);
     sprite.rotation = tilt;
     sprite.tint = tint;
@@ -76,7 +91,7 @@ export function paintFlipbook(rig) {
   under.zIndex = 0;
   over.zIndex = 1;
 
-  const h = st.height;
+  const h = height;
   for (const [key, side] of [['r', 1], ['l', -1]]) {
     rig.sockets[key].x = rig.flip * h * 0.25 * side;
     rig.sockets[key].y = -h * 0.55;

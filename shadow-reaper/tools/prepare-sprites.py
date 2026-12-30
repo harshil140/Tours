@@ -2,7 +2,7 @@
 # atlases for src/flipbook.js, and the relic icons into one card-art sheet.
 # Usage: python3 -I tools/prepare-sprites.py <folder holding the unpacked packs>
 import sys, os, json, glob
-from PIL import Image, ImageChops, ImageFilter
+from PIL import Image, ImageChops, ImageEnhance, ImageFilter
 
 SRC = sys.argv[1]
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'art')
@@ -14,6 +14,7 @@ CHARS = {  # name: (pack folder, sheet name, standing height in atlas pixels)
     'necromancer': ('women_heroes_3_1', 'necromancer', 144),
     'colossus': ('hd_bosses_1', 'colossus', 220),
     'marshal': ('women_heroes_3_1', 'marshal', 150),
+    'reaper': ('herosheets', 'hero', 180),  # the player, with the two daggers
 }
 
 
@@ -46,7 +47,17 @@ def solid(im):
 meta = {}
 for name, (folder, sheet, tall) in CHARS.items():
     anims = {k: cells(find(folder, f'{k}_{sheet}.png')) for k in ('walk', 'attack', 'fall') if find(folder, f'{k}_{sheet}.png')}
-    if name != 'golem':  # its core really is white-hot
+    if name == 'reaper':
+        # the generator's watermark sits on the last frame of each sheet
+        anims['walk'] = anims['walk'][:15]
+        for kind in ('attack', 'fall'):
+            anims[kind][15] = anims[kind][14]
+        for kind, frames in anims.items():
+            for n, f in enumerate(frames):
+                r, g, b, a = f.split()
+                rgb = ImageEnhance.Brightness(Image.merge('RGB', (r, g, b))).enhance(1.18)
+                frames[n] = Image.merge('RGBA', (*rgb.split(), a))
+    elif name != 'golem':  # its core really is white-hot
         for kind, frames in anims.items():
             # frames 6-8 of a strike carry the painted swoosh: leave them
             anims[kind] = [f if kind == 'attack' and 6 <= n <= 8 else unwhite(f) for n, f in enumerate(frames)]
@@ -73,6 +84,8 @@ for name, (folder, sheet, tall) in CHARS.items():
     fat = atlas.getchannel('A').point(lambda v: 255 if v > 90 else 0).filter(ImageFilter.MaxFilter(3))
     white = Image.new('L', atlas.size, 255)
     Image.merge('RGBA', (white, white, white, fat)).save(os.path.join(OUT, f'{name}-rim.webp'), 'WEBP', quality=60, method=6)
+    if name == 'reaper':
+        info['strike'] = [6, 10]  # the frames with the violet swoosh
     meta[name] = info
     print(name, atlas.size, sum(os.path.getsize(os.path.join(OUT, f)) for f in (f'{name}.webp', f'{name}-rim.webp')) // 1024, 'KB')
 with open(os.path.join(OUT, 'sprites.json'), 'w') as f:

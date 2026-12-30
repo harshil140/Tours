@@ -14,11 +14,20 @@ import { loadArt, TITLE_URL, RELICS_URL } from './assets.js';
 async function boot() {
   const save = loadSave();
   const holder = document.getElementById('game');
-  await loadArt();
+  const boot = window.__boot;
+  boot.set(70, 'Unpacking art');
+  await loadArt((k) => boot.set(70 + k * 20, 'Unpacking art'));
   document.documentElement.style.setProperty('--title-art', `url("${TITLE_URL}")`);
   document.documentElement.style.setProperty('--relics', `url("${RELICS_URL}")`);
   const scene = new Scene();
-  await scene.init(holder, save.settings);
+  boot.set(92, 'Starting graphics');
+  let timer;
+  await Promise.race([
+    scene.init(holder, save.settings),
+    new Promise((_, reject) => (timer = setTimeout(() => reject(new Error('the graphics did not start (WebGL)')), 30000))),
+  ]);
+  clearTimeout(timer);
+  boot.set(98, 'Building the world');
   const audio = new AudioEngine();
   const input = new Input(scene.app.canvas);
   const ui = new UI({ save, audio, input });
@@ -58,7 +67,7 @@ async function boot() {
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);
-  document.getElementById('loading').remove();
+  boot.done();
   ui.menu();
   window.shadowReaper = game;
   game.dev = { Rig, WEAPONS, TYPES, playerStyle }; // used by the automated tests
@@ -66,6 +75,5 @@ async function boot() {
 
 boot().catch((err) => {
   console.error(err);
-  const el = document.getElementById('loading');
-  if (el) el.textContent = 'Could not start: ' + err.message + ' (WebGL is required)';
+  window.__boot.fail(err.message);
 });

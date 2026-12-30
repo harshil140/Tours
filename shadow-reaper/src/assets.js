@@ -30,12 +30,31 @@ export const ART = {};
 export const TITLE_URL = title;
 export const RELICS_URL = relics;
 
-export async function loadArt() {
-  const files = { ground, relics, archer, archerRim, hound, houndRim, pavise, paviseRim, golem, golemRim, necromancer, necromancerRim, colossus, colossusRim, marshal, marshalRim, king, weapons, hero, floor, wallPlain, wallCarved, sarcophagus, statue, column };
-  await Promise.all(Object.entries(files).map(async ([name, url]) => {
+// `onload` rather than img.decode(): decode can stay pending forever in some
+// embedded mobile views, which left the game stuck on its loading screen.
+function picture(name, url) {
+  return new Promise((resolve, reject) => {
     const img = new Image();
+    const timer = setTimeout(() => reject(new Error(`the picture "${name}" never finished loading`)), 30000);
+    img.onload = () => {
+      clearTimeout(timer);
+      resolve(img);
+    };
+    img.onerror = () => {
+      clearTimeout(timer);
+      reject(new Error(`the picture "${name}" could not be read`));
+    };
     img.src = url;
-    await img.decode();
-    ART[name] = img;
-  }));
+  });
+}
+
+export async function loadArt(progress) {
+  const files = { ground, relics, archer, archerRim, hound, houndRim, pavise, paviseRim, golem, golemRim, necromancer, necromancerRim, colossus, colossusRim, marshal, marshalRim, king, weapons, hero, floor, wallPlain, wallCarved, sarcophagus, statue, column };
+  const names = Object.keys(files);
+  let done = 0;
+  // one at a time: easier on a phone's memory, and the bar moves steadily
+  for (const name of names) {
+    ART[name] = await picture(name, files[name]);
+    progress?.(++done / names.length);
+  }
 }

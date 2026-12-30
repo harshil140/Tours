@@ -151,3 +151,10 @@ button.tile { cursor: pointer; }
 #rotate { display: none; position: fixed; inset: 0; z-index: 10; background: #07060d; align-items: center; justify-content: center; font-size: 18px; text-align: center; padding: 30px; }
 @media (orientation: portrait) and (pointer: coarse) { #rotate { display: flex; } }
 @media (max-height: 420px) { .card span { font-size: 11px; } .card .art { max-height: 20vh; } .card .art.relic { width: min(96px, 20vh); } .card b { font-size: 14px; } #screen.main .menu { flex-direction: row; flex-wrap: wrap; justify-content: center; } }
+
+#loading { flex-direction: column; gap: 12px; padding: 24px; text-align: center; }
+#loading b { font: inherit; }
+#loadTrack { width: min(360px, 70vw); height: 8px; border-radius: 4px; background: #241a38; overflow: hidden; }
+#loadBar { display: block; width: 0; height: 100%; background: linear-gradient(90deg, #6a3fd0, #b890ff); transition: width .2s; }
+#loadText { font-size: 14px; letter-spacing: 1px; }
+#loadNote { font-size: 12px; color: #ffb070; max-width: 440px; min-height: 2.4em; }

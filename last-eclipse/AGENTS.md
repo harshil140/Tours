@@ -99,3 +99,4 @@ The hidden `kusari` became the Crimson Chain Sickle, a seventh shown weapon (war
 - 0.57: `venombow` is Thorn of Eden (ranger): `vine`/`flowerUp` zones, skill Garden of Eden, art Corrupted Forest, mastery Full Bloom, `gear.sixteen`. The lantern staff mesh is `soulstaff` (`lamp` is the hip lantern). Check new method and mesh names against existing ones.
 - 0.58: `icebow` is Frost Bow (ranger): mesh `frostbow`, skill Winter Dragon (kept), art Glacier Volley, mastery Frost Bloom, `gear.seventeen`.
 - 0.59: Thorn of Eden is now a circling whip (zone 'eden', hero style 'lash', `whiphilt` while swung); skills unchanged.
+- 0.60: new class `mystic` (7th) with `hourglass` (zones 'sand'/'clock', hero style 'glass', `gear.eighteen`, traits y1-y4). From now on: NO homing on new weapons (the player's wish).

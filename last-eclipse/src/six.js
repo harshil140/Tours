@@ -2,9 +2,9 @@
 /* The six weapons as they are seen: the hero drawn live with the weapon solid in the hands, and each weapon's own light when it strikes and when its great art is loosed.
    The other weapons keep their painted pictures (they are only hidden, see arts.js) */
 (function (LE) {
-  const TAU = Math.PI * 2, V = LE.View.prototype, ST = { greatsword: 'pole', hammer: 'heavy', bow: 'bow', voidorb: 'staff', daggers: 'dual', scythe: 'scythe', kusari: 'chain', fans: 'fan', chakram: 'ring', tonfa: 'claw', mirrors: 'sickle', shadowchain: 'katana', runes: 'ring', book: 'gaunt', soul: 'staff', venombow: 'lash', icebow: 'bow' }, HUE = { greatsword: 'frost', hammer: 'sun', voidorb: 'ember', bow: 'leaf', daggers: 'blood', scythe: 'soul', kusari: 'crimson', fans: 'orchid', chakram: 'rose', tonfa: 'void', mirrors: 'ember', shadowchain: 'void', runes: 'void', book: 'ember', soul: 'leaf', venombow: 'leaf', icebow: 'frost' };
+  const TAU = Math.PI * 2, V = LE.View.prototype, ST = { greatsword: 'pole', hammer: 'heavy', bow: 'bow', voidorb: 'staff', daggers: 'dual', scythe: 'scythe', kusari: 'chain', fans: 'fan', chakram: 'ring', tonfa: 'claw', mirrors: 'sickle', shadowchain: 'katana', runes: 'ring', book: 'gaunt', soul: 'staff', venombow: 'lash', icebow: 'bow', hourglass: 'glass' }, HUE = { greatsword: 'frost', hammer: 'sun', voidorb: 'ember', bow: 'leaf', daggers: 'blood', scythe: 'soul', kusari: 'crimson', fans: 'orchid', chakram: 'rose', tonfa: 'void', mirrors: 'ember', shadowchain: 'void', runes: 'void', book: 'ember', soul: 'leaf', venombow: 'leaf', icebow: 'frost', hourglass: 'sun' };
   /* the same colours for the painted small lights, and as numbers */
-  const PAL = { greatsword: 'snow', hammer: 'star', voidorb: 'fire', bow: 'wind', daggers: 'rose', scythe: 'ice', kusari: 'rose', fans: 'moon', chakram: 'moon', tonfa: 'moon', mirrors: 'moon', shadowchain: 'moon', runes: 'moon', book: 'moon', soul: 'moon', venombow: 'moon', icebow: 'moon' }, C = { icebow: [.62, .86, 1], venombow: [.6, 1, .4], soul: [.55, 1, .8], book: [1, .7, .4], runes: [.62, .66, 1], shadowchain: [.7, .45, 1], mirrors: [1, .72, .5], tonfa: [.66, .45, 1], chakram: [1, .5, .78], fans: [.8, .46, 1], greatsword: [.55, .84, 1], hammer: [1, .76, .3], voidorb: [1, .55, .16], bow: [.4, 1, .68], daggers: [1, .3, .5], scythe: [.3, .95, .8], kusari: [.95, .1, .25] };
+  const PAL = { greatsword: 'snow', hammer: 'star', voidorb: 'fire', bow: 'wind', daggers: 'rose', scythe: 'ice', kusari: 'rose', fans: 'moon', chakram: 'moon', tonfa: 'moon', mirrors: 'moon', shadowchain: 'moon', runes: 'moon', book: 'moon', soul: 'moon', venombow: 'moon', icebow: 'moon', hourglass: 'moon' }, C = { hourglass: [1, .84, .5], icebow: [.62, .86, 1], venombow: [.6, 1, .4], soul: [.55, 1, .8], book: [1, .7, .4], runes: [.62, .66, 1], shadowchain: [.7, .45, 1], mirrors: [1, .72, .5], tonfa: [.66, .45, 1], chakram: [1, .5, .78], fans: [.8, .46, 1], greatsword: [.55, .84, 1], hammer: [1, .76, .3], voidorb: [1, .55, .16], bow: [.4, 1, .68], daggers: [1, .3, .5], scythe: [.3, .95, .8], kusari: [.95, .1, .25] };
   /* the hero is small on purpose (the player's wish): what is large and looked at is the light the weapon leaves */
   const SMALL = .78;
   const rand = (a, b) => a + Math.random() * (b - a), mine = v => v.run_ && ST[v.run_.H.art];
@@ -15,12 +15,12 @@
   const tools = v => { if (!v.glow) { v.glow = new LE.FX(v.gl); v.h3d = new LE.Hero3D(v.gl); v.gl.cv_ = v.gl.cv_ || v.gl.g.canvas; v.gl.cv_.addEventListener('webglcontextrestored', () => { v.glow = v.h3d = v.twin3d = null; }, { once: true }); } return v.glow; };
   /* the colours a mastered weapon may take instead of its own: 0 its own, 1 and 2 the earned ones */
   const DYE = LE.DYES = { gold: ['sun', [1, .76, .3], 'star', [1, .7, .24]], violet: ['void', [.7, .42, 1], 'moon', [.66, .3, 1]], azure: ['frost', [.55, .84, 1], 'snow', [.4, .76, 1]], jade: ['soul', [.3, .95, .8], 'ice', [.18, .9, .72]] };
-  const EARNED = LE.EARNED = { greatsword: ['gold', 'violet'], hammer: ['azure', 'violet'], voidorb: ['violet', 'azure'], bow: ['gold', 'violet'], daggers: ['violet', 'jade'], scythe: ['violet', 'gold'], kusari: ['violet', 'gold'], fans: ['azure', 'jade'], chakram: ['violet', 'gold'], tonfa: ['jade', 'azure'], mirrors: ['jade', 'violet'], shadowchain: ['jade', 'azure'], runes: ['jade', 'violet'], book: ['jade', 'violet'], soul: ['jade', 'violet'], venombow: ['jade', 'violet'], icebow: ['jade', 'violet'] };
+  const EARNED = LE.EARNED = { greatsword: ['gold', 'violet'], hammer: ['azure', 'violet'], voidorb: ['violet', 'azure'], bow: ['gold', 'violet'], daggers: ['violet', 'jade'], scythe: ['violet', 'gold'], kusari: ['violet', 'gold'], fans: ['azure', 'jade'], chakram: ['violet', 'gold'], tonfa: ['jade', 'azure'], mirrors: ['jade', 'violet'], shadowchain: ['jade', 'azure'], runes: ['jade', 'violet'], book: ['jade', 'violet'], soul: ['jade', 'violet'], venombow: ['jade', 'violet'], icebow: ['jade', 'violet'], hourglass: ['violet', 'azure'] };
   const OWN = {}; for (const k in ST) OWN[k] = [HUE[k], C[k], PAL[k], null];
   const dye = (k, t) => { const d = t && EARNED[k] && EARNED[k][t - 1] ? DYE[EARNED[k][t - 1]] : OWN[k]; [HUE[k], C[k], PAL[k]] = d; return d[3]; };
   V.draw = function (run, dt, rdt) { this.run_ = run; this.trailDye = ST[run.H.art] ? dye(run.H.art, run.dye) : null; this.dt_ = rdt; tools(this).step(rdt); return plain.draw.call(this, run, dt, rdt); };
   V.gauge = function (...a) { this.glow.draw(this, true); return plain.gauge.apply(this, a); };
-  V.pointers = function (run) { this.eden(run); this.rime(run); this.thorns(run); this.spirits(run); this.gems(run); this.stars(run); this.vortexStep(run); this.rings(run); this.glow.draw(this, false); return plain.pointers.call(this, run); };
+  V.pointers = function (run) { this.sands(run); this.eden(run); this.rime(run); this.thorns(run); this.spirits(run); this.gems(run); this.stars(run); this.vortexStep(run); this.rings(run); this.glow.draw(this, false); return plain.pointers.call(this, run); };
   /* ---------- the hero ---------- */
   V.piece = function (...a) { if (mine(this)) return; return plain.piece.apply(this, a); };
   V.held = function (run, ...a) { if (ST[run.H.art]) return; return plain.held.call(this, run, ...a); };
@@ -150,6 +150,9 @@
       else if (e.k === 'blackmoon' && k === 'shadowchain') { held.push(e); this.crescent(e.x, e.y, e.r, -1.2, TAU * .94, 1, 'void', .7, { width: .24, tail: .8 }); this.crescent(e.x, e.y, e.r * .76, 2, TAU * .8, 1, 'orchid', .6, { width: .14, tail: .7, wait: .08 }); this.wisps(e.x, e.y, 16, e.r); }
       else if (e.k === 'hit' && k === 'icebow' && e.w && !e.tick && this.time - (this.struck_ || 0) > .06) { this.struck_ = this.time; this.shards(e.x, e.y - .35, rand(0, TAU), Math.PI, 6, [.72, .9, 1], 4); this.flower(e.x, e.y - .2, .55, 'frost', .24, { al: .4 }); }
       else if (e.k === 'nip' && e.look === 'thorn' && k === 'venombow') { held.push(e); this.shards(e.x, e.y - .35, rand(0, TAU), 1.6, 4, [.62, 1, .4], 3.5); if (Math.random() < .5) this.bit('petal', e.x, e.y - .5, { c: [1, .5, .66], size: rand(.3, .45), end: 0, life: .5, vy: -.6, spin: 5, add: .3 }); }
+      else if (e.k === 'sandburst' && k === 'hourglass') { held.push(e); this.crescent(e.x, e.y, e.r, rand(0, TAU), TAU * .7, 1, 'sun', .45, { width: .2, tail: .75, al: .5 }); this.motes(e.x, e.y - .2, 14, e.r * .8, [1, .84, .5], { up: 1.8 }); this.flower(e.x, e.y, e.r * .55, 'sun', .35, { al: .35 }); }
+      else if (e.k === 'grain' && k === 'hourglass') { held.push(e); this.motes(e.x, e.y - .5, e.big ? 9 : 5, .35, [1, .86, .55], { up: e.big ? 2 : .9 }); this.flower(e.x, e.y - .2, e.big ? .8 : .5, 'sun', e.big ? .5 : 1.2, { al: e.big ? .4 : .28 }); }
+      else if (e.k === 'stillness' && k === 'hourglass') { held.push(e); for (let j = 0; j < 2; j++) this.crescent(e.x, e.y, e.r * (1 - j * .25), j * 3, TAU * .8, j ? -1 : 1, 'void', .8, { width: .16, al: .45 }); }
       else if (e.k === 'thorns' && k === 'venombow') { held.push(e); this.shards(e.x, e.y - .2, -Math.PI / 2, 1.3, 6, [.55, .95, .35], 4); for (let i = 0; i < 3; i++) this.bit('petal', e.x + rand(-.4, .4), e.y - rand(.2, .8), { c: [1, .5, .65], size: rand(.3, .5), end: 0, life: rand(.4, .8), vy: -rand(.2, .7), spin: 5, add: .3 }); }
       else if (e.k === 'bloom' && k === 'venombow') { held.push(e); this.flower(e.x, e.y, .7, 'rose', .45, { al: .5 }); this.motes(e.x, e.y - .2, 6, .4, [1, .8, .5], { up: 1.2 }); }
       else if (e.k === 'rise' && k === 'soul') { held.push(e); this.flower(e.x, e.y, .6, 'leaf', .4, { al: .45 }); this.motes(e.x, e.y - .2, 7, .45, [.55, 1, .8], { up: 2 }); this.wisps(e.x, e.y, 3, .5); }
@@ -294,6 +297,24 @@
         p = c; }
       this.pic('glow', p[0], p[1], .55, { c: [.7, 1, .45], add: 1, alpha: .7 * al }); this.pic('petal', p[0], p[1], 2.2, { c: [1, .45, .62], a: head, alpha: al, add: .25 }); }
   };
+  /* pools of sand: a low amber light, two slow broken rims, grains circling inwards and a thin fall of sand in the middle; the great dial while time stands */
+  V.sands = function (run) {
+    if (run.H.art !== 'hourglass') return; const s = this.s, T = this.time, G = [1, .8, .42];
+    const arc = (x, y, R, from, span, w, col, al, add) => { const n = Math.ceil(span * R / (s * .22)) + 1; for (let i = 0; i < n; i++) { const a = from + span * i / n, b = from + span * (i + 1) / n, ax = x + Math.cos(a) * R, ay = y + Math.sin(a) * R * .8, bx = x + Math.cos(b) * R, by = y + Math.sin(b) * R * .8; this.strip(ax, ay, Math.atan2(by - ay, bx - ax), Math.hypot(bx - ax, by - ay) * 1.25 + 1, w * (.45 + .55 * Math.sin(Math.PI * (i + .5) / n)), col, al, add); } };
+    for (const z of run.zones) {
+      if (z.k === 'sand') { const x = this.X(z.x), y = this.Y(z.y), q = z.t / z.life, al = Math.min(1, z.t * 6, (z.life - z.t) * 6 + .3), R = z.r * s * Math.min(1, .4 + z.t * 3.5), turn = T * 1.3 + z.seed;
+        this.pic('glow', x, y, z.r * 2.3, { c: [1, .7, .28], add: 1, alpha: .2 * al });
+        for (let j = 0; j < 2; j++) { arc(x, y, R, turn + j * Math.PI, 2.2, s * .1, [.95, .72, .32], .75 * al, .35); arc(x, y, R * .66, -turn * 1.4 + j * Math.PI, 1.5, s * .07, [1, .88, .56], .55 * al, .5); }
+        for (let i = 0; i < 16; i++) { const u = (i / 16 + T * .35) % 1, a = i * 2.4 + z.seed + u * 2.6, d = R * (1 - u); this.pic('glow', x + Math.cos(a) * d, y + Math.sin(a) * d * .8, .17 + .1 * (i % 3) / 2, { c: G, add: .8, alpha: al * Math.min(1, u * 5) * (1 - u * .5) }); }
+        for (let i = 0; i < 7; i++) { const u = (i / 7 + T * 1.5) % 1; this.pic('glow', x + Math.sin(i * 7 + T * 5) * s * .025, y - s * 1.1 * (1 - u), .2, { c: [1, .9, .6], add: .9, alpha: .7 * al * (1 - q * .5) }); }
+        this.pic('glow', x, y, .3 + q * .7, { c: [1, .85, .5], add: 1, alpha: .5 * al }); }
+      else if (z.k === 'clock') { const x = this.X(z.x), y = this.Y(z.y), al = Math.min(1, z.t * 4, (z.life - z.t) * 3), R = z.r * s * .82, e = 1 - (1 - Math.min(1, z.t / 2.2)) ** 3;
+        this.pic('glow', x, y, z.r * 2.2, { c: [.62, .5, 1], add: 1, alpha: .14 * al });
+        arc(x, y, R, 0, TAU * Math.min(1, z.t * 2.5), s * .09, [.95, .78, .42], .7 * al, .35);
+        for (let i = 0; i < 12; i++) { if (i / 12 > z.t * 2.5) break; const a = i * TAU / 12 - Math.PI / 2; this.strip(x + Math.cos(a) * R * .84, y + Math.sin(a) * R * .84 * .8, Math.atan2(Math.sin(a) * .8, Math.cos(a)), R * .1, s * (i % 3 ? .1 : .18), [1, .86, .55], .75 * al, .45); }
+        for (const [len, turns, w] of [[.68, 2, .14], [.45, -.5, .2]]) { const a = -Math.PI / 2 + TAU * turns * e; this.strip(x, y, Math.atan2(Math.sin(a) * .8, Math.cos(a)), R * len, s * w, [1, .9, .66], .55 * al, .5); } }
+    }
+  };
   /* petals that drift off the fans */
   V.leaf_ = function (x, y, n, a) { if (this.calm) n = Math.ceil(n / 2); for (let i = 0; i < n; i++) { const b = a + rand(-1.2, 1.2) + (n > 12 ? i * TAU / n : 0), v = rand(1.6, 3.6); this.bit(i % 3 ? 'petal' : 'spark', x + rand(-.3, .3), y + rand(-.3, .3), { c: i % 2 ? [.82, .55, 1] : [1, .72, .92], vx: Math.cos(b) * v, vy: Math.sin(b) * v * .8 - .3, drag: 2.2, size: rand(.2, .42), end: 0, life: rand(.5, .95), add: .7, spin: rand(-7, 7) }); } };
   /* the mark on the ground as a great art is called: each weapon draws its own */
@@ -302,6 +323,7 @@
     if (k === 'greatsword') { for (let i = 0; i < 6; i++) { const a = i * TAU / 6 + .3; cut(1.5, a, 1.5, i * .03); cut(2, a + .5, .6, .14 + i * .02); cut(2, a - .5, .6, .14 + i * .02); } this.ringfx(x, y, 2.9, hue, .8, { width: .03 }); }              /* a crystal of frost */
     else if (k === 'hammer') { for (let i = 0; i < 7; i++) { const a = i * TAU / 7 + rand(-.2, .2); cut(.9, a, 1, .3, { curve: .2 }); cut(2.1, a + rand(-.3, .3), .9, .38, { curve: -.24 }); } this.ringfx(x, y, 2.2, hue, .9, { width: .09, wait: .3, al: .6 }); this.flower(x, y, 1.2, hue, .5, { ...low, wait: .3, h: 0, al: .45 }); }   /* the ground cracks where it lands */
     else if (k === 'voidorb') { for (let i = 0; i < 9; i++) { const a = i * TAU / 9; this.flower(x + Math.cos(a) * 2.1, y + Math.sin(a) * 1.7, .6, hue, .7, { ...low, wait: i * .045, h: .15 }); } this.seal(x, y, 1.3, hue, 1, 3, -3); }   /* a ring of little fires, lit one after another */
+    else if (k === 'hourglass') { this.motes(x, y - .9, 6, .35, [1, .84, .5], { up: .5 }); }
     else if (k === 'icebow') { for (let i = 0; i < 5; i++) this.crescent(x, y, .9 + i * .42, i * 1.9, 2.3, 1, 'frost', .85, { wait: i * .06, width: .16, al: .65 }); this.motes(x, y - .2, 14, 1.6, [.75, .9, 1], { up: 1.3 }); }
     else if (k === 'bow') { for (let i = 0; i < 5; i++) this.crescent(x, y, .9 + i * .42, i * 1.9, 2.3, 1, hue, .85, { ...low, wait: i * .06, width: .16, al: .8 }); }                                             /* a spiral of wind */
     else if (k === 'daggers') { for (const [i, a] of [.62, -.62].entries()) { this.slice(x, y, 3.4, a, hue, .7, { ...low, wait: i * .1, curve: .05 }); this.slice(x, y, 1.9, a + Math.PI / 2, hue, .6, { ...low, wait: .2 + i * .06, curve: .28 }); } }   /* two great strokes crossed */
@@ -343,6 +365,7 @@
     } else if (k === 'icebow') {
       if (s === 'volley') { this.crescent(x, y, 1.3 + e.i * .35, e.a, 1.9, e.i % 2 ? -1 : 1, 'frost', .4, { width: .2, al: .7 }); this.shards(x, y - .5, e.a, .7, 7, [.75, .92, 1], 7); }
       else { this.weigh(.1); for (let j = 0; j < 3; j++) this.crescent(x, y, e.r * (1 - j * .18), j * TAU / 3, TAU * .65, j % 2 ? -1 : 1, 'frost', .8, { width: .2, tail: .75, al: .65, wait: j * .08 }); this.motes(x, y - .2, 26, e.r, [.75, .9, 1], { up: 1.2 }); }
+    } else if (k === 'hourglass') { if (s === 'break') { this.weigh(.1); for (let j = 0; j < 3; j++) this.crescent(x, y, e.r * (1 - j * .2), j * TAU / 3, TAU * .7, j % 2 ? -1 : 1, 'sun', .8, { width: .22, tail: .75, al: .5, wait: j * .08 }); this.motes(x, y - .2, 30, e.r, [1, .84, .5], { up: 1.6 }); }
     } else if (k === 'venombow') {
       this.weigh(.1); this.glow.add('halo', x, y, e.r * 2, 'leaf', 1.3, { low: 1, sq: .72, al: .55, A: [1, 5, .014, 1] }); this.motes(x, y - .2, 22, e.r, [.6, 1, .4], { up: 1.6 });
     } else if (k === 'book') {

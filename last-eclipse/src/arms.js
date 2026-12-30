@@ -21,6 +21,7 @@
     hammer: W('Glowing Iron', 'Stand still and the hammer heats up: up to double damage, and far wider.', 'The Sun Itself', 'A pillar of sun falls on the place of every blow.', 1),
     firebow: W('Far Shot', 'The farther the arrow flies, the bigger it bursts, up to double.', 'Obsidian Rain', 'Every burst comes twice and leaves burning ground.'),
     icebow: W('Splinters', 'Chilled foes may freeze. Frozen ones break into flying shards.', 'Glacier Lance', 'Every 3rd shot is a giant lance of ice that goes through everything.'),
+    hourglass: W('Falling Sand', 'Pools of sand slow foes and hurt them, then burst.', 'Dusk', 'Two pools at once, and their burst holds foes still.'),
     venombow: W('Circle of Thorns', 'The whip sweeps a full circle. Every 3rd swing leaves a flower that shoots.', 'Eden', 'Two whips circle at once, and flowers bloom sooner.'),
     tonfa: W('Prowl', 'Strike without a pause: up to 60% faster. A blow against you ends it.', 'Night Fury', 'At full pace every swipe rakes all around.', 1),
     kusari: W('Thirst', 'Cuts give life back. Every fourth throw circles you.', 'Red Gale', 'The chain never stops: it whirls between your throws too, and drinks as it goes.', 1),
@@ -41,7 +42,7 @@
   };
   /* what a weapon is worth at each of its steps; the sixth is the final form */
   /* how hard its blows are beside the others, so that all of them carry about the same */
-  LE.HEFT = { fans: 1, lantern: 1.4, rod: 1.75, crescent: 1.05, maul: 0.9, bow: 1.45, flask: 0.95, greatsword: 0.48, scythe: 0.8, daggers: 1.1, glaive: 1.1, stormstaff: 0.95, voidorb: 1.3, starbow: 1.4, hammer: 0.95, firebow: 1.25, icebow: 1.25, venombow: .7, tonfa: 1.22, kusari: 1, naginata: .72, chakram: 1.15, sabre: 1, dragonsword: .7, axe: .85, bell: .8, shadowchain: .9, mirrors: 1.22, dragonbow: 1.4, foxbow: 1.3, runes: 1.4, book: 1.45, vines: .9, soul: 1.6 };
+  LE.HEFT = { hourglass: 1.45, fans: 1, lantern: 1.4, rod: 1.75, crescent: 1.05, maul: 0.9, bow: 1.45, flask: 0.95, greatsword: 0.48, scythe: 0.8, daggers: 1.1, glaive: 1.1, stormstaff: 0.95, voidorb: 1.3, starbow: 1.4, hammer: 0.95, firebow: 1.25, icebow: 1.25, venombow: .7, tonfa: 1.22, kusari: 1, naginata: .72, chakram: 1.15, sabre: 1, dragonsword: .7, axe: .85, bell: .8, shadowchain: .9, mirrors: 1.22, dragonbow: 1.4, foxbow: 1.3, runes: 1.4, book: 1.45, vines: .9, soul: 1.6 };
   LE.GROW = [1, 1.32, 1.75, 2.3, 3, 4.1]; LE.PRIME = 6;
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
   Object.defineProperties(LE.Run.prototype, Object.getOwnPropertyDescriptors({

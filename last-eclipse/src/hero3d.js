@@ -110,7 +110,7 @@
     pose(st, mode, q, ph, t) {
       const back = this.back && (st === 'pole' || st === 'scythe' || st === 'chain'); const K = (l0, u) => { const l = back && l0.length === 7 ? [l0[0], l0[5], l0[4], l0[3], l0[2], l0[1], l0[6]] : l0, n = l.length - 1, x = clamp(u, 0, 1) * n, i = Math.min(n - 1, Math.floor(x)), f = x - i, p0 = l[Math.max(0, i - 1)], p1 = l[i], p2 = l[i + 1], p3 = l[Math.min(n, i + 2)], c = (a, b, c_, d) => .5 * (2 * b + (-a + c_) * f + (2 * a - 5 * b + 4 * c_ - d) * f * f + (-a + 3 * b - 3 * c_ + d) * f * f * f); return Array.isArray(p1) ? [0, 1, 2].map(k => c(p0[k], p1[k], p2[k], p3[k])) : c(p0, p1, p2, p3); };
       const up = h => [h[0] * 1.22, h[1] * 1.28, (h[2] - .73) * 1.05 + .82]; const o = { lean: .38 + .03 * Math.sin(t * 2.4), roll: .05 * Math.cos(t * 1.7), tw: -.3 + .05 * Math.sin(t * 1.9), drop: 0, pull: 0, nock: 1 };
-      o.two = 0; const br = .025 * Math.sin(t * 2.4), sw = Math.sin(ph * TAU), cw = Math.cos(ph * TAU);
+      o.two = 0; o.spin = 0; const br = .025 * Math.sin(t * 2.4), sw = Math.sin(ph * TAU), cw = Math.cos(ph * TAU);
       if (mode === 'run') { o.lean = .6; o.tw = -.34 * sw; o.roll = .13 * sw; }
       if (st === 'pole') {
         if (mode === 'strike') { o.rh = up(K([[.2, -.25, .56], [.0, -.3, .86], [-.06, -.34, .86], [.38, -.08, .58], [.26, .24, .68], [.14, .24, .86], [.2, -.2, .57]], q)); o.d = K([[.5, -.7, .25], [-.3, -.85, .72], [-.72, -.74, .56], [1, -.15, .05], [.2, 1.1, .2], [-.35, .9, .6], [.5, -.6, .25]], q); o.tw = K([-.3, -.9, -1.2, .35, 1.05, .95, -.2], q); o.lean = K([.38, .2, .14, .62, .58, .34, .4], q); o.drop = .07 * Math.sin(q * Math.PI); o.roll = -o.tw * .25; }
@@ -120,7 +120,7 @@
       } else if (st === 'heavy') {      // held upright before the chest in both hands, the head above; to strike it goes up and over and comes down ahead
         o.two = .2;
         if (mode === 'strike') { o.rh = up(K([[.25, -.15, .6], [.08, -.12, .86], [0, -.06, 1.12], [.42, -.03, .46], [.38, -.04, .54], [.3, -.1, .6], [.25, -.15, .6]], q)); o.d = K([[.08, -.46, .88], [-.5, -.2, .84], [-.66, -.05, .75], [.9, 0, -.44], [.93, 0, -.3], [.5, -.2, .84], [.08, -.46, .88]], q); o.tw = K([-.25, -.5, -.35, .16, .1, -.08, -.25], q); o.lean = K([.34, .16, .02, .88, .74, .48, .34], q); o.drop = K([0, .01, -.05, .15, .11, .04, 0], q); o.roll = 0; }
-        else if (mode === 'run') { o.rh = [.27 - .02 * sw, -.18, .7 + .03 * Math.abs(sw)]; o.d = [-.22, -.5 + .04 * cw, .84]; o.tw = -.2 * sw - .12; }
+        else if (mode === 'run') { o.rh = [.18, -.3, .66 + .03 * Math.abs(sw)]; o.d = [-.42, -.82 + .04 * cw, .4]; o.tw = -.2 * sw - .12; /* carried out to the side: upright before her the great head hid the whole hero */ }
         else { o.lean = .34; o.tw = -.25 + .04 * Math.sin(t * 1.9); o.rh = [.31, -.19, .68 + br]; o.d = [.08, -.46, .88 + .02 * cw]; }
         o.lh = sub(o.rh, mul(nrm(o.d), .2));
       } else if (st === 'scythe') {      // the reaper's carry: the haft rests back over the shoulder, one hand high and one low; to reap it swings wide and flat in both hands
@@ -147,7 +147,23 @@
         else if (mode === 'run') { o.lh = [.2 + .06 * sw, .36, .64]; o.d = [.85, .45, -.1]; o.rh = [-.04 - .32 * sw, -.32, .68]; o.nock = 0; }
         else { o.lh = [.42, .2, .7 + br]; o.d = [.85, .42, -.08]; o.rh = [.06, -.3, .68 - br]; o.nock = 0; }
       }
-      o.d = nrm(o.d); if (o.d2) o.d2 = nrm(o.d2); if (mode === 'cast') { o.rh = [.1, -.24, 1.16]; o.d = nrm([.2, -.1, 1]); o.lh = st === 'bow' ? o.lh : [.08, .28, 1.02]; if (st === 'bow') { o.lh = [.34, .12, 1.16]; o.rh = [.02, -.1, 1.02]; o.d = nrm([.7, 0, .7]); o.pull = 1; o.draw = true; o.nock = 1; } if (st === 'dual') { o.rh = [.1, -.34, 1.12]; o.d = nrm([.3, -.5, .8]); o.d2 = nrm([.3, .5, .8]); } o.lean = .04; o.tw = 0; o.roll = 0; o.drop = .02; } return o;
+      /* on the run everything in the hands rides the stride: it dips with each footfall and sways against it */
+      if (mode === 'run') { const v = [.04 * sw, .015 * cw, .065 * (Math.abs(sw) - .55)]; o.rh = add(o.rh, v); o.lh = add(o.lh, v); o.d = [o.d[0], o.d[1] + .09 * sw, o.d[2] + .08 * cw]; }
+      o.d = nrm(o.d); if (o.d2) o.d2 = nrm(o.d2);
+      if (mode === 'cast') { o.lean = .04; o.tw = 0; o.roll = 0; o.drop = .02;
+        /* a small calling: the weapon is raised */
+        o.rh = [.1, -.24, 1.16]; o.d = [.2, -.1, 1]; o.lh = st === 'bow' ? o.lh : [.08, .28, 1.02]; if (st === 'bow') { o.lh = [.34, .12, 1.16]; o.rh = [.02, -.1, 1.02]; o.d = [.7, 0, .7]; o.pull = 1; o.draw = true; o.nock = 1; } if (st === 'dual') { o.rh = [.1, -.34, 1.12]; o.d = [.3, -.5, .8]; o.d2 = [.3, .5, .8]; }
+        /* a great art, q from 0 to 1: every weapon its own movement */
+        if (q >= 0) { const E = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+          if (st === 'pole') { o.rh = K([[.2, -.2, .7], [.06, -.2, 1.14], [.02, -.18, 1.2], [.36, -.04, .62], [.36, -.04, .56], [.34, -.06, .58]], q); o.d = K([[.6, -.5, .4], [-.3, -.1, 1], [-.45, 0, .9], [.35, 0, -.94], [.3, 0, -.95], [.32, 0, -.95]], q); o.lean = K([.3, 0, -.08, .72, .76, .6], q); o.drop = K([0, 0, 0, .17, .17, .1], q); }
+          else if (st === 'heavy') { o.rh = K([[.3, -.16, .66], [.04, -.1, 1.16], [0, -.08, 1.22], [.44, -.04, .48], [.42, -.04, .46], [.34, -.1, .56]], q); o.d = K([[.1, -.4, .9], [-.35, 0, .94], [-.6, 0, .8], [.92, 0, -.4], [.94, 0, -.34], [.7, -.1, .2]], q); o.lean = K([.3, -.06, -.12, .92, .86, .6], q); o.drop = K([0, -.04, -.05, .2, .18, .1], q); }
+          else if (st === 'scythe') { o.spin = TAU * E(q * 1.15); o.rh = [.3, -.22, .72]; o.d = [.45, -.88, .12]; o.lean = K([.2, .34, .34, .34, .2], q); o.drop = .05 * Math.sin(q * Math.PI); }
+          else if (st === 'dual') { o.rh = K([[.24, -.1, .72], [.3, .1, .76], [.32, .14, .78], [.06, -.44, .94], [.04, -.46, 1], [.1, -.4, .9]], q); o.lh = K([[.24, .1, .72], [.3, -.1, .72], [.32, -.14, .7], [.06, .44, .94], [.04, .46, 1], [.1, .4, .9]], q); o.d = K([[.6, -.2, .4], [.2, .9, .4], [.1, .95, .3], [.1, -.9, .4], [0, -.85, .55], [.2, -.8, .4]], q); o.d2 = K([[.6, .2, .4], [.2, -.9, .4], [.1, -.95, .3], [.1, .9, .4], [0, .85, .55], [.2, .8, .4]], q); o.lean = K([.5, .6, .62, 0, -.04, .2], q); o.drop = K([.08, .14, .15, 0, 0, .04], q); }
+          else if (st === 'staff') { const a = TAU * 1.5 * E(q / .62), w = E((q - .55) / .3); o.rh = lerp([.12, -.2, 1.16], [.46, -.08, .74], w); o.d = lerp([Math.cos(a), Math.sin(a), .25], [.9, 0, .34], w); o.lh = lerp([.1, .26, 1.02], [.36, .14, .72], w); o.lean = .04 + .46 * w; o.drop = .02 + .09 * w; }
+          else if (st === 'bow') { const w = E((q - .66) / .12); o.pull = 1 - w; o.nock = w > .5 ? 0 : 1; o.lean = .04 - .14 * E(q / .66) + .2 * w; o.rh = lerp(o.rh, [-.06, -.22, 1.02], w); }
+          else if (st === 'chain') { const a = TAU * 2 * E(q / .7), w = E((q - .68) / .2); o.rh = lerp([.08 + .16 * Math.cos(a), -.16 + .16 * Math.sin(a), 1.18], [.4, -.14, .56], w); o.d = lerp([-Math.sin(a), Math.cos(a), .2], [.9, -.2, -.3], w); o.lh = lerp([.14, .26, .8], [-.02, .3, .66], w); o.lean = .06 + .52 * w; o.tw = -.3 * (1 - w) + .4 * w; o.drop = .12 * w; } }
+        o.d = nrm(o.d); if (o.d2) o.d2 = nrm(o.d2); }
+      return o;
     }
     /* the chain sickle away from the hand: the throwing arm and the body go with it, and on the way back both hands haul the chain in, one past the other */
     follow(h, F, caught) {
@@ -159,7 +175,7 @@
     /* every bone at this moment; face: where she looks, as the field counts it (y down) */
     skeleton(st, mode, q, ph, t, yaw, moving, legYaw, held, fall = 0) {
       const o = held || this.pose(st, mode, q, ph, t), legMode = moving ? 'run' : mode, LW = mm(Rz(moving ? legYaw : yaw), Ry(fall)), bob = legMode === 'run' ? .06 * Math.abs(Math.sin(ph * TAU)) : .006 * Math.sin(t * 2.4), W = mm(Rz(yaw), Ry(fall)), P = [-.04, 0, .45 - o.drop + bob];
-      const body = mm(W, mm(T(P[0], P[1], P[2]), mm(Ry(o.lean), mm(Rx(o.roll), Rz(o.tw)))));
+      const body = mm(W, mm(T(P[0], P[1], P[2]), mm(Ry(o.lean), mm(Rx(o.roll + (o.bank || 0)), Rz(o.tw)))));
       const waist = mm(body, T(0, 0, .01)); const S = { W, body: waist, o };
       S.head = mm(body, mm(T(.05, 0, .53), mm(Ry(-o.lean * .42), Rz(-o.tw * .7))));
       const local = p => at(mm(W, T(P[0], P[1], P[2] - .45)), p);      // the hands are given above the ground, ahead of her
@@ -209,10 +225,12 @@
       const want_ = this.pose(st, o.mode, o.q, o.ph, this.t), k_ = !this.held || this.was !== st ? 1 : Math.min(1, o.dt * (o.mode === 'strike' ? (o.q > .2 ? 90 : 28) : 14)); this.was = st;
       /* whenever she goes from one kind of movement to another (running into a blow, a great skill into a blow) the arms travel there, they do not jump */
       if (o.mode !== this.mode_ || o.q < this.q_ - .3 /* a new blow before the last has settled */) { this.mode_ = o.mode; this.blend = 0; } this.q_ = o.q; this.blend += (o.dt || 0) / .09; const ease_ = Math.min(k_, Math.max(.24, this.blend));
-      if (ease_ >= 1 || !this.held) this.held = want_; else for (const n in want_) { const a = this.held[n], b = want_[n]; this.held[n] = Array.isArray(b) ? lerp(a || b, b, ease_) : typeof b === 'number' && typeof a === 'number' ? a + (b - a) * ease_ : b; } this.held.bare = !!o.bare;
+      if (ease_ >= 1 || !this.held) this.held = want_; else for (const n in want_) { const a = this.held[n], b = want_[n]; this.held[n] = n !== 'spin' && Array.isArray(b) ? lerp(a || b, b, ease_) : n !== 'spin' && typeof b === 'number' && typeof a === 'number' ? a + (b - a) * ease_ : b; } this.held.bare = !!o.bare;
       if (st === 'chain' && o.mode !== 'cast' && (o.reach || o.caught > 0)) this.follow(this.held, o.reach, o.caught || 0); this.held.draw = want_.draw; this.held.nock = want_.nock; this.held.d = nrm(this.held.d); if (this.held.d2) this.held.d2 = nrm(this.held.d2);
       let ly = this.legYaw; const lw = o.legs === null ? this.yaw : -o.legs; if (ly === undefined) ly = lw; ly += Math.atan2(Math.sin(lw - ly), Math.cos(lw - ly)) * Math.min(1, o.dt * 16); this.legYaw = ly;
-      const S = this.skeleton(st, o.mode, o.q, o.ph, this.t, this.yaw, o.moving, ly, this.held, o.fall || 0); this.S = S;
+      /* she leans into a turn while running */
+      { let turn = this.yaw - (this.lastYaw === undefined ? this.yaw : this.lastYaw); turn = Math.atan2(Math.sin(turn), Math.cos(turn)); this.lastYaw = this.yaw; const want = o.moving && o.dt > 0 ? clamp(turn / o.dt * .07, -.3, .3) : 0; this.bank = (this.bank || 0) + (want - (this.bank || 0)) * Math.min(1, (o.dt || 0) * 8); this.held.bank = this.bank; }
+      const S = this.skeleton(st, o.mode, o.q, o.ph, this.t, this.yaw + (this.held.spin || 0), o.moving, ly, this.held, o.fall || 0); this.S = S;
       this.moving('cape', this.cloth(S, o.mode, this.t, 0));
       /* the trail: the very path the blade has just gone, computed, not painted. Each weapon has its own colour and reach */
       const trails = [], TR = TRAIL[st]; if (o.mode === 'strike' && TR && o.q > .2 && o.q < .97) { const [r0, r1] = TR, n = 22, lo = Math.max(.2, o.q - .36), fade = clamp((.95 - o.q) / .22, 0, 1) /* it thins away as the arm eases back, rather than popping out */, ms = [mesh(), mesh()]; for (let j = 0; j <= n; j++) { const qq = o.q - (o.q - lo) * j / n, T = this.skeleton(st, 'strike', qq, o.ph, this.t, this.yaw, o.moving, this.legYaw), k = (1 - j / n) * fade; (st === 'dual' ? [T.W1, T.W2] : [T.W1]).forEach((W, h) => { const m = ms[h]; vert(m, at(W, [r0, 0, 0]), [0, 0, 1], [k, k, k], 0); vert(m, at(W, [r1, 0, 0]), [0, 0, 1], [k, k, k], 1); if (j) { const b = j * 2; m.i.push(b - 2, b - 1, b + 1, b - 2, b + 1, b); } }); } trails.push(ms[0]); if (st === 'dual') trails.push(ms[1]); }

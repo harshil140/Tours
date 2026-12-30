@@ -106,6 +106,7 @@ const url = 'file://' + path.join(__dirname, '..', 'dist', 'index.html');
     g.input.press('dagger'); T.tick(2); g.input.release('dagger'); T.tick(120);
     const dagger = e.hp < e.maxHp, returned = g.abilities.daggers.length === 0;
     for (const t of g.level.torches) t.lit = false;
+    g.scene.theme = { ...g.scene.theme, sunny: false }; // darkness everywhere, so any spot will do
     g.scene.bakeLight();
     const x = p.x;
     g.input.press('step'); T.tick(12); g.input.release('step'); T.tick(10);
@@ -127,6 +128,22 @@ const url = 'file://' + path.join(__dirname, '..', 'dist', 'index.html');
   check('assassination', r.ctx === 'assassinate' && r.assassinated, JSON.stringify(r));
   check('spectral dagger hits and returns', r.dagger && r.returned);
   check('shadow step', r.stepped && r.inside);
+
+  // the sun city: building shade hides, open sun exposes
+  const sun = await page.evaluate(() => {
+    T.start(31);
+    const g = T.g, l = g.level, p = g.player;
+    const seen = { sun: null, shade: null };
+    for (let i = 0; i < l.tiles.length; i++) {
+      if (l.tiles[i] !== 1) continue;
+      p.x = (i % l.w + 0.5) * 48; p.y = (Math.floor(i / l.w) + 0.5) * 48;
+      p.vx = p.vy = 0; p.crouch = true; p.updateVisibility();
+      seen[g.scene.lightAt(p.x, p.y) > 0.5 ? 'sun' : 'shade'] = p.vis;
+      if (seen.sun !== null && seen.shade !== null) break;
+    }
+    return { theme: l.theme, ...seen };
+  });
+  check('shade hides in the sun city', sun.theme === 'city' && sun.shade < 0.22 && sun.sun > 0.4, JSON.stringify(sun));
 
   // stealth: walls block sight, light raises visibility, detection is gradual
   r = await page.evaluate(() => {

@@ -15,7 +15,7 @@ test('templates are all 13x10', () => {
 test('1500 seeds generate valid, completable levels', () => {
   let retries = 0;
   for (let seed = 1; seed <= 1500; seed++) {
-    const level = generate(seed * 2654435761, { cols: seed % 5 === 0 ? 4 : 3, rows: seed % 3 === 0 ? 2 : 3 });
+    const level = generate(seed * 2654435761, { cols: seed % 5 === 0 ? 4 : 3, rows: seed % 3 === 0 ? 2 : 3, theme: [undefined, 'wilds', 'city'][seed % 3] });
     assert.deepEqual(validate(level), []);
     retries += level.attempts - 1;
     const nav = new Nav(level);

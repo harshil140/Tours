@@ -48,7 +48,7 @@ function blob(g, x, y, rx, ry, color, alpha) {
 
 // The floor is baked as sharply as the largest safe texture size allows.
 export function floorScale(level, quality) {
-  return quality === 'low' ? 1 : Math.min(1.6, 4096 / (level.w * TILE));
+  return quality === 'low' ? 1 : quality === 'medium' ? 1.4 : 2;
 }
 
 export function paintFloor(level, th, k = 1) {

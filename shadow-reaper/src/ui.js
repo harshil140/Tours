@@ -257,7 +257,7 @@ export class UI {
     ];
     this.open(this.page('The way of the Reaper', `<div class="list">${rows.map((r) => `<div class="row three"><b>${r[0]}</b><span>${r[1]}</span><span>${r[2]}</span></div>`).join('')}</div>
       <ul class="tips">
-        <li><b>Light betrays you.</b> Stay in darkness, crouch, and hide in tall grass. The ring under you dims when you are concealed.</li>
+        <li><b>Light betrays you.</b> Stay in shade or darkness, crouch, and hide in tall grass, bushes or under market awnings. The ring under you dims when you are concealed.</li>
         <li><b>Read them.</b> Cones show where foes look. A filling yellow disc is suspicion; a red mark means combat.</li>
         <li><b>Strike from behind</b> to assassinate. Unaware foes take massive damage from any attack.</li>
         <li><b>Noise travels:</b> running, water, pottery shards, broken urns and fighting draw attention. So does seeing a comrade vanish. Assassinations return a Shadow Step charge.</li>
@@ -464,7 +464,7 @@ export class UI {
   hints(g) {
     const touch = this.input.touch;
     const list = [
-      [touch ? 'Drag the left side to move. Dark ground hides you.' : 'WASD to move. Dark ground hides you.', () => g.stats.time > 5],
+      [touch ? 'Drag the left side to move. Shade and darkness hide you.' : 'WASD to move. Shade and darkness hide you.', () => g.stats.time > 5],
       [touch ? 'Press Crouch, creep behind a guard, then tap Assassinate.' : 'Press C to crouch, creep behind a guard, then press E.', () => g.stats.assassinations > 0 || g.stats.time > 30],
       [touch ? 'Hold Step, drag to aim into a shadow, release.' : 'Hold right mouse (or Q) to aim Shadow Step, release to go.', () => g.run.usage.step],
       [touch ? 'Tap Attack at a distant foe to throw your dagger.' : 'Attack a distant foe to throw your dagger.', () => g.run.usage.dagger],
@@ -506,7 +506,7 @@ export class UI {
         const i = y * level.w + x;
         const t = level.tiles[i];
         const seen = this.seen?.[i];
-        c.fillStyle = !seen ? '#241d3c' : t === T.GRASS ? '#2f6e4c' : t === T.WATER ? '#33609c' : (x + y) % 2 ? '#8a7a66' : '#927f6a';
+        c.fillStyle = !seen ? '#241d3c' : t === T.BUSH ? '#4f9a58' : t === T.GRASS ? '#2f6e4c' : t === T.WATER ? '#33609c' : (x + y) % 2 ? '#8a7a66' : '#927f6a';
         const px = ox + x * k;
         const py = oy + y * k;
         c.fillRect(px, py, k + 0.6, k + 0.6);

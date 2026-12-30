@@ -2,11 +2,14 @@
 // telegraphs, camera and screen effects. Also answers "how lit is this point",
 // so what you see is what enemies see.
 import { Application, Container, Graphics, Sprite, Texture, Text, TilingSprite } from 'pixi.js';
-import { TILE, T, THEMES, walkable } from './gen.js';
+import { TILE, T, THEMES, walkable, inShade, SUN } from './gen.js';
+import { CITY_H, paintCityFloor, paintHouse, paintPalm, paintJars, paintAwning } from './city.js';
 import { SQUASH } from './rig.js';
 import { ART } from './assets.js';
 import { Impacts } from './impacts.js';
+import { Life } from './life.js';
 import { paintFloor, floorScale, paintWall, paintGrass, drawTorch, WALL_SCALE } from './scenery.js';
+import { paintWildFloor, paintTree, paintThicket, paintBush, paintBoulder, paintTallGrass } from './wilds.js';
 import { clamp, damp, TAU, makeRng } from './core.js';
 
 const TH = TILE * SQUASH;
@@ -121,6 +124,7 @@ export class Scene {
     this.particles = [];
     this.ghosts = [];
     this.impacts = new Impacts();
+    this.life = new Life((name, k) => this.sound?.(name, k));
     this.rings = [];
     this.bolts = [];
     this.numbers = [];
@@ -150,6 +154,9 @@ export class Scene {
     this.ambient = 0.14;
     this.darkZones = [];
     this.bakeFloor();
+    this.life.load(level, this.theme);
+    this.sway = [];
+    this.nextDrip = 0;
     this.waterTiles = [];
     level.tiles.forEach((tile, i) => tile === T.WATER && this.waterTiles.push(i));
     this.placeShafts();
@@ -191,9 +198,19 @@ export class Scene {
 
   bakeFloor() {
     const k = floorScale(this.level, this.settings.quality);
-    const floor = new Sprite(this.tex(paintFloor(this.level, this.theme, k)));
-    floor.scale.set(1 / k);
-    this.ground.addChild(floor);
+    const art = (this.theme.sunny ? paintCityFloor : this.theme.outdoor ? paintWildFloor : paintFloor)(this.level, this.theme, k);
+    const SIZE = 2048;
+    for (let y = 0; y < art.height; y += SIZE) {
+      for (let x = 0; x < art.width; x += SIZE) {
+        const c = canvas(Math.min(SIZE, art.width - x), Math.min(SIZE, art.height - y));
+        c.getContext('2d').drawImage(art, -x, -y);
+        const s = new Sprite(this.tex(c));
+        s.scale.set(1 / k);
+        s.position.set(x / k, y / k);
+        this.ground.addChild(s);
+      }
+    }
+    art.width = art.height = 1; // free the big canvas straight away
   }
 
   buildWalls() {
@@ -204,14 +221,82 @@ export class Scene {
     const carved = [paint('glyphs', 1), paint('relief', 2), banner, paint('niche', 3), paint('glyphs', 4)];
     const art = Object.fromEntries(['column', 'statue', 'sarcophagus'].map((n) => [n, this.tex(ART[n])]));
     const secret = paint('secret', 2);
-    const grass = [0, 1, 2].map((v) => this.tex(paintGrass(v, this.theme)));
+    const grass = [0, 1, 2].map((v) => this.tex(paintTallGrass(v)));
+    const wild = this.theme.outdoor;
+    const make = (paint, count) => (wild ? Array.from({ length: count }, (_, v) => this.tex(paint(v))) : []);
+    const trees = make(paintTree, 4), thickets = make(paintThicket, 3), rocks = make(paintBoulder, 3);
+    const bushes = [0, 1, 2].map((v) => this.tex(paintBush(v)));
     this.grass = [];
+    this.bushes = new Map();
+    this.awnings = [];
+    const sunny = this.theme.sunny;
+    const palms = sunny ? [0, 1, 2].map((v) => this.tex(paintPalm(v))) : [];
+    const jars = sunny ? [0, 1].map((v) => this.tex(paintJars(v))) : [];
+    const houses = new Map();
+    const house = (open, v) => {
+      const key = open * 8 + v;
+      if (!houses.has(key)) houses.set(key, this.tex(paintHouse(open, v)));
+      return houses.get(key);
+    };
+    for (const [i, a] of (this.level.awnings ?? []).entries()) {
+      const s = new Sprite(this.tex(paintAwning(a.w, a.h, i)));
+      s.scale.set(WALL_SCALE);
+      s.position.set(a.x, a.y * SQUASH - 40);
+      s.zIndex = (a.y + a.h) * SQUASH + 2;
+      this.actors.addChild(s);
+      this.awnings.push({ s, a });
+    }
+    const stand = (tex, x, y, lift = 0, dx = 0) => {
+      const s = new Sprite(tex);
+      s.anchor.set(0.5, 1);
+      s.scale.set(WALL_SCALE);
+      s.position.set((x + 0.5) * TILE + dx, (y + 1) * TH + lift);
+      s.zIndex = (y + 1) * TH - 1;
+      this.actors.addChild(s);
+      return s;
+    };
+    const swaying = (s, amount) => (this.sway.push({ s, amount, phase: s.x * 0.013 + s.y * 0.021 }), s);
     for (let y = 0; y < h; y++) {
       for (let x = 0; x < w; x++) {
         const t = tiles[y * w + x];
         let tex = null;
         const prop = this.level.props?.[y * w + x];
         if (prop === 'part') continue; // covered by the sarcophagus beside it
+        const hash = (x * 31 + y * 17 + x * y) >>> 0;
+        if (sunny && (t === T.WALL || t === T.SECRET)) {
+          const solid = (dx, dy) => { const n = tiles[(y + dy) * w + x + dx]; return n === undefined || n === T.WALL; };
+          let edge = false;
+          for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (walkable(tiles[(y + dy) * w + x + dx] ?? 0)) edge = true;
+          if (!edge) continue;
+          const open = (solid(0, -1) ? 0 : 1) | (solid(1, 0) ? 0 : 2) | (solid(0, 1) ? 0 : 4) | (solid(-1, 0) ? 0 : 8);
+          const v = t === T.SECRET ? 2 : open & 4 ? [0, 1, 0, 3, 2, 0, 1, 3][hash % 8] : hash % 11 === 0 ? 5 : hash % 13 === 0 ? 4 : 0;
+          const s = stand(house(open, v), x, y);
+          this.wallSprites.set(y * w + x, s);
+          continue;
+        }
+        if (sunny && t === T.PILLAR && !prop) {
+          this.wallSprites.set(y * w + x, hash % 3 ? swaying(stand(palms[hash % 3], x, y, 2), 0.035) : stand(jars[hash % 2], x, y, 2));
+          continue;
+        }
+        if (wild && t === T.PILLAR && !prop) {
+          this.wallSprites.set(y * w + x, hash % 3 ? stand(rocks[hash % 3], x, y, 2) : stand(trees[hash % 4], x, y, 4));
+          continue;
+        }
+        if (wild && (t === T.WALL || t === T.SECRET)) {
+          let edge = false;
+          for (let dy = -2; dy <= 2; dy++) for (let dx = -1; dx <= 1; dx++) if (walkable(tiles[(y + dy) * w + x + dx] ?? 0)) edge = true;
+          if (!edge) continue;
+          // low growth where open ground lies behind, so it never hides the fight
+          const low = t === T.SECRET || walkable(tiles[(y - 1) * w + x] ?? 0) || walkable(tiles[(y - 2) * w + x] ?? 0);
+          const s = low ? stand(thickets[hash % 3], x, y, 4, (hash % 9) - 4) : stand(trees[hash % 4], x, y, (hash % 13) - 6, (hash % 17) - 8);
+          this.wallSprites.set(y * w + x, s);
+          continue;
+        }
+        if (t === T.BUSH) {
+          const s = stand(bushes[hash % 3], x, y, 1, (hash % 7) - 3);
+          s.zIndex = (y + 0.95) * TH;
+          this.bushes.set(y * w + x, s);
+        }
         if (t === T.PILLAR) {
           this.addProp(prop ?? 'column', art[prop ?? 'column'], x, y);
           continue;
@@ -237,10 +322,11 @@ export class Scene {
           this.wallSprites.set(y * w + x, s);
         }
         if (t === T.GRASS) {
-          for (const half of [0.35, 0.92]) {
-            const s = new Sprite(grass[(x * 5 + y * 3 + (half > 0.5 ? 1 : 0)) % 3]);
-            s.anchor.set(0, 1);
-            s.position.set(x * TILE, (y + half) * TH);
+          for (const [row, half] of [0.3, 0.64, 0.98].entries()) {
+            const s = new Sprite(grass[(x * 5 + y * 3 + row) % 3]);
+            s.anchor.set(0.5, 1);
+            s.scale.set(WALL_SCALE);
+            s.position.set((x + 0.5) * TILE + ((x * 13 + y * 7 + row * 5) % 11) - 5, (y + half) * TH + 4);
             s.zIndex = (y + half) * TH;
             this.actors.addChild(s);
             this.grass.push({ s, phase: x * 0.7 + y * 0.4 });
@@ -254,7 +340,7 @@ export class Scene {
   placeShafts() {
     const rng = makeRng(this.level.seed + 17);
     this.shafts = [];
-    for (const room of this.level.rooms) {
+    for (const room of this.theme.sunny ? [] : this.level.rooms) {
       if (!rng.chance(0.5)) continue;
       const x = (room.x + rng.range(3, room.w - 3)) * TILE;
       const y = (room.y + rng.range(3, room.h - 2)) * TILE;
@@ -304,6 +390,7 @@ export class Scene {
     c.width = Math.ceil((w * TILE) / LS);
     c.height = Math.ceil((h * TH) / LS);
     const g = c.getContext('2d');
+    if (th.sunny) return this.bakeSun(c, g);
     g.fillStyle = `rgb(${th.moon.map((v) => Math.min(255, Math.round(v * 1.62 + 14))).join(',')})`;
     g.fillRect(0, 0, c.width, c.height);
     g.globalCompositeOperation = 'lighter';
@@ -366,6 +453,39 @@ export class Scene {
       g.restore();
     }
     g.globalCompositeOperation = 'source-over';
+    this.useLight(c);
+  }
+
+  // warm daylight, with one flat cool shade cast by everything that stands
+  bakeSun(c, g) {
+    const { w, h, tiles, awnings } = this.level;
+    const shade = canvas(c.width, c.height);
+    const s = shade.getContext('2d');
+    s.scale(1 / LS, SQUASH / LS);
+    s.fillStyle = '#6c6a9c';
+    s.beginPath();
+    const poly = (pts) => { pts.forEach(([x, y], i) => s[i ? 'lineTo' : 'moveTo'](x, y)); s.closePath(); };
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const t = tiles[y * w + x];
+        if (t !== T.WALL && t !== T.PILLAR && t !== T.SECRET) continue;
+        const L = t === T.PILLAR ? SUN.pillar : SUN.wall;
+        const x0 = x * TILE, y0 = y * TILE, x1 = x0 + TILE, y1 = y0 + TILE, dx = SUN.x * L, dy = SUN.y * L;
+        poly([[x0, y0], [x1, y0], [x1 + dx, y0 + dy], [x1 + dx, y1 + dy], [x0 + dx, y1 + dy], [x0, y1]]);
+      }
+    }
+    for (const a of awnings) poly([[a.x, a.y], [a.x + a.w, a.y], [a.x + a.w, a.y + a.h], [a.x, a.y + a.h]]);
+    s.fill();
+    g.fillStyle = '#fff6e0';
+    g.fillRect(0, 0, c.width, c.height);
+    g.drawImage(shade, 0, 0);
+    // roofs stay in full sun
+    g.fillStyle = '#fff2d8';
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (tiles[y * w + x] === T.WALL) g.fillRect((x * TILE) / LS, ((y * TH) - CITY_H) / LS, TILE / LS + 0.5, TH / LS + 0.5);
+    this.useLight(c);
+  }
+
+  useLight(c) {
     if (this.lightSprite) {
       if (!this.lightSprite.destroyed) this.lightSprite.destroy({ texture: true, textureSource: true });
     }
@@ -382,6 +502,7 @@ export class Scene {
   // 0 = pitch dark, 1 = fully lit (gameplay value)
   lightAt(x, y) {
     let v = this.ambient;
+    if (this.theme.sunny) v = inShade(this.level, x, y) ? 0.06 : 0.92;
     for (const t of this.level.torches) {
       if (!t.lit) continue;
       const R = t.brazier ? LIGHT_R * 1.15 : LIGHT_R;
@@ -620,7 +741,8 @@ export class Scene {
     this.flashSprite.alpha *= 1 - damp(10, realDt);
     this.fog.tilePosition.set(-c.x * zoom * 1.12 + this.time * 9, -c.y * zoom * 1.12 + this.time * 3);
     this.fog.tint = this.theme?.fog ?? 0x6a76a8;
-    this.fog.visible = this.settings.quality !== 'low';
+    this.fog.visible = this.settings.quality !== 'low' && !this.theme?.sunny;
+    this.vignette.alpha = this.theme?.sunny ? 0.45 : 1;
     if (!this.level) return;
 
     // torches: flame, flicker glow and embers
@@ -734,14 +856,24 @@ export class Scene {
         this.numbers.splice(i, 1);
       }
     }
-    for (const gr of this.grass) gr.s.skew.x = Math.sin(this.time * 1.4 + gr.phase) * 0.07;
+    const wind = this.life.wind;
+    for (const gr of this.grass) gr.s.skew.x = Math.sin(this.time * (1.4 + wind * 2.6) + gr.phase) * (0.07 + wind * 0.13) - wind * 0.12;
+    for (const q of this.sway) q.s.skew.x = Math.sin(this.time * 1.1 + q.phase) * q.amount * (0.5 + wind * 2) - wind * q.amount;
+    this.life.update(dt, this.over, this.fx, c);
+    // water can be heard when you are near it
+    this.nextDrip -= dt;
+    if (focus && this.nextDrip <= 0) {
+      this.nextDrip = 0.12 + Math.random() * 0.3;
+      const near = this.waterTiles.some((i) => Math.hypot((i % this.level.w + 0.5) * TILE - focus.x, (Math.floor(i / this.level.w) + 0.5) * TILE - focus.y) < 110);
+      if (near) this.sound?.('trickle', 1);
+    }
 
     // fade walls and pillars standing in front of the player
     if (focus) {
       const fx = Math.floor(focus.x / TILE);
       const fy = Math.floor(focus.y / TILE);
       const faded = new Set();
-      for (let dy = 0; dy <= 2; dy++) {
+      for (let dy = 0; dy <= 3; dy++) {
         for (let dx = -1; dx <= 1; dx++) {
           const key = (fy + dy) * this.level.w + fx + dx;
           const s = this.wallSprites.get(key);
@@ -751,6 +883,10 @@ export class Scene {
       for (const s of this.fadedPrev ?? []) if (!faded.has(s) && !s.destroyed) s.alpha = 1;
       for (const s of faded) s.alpha = 0.34;
       this.fadedPrev = faded;
+      // the bush you are in thins out so you can still see yourself
+      const here = fy * this.level.w + fx;
+      for (const { s, a } of this.awnings) s.alpha = focus.x > a.x - 8 && focus.x < a.x + a.w + 8 && focus.y > a.y - 30 && focus.y < a.y + a.h + 8 ? 0.38 : 0.96;
+      for (const [key, s] of this.bushes) s.alpha = key === here || key === here + this.level.w ? 0.55 : 1;
     }
   }
 

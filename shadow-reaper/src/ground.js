@@ -11,6 +11,10 @@ const TH = TILE * SQUASH;
 // wall: gathers along walls and in corners. open: scattered across the floor.
 // Each entry is [piece, width in world units].
 const MIX = {
+  wilds: {
+    wall: [['fern', 46], ['broadleaf', 44], ['roots', 68], ['mushrooms', 44], ['clover', 46], ['flowers', 44], ['moss', 48]],
+    open: [['leaves', 56], ['mossstone', 70], ['moss', 44], ['clover', 40]],
+  },
   castle: {
     wall: [['rubble', 52], ['stones', 46], ['soot', 56], ['flagstones', 54], ['moss', 40]],
     open: [['crackedstone', 80], ['gravel', 56], ['slabs', 76], ['soot', 60]],

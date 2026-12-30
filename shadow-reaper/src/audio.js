@@ -226,6 +226,30 @@ export class AudioEngine {
     }
   }
 
+  // wind rising and falling, with the hiss of dry leaves inside it
+  gust(k = 1) {
+    const ctx = this.ctx;
+    const t = ctx.currentTime;
+    for (const [f, peak, q, type] of [[420, 0.16, 0.8, 'bandpass'], [3800, 0.035, 0.6, 'highpass']]) {
+      const s = ctx.createBufferSource();
+      s.buffer = this.noiseBuf;
+      s.loop = true;
+      const fl = ctx.createBiquadFilter();
+      fl.type = type;
+      fl.Q.value = q;
+      fl.frequency.setValueAtTime(f, t);
+      fl.frequency.linearRampToValueAtTime(f * 1.9, t + 1.6);
+      fl.frequency.linearRampToValueAtTime(f * 0.8, t + 3.4);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(peak * k, t + 1.5);
+      g.gain.linearRampToValueAtTime(0.0001, t + 3.4);
+      s.connect(fl).connect(g).connect(this.sfxBus);
+      s.start(t, Math.random() * 0.5);
+      s.stop(t + 3.5);
+    }
+  }
+
   sfx(name, k = 1) {
     if (!this.ctx || this.ctx.state !== 'running') return;
     const now = this.ctx.currentTime;
@@ -259,6 +283,15 @@ export class AudioEngine {
       case 'spot': this.tone({ f: 620, type: 'square', dur: 0.12, vol: 0.07 }); this.tone({ f: 930, type: 'square', dur: 0.22, vol: 0.07, at: 0.1 }); break;
       case 'curious': this.tone({ f: 300, to: 420, type: 'triangle', dur: 0.2, vol: 0.09 }); break;
       case 'card': this.tone({ f: 520, type: 'triangle', dur: 0.4, vol: 0.12 }); this.tone({ f: 780, type: 'triangle', dur: 0.5, vol: 0.1, at: 0.08 }); this.tone({ f: 1040, dur: 0.7, vol: 0.09, at: 0.16 }); break;
+      case 'gust': this.gust(k); break;
+      case 'rustle': for (let i = 0; i < 4; i++) this.noise({ f: (2600 + Math.random() * 2600) * r(), q: 1.2, dur: 0.05, vol: 0.09 * k, at: i * 0.028 }); break;
+      case 'bird': {
+        const base = 2300 + Math.random() * 900;
+        for (let i = 0; i < 2 + ((Math.random() * 4) | 0); i++) this.tone({ f: base * r(), to: base * (i % 2 ? 1.35 : 0.78), dur: 0.09, vol: 0.028, at: i * 0.14, attack: 0.02 });
+        break;
+      }
+      case 'cricket': for (let i = 0; i < 9; i++) this.tone({ f: 4300, dur: 0.028, vol: 0.016, at: i * 0.052 + (i > 4 ? 0.2 : 0) }); break;
+      case 'trickle': this.noise({ f: 900 + Math.random() * 1400, to: 2600, q: 7, dur: 0.12, vol: 0.05 * k }); break;
       case 'ui': this.tone({ f: 660, to: 880, dur: 0.07, vol: 0.08 }); break;
       case 'deny': this.tone({ f: 180, type: 'square', dur: 0.09, vol: 0.05 }); break;
       case 'pickup': this.tone({ f: 880, to: 1760, dur: 0.18, vol: 0.12 }); break;

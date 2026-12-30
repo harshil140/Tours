@@ -3,9 +3,9 @@
 import { makeRng } from './core.js';
 
 export const TILE = 48;
-export const T = { WALL: 0, FLOOR: 1, GRASS: 2, PILLAR: 3, WATER: 4, SECRET: 5, BONES: 6 };
+export const T = { WALL: 0, FLOOR: 1, GRASS: 2, PILLAR: 3, WATER: 4, SECRET: 5, BONES: 6, BUSH: 7 };
 
-export const walkable = (t) => t === T.FLOOR || t === T.GRASS || t === T.WATER || t === T.SECRET || t === T.BONES;
+export const walkable = (t) => t === T.FLOOR || t === T.GRASS || t === T.WATER || t === T.SECRET || t === T.BONES || t === T.BUSH;
 export const opaque = (t) => t === T.WALL || t === T.PILLAR || t === T.SECRET;
 
 // Legend: . floor  , grass  ~ water  # pillar/obstacle  T torch  e enemy  o objective spot
@@ -43,7 +43,22 @@ export const TEMPLATES = [
     '......o......', '...#.....#...', '....##.##....', '..T...e...T..', '.............'] },
 ];
 
+// the sun stands up and to the left: shade falls this way, this far
+export const SUN = { x: 0.6, y: 0.8, wall: 92, pillar: 66 };
+
+// is this point out of the sun? The same shapes are painted by the renderer.
+export function inShade(level, x, y) {
+  for (const a of level.awnings) if (x >= a.x && x < a.x + a.w && y >= a.y && y < a.y + a.h) return true;
+  for (let s = 0; s <= SUN.wall; s += 6) {
+    const t = level.tiles[Math.floor((y - s * SUN.y) / TILE) * level.w + Math.floor((x - s * SUN.x) / TILE)];
+    if (t === T.WALL || t === T.SECRET || (t === T.PILLAR && s <= SUN.pillar)) return true;
+  }
+  return false;
+}
+
 export const THEMES = {
+  city: { name: 'Sun City of the Pharaohs', outdoor: true, sunny: true, tint: 0xffffff, floor: 0xc49a62, alt: 0xd0a870, wallTop: 0x8a6436, wallFace: 0xc89c62, grass: 0x6a7a30, water: 0x1f9aa4, moon: [255, 244, 220], torch: [255, 190, 110], fog: 0xffe0a8, mote: 0xfff0c0 },
+  wilds: { name: 'Moonlit Wildwood', outdoor: true, tint: 0xc4d4c0, floor: 0x3c4c30, alt: 0x465636, wallTop: 0x0e1c14, wallFace: 0x55604c, grass: 0x2c5a34, water: 0x123c46, moon: [122, 150, 178], torch: [255, 168, 84], fog: 0x6fa89a, mote: 0xd8ff8a },
   castle: { name: 'Citadel of Kings', tint: 0xd8cfc2, floor: 0x55483a, alt: 0x625340, wallTop: 0x2c2218, wallFace: 0x7a6244, grass: 0x1f3d2c, water: 0x17304a, moon: [94, 112, 170], torch: [255, 150, 64], fog: 0x6a76a8, mote: 0xb9a8ff },
   temple: { name: 'Jungle Temple', tint: 0xa8c4a0, floor: 0x475041, alt: 0x525a45, wallTop: 0x202a1c, wallFace: 0x66704e, grass: 0x25492e, water: 0x143a3c, moon: [86, 132, 142], torch: [255, 170, 80], fog: 0x6f9c8c, mote: 0x9fffd0 },
   crypt: { name: 'Buried Tomb', tint: 0xc4a49c, floor: 0x4c3a34, alt: 0x574238, wallTop: 0x241814, wallFace: 0x6e4c3c, grass: 0x2c3326, water: 0x22203c, moon: [106, 92, 156], torch: [150, 120, 255], fog: 0x7b68a8, mote: 0xd0a8ff },
@@ -80,8 +95,9 @@ function build(seed, opts) {
   const get = (x, y) => tiles[y * w + x];
   const level = {
     w, h, tiles, cols, rows, rooms: [], torches: [], spawns: [], spots: [], chests: [],
-    hazards: [], secrets: [], theme: opts.theme ?? rng.pick(Object.keys(THEMES)),
+    hazards: [], secrets: [], trail: [], awnings: [], theme: opts.theme ?? rng.pick(Object.keys(THEMES)),
   };
+  const outdoor = THEMES[level.theme].outdoor;
 
   const pool = rng.shuffle([...TEMPLATES]);
   for (let r = 0; r < rows; r++) {
@@ -110,6 +126,7 @@ function build(seed, opts) {
         }
       }
       level.rooms.push(room);
+      if (outdoor) (THEMES[level.theme].sunny ? district : clearing)(level, rng, room, set, get);
     }
   }
 
@@ -145,6 +162,7 @@ function build(seed, opts) {
       for (let i = 0; i < width; i++) {
         for (let j = 0; j < width; j++) {
           const cur = get(x + i, y + j);
+          if (outdoor && cur !== T.WATER && x + i > 0 && y + j > 0 && x + i < w - 1 && y + j < h - 1) level.trail.push((y + j) * w + x + i);
           if (cur === T.WALL) set(x + i, y + j, type);
           else if (cur === T.PILLAR) set(x + i, y + j, T.FLOOR);
         }
@@ -209,6 +227,86 @@ function build(seed, opts) {
   }
   level.props = placeProps(level, makeRng((seed + 5000) >>> 0));
   return level;
+}
+
+// An outdoor room: an irregular glade with groves, a pond, stands of tall grass
+// and bushes to hide in. It replaces the stamped template.
+function clearing(level, rng, room, set, get) {
+  const { x: ox, y: oy, cx, cy } = room;
+  const p = (x, y) => ({ x: (x + 0.5) * TILE, y: (y + 0.5) * TILE });
+  const wob = [rng() * 6, rng() * 6];
+  for (let y = oy - 1; y <= oy + RH; y++) {
+    for (let x = ox - 1; x <= ox + RW; x++) {
+      const dx = (x - cx) / 6.9, dy = (y - cy) / 5.4, a = Math.atan2(dy, dx);
+      const edge = 1 + Math.sin(a * 3 + wob[0]) * 0.12 + Math.sin(a * 5 + wob[1]) * 0.1;
+      set(x, y, Math.abs(dx) ** 2.6 + Math.abs(dy) ** 2.6 < edge ** 2.6 ? T.FLOOR : T.WALL);
+    }
+  }
+  level.torches = level.torches.filter((t) => t.x < (ox - 1) * TILE || t.x > (ox + RW + 1) * TILE || t.y < (oy - 1) * TILE || t.y > (oy + RH + 1) * TILE);
+  const patch = (tile, size) => {
+    let x = ox + rng.int(1, RW - 2), y = oy + rng.int(1, RH - 2);
+    for (let n = 0; n < size; n++) {
+      if (get(x, y) === T.FLOOR) set(x, y, tile);
+      if (rng.chance(0.55)) x += rng.chance(0.5) ? 1 : -1;
+      else y += rng.chance(0.5) ? 1 : -1;
+    }
+  };
+  if (rng.chance(0.45)) patch(T.WATER, rng.int(6, 14));
+  for (let i = rng.int(4, 6); i > 0; i--) patch(T.GRASS, rng.int(8, 18));
+  for (let i = rng.int(3, 5); i > 0; i--) patch(T.BUSH, rng.int(1, 3));
+  for (let i = rng.int(5, 8); i > 0; i--) {
+    const x = ox + rng.int(1, RW - 2), y = oy + rng.int(1, RH - 2);
+    if (Math.abs(x - cx) + Math.abs(y - cy) > 2 && get(x, y) !== T.WATER) set(x, y, T.PILLAR);
+  }
+  const open = () => {
+    for (let n = 0; n < 60; n++) {
+      const x = ox + rng.int(1, RW - 2), y = oy + rng.int(1, RH - 2);
+      if (get(x, y) === T.FLOOR || get(x, y) === T.GRASS) return p(x, y);
+    }
+    return p(cx, cy);
+  };
+  room.spot = open();
+  room.spawns = Array.from({ length: rng.int(2, 4) }, open);
+  for (let i = rng.int(2, 3); i > 0; i--) level.torches.push({ ...open(), brazier: rng.chance(0.3), lit: rng.chance(0.85) });
+}
+
+// A city square: houses with alleys between them, market awnings, palms, jars,
+// reed beds and now and then a pool.
+function district(level, rng, room, set, get) {
+  const { x: ox, y: oy, cx, cy } = room;
+  const p = (x, y) => ({ x: (x + 0.5) * TILE, y: (y + 0.5) * TILE });
+  level.torches = level.torches.filter((t) => t.x < (ox - 1) * TILE || t.x > (ox + RW + 1) * TILE || t.y < (oy - 1) * TILE || t.y > (oy + RH + 1) * TILE);
+  for (let y = oy - 1; y <= oy + RH; y++) for (let x = ox - 1; x <= ox + RW; x++) set(x, y, T.FLOOR);
+  const free = (x, y, bw, bh, gap) => {
+    for (let j = y - gap; j < y + bh + gap; j++) for (let i = x - gap; i < x + bw + gap; i++) if (get(i, j) !== T.FLOOR) return false;
+    return !(x - 1 <= cx && x + bw >= cx && y - 1 <= cy && y + bh >= cy);
+  };
+  const fill = (x, y, bw, bh, t) => { for (let j = y; j < y + bh; j++) for (let i = x; i < x + bw; i++) set(i, j, t); };
+  const place = (count, size, t, gap) => {
+    for (let n = 0, tries = 0; n < count && tries < 80; tries++) {
+      const [bw, bh] = size();
+      const x = ox + rng.int(0, RW - bw), y = oy + rng.int(0, RH - bh);
+      if (free(x, y, bw, bh, gap)) { fill(x, y, bw, bh, t); n++; }
+    }
+  };
+  place(rng.int(3, 4), () => [rng.int(2, 4), rng.int(2, 3)], T.WALL, 1);
+  if (rng.chance(0.4)) place(1, () => [rng.int(3, 4), 2], T.WATER, 1);
+  place(rng.int(3, 5), () => [1, 1], T.PILLAR, 1);
+  place(rng.int(2, 4), () => [rng.int(2, 3), rng.int(1, 2)], T.GRASS, 0);
+  for (let i = rng.int(1, 2); i > 0; i--) {
+    const aw = rng.int(2, 3), ah = 2;
+    const x = ox + rng.int(0, RW - aw), y = oy + rng.int(0, RH - ah);
+    if (free(x, y, aw, ah, 0) && !level.awnings.some((a) => Math.hypot(a.x / TILE - x, a.y / TILE - y) < 4)) level.awnings.push({ x: x * TILE, y: y * TILE, w: aw * TILE, h: ah * TILE });
+  }
+  const open = () => {
+    for (let n = 0; n < 60; n++) {
+      const x = ox + rng.int(0, RW - 1), y = oy + rng.int(0, RH - 1);
+      if (get(x, y) === T.FLOOR || get(x, y) === T.GRASS) return p(x, y);
+    }
+    return p(cx, cy);
+  };
+  room.spot = open();
+  room.spawns = Array.from({ length: rng.int(2, 4) }, open);
 }
 
 // where the big pieces stand: only on open floor with free space all round, so

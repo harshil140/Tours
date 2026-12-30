@@ -359,6 +359,7 @@ export class Player {
     if (Math.hypot(this.vx, this.vy) > 125) g.scene.dust(this.x, this.y, 2, Math.atan2(-this.vy, -this.vx));
     const tile = g.nav.tile(this.x, this.y);
     const spd = Math.hypot(this.vx, this.vy);
+    g.scene.life.tread(this.x, this.y, tile, spd > 125);
     let loud = spd > 125 ? 120 : this.crouch ? 0 : 45;
     if (tile === T.WATER) {
       loud += 50;
@@ -434,6 +435,7 @@ export class Player {
     v *= spd > 125 ? 1.25 : spd > 8 ? (this.crouch ? 0.65 : 0.95) : this.crouch ? 0.5 : 0.75;
     if (this.action?.type === 'attack') v *= 1.3;
     if (g.nav.tile(this.x, this.y) === T.GRASS) v *= this.crouch ? 0.12 : 0.6;
+    if (g.nav.tile(this.x, this.y) === T.BUSH) v *= this.crouch ? 0.04 : 0.15;
     if (g.scene.darkZones.some((z) => Math.hypot(z.x - this.x, z.y - this.y) < z.r)) v *= 0.12;
     if (this.hidden > 0 || g.controlled) v *= 0.05;
     this.vis = clamp(v, 0.02, 1);

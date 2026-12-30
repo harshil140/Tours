@@ -95,7 +95,7 @@ function build(seed, opts) {
   const get = (x, y) => tiles[y * w + x];
   const level = {
     w, h, tiles, cols, rows, rooms: [], torches: [], spawns: [], spots: [], chests: [],
-    hazards: [], secrets: [], trail: [], awnings: [], theme: opts.theme ?? rng.pick(Object.keys(THEMES)),
+    hazards: [], secrets: [], trail: [], awnings: [], marks: [], theme: opts.theme ?? rng.pick(Object.keys(THEMES)),
   };
   const outdoor = THEMES[level.theme].outdoor;
 
@@ -225,7 +225,8 @@ function build(seed, opts) {
     const room = level.rooms[rng.pick(otherRooms)];
     level.hazards.push({ ...randomFloor(level, rng, room), kind: rng.pick(['spikes', 'spikes', 'urn']) });
   }
-  level.props = placeProps(level, makeRng((seed + 5000) >>> 0));
+  // the city's own monuments stand in for the tomb statues
+  level.props = outdoor && THEMES[level.theme].sunny ? {} : placeProps(level, makeRng((seed + 5000) >>> 0));
   return level;
 }
 
@@ -289,10 +290,20 @@ function district(level, rng, room, set, get) {
       if (free(x, y, bw, bh, gap)) { fill(x, y, bw, bh, t); n++; }
     }
   };
-  place(rng.int(3, 4), () => [rng.int(2, 4), rng.int(2, 3)], T.WALL, 1);
+  // one great monument in some squares
+  if (rng.chance(0.55)) {
+    const [kind, mw, mh] = rng.pick([['pylon', 4, 2], ['sphinx', 3, 2], ['colossus', 2, 2], ['fountain', 3, 2]]);
+    const before = level.marks.length;
+    for (let tries = 0; tries < 40 && level.marks.length === before; tries++) {
+      const x = ox + rng.int(0, RW - mw), y = oy + rng.int(0, RH - mh);
+      if (free(x, y, mw, mh, 1)) { fill(x, y, mw, mh, T.PILLAR); level.marks.push({ kind, x, y, w: mw, h: mh }); }
+    }
+  }
+  place(rng.int(3, 4), () => [rng.pick([2, 2, 4]), rng.int(2, 3)], T.WALL, 1);
   if (rng.chance(0.4)) place(1, () => [rng.int(3, 4), 2], T.WATER, 1);
   place(rng.int(3, 5), () => [1, 1], T.PILLAR, 1);
   place(rng.int(2, 4), () => [rng.int(2, 3), rng.int(1, 2)], T.GRASS, 0);
+  place(rng.int(2, 4), () => [1, 1], T.BUSH, 0);
   for (let i = rng.int(1, 2); i > 0; i--) {
     const aw = rng.int(2, 3), ah = 2;
     const x = ox + rng.int(0, RW - aw), y = oy + rng.int(0, RH - ah);

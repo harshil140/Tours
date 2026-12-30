@@ -28,7 +28,7 @@ const url = 'file://' + path.join(__dirname, '..', 'dist', 'index.html');
         draw(0, 1 / 60);
         g.scene.render();
       },
-      start(seed = 11, mode = 'standard') { g.ui.close(); g.startRun(mode, { seed }); },
+      start(seed = 11, mode = 'standard') { g.ui.close(); g.startRun(mode, { seed }); g.player.dashCd = 1e9; },
       // place a calm enemy in front of the player in open ground
       duel(type = 'guard', dist = 34) {
         const p = g.player;
@@ -125,6 +125,21 @@ const url = 'file://' + path.join(__dirname, '..', 'dist', 'index.html');
     return { far: press(170), near: press(40) };
   });
   check('attack throws at range, strikes up close', smart.far.thrown && !smart.near.thrown, JSON.stringify(smart));
+  const rush = await page.evaluate(() => {
+    const run = (press) => {
+      T.start(31);
+      const g = T.g, p = g.player;
+      p.dashCd = 0;
+      const e = T.duel('guard', 95);
+      p.invuln = 99;
+      const x = p.x;
+      if (press) { g.input.press('attack'); T.tick(2); g.input.release('attack'); }
+      T.tick(40);
+      return { hit: e.hp < e.maxHp, dead: !e.alive, moved: p.x - x };
+    };
+    return { pressed: run(true), idle: run(false) };
+  });
+  check('attack dash-kills a foe in the circle', rush.pressed.dead && rush.pressed.moved > 20 && !rush.idle.hit && Math.abs(rush.idle.moved) < 5, JSON.stringify(rush));
   check('assassination', r.ctx === 'assassinate' && r.assassinated, JSON.stringify(r));
   check('spectral dagger hits and returns', r.dagger && r.returned);
   check('shadow step', r.stepped && r.inside);

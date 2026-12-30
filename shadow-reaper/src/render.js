@@ -3,7 +3,7 @@
 // so what you see is what enemies see.
 import { Application, Container, Graphics, Sprite, Texture, Text, TilingSprite } from 'pixi.js';
 import { TILE, T, THEMES, walkable, inShade, SUN } from './gen.js';
-import { CITY_H, paintCityFloor, paintHouse, paintPalm, paintJars, paintAwning } from './city.js';
+import { CITY_H, paintCityFloor, paintPiece, paintBlock, paintAwning } from './city.js';
 import { SQUASH } from './rig.js';
 import { ART } from './assets.js';
 import { Impacts } from './impacts.js';
@@ -230,16 +230,31 @@ export class Scene {
     this.bushes = new Map();
     this.awnings = [];
     const sunny = this.theme.sunny;
-    const palms = sunny ? [0, 1, 2].map((v) => this.tex(paintPalm(v))) : [];
-    const jars = sunny ? [0, 1].map((v) => this.tex(paintJars(v))) : [];
-    const houses = new Map();
-    const house = (open, v) => {
-      const key = open * 8 + v;
-      if (!houses.has(key)) houses.set(key, this.tex(paintHouse(open, v)));
-      return houses.get(key);
+    const set = (list) => (sunny ? list.map(([name, width]) => this.tex(paintPiece(name, width))) : []);
+    const palms = set([['palmA', 104], ['palmB', 100], ['palmLow', 72]]);
+    const goods = set([['jars', 50], ['baskets', 50], ['well', 46], ['obelisk', 30], ['cat', 34], ['columns', 52], ['potted', 34], ['stall', 54], ['cart', 58]]);
+    const reeds = set([['reeds', 40], ['papyrus', 42]]);
+    const flowering = set([['oleander', 60]]);
+    const made = new Map();
+    const block = (bw, bh, roof, fronts) => {
+      const key = [bw, bh, roof, ...fronts].join();
+      if (!made.has(key)) made.set(key, this.tex(paintBlock(bw, bh, roof, fronts)));
+      return made.get(key);
     };
+    if (sunny) this.buildHouses(block);
+    for (const m of this.level.marks ?? []) {
+      // monuments may stand a little wider than the ground they block
+      const width = { pylon: 204, sphinx: 156, colossus: 104, fountain: 148 }[m.kind];
+      const s = new Sprite(this.tex(paintPiece(m.kind, width)));
+      s.anchor.set(0.5, 1);
+      s.scale.set(WALL_SCALE);
+      s.position.set((m.x + m.w / 2) * TILE, (m.y + m.h) * TH + 4);
+      s.zIndex = (m.y + m.h) * TH - 3;
+      this.actors.addChild(s);
+      for (let y = m.y; y < m.y + m.h; y++) for (let x = m.x; x < m.x + m.w; x++) this.wallSprites.set(y * w + x, s);
+    }
     for (const [i, a] of (this.level.awnings ?? []).entries()) {
-      const s = new Sprite(this.tex(paintAwning(a.w, a.h, i)));
+      const s = new Sprite(this.tex(paintAwning(a.w, a.h)));
       s.scale.set(WALL_SCALE);
       s.position.set(a.x, a.y * SQUASH - 40);
       s.zIndex = (a.y + a.h) * SQUASH + 2;
@@ -263,19 +278,12 @@ export class Scene {
         const prop = this.level.props?.[y * w + x];
         if (prop === 'part') continue; // covered by the sarcophagus beside it
         const hash = (x * 31 + y * 17 + x * y) >>> 0;
-        if (sunny && (t === T.WALL || t === T.SECRET)) {
-          const solid = (dx, dy) => { const n = tiles[(y + dy) * w + x + dx]; return n === undefined || n === T.WALL; };
-          let edge = false;
-          for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (walkable(tiles[(y + dy) * w + x + dx] ?? 0)) edge = true;
-          if (!edge) continue;
-          const open = (solid(0, -1) ? 0 : 1) | (solid(1, 0) ? 0 : 2) | (solid(0, 1) ? 0 : 4) | (solid(-1, 0) ? 0 : 8);
-          const v = t === T.SECRET ? 2 : open & 4 ? [0, 1, 0, 3, 2, 0, 1, 3][hash % 8] : hash % 11 === 0 ? 5 : hash % 13 === 0 ? 4 : 0;
-          const s = stand(house(open, v), x, y);
+        if (sunny && (t === T.WALL || t === T.SECRET)) continue; // built as whole houses
+        if (sunny && t === T.PILLAR) {
+          if ((this.level.marks ?? []).some((m) => x >= m.x && x < m.x + m.w && y >= m.y && y < m.y + m.h)) continue;
+          const palm = hash % 5 < 2;
+          const s = palm ? swaying(stand(palms[hash % 3], x, y, 2), 0.03) : stand(goods[hash % goods.length], x, y, 1);
           this.wallSprites.set(y * w + x, s);
-          continue;
-        }
-        if (sunny && t === T.PILLAR && !prop) {
-          this.wallSprites.set(y * w + x, hash % 3 ? swaying(stand(palms[hash % 3], x, y, 2), 0.035) : stand(jars[hash % 2], x, y, 2));
           continue;
         }
         if (wild && t === T.PILLAR && !prop) {
@@ -293,7 +301,7 @@ export class Scene {
           continue;
         }
         if (t === T.BUSH) {
-          const s = stand(bushes[hash % 3], x, y, 1, (hash % 7) - 3);
+          const s = stand(sunny ? flowering[0] : bushes[hash % 3], x, y, 1, (hash % 7) - 3);
           s.zIndex = (y + 0.95) * TH;
           this.bushes.set(y * w + x, s);
         }
@@ -321,6 +329,15 @@ export class Scene {
           this.actors.addChild(s);
           this.wallSprites.set(y * w + x, s);
         }
+        if (t === T.GRASS && sunny) {
+          for (const [n, [dx, half]] of [[-12, 0.42], [12, 0.62], [-4, 0.96], [16, 1]].entries()) {
+            const s = stand(reeds[(x + y + n) % 2], x, y, 0, dx);
+            s.position.y = (y + half) * TH + 3;
+            s.zIndex = (y + half) * TH;
+            this.grass.push({ s, phase: x * 0.7 + y * 0.4 + n });
+          }
+          continue;
+        }
         if (t === T.GRASS) {
           for (const [row, half] of [0.3, 0.64, 0.98].entries()) {
             const s = new Sprite(grass[(x * 5 + y * 3 + row) % 3]);
@@ -332,6 +349,46 @@ export class Scene {
             this.grass.push({ s, phase: x * 0.7 + y * 0.4 });
           }
         }
+      }
+    }
+  }
+
+  // cover the wall tiles that can be seen with as few, as large, houses as fit
+  buildHouses(block) {
+    const { w, h, tiles } = this.level;
+    const want = new Uint8Array(w * h);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const t = tiles[y * w + x];
+        if (t !== T.WALL && t !== T.SECRET) continue;
+        for (let dy = -3; dy <= 3 && !want[y * w + x]; dy++) for (let dx = -3; dx <= 3; dx++) if (walkable(tiles[(y + dy) * w + x + dx] ?? 0)) { want[y * w + x] = 1; break; }
+      }
+    }
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        if (!want[y * w + x]) continue;
+        const hash = (x * 31 + y * 17 + x * y) >>> 0;
+        let bw = 1;
+        while (bw < 4 && want[y * w + x + bw] && x + bw < w) bw++;
+        let bh = 1;
+        const row = (j) => { for (let i = 0; i < bw; i++) if (!want[(y + j) * w + x + i]) return false; return true; };
+        while (bh < 3 && y + bh < h && row(bh)) bh++;
+        for (let j = 0; j < bh; j++) for (let i = 0; i < bw; i++) want[(y + j) * w + x + i] = 0;
+        const roomy = bw >= 2 && bh >= 2 && bw / (bh * SQUASH) < 2;
+        const roof = roomy ? ['roofA', 'roofPots', 'roofB', 'roofReed', 'roofHatch', 'roofRugs', 'roofA', 'roofB'][hash % 8] : hash % 2 ? 'roofA' : 'roofB';
+        const open = (i) => walkable(tiles[(y + bh) * w + x + i] ?? 0);
+        const fronts = [];
+        for (let i = 0; i < bw; i += 2) {
+          // a door or window only where the whole frontage can be seen
+          const whole = i + 1 < bw && open(i) && open(i + 1);
+          fronts.push(whole ? ['plain', 'window', 'door', 'frieze', 'window', 'relief', 'door', 'cracked'][(hash + i * 3) % 8] : hash % 4 ? 'plain' : 'cracked');
+        }
+        const s = new Sprite(block(bw, bh, roof, fronts));
+        s.scale.set(WALL_SCALE);
+        s.position.set(x * TILE, y * TH - CITY_H);
+        s.zIndex = (y + bh) * TH - 1;
+        this.actors.addChild(s);
+        for (let j = 0; j < bh; j++) for (let i = 0; i < bw; i++) this.wallSprites.set((y + j) * w + x + i, s);
       }
     }
   }
@@ -462,7 +519,7 @@ export class Scene {
     const shade = canvas(c.width, c.height);
     const s = shade.getContext('2d');
     s.scale(1 / LS, SQUASH / LS);
-    s.fillStyle = '#6c6a9c';
+    s.fillStyle = '#948cb4';
     s.beginPath();
     const poly = (pts) => { pts.forEach(([x, y], i) => s[i ? 'lineTo' : 'moveTo'](x, y)); s.closePath(); };
     for (let y = 0; y < h; y++) {
@@ -476,12 +533,17 @@ export class Scene {
     }
     for (const a of awnings) poly([[a.x, a.y], [a.x + a.w, a.y], [a.x + a.w, a.y + a.h], [a.x, a.y + a.h]]);
     s.fill();
+    // a monument does not stand in its own shade
+    for (const m of this.level.marks) s.clearRect(m.x * TILE + 4, m.y * TILE - TILE * 0.5, m.w * TILE - 8, (m.h + 0.5) * TILE);
     g.fillStyle = '#fff6e0';
     g.fillRect(0, 0, c.width, c.height);
     g.drawImage(shade, 0, 0);
     // roofs stay in full sun
     g.fillStyle = '#fff2d8';
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (tiles[y * w + x] === T.WALL) g.fillRect((x * TILE) / LS, ((y * TH) - CITY_H) / LS, TILE / LS + 0.5, TH / LS + 0.5);
+    // and the house fronts catch light bounced off the street
+    g.fillStyle = '#e6d8d0';
+    for (let y = 0; y < h - 1; y++) for (let x = 0; x < w; x++) if (tiles[y * w + x] === T.WALL && walkable(tiles[(y + 1) * w + x])) g.fillRect((x * TILE) / LS, ((y + 1) * TH - CITY_H) / LS, TILE / LS + 0.5, CITY_H / LS);
     this.useLight(c);
   }
 

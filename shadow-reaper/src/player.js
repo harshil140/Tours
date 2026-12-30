@@ -22,6 +22,9 @@ export const baseStats = () => ({
   daggers: 1, daggerCd: 1.1, daggerBounce: 0, daggerDmg: 14, killEnergy: 6,
 });
 
+export const STRIKE_RADIUS = 140;
+export const DASH_COOLDOWN = 3;
+
 export class Player {
   constructor(game, weaponId, skin) {
     this.game = game;
@@ -39,7 +42,7 @@ export class Player {
   reset(x, y) {
     Object.assign(this, {
       x, y, vx: 0, vy: 0, facing: Math.PI / 2, action: null, crouch: false, combo: 0, comboTimer: 0, invuln: 1,
-      hurtFlash: 0, vis: 0, lightV: 0, dead: -1, hidden: 0, daggerCd: 0, stepUsed: 0, stepTimer: 0, stepDist: 0, strikes: 0,
+      hurtFlash: 0, vis: 0, lightV: 0, dead: -1, hidden: 0, daggerCd: 0, dashCd: 0, stepUsed: 0, stepTimer: 0, stepDist: 0, strikes: 0,
     });
     this.rig.facing = this.facing;
     this.rig.g.alpha = 1;
@@ -82,6 +85,57 @@ export class Player {
   startMove(type, move, extra = {}) {
     this.rig.startMove(move);
     this.action = { type, move, t: 0, hit: new Set(), ...extra };
+  }
+
+  // the nearest foe inside the strike circle, with a clear line to it
+  inCircle() {
+    const g = this.game;
+    let best = null;
+    let bd = STRIKE_RADIUS;
+    for (const e of g.targets()) {
+      const d = Math.hypot(e.x - this.x, e.y - this.y) - (e.radius ?? 0);
+      if (d < bd && g.nav.los(this.x, this.y, e.x, e.y)) { best = e; bd = d; }
+    }
+    return best;
+  }
+
+  // Dash kill: blink through the foe in the circle and cut them down on the way.
+  // Guards and soldiers die outright; elites and guardians are badly hurt.
+  // A kill brings the next dash round much sooner.
+  dashKill() {
+    const g = this.game;
+    if (this.dashCd > 0) return false;
+    const e = this.inCircle();
+    if (!e) return false;
+    const from = { x: this.x, y: this.y };
+    const a = Math.atan2(e.y - this.y, e.x - this.x);
+    // land just past them, or just short if a wall is behind
+    const clear = (k) => g.nav.fits(e.x + Math.cos(a) * k, e.y + Math.sin(a) * k, this.radius, true) && g.nav.los(e.x, e.y, e.x + Math.cos(a) * k, e.y + Math.sin(a) * k);
+    const k = clear(30) ? 30 : clear(-24) ? -24 : 0;
+    for (let i = 0; i < 5; i++) {
+      this.rig.g.position.set(from.x + (e.x - from.x) * (i / 5), (from.y + (e.y - from.y) * (i / 5)) * SQUASH);
+      g.scene.ghost(this.rig, this.weapon.color, 0.22 + i * 0.05, 0.3 + i * 0.1);
+    }
+    this.x = e.x + Math.cos(a) * k;
+    this.y = e.y + Math.sin(a) * k;
+    this.vx = this.vy = 0;
+    this.facing = this.rig.facing = a;
+    this.crouch = false;
+    this.invuln = Math.max(this.invuln, 0.45);
+    this.startMove('cast', this.weapon.moves[0]);
+    const soldier = !e.def?.boss && !e.def?.elite && e.kind !== 'anchor';
+    g.scene.bolt(from, this, this.weapon.color);
+    g.scene.ring(e.x, e.y, 46, 0xffffff, 0.25, 6);
+    g.scene.burst(e.x, e.y, this.weapon.color, 22, { speed: 230, dir: a, spread: 1.6 });
+    g.scene.flash(this.weapon.color, 0.18);
+    g.scene.punch(0.12);
+    g.scene.shake(7);
+    g.hitstop(0.11);
+    g.audio.sfx('tele');
+    g.audio.sfx('crit');
+    g.damageEnemy(e, soldier ? e.maxHp * 20 : 60 * g.damageMul(), { source: 'dash', from, crit: true });
+    this.dashCd = e.alive ? DASH_COOLDOWN : 1.2;
+    return true;
   }
 
   // the attack button throws the spectral dagger when the foe ahead is out of reach
@@ -216,6 +270,7 @@ export class Player {
     this.hurtFlash = Math.max(0, this.hurtFlash - dt * 4);
     this.comboTimer = Math.max(0, this.comboTimer - dt);
     this.daggerCd = Math.max(0, this.daggerCd - dt);
+    this.dashCd = Math.max(0, this.dashCd - dt);
     this.hidden = Math.max(0, this.hidden - dt);
     this.energy = Math.min(s.maxEnergy, this.energy + s.energyRegen * dt);
     if (this.stepUsed > 0) {
@@ -248,7 +303,7 @@ export class Player {
     if (!busy || canChain) {
       if (inp.take('attack', 220)) {
         if (g.context?.kind === 'assassinate' && !act) this.assassinate(g.context.target);
-        else if (act || !this.throwIfFar()) this.attack();
+        else if (act || !(this.dashKill() || this.throwIfFar())) this.attack();
         act = this.action;
       } else if (canChain && inp.held('attack') > 0.34 && act.move !== this.weapon.heavy) {
         this.rig.startMove(this.weapon.heavy);
@@ -468,6 +523,24 @@ export class Player {
     const sc = g.scene;
     sc.decals.ellipse(this.x, this.y * SQUASH, 13, 7).fill({ color: 0x000000, alpha: 0.45 });
     sc.decals.ellipse(this.x, this.y * SQUASH, 16, 16 * SQUASH).stroke({ width: 1.6, color: this.rig.style.trim, alpha: concealed ? 0.25 : 0.65 });
+    if (this.dead < 0) {
+      // the dash circle: lit when ready, red with a foe inside, refilling when spent
+      const ready = this.dashCd <= 0;
+      const hot = ready && !!this.inCircle();
+      const color = hot ? 0xff4a5e : 0xc9a0ff;
+      const ry = STRIKE_RADIUS * SQUASH, cy = this.y * SQUASH;
+      sc.decals.ellipse(this.x, cy, STRIKE_RADIUS, ry)
+        .fill({ color, alpha: hot ? 0.1 : ready ? 0.04 : 0 })
+        .stroke({ width: hot ? 2.8 : 2, color, alpha: hot ? 0.95 : ready ? 0.7 : 0.18 });
+      if (!ready) {
+        const end = (1 - this.dashCd / DASH_COOLDOWN) * Math.PI * 2;
+        for (let i = 0; i <= 40; i++) {
+          const q = -Math.PI / 2 + (end * i) / 40;
+          sc.decals[i ? 'lineTo' : 'moveTo'](this.x + Math.cos(q) * STRIKE_RADIUS, cy + Math.sin(q) * ry);
+        }
+        sc.decals.stroke({ width: 2, color, alpha: 0.6 });
+      }
+    }
     sc.glow(this.x, this.y, 52, this.rig.style.trim, 0.26, 28, true);
     sc.glow(this.x, this.y, 80, 0x8a94c8, 0.1, 0, true);
 

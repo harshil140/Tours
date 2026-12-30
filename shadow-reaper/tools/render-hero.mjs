@@ -13,7 +13,8 @@ const code = (await build({ entryPoints: [path.join(root, 'tools/hero3d.js')], b
 // soldiers need fewer: walk, one telegraphed strike, a flinch and a fall
 const SOLDIER = { idle: ['idle', 4, true], walk: ['walk', 10, true], attack: ['attack', 10, false], hit: ['hit', 1, false], fall: ['fall', 6, false] };
 const SOLDIER_CELL = { w: 220, h: 226, ax: 110, ay: 172, tall: 106 };
-const SOLDIERS = ['guard', 'knight', 'shield', 'archer', 'mage', 'summoner'];
+// the hero and the palace guard are painted: see tools/prepare-figures.py
+const SOLDIERS = ['archer', 'mage', 'summoner'];
 
 // name: [pose, frames, loops, extra argument]
 const ANIMS = {
@@ -71,7 +72,7 @@ const render = ([ANIMS, outfit, CELL]) => {
 
 const art = path.join(root, 'src/art');
 const meta = JSON.parse(fs.readFileSync(path.join(art, 'sprites.json')));
-for (const name of ['reaper', ...SOLDIERS]) {
+for (const name of SOLDIERS) {
   const hero = name === 'reaper';
   const out = await page.evaluate(render, hero ? [ANIMS, null, null] : [SOLDIER, name, SOLDIER_CELL]);
   for (const [file, url] of [[`${name}.webp`, out.body], [`${name}-rim.webp`, out.rim]]) {

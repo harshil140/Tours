@@ -274,6 +274,7 @@ export class Scene {
       this.actors.addChild(s);
       return s;
     };
+    const clutter = set([['jars', 36], ['baskets', 34], ['potted', 24], ['jars', 30], ['cart', 44], ['cat', 20]]);
     const swaying = (s, amount) => (this.sway.push({ s, amount, phase: s.x * 0.013 + s.y * 0.021 }), s);
     for (let y = 0; y < h; y++) {
       for (let x = 0; x < w; x++) {
@@ -282,6 +283,12 @@ export class Scene {
         const prop = this.level.props?.[y * w + x];
         if (prop === 'part') continue; // covered by the sarcophagus beside it
         const hash = (x * 31 + y * 17 + x * y) >>> 0;
+        // small goods against a house front; they are scenery and block nothing
+        if (sunny && walkable(t) && t !== T.GRASS && t !== T.BUSH && tiles[(y - 1) * w + x] === T.WALL && (hash * 7 + x) % 4 === 0) {
+          const s = stand(clutter[(hash + y) % clutter.length], x, y, 0, (hash % 21) - 10);
+          s.position.y = y * TH + 15;
+          s.zIndex = y * TH + 6;
+        }
         if (sunny && (t === T.WALL || t === T.SECRET)) continue; // built as whole houses
         if (sunny && t === T.PILLAR) {
           if ((this.level.marks ?? []).some((m) => x >= m.x && x < m.x + m.w && y >= m.y && y < m.y + m.h)) continue;
@@ -527,7 +534,7 @@ export class Scene {
     const shade = canvas(c.width, c.height);
     const s = shade.getContext('2d');
     s.scale(1 / LS, SQUASH / LS);
-    s.fillStyle = '#8c84aa';
+    s.fillStyle = '#8a8cb8';
     s.beginPath();
     const poly = (pts) => { pts.forEach(([x, y], i) => s[i ? 'lineTo' : 'moveTo'](x, y)); s.closePath(); };
     for (let y = 0; y < h; y++) {
@@ -543,7 +550,7 @@ export class Scene {
     s.fill();
     // a monument does not stand in its own shade
     for (const m of this.level.marks) s.clearRect(m.x * TILE + 4, m.y * TILE - TILE * 0.5, m.w * TILE - 8, (m.h + 0.5) * TILE);
-    g.fillStyle = '#fff6e0';
+    g.fillStyle = '#fffcee';
     g.fillRect(0, 0, c.width, c.height);
     g.filter = `blur(${5 / LS}px)`; // the edge of a shadow is never razor sharp
     g.drawImage(shade, 0, 0);
@@ -889,7 +896,7 @@ export class Scene {
     this.fog.tilePosition.set(-c.x * zoom * 1.12 + this.time * 9, -c.y * zoom * 1.12 + this.time * 3);
     this.fog.tint = this.theme?.fog ?? 0x6a76a8;
     this.fog.visible = this.settings.quality !== 'low' && !this.theme?.sunny;
-    this.vignette.alpha = this.theme?.sunny ? 0.45 : 1;
+    this.vignette.alpha = this.theme?.sunny ? 0.22 : 1;
     if (!this.level) return;
 
     // torches: flame, flicker glow and embers

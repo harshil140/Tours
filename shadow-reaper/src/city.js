@@ -64,16 +64,33 @@ export function paintCityFloor(level, th, k) {
   g.fillStyle = stones;
   g.fillRect(0, 0, w * TILE, h * TH + 2);
   // a veil of sand quiets the joints, so whoever stands on it reads clearly
-  g.fillStyle = 'rgba(214,172,112,0.42)';
+  g.fillStyle = 'rgba(240,210,158,0.42)';
   g.fillRect(0, 0, w * TILE, h * TH + 2);
   // warmer and darker patches so the pattern never reads as a grid
   for (let i = (w * h) / 14; i > 0; i--) {
     const x = rng() * w * TILE, y = rng() * h * TH, r = rng.range(50, 140);
     const gr = g.createRadialGradient(x, y, 0, x, y, r);
-    gr.addColorStop(0, rng.chance(0.5) ? 'rgba(120,60,20,0.16)' : 'rgba(255,236,190,0.18)');
+    gr.addColorStop(0, rng.chance(0.4) ? 'rgba(120,60,20,0.11)' : 'rgba(255,240,200,0.2)');
     gr.addColorStop(1, 'rgba(0,0,0,0)');
     g.fillStyle = gr;
     g.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  // buildings sit on the street: a soft dark seam where wall meets paving
+  const seam = (x0, y0, x1, y1, rx, ry, rw, rh) => {
+    const gr = g.createLinearGradient(x0, y0, x1, y1);
+    gr.addColorStop(0, 'rgba(70,36,12,0.45)');
+    gr.addColorStop(1, 'rgba(70,36,12,0)');
+    g.fillStyle = gr;
+    g.fillRect(rx, ry, rw, rh);
+  };
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (!walkable(get(x, y))) continue;
+      const px = x * TILE, py = y * TH;
+      if (get(x, y - 1) === T.WALL) seam(px, py, px, py + 13, px, py, TILE + 0.5, 13);
+      if (get(x - 1, y) === T.WALL) seam(px, py, px + 10, py, px, py, 10, TH + 0.5);
+      if (get(x + 1, y) === T.WALL) seam(px + TILE, py, px + TILE - 10, py, px + TILE - 10, py, 10, TH + 0.5);
+    }
   }
   // wind-blown sand, pebbles and sherds
   for (let y = 0; y < h; y++) {

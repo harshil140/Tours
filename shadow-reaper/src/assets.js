@@ -20,6 +20,7 @@ import colossus from './art/colossus.webp';
 import colossusRim from './art/colossus-rim.webp';
 import marshal from './art/marshal.webp';
 import marshalRim from './art/marshal-rim.webp';
+import ground from './art/ground.webp';
 import relics from './art/relics.webp';
 import hero from './art/hero.webp';
 
@@ -28,7 +29,7 @@ export const TITLE_URL = title;
 export const RELICS_URL = relics;
 
 export async function loadArt() {
-  const files = { relics, archer, archerRim, hound, houndRim, pavise, paviseRim, golem, golemRim, necromancer, necromancerRim, colossus, colossusRim, marshal, marshalRim, hero, floor, wallPlain, wallCarved, sarcophagus, statue, column };
+  const files = { ground, relics, archer, archerRim, hound, houndRim, pavise, paviseRim, golem, golemRim, necromancer, necromancerRim, colossus, colossusRim, marshal, marshalRim, hero, floor, wallPlain, wallCarved, sarcophagus, statue, column };
   await Promise.all(Object.entries(files).map(async ([name, url]) => {
     const img = new Image();
     img.src = url;

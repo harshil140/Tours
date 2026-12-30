@@ -6,6 +6,7 @@ import { SQUASH } from './ik.js';
 import { shade, mix } from './art.js';
 import { dressFloor, dressWall } from './tomb.js';
 import { ART } from './assets.js';
+import { dressGround } from './ground.js';
 
 const TH = TILE * SQUASH;
 export const WALL_H = 34;
@@ -187,6 +188,7 @@ export function paintFloor(level, th, k = 1) {
   }
 
   dressFloor(g, level, th, rng);
+  dressGround(g, level);
 
   // ritual circles
   for (const room of level.rooms) {

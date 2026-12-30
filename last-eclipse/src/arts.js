@@ -1,7 +1,7 @@
 'use strict';
 /* The six weapons the player plays with now, and their great arts. The other weapons are not gone: they are only not shown (the player's wish). To bring one back, put it into SHOWN. */
 (function (LE) {
-  const TAU = Math.PI * 2, SHOWN = LE.SHOWN = ['greatsword', 'hammer', 'voidorb', 'bow', 'daggers', 'scythe', 'kusari', 'fans', 'chakram', 'tonfa', 'mirrors', 'shadowchain', 'runes', 'book', 'soul', 'venombow', 'icebow', 'hourglass'];
+  const TAU = Math.PI * 2, SHOWN = LE.SHOWN = ['greatsword', 'hammer', 'voidorb', 'bow', 'daggers', 'scythe', 'kusari', 'fans', 'chakram', 'tonfa', 'mirrors', 'shadowchain', 'runes', 'book', 'soul', 'venombow', 'icebow', 'hourglass', 'tarot'];
   LE.shown = k => !LE.ARMS[k] || SHOWN.includes(k);
   LE.ARMS.scythe.name = 'Reaper’s Scythe';
   /* six weapons, six classes: the staff belongs to the mage now */
@@ -26,6 +26,7 @@
     art_venombow: ART('Corrupted Forest', 'a_venombow', 1, 'A forest of thorns bursts out ring after ring, and its flowers shoot.'),
     art_icebow: ART('Glacier Volley', 'a_icebow', 1, 'Fans of frost arrows fly ahead, shards of ice fall, and winter closes in.'),
     art_hourglass: ART('The Last Grain', 'a_hourglass', 1, 'Time stops. Sand gathers on every foe near, then all of it breaks at once.'),
+    art_tarot: ART('The Great Spread', 'a_tarot', 1, 'Three great cards rise in turn: the Sun burns, the Moon freezes, the Tower falls.'),
     art_tonfa: ART('Night Hunt', 'a_tonfa', 1, 'Claws strike from the shadows all around you, then one great rake tears the field.'),
     art_fans: ART('Moonlit Dance', 'a_fans', 1, 'Three turns of the dance, each wider, then a ring of petals flies out and returns.'),
     art_scythe: ART('Reaping Moon', 'a_scythe', 1.05, 'Two vast circles of the scythe. The fallen give you back your strength.')
@@ -33,7 +34,7 @@
   /* what lies and what was worn: every one of the six is in the bag, as good as the best weapon owned, and one of them is in the hand */
   LE.sixfold = g => {
     const arms = g.items.filter(i => LE.ARMS[i.k]), best = arms.reduce((a, b) => !a || b.r > a.r || (b.r === a.r && b.lv > a.lv) ? b : a, null);
-    if (!g.six || !g.seven || !g.eight || !g.nine || !g.ten || !g.eleven || !g.twelve || !g.thirteen || !g.fourteen || !g.fifteen || !g.sixteen || !g.seventeen || !g.eighteen) { g.fifteen = g.sixteen = g.seventeen = g.eighteen = true; g.six = g.seven = g.eight = g.nine = g.ten = g.eleven = g.twelve = g.thirteen = g.fourteen = true; /* a weapon added later is handed out once */ for (const k of SHOWN) if (!g.items.some(i => i.k === k && (!best || i.r >= best.r))) LE.give(g, k, best ? best.r : 0, best ? best.lv : 1); }
+    if (!g.six || !g.seven || !g.eight || !g.nine || !g.ten || !g.eleven || !g.twelve || !g.thirteen || !g.fourteen || !g.fifteen || !g.sixteen || !g.seventeen || !g.eighteen || !g.nineteen) { g.fifteen = g.sixteen = g.seventeen = g.eighteen = g.nineteen = true; g.six = g.seven = g.eight = g.nine = g.ten = g.eleven = g.twelve = g.thirteen = g.fourteen = true; /* a weapon added later is handed out once */ for (const k of SHOWN) if (!g.items.some(i => i.k === k && (!best || i.r >= best.r))) LE.give(g, k, best ? best.r : 0, best ? best.lv : 1); }
     const worn = LE.item(g, g.worn.weapon); if (!worn || !LE.shown(worn.k)) { const mine = g.items.filter(i => SHOWN.includes(i.k)).sort((a, b) => b.r - a.r || b.lv - a.lv); const it = mine[0] || LE.give(g, 'greatsword', 0); g.worn.weapon = it.id; it.new = false; }
     return g;
   };
@@ -107,6 +108,10 @@
       this.near(cx, cy, R, f => { caught.push(f); f.stun = Math.max(f.stun || 0, f.boss ? .8 : 2.5); });
       caught.slice(0, 16).forEach((f, i) => this.after(.3 + i * .08, () => { if (!f.dead) { this.say('grain', { x: f.x, y: f.y }); this.hit(f, D * .12, { el: 'star', src: 'ult' }); } }));
       this.after(2.3, () => { see('break', { r: R }); for (const f of caught) if (!f.dead) this.say('grain', { x: f.x, y: f.y, big: 1 }); struck(cx, cy, R, D * 1.15, { el: 'star', stun: .8 }); });
+    } else if (art === 'tarot') {
+      this.inv = Math.max(this.inv, 2.6); const R = 5.4 * A, cx = this.x, cy = this.y;
+      ['sun', 'moon', 'tower'].forEach((c, i) => { this.zones.push({ k: 'arcana', card: c, x: cx + (i - 1) * 2.1, y: cy - 1.5 - (i === 1 ? .7 : 0), t: -i * .5, life: 2.4 - i * .3 });
+        this.after(.45 + i * .6, () => { see(c, { r: R }); struck(cx, cy, R, D * [.45, .4, .75][i], c === 'sun' ? { el: 'fire', burn: 1 } : c === 'moon' ? { el: 'ice', chill: 1, freeze: .7 } : { el: 'storm', stun: .9 }); }); });
     } else if (art === 'tonfa') {
       this.inv = Math.max(this.inv, 1.6); see('melt', {});
       for (let i = 0; i < 12; i++) this.after(.1 + i * .08, () => { const g = this.any(6) || this.closest(this.x, this.y, 8); if (!g) return; this.say('rake', { x: g.x, y: g.y, a: this.rnd() * TAU }); struck(g.x, g.y, .95 * A, D * .45, { el: 'shadow' }); });

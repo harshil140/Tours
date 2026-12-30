@@ -100,3 +100,4 @@ The hidden `kusari` became the Crimson Chain Sickle, a seventh shown weapon (war
 - 0.58: `icebow` is Frost Bow (ranger): mesh `frostbow`, skill Winter Dragon (kept), art Glacier Volley, mastery Frost Bloom, `gear.seventeen`.
 - 0.59: Thorn of Eden is now a circling whip (zone 'eden', hero style 'lash', `whiphilt` while swung); skills unchanged.
 - 0.60: new class `mystic` (7th) with `hourglass` (zones 'sand'/'clock', hero style 'glass', `gear.eighteen`, traits y1-y4). From now on: NO homing on new weapons (the player's wish).
+- 0.61: `tarot` (mystic): cards fly straight (own_ art 'tarot'), zone 'arcana' for the great art, hero style 'deck', `gear.nineteen`. build.js needs src/art/h_<key>.webp before the portrait can be rendered (copy any first).

@@ -65,6 +65,10 @@ export class Enemy {
     this.bleed = 0;
     this.flash = 0;
     this.poise = 0;
+    this.kx = this.ky = 0;
+    this.deathDir = 1;
+    this.knees = false;
+    this.deathSpin = 0;
     this.dead = -1;
     this.alive = true;
     this.phase = 1;
@@ -106,6 +110,28 @@ export class Enemy {
   stun(t) {
     this.stunned = Math.max(this.stunned, t);
     this.action = null;
+  }
+
+  // knocked back: a velocity that bleeds off, so bodies slide instead of jumping
+  push(a, speed) {
+    this.kx += Math.cos(a) * speed;
+    this.ky += Math.sin(a) * speed;
+  }
+
+  slide(dt) {
+    const speed = Math.hypot(this.kx, this.ky);
+    if (speed < 6) {
+      this.kx = this.ky = 0;
+      return;
+    }
+    const g = this.game;
+    const x = this.x;
+    const y = this.y;
+    g.nav.move(this, this.kx * dt, this.ky * dt, false);
+    if (speed > 170 && Math.hypot(this.x - x, this.y - y) < speed * dt * 0.4) g.wallSlam(this, Math.atan2(this.ky, this.kx));
+    const keep = Math.exp(-10 * dt);
+    this.kx *= keep;
+    this.ky *= keep;
   }
 
   destroy() {
@@ -302,8 +328,16 @@ export class Enemy {
   // ---------- update ----------
   update(dt) {
     const g = this.game;
+    if (this.frozen <= 0 && (this.kx || this.ky)) this.slide(dt);
     if (!this.alive) {
-      this.dead = Math.min(1, this.dead + dt * 2);
+      const before = this.dead;
+      this.dead = Math.min(1, this.dead + dt * (this.knees ? 1.25 : 1.8));
+      if (this.deathSpin) {
+        this.facing += this.deathSpin * dt;
+        this.deathSpin *= Math.exp(-5 * dt);
+      }
+      // the body meets the floor
+      if (before < 0.82 && this.dead >= 0.82 && !this.dissolve) g.bodyFall(this);
       return;
     }
     this.flash = Math.max(0, this.flash - dt * 6);
@@ -682,7 +716,7 @@ export class Enemy {
     this.rig.g.visible = on;
     if (!on) return;
     // settled corpses keep their last drawing
-    if (!this.alive && this.dead >= 1 && !this.dissolve) {
+    if (!this.alive && this.dead >= 1 && !this.dissolve && !this.kx && !this.ky) {
       if (this.settled) return;
       this.settled = true;
     }
@@ -697,7 +731,9 @@ export class Enemy {
       t: this.action?.t ?? 0,
       hurt: this.stunned > 0 ? 0.55 + Math.sin(this.stunned * 20) * 0.1 : this.flash,
       dead: this.alive ? -1 : this.dead,
-      turnRate: 16,
+      fall: this.deathDir,
+      knees: this.knees,
+      turnRate: this.alive ? 16 : 40,
     });
     const gx = this.rig.g;
     gx.position.set(this.x, this.y * SQUASH);

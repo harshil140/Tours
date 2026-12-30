@@ -475,8 +475,12 @@ export class Game {
       sc.number(e.x, e.y, Math.round(dmg), o.crit ? 0xffd860 : 0xffffff, o.crit);
       const from = o.from ?? this.player;
       const a = Math.atan2(e.y - from.y, e.x - from.x);
-      sc.burst(e.x, e.y, o.crit ? 0xffe0a0 : this.player.weapon.color, o.crit ? 16 : 8, { dir: a, spread: 1.6, speed: 160 });
-      sc.burst(e.x, e.y, e.def.construct ? 0x80d0ff : 0x801830, 6, { dir: a, spread: 1, speed: 90, grav: 220 });
+      const material = e.def.construct ? 'spirit' : e.def.armor || e.def.shield ? 'metal' : 'flesh';
+      const hard = !!(o.heavy || o.crit);
+      sc.impacts.hit(e.x, e.y, a, o.crit ? 0xffe0a0 : this.player.weapon.color, material, hard, sc.settings.quality === 'low');
+      sc.burst(e.x, e.y, material === 'spirit' ? 0x80d0ff : material === 'metal' ? 0xffc060 : 0x801830, hard ? 8 : 5, { dir: a, spread: 1, speed: 90, grav: 220 });
+      e.rig.flinch(a, hard ? 1.2 : 0.75);
+      if (material === 'metal' && o.source === 'weapon') this.audio.sfx('spark');
       sc.glow(e.x, e.y, 36, 0xffffff, 0.8, 30);
       this.audio.sfx(o.crit ? 'crit' : 'hit');
       if (o.source === 'weapon') {
@@ -495,10 +499,12 @@ export class Game {
           sc.number(e.x, e.y, 'STAGGERED', 0xffe070, true);
         } else e.stun(o.heavy ? 0.55 : 0.28);
       }
-      if (o.knock && !e.def.boss) {
-        const k = (o.knock / 12) * (e.def.armor ? 0.4 : 1);
-        this.nav.move(e, Math.cos(a) * k, Math.sin(a) * k, false);
-      }
+      // speed/10 is roughly the distance slid, in pixels
+      let shove = (o.knock ?? 0) * 0.8;
+      if (o.source === 'weapon') shove += (o.heavy ? 230 : 90) * (this.player.weaponId === 'hammer' ? 1.5 : 1);
+      if (e.def.boss) shove *= 0.12;
+      else if (e.def.armor) shove *= 0.45;
+      if (shove) e.push(a, shove);
       if (e.ally <= 0 && this.controlled !== e) {
         e.lastSeen = { x: from.x, y: from.y };
         if (e.hp > 0) e.setState('combat');
@@ -510,6 +516,45 @@ export class Game {
       }
     }
     if (e.hp <= 0 && e.alive) this.kill(e, o);
+  }
+
+  wallSlam(e, a) {
+    const sc = this.scene;
+    const x = e.x + Math.cos(a) * e.radius;
+    const y = e.y + Math.sin(a) * e.radius;
+    e.kx = e.ky = 0;
+    sc.impacts.hit(x, y, a + Math.PI, 0xd8d0e8, 'metal', true);
+    sc.dust(x, y, 8);
+    sc.shake(5);
+    this.hitstop(0.05);
+    this.audio.sfx('slam');
+    if (e.alive && !e.def.boss) e.stun(0.8);
+  }
+
+  bodyFall(e) {
+    this.scene.dust(e.x, e.y, e.def.boss ? 16 : 6);
+    this.audio.sfx('thud');
+    if (e.def.boss) this.scene.shake(9);
+  }
+
+  // which way the body goes over, and what it lets go of
+  topple(e, o) {
+    const from = o.from ?? this.player;
+    const away = Math.atan2(e.y - from.y, e.x - from.x);
+    e.knees = o.source === 'assassinate';
+    // struck from the front: over backwards. From behind: onto the face
+    const front = !e.knees && Math.cos(e.facing - away) < 0;
+    e.deathDir = front ? 1 : -1;
+    e.facing = front ? away + Math.PI : away;
+    e.rig.facing = e.facing;
+    if (!e.knees) {
+      const hard = o.heavy || o.source === 'blast';
+      e.push(away, hard ? 260 : 120);
+      if (hard) e.deathSpin = (this.rng.chance(0.5) ? 1 : -1) * (7 + this.rng() * 6);
+    }
+    const w = e.def.weapon;
+    if (w && !e.def.style.beast) this.scene.impacts.drop(e.x, e.y, away, Math.min(34, w.len ?? 22), w.color);
+    this.scene.impacts.stain(e.x, e.y, away, e.def.construct ? 0x5ab8e8 : 0x5a0f1e, 1.8);
   }
 
   kill(e, o = {}) {
@@ -527,6 +572,7 @@ export class Game {
       if (e.decoy) this.hazard(e.x, e.y, 46, 0.6, 10, 0xe0d8ff);
       return;
     }
+    this.topple(e, o);
     this.stats.kills++;
     this.save.stats.kills++;
     this.orbs.push({ x: e.x, y: e.y, t: 0 });
@@ -581,7 +627,7 @@ export class Game {
     const quiet = e.state !== 'combat';
     e.flash = 1;
     e.hp -= dmg;
-    if (e.hp <= 0) this.kill(e);
+    if (e.hp <= 0) this.kill(e, { source: 'assassinate' });
     else {
       e.lastSeen = { x: p.x, y: p.y };
       e.setState('combat');

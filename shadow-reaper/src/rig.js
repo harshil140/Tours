@@ -75,6 +75,7 @@ export class Rig {
     this.speedPrev = 0;
     this.accel = 0;
     this.land = 0;
+    this.reel = { f: 0, r: 0 };
     this.rolling = false;
     this.trail = { x: 0, y: 0 };
     this.sockets = { r: { x: 0, y: 0 }, l: { x: 0, y: 0 }, tipR: { x: 0, y: 0 }, tipL: { x: 0, y: 0 } };
@@ -94,6 +95,13 @@ export class Rig {
     this.from = clonePose(this.arms);
     this.from.spin = this.from.spin % 360;
     this.moveRef = move;
+  }
+
+  // the body gives way in the direction the blow travels
+  flinch(a, k = 1) {
+    const rel = a - this.facing;
+    this.reel.f = Math.cos(rel) * k;
+    this.reel.r = Math.sin(rel) * k;
   }
 
   // s: {facing, vx, vy, crouch, alert, move, t, roll, hurt, dead, turnRate}
@@ -124,6 +132,9 @@ export class Rig {
     if (this.rolling && !(s.roll >= 0)) this.land = 1;
     this.rolling = s.roll >= 0;
     this.land = Math.max(0, this.land - dt * 5);
+    const settle = Math.exp(-9 * dt);
+    this.reel.f *= settle;
+    this.reel.r *= settle;
     this.trail.x += (-s.vx * 0.11 - this.trail.x) * damp(7, dt);
     this.trail.y += (-s.vy * 0.11 - this.trail.y) * damp(7, dt);
 
@@ -195,12 +206,16 @@ export class Rig {
     const roll = s.roll ?? -1;
     const dead = s.dead ?? -1;
     const bob = Math.abs(Math.cos(this.phase * TAU)) * this.move * lerp(1, 2.6, this.run) + Math.sin(this.time * 2.2) * 0.5 * (1 - this.move);
-    const drop = a.drop + this.crouch * 8.5 + this.run * 1.5 * this.move + Math.sin(this.land * Math.PI) * 6;
+    const drop = a.drop + this.crouch * 8.5 + this.run * 1.5 * this.move + Math.sin(this.land * Math.PI) * 6 + (dead >= 0 && s.knees ? smooth(clamp(dead / 0.4, 0, 1)) * 11 : 0);
     const hipZ = 23 - drop + bob - 1;
-    const lean = a.lean + this.crouch * 0.32 + this.run * 0.32 * this.move + this.accel * 0.16;
+    const lean = a.lean + this.crouch * 0.32 + this.run * 0.32 * this.move + this.accel * 0.16 + this.reel.f * 0.55;
 
     // whole-body transforms for rolling and falling
-    const tumble = roll >= 0 ? smooth(roll) * TAU : dead >= 0 ? -smooth(clamp(dead, 0, 1)) * 1.45 : 0;
+    // falling: speeds up like a real topple, with a small bounce at the end.
+    // fall 1 goes over backwards, -1 pitches onto the face
+    const down = dead < 0 ? 0 : clamp(s.knees ? (dead - 0.4) / 0.6 : dead, 0, 1);
+    const bounce = Math.sin(clamp((down - 0.78) / 0.22, 0, 1) * Math.PI) * 0.09;
+    const tumble = roll >= 0 ? smooth(roll) * TAU : dead >= 0 ? -(s.fall ?? 1) * (down * down - bounce) * 1.45 : 0;
     const pivot = roll >= 0 ? 16 : 0;
     const tc = Math.cos(tumble);
     const ts = Math.sin(tumble);
@@ -222,7 +237,7 @@ export class Rig {
       const f = p[0] * ct - p[1] * stw;
       const r = p[0] * stw + p[1] * ct;
       const h = Math.max(0, p[2] - 23);
-      return [f + lean * h, r, hipZ + (p[2] - 23) - lean * lean * h * 0.35];
+      return [f + lean * h, r + this.reel.r * h * 0.35, hipZ + (p[2] - 23) - lean * lean * h * 0.35];
     };
 
     // feet: stance half moves opposite travel exactly, swing half lifts

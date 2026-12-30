@@ -50,6 +50,7 @@ There are no external asset files. All characters, weapons, environments, icons,
 | `src/player.js`, `src/enemies.js` | state machines and AI |
 | `src/rig.js` | skeleton pose and gait |
 | `src/ik.js` | two-bone IK |
+| `src/impacts.js` | sparks, stains, dropped weapons |
 | `src/scenery.js` | floor, walls, columns, grass, torches |
 | `src/art.js` | shading toolkit (silhouette rim, lit volumes, tapered limbs) |
 | `src/body.js` | costumes: armour, coats, cloaks, hoods and helms |

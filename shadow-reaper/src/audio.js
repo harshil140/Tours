@@ -163,6 +163,8 @@ export class AudioEngine {
       case 'bow': this.tone({ f: 420 * r(), to: 120, type: 'triangle', dur: 0.14, vol: 0.2 }); this.noise({ f: 4000, dur: 0.12, vol: 0.1 }); break;
       case 'hit': this.noise({ f: 900 * r(), q: 0.8, dur: 0.1, vol: 0.34 }); this.tone({ f: 190 * r(), to: 60, dur: 0.12, vol: 0.26 }); break;
       case 'crit': this.noise({ f: 2200, dur: 0.16, vol: 0.35 }); this.tone({ f: 260, to: 45, type: 'triangle', dur: 0.28, vol: 0.35 }); this.tone({ f: 1320, dur: 0.25, vol: 0.06 }); break;
+      case 'spark': this.tone({ f: 2600 * r(), to: 1500, type: 'square', dur: 0.07, vol: 0.035 }); this.noise({ f: 5200, q: 3, dur: 0.06, vol: 0.14 }); break;
+      case 'thud': this.tone({ f: 85 * r(), to: 34, dur: 0.2, vol: 0.3 }); this.noise({ f: 220, q: 0.7, dur: 0.14, vol: 0.22 }); break;
       case 'clang': this.tone({ f: 1250 * r(), type: 'square', dur: 0.14, vol: 0.07 }); this.tone({ f: 1870 * r(), type: 'square', dur: 0.2, vol: 0.05 }); this.noise({ f: 3500, dur: 0.07, vol: 0.2 }); break;
       case 'slam': this.tone({ f: 100, to: 26, dur: 0.55, vol: 0.5 }); this.noise({ f: 260, q: 0.5, dur: 0.4, vol: 0.45 }); break;
       case 'hurt': this.tone({ f: 160, to: 80, type: 'sawtooth', dur: 0.22, vol: 0.2 }); this.noise({ f: 600, dur: 0.1, vol: 0.2 }); break;

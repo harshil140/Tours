@@ -163,7 +163,9 @@ export class Player {
     g.scene.shake(6);
     g.scene.flash(0xff2440, 0.22);
     g.scene.number(this.x, this.y, amount, 0xff6070);
-    g.scene.burst(this.x, this.y, 0xff3050, 10);
+    const blow = from ? Math.atan2(this.y - from.y, this.x - from.x) : this.facing + Math.PI;
+    g.scene.impacts.hit(this.x, this.y, blow, 0xff5068, 'flesh', amount >= 20);
+    this.rig.flinch(blow, 1.1);
     g.hitstop(0.05);
     if (this.action?.type !== 'assassinate' && this.action?.move !== this.weapon.heavy) this.action = { type: 'hurt', t: 0, dur: 0.22 };
     if (from) {

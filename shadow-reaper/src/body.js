@@ -238,7 +238,8 @@ export function paintHumanoid(rig, c) {
       pen.line([h(2.4, -1.4, 0.6), h(2.4, 1.4, 0.6)], 0.7, shade(st.hands, 1.7), 0.8);
     });
     const w = rig.weapon;
-    if (!w || (roll >= 0.05 && roll <= 0.95)) continue;
+    // no weapon mid-roll, or once a dying hand has let go
+    if (!w || (roll >= 0.05 && roll <= 0.95) || s.dead > 0.15) continue;
     const carries = limb.key === 'r' ? w.hands !== 'bow' : w.hands === 'dual' || w.hands === 'bow';
     if (!carries) continue;
     const at = (dist, sd = 0, up = 0) => P([

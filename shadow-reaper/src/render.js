@@ -4,6 +4,7 @@
 import { Application, Container, Graphics, Sprite, Texture, Text, TilingSprite } from 'pixi.js';
 import { TILE, T, THEMES, walkable } from './gen.js';
 import { SQUASH } from './rig.js';
+import { Impacts } from './impacts.js';
 import { paintFloor, paintWall, paintGrass, drawTorch, WALL_H } from './scenery.js';
 import { clamp, damp, TAU, makeRng } from './core.js';
 
@@ -92,6 +93,7 @@ export class Scene {
 
     this.particles = [];
     this.ghosts = [];
+    this.impacts = new Impacts();
     this.rings = [];
     this.bolts = [];
     this.numbers = [];
@@ -126,6 +128,7 @@ export class Scene {
   }
 
   clear() {
+    this.impacts.clear();
     for (const q of this.ghosts) q.g.destroy({ context: true });
     this.ghosts.length = 0;
     for (const layer of [this.ground, this.actors, this.lightLayer, this.veils]) {
@@ -492,6 +495,7 @@ export class Scene {
         this.ghosts.splice(i, 1);
       }
     }
+    this.impacts.update(dt, this.decals, this.fx, (d) => this.dust(d.x, d.y, 2));
     for (let i = this.rings.length - 1; i >= 0; i--) {
       const r = this.rings[i];
       r.t += dt;

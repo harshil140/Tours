@@ -107,7 +107,14 @@ const PAIRS = [
 const MIN = 3, MAX = 12;
 const $ = id => document.getElementById(id);
 const random = n => Math.floor(Math.random() * n);
-let count = MIN, names = [], words, imposter, lastPair;
+let count = MIN, names = [], words, imposter;
+
+// Words already dealt this session. Kept across page reloads where the browser allows storage.
+const STORE = "imposter-used-words";
+let used = new Set();
+try { used = new Set(JSON.parse(sessionStorage.getItem(STORE)) || []); } catch {}
+const saveUsed = () => { try { sessionStorage.setItem(STORE, JSON.stringify([...used])); } catch {} };
+const unused = () => PAIRS.filter(pair => !pair.some(w => used.has(w)));
 
 // Build an element; text is always set as text, so names cannot inject HTML.
 function el(tag, props = {}, ...children) {
@@ -123,7 +130,15 @@ function show(step, ...content) {
   document.querySelectorAll(".confetti").forEach(c => c.remove());
 }
 
-function askCount() {
+function resetSession() {
+  used.clear();
+  saveUsed();
+  names = [];
+  count = MIN;
+  askCount("Session reset. All words are available again.");
+}
+
+function askCount(note = "") {
   const number = el("div", { className: "count", textContent: count });
   const change = d => { count = Math.min(MAX, Math.max(MIN, count + d)); number.textContent = count; };
   const step = (label, d, aria) => {
@@ -135,7 +150,10 @@ function askCount() {
     el("h2", { textContent: "How many players?" }),
     el("p", { textContent: `Choose from ${MIN} to ${MAX}.` }),
     el("div", { className: "row" }, step("−", -1, "Fewer players"), number, step("+", 1, "More players")),
-    el("button", { id: "go", textContent: "Continue", onclick: () => { names.length = Math.min(names.length, count); askName(0); } }));
+    el("button", { id: "go", textContent: "Continue", onclick: () => { names.length = Math.min(names.length, count); askName(0); } }),
+    el("p", { id: "left", textContent: `${unused().length} word pairs left this session.` }),
+    el("button", { id: "reset", className: "ghost", textContent: "Reset session", onclick: resetSession }),
+    el("p", { role: "status", textContent: note }));
 }
 
 function askName(i) {
@@ -161,13 +179,22 @@ function askName(i) {
 }
 
 function newRound() {
-  let pair;
-  do { pair = random(PAIRS.length); } while (pair === lastPair);
-  lastPair = pair;
-  const [common, odd] = random(2) ? PAIRS[pair] : [...PAIRS[pair]].reverse();
+  const left = unused();
+  if (!left.length) return outOfWords();
+  const pair = left[random(left.length)];
+  pair.forEach(w => used.add(w));
+  saveUsed();
+  const [common, odd] = random(2) ? pair : [...pair].reverse();
   imposter = random(names.length);
   words = names.map((_, i) => i === imposter ? odd : common);
   dealCard(0);
+}
+
+function outOfWords() {
+  show(0,
+    el("h2", { textContent: "All words used" }),
+    el("p", { textContent: "You have played every word this session. Reset to play them again." }),
+    el("button", { id: "reset", textContent: "Reset session", onclick: resetSession }));
 }
 
 function dealCard(i) {
@@ -238,7 +265,7 @@ function result(voted) {
 }
 
 $("round").onclick = newRound;
-$("restart").onclick = askCount;
+$("restart").onclick = () => askCount();
 askCount();
 </script>
 </body>

@@ -1,5 +1,5 @@
-// Frame-animated painted characters (atlases from tools/prepare-sprites.py).
-// Sheets face right and are mirrored to face left.
+// Frame-animated characters. Painted sheets (tools/prepare-sprites.py) face
+// right and are mirrored; the hero (tools/render-hero.mjs) has eight facings.
 import { Sprite, Texture, Rectangle } from 'pixi.js';
 import { ART } from './assets.js';
 import sheets from './art/sprites.json';
@@ -9,40 +9,82 @@ const cache = {};
 function frames(name) {
   if (cache[name]) return cache[name];
   const info = sheets[name];
-  const cut = (key) => {
+  const cut = (key, shrink = 1) => {
     const source = Texture.from(ART[key]).source;
-    const count = Math.max(...['walk', 'attack', 'fall', 'crouch', 'dodge', 'down', 'up'].map((k) => (info[k] ? info[k][0] + info[k][1] : 0)));
+    const count = info.views ? info.views.length * info.per : Math.max(...['walk', 'attack', 'fall', 'crouch', 'dodge'].map((k) => (info[k] ? info[k][0] + info[k][1] : 0)));
     return Array.from({ length: count }, (_, i) => new Texture({
       source,
-      frame: new Rectangle((i % info.cols) * info.w, Math.floor(i / info.cols) * info.h, info.w, info.h),
+      frame: new Rectangle(((i % info.cols) * info.w) / shrink, (Math.floor(i / info.cols) * info.h) / shrink, info.w / shrink, info.h / shrink),
     }));
   };
-  return (cache[name] = { info, body: cut(name), rim: cut(`${name}Rim`) });
+  return (cache[name] = { info, body: cut(name), rim: cut(`${name}Rim`, info.views ? 2 : 1) });
+}
+
+// Figures rendered from the 3D model: eight facings, each with its own frames,
+// so nothing is mirrored and legs, arms and cape are right from every side.
+function paintTurnaround(rig, info, body, rim) {
+  const st = rig.style;
+  const s = rig.state;
+  if (!rig.sprites) rig.sprites = [rig.g.addChild(new Sprite()), rig.g.addChild(new Sprite())];
+  // keep the current facing until the heading is clearly in the next one
+  const step = Math.PI / 4;
+  const off = (d) => Math.abs(Math.atan2(Math.sin(rig.facing - d * step), Math.cos(rig.facing - d * step)));
+  if (rig.dir === undefined || off(rig.dir) > step * 0.62) rig.dir = ((Math.round(rig.facing / step) % 8) + 8) % 8;
+  // headings without their own frames are the mirror image of one that has
+  const mirrored = !info.views.includes(rig.dir);
+  const view = info.views.indexOf(mirrored ? (12 - rig.dir) % 8 : rig.dir);
+
+  const pick = (kind, t) => info[kind][0] + Math.max(0, Math.min(info[kind][1] - 1, Math.floor(t * info[kind][1])));
+  const loop = (kind, t) => pick(kind, ((t % 1) + 1) % 1);
+  let frame;
+  if (s.dead >= 0) frame = pick('fall', s.dead * 1.3);
+  else if (s.roll >= 0) frame = pick('roll', s.roll);
+  else if (s.move && s.move === rig.moveRef) {
+    // hands take turns; the cut (frames 2-5) lands inside the hit window
+    if (s.move !== rig.swingMove || s.t < rig.swingT) rig.swing = !rig.swing;
+    rig.swingMove = s.move;
+    rig.swingT = s.t;
+    const kind = rig.swing ? 'slashA' : 'slashB';
+    const [h0, h1] = s.move.hit;
+    const t = Math.min(0.999, s.t);
+    const f = t < h0 ? (t / h0) * 2 : t < h1 ? 2 + ((t - h0) / (h1 - h0)) * 3 : 5 + ((t - h1) / (1 - h1)) * 3;
+    frame = info[kind][0] + Math.min(info[kind][1] - 1, Math.floor(f));
+  } else if (rig.crouch > 0.5) frame = rig.move > 0.3 ? loop('creep', rig.phase) : loop('crouch', rig.time * 0.45);
+  else if (rig.move > 0.4) frame = loop(rig.run > 0.5 ? 'run' : 'walk', rig.phase);
+  else frame = loop('idle', rig.time * 0.5);
+  if (!(s.move && s.move === rig.moveRef)) rig.swingMove = null;
+  rig.dirShown = view;
+
+  const k = (st.height ?? st.frameHeight) / info.tall;
+  const tilt = s.dead < 0 ? rig.reel.f * 0.16 * (Math.cos(rig.facing) < 0 ? -1 : 1) : 0;
+  const [under, over] = rig.sprites;
+  for (const [sprite, set, tint] of [[under, rim, st.frameOutline ?? st.outline ?? 0x07060c], [over, body, st.frameTint ?? st.tint ?? 0xffffff]]) {
+    sprite.texture = set[view * info.per + frame];
+    sprite.anchor.set(info.ax / info.w, info.ay / info.h);
+    const size = set === rim ? k * 2 : k;
+    sprite.scale.set(mirrored ? -size : size, size);
+    sprite.rotation = tilt;
+    sprite.tint = tint;
+  }
 }
 
 export function paintFlipbook(rig, sheet) {
   const st = rig.style;
   const s = rig.state;
   const { info, body, rim } = frames(sheet);
+  if (info.views) return paintTurnaround(rig, info, body, rim);
   if (!rig.sprites) {
     rig.sprites = [rig.g.addChild(new Sprite()), rig.g.addChild(new Sprite())];
     rig.flip = Math.cos(rig.facing) < 0 ? -1 : 1;
   }
   const cos = Math.cos(rig.facing);
   if (Math.abs(cos) > 0.2) rig.flip = Math.sign(cos);
-  // heading up or down the screen shows the back or the front; the margin
-  // between entering and leaving stops it flickering on the diagonals
-  const sin = Math.sin(rig.facing);
-  if (Math.abs(sin) > 0.83) rig.turn = sin > 0 ? 'down' : 'up';
-  else if (Math.abs(sin) < 0.72 || (rig.turn === 'down') !== sin > 0) rig.turn = null;
-  let mirror = rig.flip;
 
   const [walkAt, walkN] = info.walk;
   const [hitAt, hitN] = info.attack;
   let frame;
   let tilt = rig.reel.f * 0.16 * rig.flip;
   let squash = 1;
-  rig.walking = false;
   if (s.dead >= 0) {
     if (info.fall) frame = info.fall[0] + Math.min(info.fall[1] - 1, Math.floor(s.dead * info.fall[1] * 1.3));
     else {
@@ -71,17 +113,7 @@ export function paintFlipbook(rig, sheet) {
     // the last three frames hold still; the ones before them creep
     const still = info.crouch[1] - 3;
     frame = info.crouch[0] + (rig.move > 0.3 ? Math.floor(rig.phase * still) % still : still + (Math.floor(rig.time * 2) % 3));
-  } else if (rig.turn && info[rig.turn] && rig.crouch <= 0.5) {
-    const [at, n] = info[rig.turn];
-    mirror = 1; // front and back are not mirrored: the gear stays put
-    rig.walking = rig.move > 0.4;
-    if (rig.walking) frame = at + (Math.floor(rig.phase * n) % n);
-    else {
-      frame = at;
-      squash = 1 + Math.sin(rig.time * 2.2) * 0.012;
-    }
   } else if (rig.move > 0.4) {
-    rig.walking = walkN === 4; // other figures' walk sheets carry their own bob
     frame = walkAt + (Math.floor(rig.phase * walkN) % walkN);
   } else {
     frame = hitAt; // the rest stance
@@ -93,8 +125,6 @@ export function paintFlipbook(rig, sheet) {
   // without painted frames the figure ducks, and a dodge rolls it over
   let lift = 0;
   let pivot = info.ay;
-  // the four painted walk poses share a ground line: add the step's rise and fall
-  if (rig.walking) lift = Math.abs(Math.sin(rig.phase * Math.PI * 2)) * height * 0.025;
   if (s.dead < 0) {
     if (!info.crouch) squash *= 1 - rig.crouch * 0.14;
     if (s.roll >= 0 && !info.dodge) {
@@ -109,7 +139,7 @@ export function paintFlipbook(rig, sheet) {
     sprite.texture = set[frame];
     sprite.anchor.set(info.ax / info.w, pivot / info.h);
     sprite.position.set(0, -lift);
-    sprite.scale.set(k * mirror, k * squash);
+    sprite.scale.set(k * rig.flip, k * squash);
     sprite.rotation = tilt;
     sprite.tint = tint;
   }

@@ -2,7 +2,7 @@
 
 ## Done
 1. Detailed, shaded characters, armour and weapons.
-2. World art (flagstones, columns, brickwork, banners, grass, flames), closer
+2. More detail on the hero model; frames for the other weapons; up and down facing for the other enemies.
    camera, character backlight, weighted movement, dash afterimages, dust.
 3. Combat feel: impact glints and sparks, knockback and wall slams, directional
    flinch, stains, directional and kneeling deaths, dropped weapons.

@@ -151,9 +151,12 @@ export class Rig {
       this.moveDir = Math.atan2(s.vy, s.vx);
       // gait length follows speed; phase advances by distance, so planted
       // feet stay planted
-      const want = lerp(lerp(40, 62, this.run), 30, this.crouch) * (this.style.stride ?? 1);
+      // the modelled hero has measured gaits: world pixels covered per cycle
+      const gait = this.style.gait;
+      const want = gait ? (this.crouch > 0.5 ? gait.creep : this.run > 0.5 ? gait.run : gait.walk)
+        : lerp(lerp(40, 62, this.run), 30, this.crouch) * (this.style.stride ?? 1) * scale;
       this.stride += (want - this.stride) * damp(10, dt);
-      this.phase = (this.phase + (speed * dt) / (this.stride * scale)) % 1;
+      this.phase = (this.phase + (speed * dt) / this.stride) % 1;
     } else {
       const rest = this.phase < 0.5 ? 0.25 : 0.75;
       this.phase += (rest - this.phase) * damp(6, dt);
@@ -280,7 +283,7 @@ export class Rig {
     const df = Math.cos(rel);
     const dr = Math.sin(rel);
     const foot = (side, ph) => {
-      const half = this.stride / 4;
+      const half = this.stride / (this.style.scale ?? 1) / 4;
       let along;
       let lift = 0;
       if (ph < 0.5) along = half - ph * 4 * half;

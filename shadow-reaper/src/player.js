@@ -13,7 +13,7 @@ export const SKINS = {
 };
 
 export const playerStyle = (skin) => ({
-  ...SKINS[skin], arms: 0x2a2244, boots: 0x1a1428, hands: 0x4a3c66, face: 0x0a0712, pauldron: SKINS[skin].hood, paint: 'hero', frames: 'reaper', frameHeight: 62, frameOutline: mix(SKINS[skin].trim, 0x181028, 0.35), frameTint: skin === 'umbral' ? 0xffffff : mix(0xffffff, SKINS[skin].trim, 0.4), lift: 6, stride: 1.12, cloak: mix(SKINS[skin].cloak, 0x14121c, 0.45), metal: mix(SKINS[skin].hood, 0xb8b4d8, 0.3), leather: 0x3a2634, scale: 1.14, outline: 0x0b0812, edge: mix(SKINS[skin].trim, 0xffffff, 0.12),
+  ...SKINS[skin], arms: 0x2a2244, boots: 0x1a1428, hands: 0x4a3c66, face: 0x0a0712, pauldron: SKINS[skin].hood, paint: 'hero', frames: 'reaper', frameHeight: 66, gait: { walk: 53, run: 90, creep: 38 }, frameOutline: mix(SKINS[skin].trim, 0x0d0a14, 0.72), frameTint: skin === 'umbral' ? 0xffffff : mix(0xffffff, SKINS[skin].trim, 0.4), lift: 6, stride: 1.12, cloak: mix(SKINS[skin].cloak, 0x14121c, 0.45), metal: mix(SKINS[skin].hood, 0xb8b4d8, 0.3), leather: 0x3a2634, scale: 1.14, outline: 0x0b0812, edge: mix(SKINS[skin].trim, 0xffffff, 0.12),
 });
 
 export const baseStats = () => ({
@@ -440,7 +440,7 @@ export class Player {
     const concealed = this.vis < 0.22;
     this.rig.g.alpha = this.dead >= 0 ? 1 - this.dead * 0.6 : this.hidden > 0 || g.controlled ? 0.3 : 1;
     // in shadow he darkens; turning see-through made him look like a flat decal
-    this.rig.g.tint = this.hurtFlash > 0 ? 0xff8090 : concealed ? 0xb4b0d0 : 0xffffff;
+    this.rig.g.tint = this.hurtFlash > 0 ? 0xff8090 : concealed ? 0xdcd8ee : 0xffffff;
 
     const sc = g.scene;
     sc.decals.ellipse(this.x, this.y * SQUASH, 13, 7).fill({ color: 0x000000, alpha: 0.45 });

@@ -1,9 +1,8 @@
-# Turns frame-animation sheets (4x4 cells of walk / attack / fall, and the
-# hero's crouch / dodge) into compact
+# Turns frame-animation sheets (4x4 cells of walk / attack / fall) into compact
 # atlases for src/flipbook.js, and the relic icons into one card-art sheet.
 # Usage: python3 -I tools/prepare-sprites.py <folder holding the unpacked packs>
 import sys, os, json, glob
-from PIL import Image, ImageChops, ImageEnhance, ImageFilter
+from PIL import Image, ImageChops, ImageFilter
 
 SRC = sys.argv[1]
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'art')
@@ -15,7 +14,6 @@ CHARS = {  # name: (pack folder, sheet name, standing height in atlas pixels)
     'necromancer': ('women_heroes_3_1', 'necromancer', 144),
     'colossus': ('hd_bosses_1', 'colossus', 220),
     'marshal': ('women_heroes_3_1', 'marshal', 150),
-    'reaper': ('herosheets', 'hero', 180),  # the player, with the two daggers
 }
 
 
@@ -41,83 +39,15 @@ def unwhite(im):
     return Image.merge('RGBA', (r, g, b, a))
 
 
-def defringe(im):
-    """Peel the speckled white and pink rim a rough background removal leaves."""
-    r, g, b, a = im.split()
-    a = a.point(lambda v: 255 if v > 150 else 0)
-    light = Image.merge('RGB', (r, g, b)).convert('L').point(lambda v: 255 if v > 138 else 0)
-    for _ in range(7):
-        edge = ImageChops.subtract(a, a.filter(ImageFilter.MinFilter(3)))
-        a = ImageChops.subtract(a, ImageChops.darker(edge, light))
-    # drop stray specks
-    a = ImageChops.darker(a, a.filter(ImageFilter.MinFilter(5)).filter(ImageFilter.MaxFilter(7)))
-    return Image.merge('RGBA', (r, g, b, a.filter(ImageFilter.GaussianBlur(0.7))))
-
-
-def cleaned(im):
-    """Drop the faint haze and the see-through watermark around a painted walk pose."""
-    r, g, b, a = im.split()
-    a = a.point(lambda v: 0 if v < 140 else v)
-    return Image.merge('RGBA', (r, g, b, a))
-
-
-def resized(frames, stand, ground, middle):
-    """Scale a sheet to the given standing height, then align it."""
-    heights = sorted(solid(f)[3] - solid(f)[1] for f in frames)
-    k = stand / heights[len(heights) // 2]
-    out = []
-    for f in frames:
-        small = f.resize((round(f.width * k), round(f.height * k)), Image.LANCZOS)
-        cell = Image.new('RGBA', f.size, (0, 0, 0, 0))
-        cell.paste(small, ((f.width - small.width) // 2, (f.height - small.height) // 2))
-        out.append(cell)
-    return aligned(out, ground, middle)
-
-
-def aligned(frames, ground, middle):
-    """Move a whole sheet so its figure stands where the walk sheet's does."""
-    boxes = [solid(f) for f in frames]
-    dy = ground - sorted(b[3] for b in boxes)[len(boxes) // 2]
-    dx = round(middle - sum((b[0] + b[2]) / 2 for b in boxes) / len(boxes))
-    return [ImageChops.offset(f, dx, dy) for f in frames]
-
-
 def solid(im):
     return im.getchannel('A').point(lambda v: 255 if v > 40 else 0).getbbox()
 
 
-meta = {}
+# the hero's entry comes from tools/render-hero.mjs: keep it
+meta = json.load(open(os.path.join(OUT, 'sprites.json')))
 for name, (folder, sheet, tall) in CHARS.items():
     anims = {k: cells(find(folder, f'{k}_{sheet}.png')) for k in ('walk', 'attack', 'fall') if find(folder, f'{k}_{sheet}.png')}
-    if name == 'reaper':
-        # the generator's watermark sits on the last frame of each sheet
-        anims['walk'] = anims['walk'][:15]
-        for kind in ('attack', 'fall'):
-            anims[kind][15] = anims[kind][14]
-        base = [solid(f) for f in anims['walk']]
-        ground = sorted(b[3] for b in base)[len(base) // 2]
-        middle = sum((b[0] + b[2]) / 2 for b in base) / len(base)
-        low = [defringe(f) for f in cells(find(folder, f'crouch_{sheet}.png'))]
-        low = aligned(low[:15], ground, middle)
-        # 10 frames of creeping, then 3 of holding still
-        anims['crouch'] = low[1:11] + low[12:15]
-        anims['dodge'] = aligned([defringe(f) for f in cells(find(folder, f'dodge_{sheet}.png'))[:15]], ground, middle)
-        # painted walks, four poses in a row: to the side, toward the camera and
-        # away from it. Poses 1 and 3 of the back view wear a different cape.
-        stand = sorted(b[3] - b[1] for b in base)[len(base) // 2]
-        for kind, file, use in (('walk', 'walk_side', (0, 1, 2, 3)), ('down', 'walk_down', (0, 1, 2, 3)), ('up', 'walk_up', (1, 3))):
-            path = find(folder, f'{file}_{sheet}.png')
-            if path:
-                # front and back stand a little taller than the leaning side view
-                tall_ = stand if kind == 'walk' else stand * 1.06
-                poses = cells(path)
-                anims[kind] = resized([cleaned(poses[n]) for n in use], tall_, ground, middle)
-        for kind, frames in anims.items():
-            for n, f in enumerate(frames):
-                r, g, b, a = f.split()
-                rgb = ImageEnhance.Brightness(Image.merge('RGB', (r, g, b))).enhance(1.18)
-                frames[n] = Image.merge('RGBA', (*rgb.split(), a))
-    elif name != 'golem':  # its core really is white-hot
+    if name != 'golem':  # its core really is white-hot
         for kind, frames in anims.items():
             # frames 6-8 of a strike carry the painted swoosh: leave them
             anims[kind] = [f if kind == 'attack' and 6 <= n <= 8 else unwhite(f) for n, f in enumerate(frames)]
@@ -144,8 +74,6 @@ for name, (folder, sheet, tall) in CHARS.items():
     fat = atlas.getchannel('A').point(lambda v: 255 if v > 90 else 0).filter(ImageFilter.MaxFilter(3))
     white = Image.new('L', atlas.size, 255)
     Image.merge('RGBA', (white, white, white, fat)).save(os.path.join(OUT, f'{name}-rim.webp'), 'WEBP', quality=60, method=6)
-    if name == 'reaper':
-        info['strike'] = [6, 10]  # the frames with the violet swoosh
     meta[name] = info
     print(name, atlas.size, sum(os.path.getsize(os.path.join(OUT, f)) for f in (f'{name}.webp', f'{name}-rim.webp')) // 1024, 'KB')
 with open(os.path.join(OUT, 'sprites.json'), 'w') as f:

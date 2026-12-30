@@ -67,6 +67,7 @@ Characters, scenery and relic art are painted pictures supplied for this game an
 | `src/render.js`, `src/audio.js`, `src/input.js`, `src/ui.js`, `src/icons.js` | presentation and input |
 | `src/theme.css` | the look of menus, HUD and buttons |
 | `tools/prepare-icons.py` | packs the painted combat button icons |
+| `tools/hero3d.js`, `tools/render-hero.mjs` | the hero: a jointed 3D model with keyed animation, rendered to sprite frames (`node tools/render-hero.mjs`) |
 | `android/` | the Android app: `npm run build`, then `android/build.sh` (the signing key is not in the repository) |
 | `src/core.js` | math, seeded RNG, event bus, save data |
 

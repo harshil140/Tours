@@ -1,0 +1,272 @@
+// Browser end-to-end test: node tests/e2e.cjs   (needs Playwright + Chromium)
+const { chromium } = require('playwright');
+const path = require('node:path');
+const url = 'file://' + path.join(__dirname, '..', 'dist', 'index.html');
+
+(async () => {
+  const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const page = await browser.newPage({ viewport: { width: 960, height: 540 } });
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.stack));
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  await page.goto(url);
+  await page.waitForFunction(() => window.shadowReaper);
+  await page.evaluate(() => {
+    const g = window.shadowReaper;
+    const update = g.update.bind(g);
+    g.update = () => {}; // the test drives the clock itself
+    window.T = {
+      g,
+      tick(n, drawEvery = 6) {
+        const draw = g.draw.bind(g);
+        for (let i = 0; i < n; i++) {
+          g.draw = i % drawEvery === 0 ? draw : () => {};
+          g.stop = 0;
+          update(1 / 60);
+        }
+        g.draw = draw;
+        draw(0, 1 / 60);
+        g.scene.render();
+      },
+      start(seed = 11, mode = 'standard') { g.ui.close(); g.startRun(mode, { seed }); },
+      // place a calm enemy in front of the player in open ground
+      duel(type = 'guard', dist = 34) {
+        const p = g.player;
+        for (const e of g.enemies) e.destroy();
+        g.enemies.length = 0;
+        const e = g.spawnEnemy(type, p.x + dist, p.y, { trait: 'disciplined', patrol: [{ x: p.x + dist, y: p.y }] });
+        e.facing = Math.PI;
+        p.facing = 0;
+        g.input.mouse.moved = false;
+        return e;
+      },
+    };
+  });
+  const results = [];
+  const check = (name, ok, info = '') => results.push({ name, ok: !!ok, info });
+
+  // movement and collision
+  let r = await page.evaluate(() => {
+    T.start();
+    const g = T.g, p = g.player;
+    let inside = true;
+    const x0 = p.x;
+    for (const key of ['KeyD', 'KeyS', 'KeyA', 'KeyW']) {
+      g.input.keys.add(key);
+      for (let i = 0; i < 150; i++) { p.hp = 100; T.tick(1, 99); inside &&= g.nav.fits(p.x, p.y, p.radius, true); }
+      g.input.keys.delete(key);
+    }
+    return { inside, moved: Math.abs(p.x - x0) >= 0 };
+  });
+  check('player never enters a wall', r.inside);
+
+  // every weapon damages a foe through its real animation hit window
+  r = await page.evaluate(() => {
+    const out = {};
+    for (const id of Object.keys(T.g.dev.WEAPONS)) {
+      T.g.save.weapon = id;
+      T.start(21);
+      const g = T.g;
+      const e = T.duel('knight', id === 'spear' ? 70 : 36);
+      e.hp = e.maxHp = 100000;
+      e.setState('combat'); // already fighting, so this is not an assassination
+      e.update = () => {}; // hold still so every swing is measured
+      let early = false;
+      g.input.press('attack'); g.input.release('attack');
+      T.tick(2);
+      early = e.hp < e.maxHp; // no damage before the active window
+      T.tick(70);
+      const light = e.maxHp - e.hp;
+      const before = e.hp;
+      e.x = g.player.x + (id === 'spear' ? 70 : 36); e.y = g.player.y;
+      g.input.press('attack');
+      g.input.pressedAt.attack -= 1000;
+      T.tick(40);
+      g.input.release('attack');
+      T.tick(100);
+      out[id] = { early, light: Math.round(light), heavy: Math.round(before - e.hp) };
+    }
+    T.g.save.weapon = 'daggers';
+    return out;
+  });
+  for (const [id, v] of Object.entries(r)) check('weapon ' + id, !v.early && v.light > 0 && v.heavy > 0, JSON.stringify(v));
+
+  r = await page.evaluate(() => {
+    T.start(31);
+    const g = T.g, p = g.player;
+    let e = T.duel('guard', 40);
+    e.facing = 0; // back turned
+    T.tick(2);
+    const ctx = g.context?.kind;
+    g.input.press('interact'); T.tick(60);
+    const assassinated = !e.alive;
+    e = T.duel('guard', 130);
+    e.facing = 0;
+    p.energy = 100;
+    g.input.press('dagger'); T.tick(2); g.input.release('dagger'); T.tick(120);
+    const dagger = e.hp < e.maxHp, returned = g.abilities.daggers.length === 0;
+    for (const t of g.level.torches) t.lit = false;
+    g.scene.bakeLight();
+    const x = p.x;
+    g.input.press('step'); T.tick(12); g.input.release('step'); T.tick(10);
+    return { ctx, assassinated, dagger, returned, stepped: Math.abs(p.x - x) > 20 || p.stepUsed > 0, inside: g.nav.fits(p.x, p.y, p.radius, true) };
+  });
+  check('assassination', r.ctx === 'assassinate' && r.assassinated, JSON.stringify(r));
+  check('spectral dagger hits and returns', r.dagger && r.returned);
+  check('shadow step', r.stepped && r.inside);
+
+  // stealth: walls block sight, light raises visibility, detection is gradual
+  r = await page.evaluate(() => {
+    T.start(41);
+    const g = T.g, p = g.player;
+    const e = T.duel('guard', 150);
+    for (const t of g.level.torches) t.lit = true;
+    p.invuln = 99;
+    T.tick(1);
+    const first = e.detect;
+    T.tick(240);
+    const seen = e.state;
+    const blind = T.duel('guard', 150);
+    const los = g.nav.los;
+    g.nav.los = () => false;
+    T.tick(240);
+    g.nav.los = los;
+    return { first, seen, blind: blind.detect };
+  });
+  check('detection is gradual', r.first < 0.3 && r.seen === 'combat', JSON.stringify(r));
+  check('no sight through obstacles', r.blind === 0);
+
+  // abilities
+  r = await page.evaluate(() => {
+    const out = {};
+    for (const id of ['clone', 'veil', 'time', 'possess', 'chain', 'eclipse', 'phantom']) {
+      T.start(51);
+      const g = T.g, p = g.player;
+      g.abilities.owned = [id];
+      g.abilities.index = 0;
+      const e = T.duel('guard', 80);
+      e.hp = e.maxHp = 500;
+      p.invuln = 999;
+      g.input.press('ability');
+      T.tick(3);
+      out[id] = id === 'clone' || id === 'phantom' ? g.allies.length > 0
+        : id === 'veil' ? g.veils.length > 0 : id === 'time' ? g.timeScale < 1
+        : id === 'possess' ? g.controlled === e : id === 'chain' ? e.hp < e.maxHp : g.scene.darkness > 0;
+      T.tick(900, 30);
+    }
+    return out;
+  });
+  for (const [k, v] of Object.entries(r)) check('ability ' + k, v);
+
+  // all upgrades at once, in a crowd: no runaway chains, no NaN
+  r = await page.evaluate(async () => {
+    T.start(61);
+    const g = T.g, p = g.player;
+    const save = g.run;
+    const list = g.ui.constructor && null;
+    const ids = ['vitality','reservoir','edge','swift','siphon','hush','quickreturn','charge','shortcut','critflow','nightblade','rhythm','hide','linger','bloodpact','triple','bounce','marker','echostep','mimic','shatter','storm','perfect','orbit','detonate','stormdagger','battery','cloneknives','living','passage','deathecho','monarch','eternal','soulstorm','thousand','eclipse','phantom','learn_clone','learn_veil','learn_time','learn_possess','learn_chain','mastery','keen'];
+    for (const id of ids) save.upgrades[id] = 1;
+    g.startMission();
+    let finite = true;
+    for (let round = 0; round < 12; round++) {
+      for (let i = 0; i < 6; i++) {
+        const s = g.nav.snap(g.player.x + Math.cos(i) * 60, g.player.y + Math.sin(i) * 60, 10, false);
+        if (s) g.spawnEnemy(['guard', 'mage', 'archer', 'knight', 'beast', 'summoner'][i], s.x, s.y);
+      }
+      g.player.hp = g.player.stats.maxHp;
+      g.player.energy = g.player.stats.maxEnergy;
+      g.abilities.cooldowns = {};
+      g.abilities.index = round;
+      for (const k of ['step', 'dagger', 'ability', 'attack']) { g.input.press(k); T.tick(4); g.input.release(k); T.tick(30, 10); }
+      finite &&= [g.player.x, g.player.y, g.player.hp, g.player.energy].every(Number.isFinite) && g.enemies.every((e) => Number.isFinite(e.x + e.y + e.hp));
+    }
+    return { finite, kills: g.stats.kills, dropped: g.bus.dropped, allies: g.allies.length, state: g.state };
+  });
+  check('every upgrade combined stays stable', r.finite && r.allies <= 8, JSON.stringify(r));
+
+  // full run: every mission completes, cards appear, bosses change phase, run is won
+  r = await page.evaluate(async () => {
+    T.start(71);
+    const g = T.g;
+    const seen = [];
+    for (let m = 0; m < 6; m++) {
+      const mi = g.mission;
+      seen.push(mi.type);
+      g.player.invuln = 1e9;
+      if (mi.boss) {
+        const b = mi.boss;
+        b.lastSeen = { x: g.player.x, y: g.player.y };
+        b.setState('combat');
+        for (const k of [0.6, 0.3]) { b.invuln = 0; b.hp = b.maxHp * k; b.lost = 0; T.tick(600, 20); }
+        seen.push('phase' + b.phase);
+        b.invuln = 0;
+        g.damageEnemy(b, 1e9);
+      }
+      for (const e of g.enemies) if (e.target) { e.invuln = 0; g.damageEnemy(e, 1e9); }
+      for (const i of mi.items) {
+        if (i.kind === 'anchor') g.damageEnemy(i, 1e9);
+        if (i.kind === 'relic' || i.kind === 'spirit') mi.take(i);
+        if (i.kind === 'circle') {
+          g.player.x = i.x; g.player.y = i.y;
+          for (let w = 0; w < 4 && !mi.done; w++) { T.tick(30); for (const e of g.enemies) if (e.ambusher) g.damageEnemy(e, 1e9); T.tick(30); }
+        }
+      }
+      T.tick(5);
+      if (!mi.done) return { seen, stuck: mi.type };
+      g.player.x = g.level.exit.x; g.player.y = g.level.exit.y;
+      g.player.action = null;
+      T.tick(260);
+      if (g.state === 'cards') {
+        await new Promise((res) => setTimeout(res, 600));
+        const cards = document.querySelectorAll('.card');
+        if (cards.length !== 3) return { seen, stuck: 'cards ' + cards.length };
+        cards[0].click();
+      }
+    }
+    return { seen, state: g.state, wins: g.save.stats.wins };
+  });
+  check('six-mission run can be won', r.state === 'over' && r.wins === 1, JSON.stringify(r));
+
+  // every mission type populates and finishes its setup
+  r = await page.evaluate(() => {
+    const got = new Set();
+    for (let s = 1; s < 80 && got.size < 10; s++) {
+      T.start(s * 977);
+      T.g.run.depth = 1;
+      T.g.startMission();
+      got.add(T.g.mission.type);
+      T.tick(20);
+    }
+    return [...got];
+  });
+  check('all ten mission types appear', r.length === 10, r.join(' '));
+
+  r = await page.evaluate(() => {
+    T.start(81);
+    const g = T.g;
+    const count = () => [g.bus.map.get('attackStart')?.length, g.scene.actors.children.length];
+    const a = count();
+    for (let i = 0; i < 5; i++) g.startMission();
+    const b = count();
+    g.run.upgrades.edge = 2;
+    g.startMission();
+    const saved = !!JSON.parse(localStorage.getItem('shadow-reaper-save-v1')).run;
+    g.quitToMenu();
+    g.ui.close();
+    g.continueRun();
+    const dmg = g.player.stats.dmg;
+    g.player.invuln = 0;
+    g.player.hurt(1e6);
+    T.tick(200);
+    return { a, b, saved, dmg, state: g.state, cleared: g.save.run === null };
+  });
+  check('restarts do not duplicate listeners or entities', r.a[0] === r.b[0] && r.a[1] === r.b[1], JSON.stringify(r));
+  check('save and continue', r.saved && Math.abs(r.dmg - 1.3) < 1e-9);
+  check('death ends the run', r.state === 'over' && r.cleared);
+
+  for (const x of results) console.log(x.ok ? 'PASS' : 'FAIL', x.name, x.ok ? '' : x.info);
+  console.log(`${results.filter((x) => x.ok).length}/${results.length} checks passed, ${errors.length} page errors`);
+  for (const e of errors.slice(0, 6)) console.log(e);
+  await browser.close();
+  process.exit(results.some((x) => !x.ok) || errors.length ? 1 : 0);
+})();

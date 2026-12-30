@@ -227,7 +227,6 @@
     boom: (t, o) => { drum(t, 0.26, 52, o); puff(t, 0.09, 0.45, 'lowpass', 700, 120, o); },
     bolt: (t, o) => { puff(t, 0.05, 0.14, 'bandpass', 3200, 1300, o, 0.004, 1.2); puff(t, 0.05, 0.07, 'lowpass', 500, 200, o); },
     gust: (t, o) => puff(t, 0.26, 0.9, 'bandpass', 380, 900, o, 0.22, 0.9),
-    freeze: (t, o) => { ['A5', 'D5', 'G5', 'C5'].forEach((n, i) => bell(note(n) + 12, t + i * 0.055, 0.045, 1.3, o, -0.4 + i * 0.27)); puff(t, 0.035, 0.5, 'highpass', 3000, 5000, o, 0.05); },
     leak: (t, o) => { bell(note('D3'), t, 0.13, 2.6, o); bell(note('A3'), t + 0.02, 0.05, 2, o); drum(t, 0.22, 55, o); },
     horn: (t, o) => { for (const [n, d, v] of [['D3', 0, 0.12], ['A3', 0.02, 0.08], ['D4', 0.5, 0.05]]) bow(note(n), t + d, 1.9, v, o); },
     smite: (t, o) => { drum(t, 0.3, 48, o); bell(note('D4'), t, 0.05, 1.6, o); puff(t, 0.06, 0.5, 'lowpass', 1200, 200, o); },
@@ -252,7 +251,7 @@
     swarm: (t, o) => { ['A4', 'D5', 'E5', 'A5', 'D6'].forEach((n, i) => bell(note(n), t + i * 0.09, 0.024, 1.6, o, -0.4 + i * 0.2)); puff(t, 0.045, 0.9, 'bandpass', 1100, 2000, o, 0.3, 1.1); },
     fell: (t, o) => { drum(t, 0.34, 44, o); drum(t + 0.3, 0.2, 48, o); for (const [n, d] of [['D3', 0], ['A3', 0.12], ['D4', 0.24], ['F4', 0.36], ['A4', 0.48]]) bell(note(n), t + d, 0.05, 3.2, o); }
   };
-  const GAP = { boom: 0.17, bolt: 0.14, coin: 0.16, die: 0.05 /* two in the very same instant are one */, freeze: 0.35, gust: 0.5, leak: 0.3, tap: 0.04, drop: 0.05, ember: 0.05, leaf: 0.05, gold: 0.05 };
+  const GAP = { boom: 0.17, bolt: 0.14, coin: 0.16, die: 0.05 /* two in the very same instant are one */, gust: 0.5, leak: 0.3, tap: 0.04, drop: 0.05, ember: 0.05, leaf: 0.05, gold: 0.05 };
 
   const Audio = {
     level: 0, names: Object.keys(FX), vol,

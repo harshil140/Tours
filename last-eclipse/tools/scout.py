@@ -10,7 +10,11 @@ hat_ = lambda: M(HAT, .9, .2, 0, 'cloth'); gold = lambda: M(GOLD, .35, .7); lea 
 old_pose = pose
 def pose(st, mode, k):         # the blows of heroes.py, larger, and from a crouch; standing and running are new
     q = old_pose(st, mode, k); a = k * TAU; sw, cw = sin(a), cos(a); up = lambda h: (V(*h) - V(0, 0, .73)) * V(1.22, 1.28, 1.05) + V(0, 0, SHZ); q['rh'], q['lh'] = up(q['rh']), up(q['lh']); tw = q['tw']; q['drop'] = 0.
-    if mode == 'strike':
+    if st == 'bow' and mode in ('strike', 'raise'):      # an archer: side on, the bow arm straight out, the other hand draws the string to the cheek and lets go
+        one = lambda *l: float(key(k, *[[v] for v in l])[0]); d_ = nrm(V(1, 0, .0)); hold = V(.56, .06, .92); pull = one(.5, .8, 1, 1, .0, .0, .2) if mode == 'strike' else .4 + .6 * k; loose = one(0, 0, 0, 0, 1, .8, .3) if mode == 'strike' else 0.
+        q.update(lh=hold, d=d_, e=nrm(V(.0, 1, .16)),      # held flat, as the player wished: seen from above it is a bow from every side
+                 rh=V(.4 - .32 * pull, -.04 - .06 * pull - .2 * loose, .9 + .04 * loose), tw=-.5, lean=.22, roll=0., drop=.03, t=pull if mode == 'strike' and k < .5 else 0.)
+    elif mode == 'strike':
         e = min(1, k * 7, (1 - k) * 5); q['lean'] = .36 + q['lean'] * 1.25 + .1 * e; q['tw'] = tw * 1.3 - .3 * (1 - e); q['roll'] = -tw * .3; q['drop'] = .06 * e
         if st not in ('bow', 'pole', 'heavy'): q['lh'] = q['lh'] + V(-.08, .05, .02) * e
         if st == 'staff' or st == 'throw': q['lh'] = V(-.12 - .1 * sin(k * pi), .4, .8) * e + q['lh'] * (1 - e)
@@ -19,7 +23,7 @@ def pose(st, mode, k):         # the blows of heroes.py, larger, and from a crou
         if st == 'pole': q.update(rh=V(-.12 - .05 * sw, -.36, .62), d=V(-.8, -.6 + .1 * sw, .16 + .08 * cw), lh=V(.06 + .32 * sw, .32, .66 + .06 * abs(sw)), e=V(1, 0, 0))
         if st == 'heavy': q.update(rh=V(.1 - .05 * sw, -.3, .74), d=V(-.85, -.4, .3 + .08 * cw), lh=V(.04 + .32 * sw, .33, .66))
         if st == 'dual': q.update(rh=V(-.26, -.34 - .03 * sw, .74 + .03 * cw), lh=V(-.26, .34 - .03 * sw, .74 - .03 * cw), d=V(-.85, -.6, .2), d2=V(-.85, .6, .2))
-        if st == 'bow': q.update(lh=V(.16 + .06 * sw, .36, .62), d=V(.85, .45, -.1), rh=V(-.04 - .32 * sw, -.32, .68))
+        if st == 'bow': q.update(e=V(-.3, 1, .2), lh=V(.16 + .06 * sw, .36, .62), d=V(.85, .45, -.1), rh=V(-.04 - .32 * sw, -.32, .68))
         if st == 'staff': q.update(rh=V(-.06 - .06 * sw, -.36, .64), d=V(-.72, -.6, .4 + .06 * cw), lh=V(.05 + .32 * sw, .32, .67))
         if st == 'throw': q.update(rh=V(.12 - .26 * sw, -.33, .7), lh=V(.06 + .3 * sw, .32, .66))
     elif mode == 'idle':
@@ -27,7 +31,7 @@ def pose(st, mode, k):         # the blows of heroes.py, larger, and from a crou
         if st == 'pole': q.update(rh=V(.26, -.36, .56 + b), d=V(.62, -.78, .14 + .07 * cw), lh=V(-.02, .4, .74 - b), e=V(.8, .5, 0))
         if st == 'heavy': q.update(rh=V(.16, -.33, .7 + b), d=V(-.8, -.55, .3 + .04 * cw), lh=V(.14, .36, .62 - b))
         if st == 'dual': q.update(rh=V(.34, -.3, .58 + b), lh=V(-.06, .4, .76 - b), d=V(.9, -.35, .12), d2=V(.35, .95, .3))
-        if st == 'bow': q.update(lh=V(.32, .27, .58 + b), d=V(.8, .5, -.12), rh=V(-.06, -.38, .7 - b))
+        if st == 'bow': q.update(e=V(-.45, 1, .2), lh=V(.42, .24, .66 + b), d=V(.8, .5, -.12), rh=V(.02, -.34, .66 - b))
         if st == 'staff': q.update(rh=V(.28, -.34, .58 + b), d=V(.6, -.66, .45 + .05 * cw), lh=V(-.04, .4, .76 - b))
         if st == 'throw': q.update(rh=V(.22, -.36, .66 + b), lh=V(.1, .38, .68 - b))
     else: q.update(lean=.34 - .16 * k, tw=0., roll=0.)

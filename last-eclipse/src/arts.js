@@ -66,7 +66,7 @@
       this.after(1.25, () => { see('gate', { r: 2.4 * A }); this.zones.push({ k: 'rift', x: this.x, y: this.y, r: 2.4 * A, t: 0, life: 1.8, dmg: D * .22, src: 'ult', art: 'chakram' }); struck(this.x, this.y, 2.6 * A, D * .7, { el: 'moon' }); });
     } else if (art === 'tonfa') {
       this.inv = Math.max(this.inv, 1.6); see('melt', {});
-      for (let i = 0; i < 12; i++) this.after(.1 + i * .08, () => { const g = this.any(6) || this.closest(this.x, this.y, 8); if (!g) return; this.say('rake', { x: g.x, y: g.y, a: this.rnd() * TAU, from: 1 }); struck(g.x, g.y, .95 * A, D * .45, { el: 'shadow' }); });
+      for (let i = 0; i < 12; i++) this.after(.1 + i * .08, () => { const g = this.any(6) || this.closest(this.x, this.y, 8); if (!g) return; this.say('rake', { x: g.x, y: g.y, a: this.rnd() * TAU }); struck(g.x, g.y, .95 * A, D * .45, { el: 'shadow' }); });
       this.after(1.2, () => { see('maw', { r: 4.2 * A }); struck(this.x, this.y, 4.2 * A, D * 1.3, { el: 'shadow', stun: .7 }); });
     } else if (art === 'fans') {
       this.inv = Math.max(this.inv, 1.2);

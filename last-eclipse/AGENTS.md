@@ -71,3 +71,6 @@ The hidden `kusari` became the Crimson Chain Sickle, a seventh shown weapon (war
 
 ## 0.47
 - Claws: repainted icon (`a_tonfa`, drawn in canvas); `rake` is three curved strokes; Night Hunt pounces (`e.from`) and ends in three curved great strokes.
+
+## 0.48
+- Claw effects rolled back to 0.46 (six.js, arts.js) at the user’s wish; only the new `a_tonfa` picture is kept from 0.47.

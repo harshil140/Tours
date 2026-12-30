@@ -6,14 +6,29 @@ import sarcophagus from './art/sarcophagus.webp';
 import statue from './art/statue.webp';
 import column from './art/column.webp';
 import title from './art/title.webp';
+import archer from './art/archer.webp';
+import archerRim from './art/archer-rim.webp';
+import hound from './art/hound.webp';
+import houndRim from './art/hound-rim.webp';
+import pavise from './art/pavise.webp';
+import paviseRim from './art/pavise-rim.webp';
+import golem from './art/golem.webp';
+import golemRim from './art/golem-rim.webp';
+import necromancer from './art/necromancer.webp';
+import necromancerRim from './art/necromancer-rim.webp';
+import colossus from './art/colossus.webp';
+import colossusRim from './art/colossus-rim.webp';
+import marshal from './art/marshal.webp';
+import marshalRim from './art/marshal-rim.webp';
+import relics from './art/relics.webp';
 import hero from './art/hero.webp';
-import guard from './art/guard.webp';
 
 export const ART = {};
 export const TITLE_URL = title;
+export const RELICS_URL = relics;
 
 export async function loadArt() {
-  const files = { hero, guard, floor, wallPlain, wallCarved, sarcophagus, statue, column };
+  const files = { relics, archer, archerRim, hound, houndRim, pavise, paviseRim, golem, golemRim, necromancer, necromancerRim, colossus, colossusRim, marshal, marshalRim, hero, floor, wallPlain, wallCarved, sarcophagus, statue, column };
   await Promise.all(Object.entries(files).map(async ([name, url]) => {
     const img = new Image();
     img.src = url;

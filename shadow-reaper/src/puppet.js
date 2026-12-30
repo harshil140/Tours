@@ -7,13 +7,12 @@ import { paintWeapon } from './gear.js';
 import { paintCloak } from './body.js';
 import { mix } from './art.js';
 import heroFrames from './art/hero.json';
-import guardFrames from './art/guard.json';
 
 const D2R = Math.PI / 180;
-const FRAMES = { hero: heroFrames, guard: guardFrames };
+const FRAMES = { hero: heroFrames };
 // world units per atlas pixel
-const SIZE = { hero: 0.222, guard: 0.224 };
-const ownWeapon = { hero: 'dagger', guard: 'sword' };
+const SIZE = { hero: 0.222 };
+const ownWeapon = { hero: 'dagger' };
 const cache = {};
 
 function atlas(name) {
@@ -136,17 +135,8 @@ export function paintPuppet(rig, c) {
     sock.x = tip.x;
     sock.y = tip.y;
     const front = Math.max(Ha.d, tip.d) + 0.1;
-    if (w.blade === ownWeapon[st.paint]) bone(front, 'weapon', Ha, tip, { min: 0.5, wide: limb.side });
+    if (w.blade === ownWeapon[st.paint] || (st.paint === 'hero' && w.blade === 'mirror')) bone(front, 'weapon', Ha, tip, { min: 0.5, wide: limb.side });
     else add(front, () => paintWeapon(rig, w, at, len, S, s));
-  }
-
-  if (st.shield && parts.shield) {
-    const centre = P([handL[0] + 3.4, handL[1] + 1.5, handL[2]]);
-    const part = parts.shield;
-    items.push({
-      d: centre.d + 2, part, x: centre.x, y: centre.y, rot: 0,
-      sx: k * (view === 'side' ? 0.55 : 1), sy: k, tint: view === 'back' ? behind : dye,
-    });
   }
 
   compose(rig, items.sort((p, q) => p.d - q.d), parts);

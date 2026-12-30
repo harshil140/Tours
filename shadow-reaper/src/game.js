@@ -553,7 +553,7 @@ export class Game {
       if (hard) e.deathSpin = (this.rng.chance(0.5) ? 1 : -1) * (7 + this.rng() * 6);
     }
     const w = e.def.weapon;
-    if (w && !e.def.style.beast) this.scene.impacts.drop(e.x, e.y, away, Math.min(34, w.len ?? 22), w.color);
+    if (w && !e.def.style.beast && !e.def.style.sheet) this.scene.impacts.drop(e.x, e.y, away, Math.min(34, w.len ?? 22), w.color);
     this.scene.impacts.stain(e.x, e.y, away, e.def.construct ? 0x5ab8e8 : 0x5a0f1e, 1.8);
   }
 

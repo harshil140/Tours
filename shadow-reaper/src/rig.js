@@ -3,6 +3,7 @@
 // two-bone IK; weapons are drawn from the hand bone, so they cannot detach.
 import { Graphics, Container, Sprite } from 'pixi.js';
 import { paintPuppet } from './puppet.js';
+import { paintFlipbook } from './flipbook.js';
 import { shade } from './art.js';
 import { SQUASH } from './ik.js';
 import { paintHumanoid } from './body.js';
@@ -211,6 +212,7 @@ export class Rig {
   }
 
   draw() {
+    if (this.style.sheet) return paintFlipbook(this);
     if (this.style.paint) return this.drawHumanoid();
     this.gfx.clear();
     if (this.style.beast) paintBeast(this);

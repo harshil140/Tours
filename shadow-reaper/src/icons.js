@@ -41,7 +41,19 @@ const CARD_ICON = {
   learn_chain: 'chain', mastery: 'attack', keen: 'blade',
 };
 
+// which of the 56 painted relics (8 to a row) stands for each upgrade
+const RELIC = {
+  vitality: 53, reservoir: 46, edge: 54, swift: 17, siphon: 18, hush: 34, quickreturn: 43, charge: 27, shortcut: 37,
+  critflow: 38, nightblade: 3, rhythm: 32, hide: 22, linger: 29, bloodpact: 33, triple: 25, bounce: 36, marker: 6,
+  echostep: 39, mimic: 16, shatter: 35, storm: 4, perfect: 14, orbit: 8, detonate: 5, stormdagger: 41, battery: 7,
+  cloneknives: 11, living: 20, passage: 13, deathecho: 9, monarch: 50, eternal: 47, soulstorm: 28, thousand: 49,
+  eclipse: 44, phantom: 15, learn_clone: 16, learn_veil: 34, learn_time: 32, learn_possess: 45, learn_chain: 12,
+  mastery: 19, keen: 0,
+};
+
 export function cardArt(id, color) {
+  const relic = RELIC[id];
+  if (relic !== undefined) return `<i class="art relic" style="background-position:${((relic % 8) / 7) * 100}% ${(Math.floor(relic / 8) / 6) * 100}%;--glow:${color}"></i>`;
   const rng = makeRng(hashStr(id));
   const poly = (n, r, rot) => Array.from({ length: n }, (_, i) => {
     const a = rot + (i / n) * Math.PI * 2;

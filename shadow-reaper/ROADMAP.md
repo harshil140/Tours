@@ -28,6 +28,6 @@ The hero has whole painted frames with the daggers; with other weapons the joint
 2. Painted frames for the other weapons, so switching keeps the solid hero.
 3. Up and down facing for characters.
 4. An on-screen arrow pointing to the objective or extraction rift.
-5. A short first-run tutorial: hiding, noise, assassination, Shadow Step.
+5. Turn the text tutorial into a short playable one.
 6. A real play-through of the boss fights and difficulty tuning on a phone.
 

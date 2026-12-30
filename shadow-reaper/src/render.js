@@ -4,6 +4,7 @@
 import { Application, Container, Graphics, Sprite, Texture, Text, TilingSprite } from 'pixi.js';
 import { TILE, T, THEMES, walkable } from './gen.js';
 import { SQUASH } from './rig.js';
+import { paintProp } from './tomb.js';
 import { Impacts } from './impacts.js';
 import { paintFloor, paintWall, paintGrass, drawTorch, WALL_H } from './scenery.js';
 import { clamp, damp, TAU, makeRng } from './core.js';
@@ -99,6 +100,9 @@ export class Scene {
     this.numbers = [];
     this.textPool = [];
     this.glowPool = [];
+    this.shaftPool = [];
+    this.shaftUsed = 0;
+    this.shafts = [];
     this.glowUsed = 0;
     this.cam = { x: 0, y: 0, zoom: 1, punch: 0, sx: 0, sy: 0 };
     this.shakeAmt = 0;
@@ -120,6 +124,7 @@ export class Scene {
     this.ambient = 0.14;
     this.darkZones = [];
     this.bakeFloor();
+    this.placeShafts();
     this.buildWalls();
     this.bakeLight();
     this.motes = [];
@@ -163,6 +168,10 @@ export class Scene {
     const paint = (kind, v) => this.tex(paintWall(kind, v, this.theme));
     const walls = [0, 1, 2, 3].map((v) => paint('wall', v));
     const banner = paint('banner', 5);
+    const carved = [paint('glyphs', 1), paint('relief', 2), banner, paint('niche', 3), paint('glyphs', 4)];
+    const rng = makeRng(this.level.seed + 41);
+    const props = {};
+    for (const [i, kind] of ['sarcophagus', 'statue', 'obelisk'].entries()) props[kind] = [0, 1].map((v) => this.tex(paintProp(kind, this.theme, makeRng(900 + i * 7 + v))));
     const pillar = paint('pillar', 1);
     const secret = paint('secret', 2);
     const grass = [0, 1, 2].map((v) => this.tex(paintGrass(v, this.theme)));
@@ -171,7 +180,9 @@ export class Scene {
       for (let x = 0; x < w; x++) {
         const t = tiles[y * w + x];
         let tex = null;
-        if (t === T.PILLAR) tex = pillar;
+        const prop = this.level.props?.[y * w + x];
+        if (prop) tex = props[prop][rng.int(0, 1)];
+        else if (t === T.PILLAR) tex = pillar;
         else if (t === T.SECRET) tex = secret;
         else if (t === T.WALL) {
           let edge = false;
@@ -181,12 +192,12 @@ export class Scene {
               if (n !== undefined && n !== T.WALL) edge = true;
             }
           }
-          // banners only where the wall faces the room, spaced out
-          if (edge) tex = y + 1 < h && walkable(tiles[(y + 1) * w + x]) && (x * 5 + y) % 9 === 0 ? banner : walls[(x * 7 + y * 13) % 4];
+          // carvings only where the wall faces the room, every other block
+          if (edge) tex = y + 1 < h && walkable(tiles[(y + 1) * w + x]) && x % 2 === 0 ? carved[(x / 2 + y) % carved.length] : walls[(x * 7 + y * 13) % 4];
         }
         if (tex) {
           const s = new Sprite(tex);
-          s.position.set(x * TILE, y * TH - WALL_H);
+          s.position.set(x * TILE, (y + 1) * TH - tex.height);
           s.zIndex = (y + 1) * TH - 1;
           if (t === T.PILLAR) s.zIndex = y * TH + TH * 0.7;
           this.actors.addChild(s);
@@ -206,6 +217,35 @@ export class Scene {
     }
   }
 
+  // shafts of daylight through the broken ceiling. They light the player too.
+  placeShafts() {
+    const rng = makeRng(this.level.seed + 17);
+    this.shafts = [];
+    for (const room of this.level.rooms) {
+      if (!rng.chance(0.5)) continue;
+      const x = (room.x + rng.range(3, room.w - 3)) * TILE;
+      const y = (room.y + rng.range(3, room.h - 2)) * TILE;
+      if (this.nav.tile(x, y) !== T.WALL) this.shafts.push({ x, y, r: rng.range(52, 70), p: rng() * TAU });
+    }
+    if (this.shaftTex) return;
+    const c = canvas(64, 256);
+    const g = c.getContext('2d');
+    for (let y = 0; y < 256; y++) {
+      const k = y / 255;
+      const half = 13 + k * 19;
+      const a = Math.min(1, k * 2.2) * (k > 0.9 ? (1 - k) * 10 : 1);
+      const gr = g.createLinearGradient(32 - half, 0, 32 + half, 0);
+      gr.addColorStop(0, 'rgba(255,255,255,0)');
+      gr.addColorStop(0.35, `rgba(255,255,255,${a})`);
+      gr.addColorStop(0.55, `rgba(255,255,255,${a * 0.65})`);
+      gr.addColorStop(0.72, `rgba(255,255,255,${a})`);
+      gr.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = gr;
+      g.fillRect(32 - half, y, half * 2, 1);
+    }
+    this.shaftTex = Texture.from(c, true);
+  }
+
   // ---------- lighting ----------
   bakeLight() {
     const { w, h, torches } = this.level;
@@ -215,9 +255,30 @@ export class Scene {
     c.width = Math.ceil((w * TILE) / LS);
     c.height = Math.ceil((h * TH) / LS);
     const g = c.getContext('2d');
-    g.fillStyle = `rgb(${th.moon.map((v) => Math.min(255, Math.round(v * 1.14))).join(',')})`;
+    g.fillStyle = `rgb(${th.moon.map((v) => Math.min(255, Math.round(v * 1.62 + 14))).join(',')})`;
     g.fillRect(0, 0, c.width, c.height);
     g.globalCompositeOperation = 'lighter';
+    // every chamber gets a soft fill so its carvings can be seen
+    for (const room of this.level.rooms) {
+      const x = ((room.cx + 0.5) * TILE) / LS;
+      const y = ((room.cy + 0.5) * TH) / LS;
+      const r = 420 / LS;
+      const gr = g.createRadialGradient(x, y, 0, x, y, r);
+      gr.addColorStop(0, 'rgba(70,58,48,0.6)');
+      gr.addColorStop(1, 'rgba(70,58,48,0)');
+      g.fillStyle = gr;
+      g.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+    for (const s of this.shafts) {
+      const x = s.x / LS;
+      const y = (s.y * SQUASH) / LS;
+      const r = (s.r * 1.6) / LS;
+      const gr = g.createRadialGradient(x, y, 0, x, y, r);
+      gr.addColorStop(0, 'rgba(255,226,170,0.85)');
+      gr.addColorStop(1, 'rgba(255,226,170,0)');
+      g.fillStyle = gr;
+      g.fillRect(x - r, y - r, r * 2, r * 2);
+    }
     // moonlight pools
     const rng = makeRng(this.level.seed + 3);
     for (const room of this.level.rooms) {
@@ -277,6 +338,10 @@ export class Scene {
       const R = t.brazier ? LIGHT_R * 1.15 : LIGHT_R;
       const d = Math.hypot(t.x - x, t.y - y);
       if (d < R && this.nav.los(t.x, t.y, x, y)) v += Math.pow(1 - d / R, 0.8) * 1.15;
+    }
+    for (const s of this.shafts) {
+      const d = Math.hypot(s.x - x, s.y - y);
+      if (d < s.r) v += 0.6 * (1 - d / s.r) + 0.15;
     }
     if (this.nav.tile(x, y) === T.WATER) v *= 1.15;
     for (const z of this.darkZones) if (Math.hypot(z.x - x, z.y - y) < z.r) v *= 0.08;
@@ -425,6 +490,8 @@ export class Scene {
     this.decals.clear();
     for (let i = 0; i < this.glowUsed; i++) this.glowPool[i].visible = false;
     this.glowUsed = 0;
+    for (const s of this.shaftPool) s.visible = false;
+    this.shaftUsed = 0;
   }
 
   update(dt, realDt, focus) {
@@ -459,6 +526,35 @@ export class Scene {
       this.glow(t.x, t.y, 46 * f, col, 0.34, height + 8);
       this.glow(t.x, t.y, 120 * f, col, 0.13);
       if (Math.random() < realDt * 4) this.burst(t.x, t.y, col, 1, { z: height + 8, speed: 12, grav: -30, life: 1.1, size: 1.4 });
+    }
+
+    for (const s of this.shafts) {
+      if (Math.abs(s.x - c.x) > vw || Math.abs(s.y * SQUASH - c.y) > vh) continue;
+      const pulse = 1 + Math.sin(this.time * 0.7 + s.p) * 0.12;
+      let beam = this.shaftPool[this.shaftUsed];
+      if (!beam) {
+        beam = new Sprite(this.shaftTex);
+        beam.anchor.set(0.5, 0.94);
+        beam.blendMode = 'add';
+        beam.tint = 0xffdca0;
+        this.glows.addChild(beam);
+        this.shaftPool.push(beam);
+      }
+      this.shaftUsed++;
+      beam.visible = true;
+      beam.position.set(s.x, s.y * SQUASH + 8);
+      beam.width = s.r * 1.9;
+      beam.height = 340;
+      beam.skew.x = -0.22;
+      beam.alpha = 0.17 * pulse;
+      this.glow(s.x, s.y, s.r * 1.25, 0xffd890, 0.14 * pulse);
+      // dust hanging in the beam
+      for (let i = 0; i < 14; i++) {
+        const k = (this.time * (0.04 + (i % 5) * 0.012) + i * 0.173 + s.p) % 1;
+        const h = (1 - k) * 190;
+        const wob = Math.sin(this.time * 0.9 + i * 2.4) * 7;
+        this.fx.circle(s.x + ((i * 37) % 60) - 30 + wob + h * 0.22, s.y * SQUASH - h, 1 + (i % 3) * 0.4).fill({ color: 0xfff0c8, alpha: 0.55 * Math.sin(k * Math.PI) });
+      }
     }
 
     // drifting spirit motes around the camera

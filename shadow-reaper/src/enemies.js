@@ -330,6 +330,7 @@ export class Enemy {
     const g = this.game;
     if (this.frozen <= 0 && (this.kx || this.ky)) this.slide(dt);
     if (!this.alive) {
+      this.flash = Math.max(0, this.flash - dt * 6);
       const before = this.dead;
       this.dead = Math.min(1, this.dead + dt * (this.knees ? 1.25 : 1.8));
       if (this.deathSpin) {
@@ -716,7 +717,7 @@ export class Enemy {
     this.rig.g.visible = on;
     if (!on) return;
     // settled corpses keep their last drawing
-    if (!this.alive && this.dead >= 1 && !this.dissolve && !this.kx && !this.ky) {
+    if (!this.alive && this.dead >= 1 && !this.dissolve && !this.kx && !this.ky && this.flash <= 0) {
       if (this.settled) return;
       this.settled = true;
     }

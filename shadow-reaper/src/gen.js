@@ -44,11 +44,11 @@ export const TEMPLATES = [
 ];
 
 export const THEMES = {
-  castle: { name: 'Ancient Castle', floor: 0x2b2d36, alt: 0x31333d, wallTop: 0x1a1b23, wallFace: 0x3b3d4a, grass: 0x1f3d2c, water: 0x17304a, moon: [94, 112, 170], torch: [255, 150, 64], fog: 0x6a76a8, mote: 0xb9a8ff },
-  temple: { name: 'Abandoned Temple', floor: 0x2c322d, alt: 0x333a33, wallTop: 0x171d19, wallFace: 0x3d4a3f, grass: 0x25492e, water: 0x143a3c, moon: [86, 132, 142], torch: [255, 170, 80], fog: 0x6f9c8c, mote: 0x9fffd0 },
-  crypt: { name: 'Underground Crypt', floor: 0x27242c, alt: 0x2e2a34, wallTop: 0x141218, wallFace: 0x3a3344, grass: 0x2c3326, water: 0x22203c, moon: [106, 92, 156], torch: [150, 120, 255], fog: 0x7b68a8, mote: 0xd0a8ff },
-  forest: { name: 'Haunted Forest', floor: 0x252b24, alt: 0x2b3229, wallTop: 0x0f1a12, wallFace: 0x2b3a2a, grass: 0x1d472a, water: 0x122b36, moon: [96, 136, 164], torch: [255, 140, 60], fog: 0x7ea39a, mote: 0xd8ff9a },
-  village: { name: 'Ruined Village', floor: 0x322c27, alt: 0x39322c, wallTop: 0x1d1714, wallFace: 0x4a3d34, grass: 0x34422a, water: 0x1c2b3c, moon: [110, 116, 160], torch: [255, 128, 50], fog: 0x9a8a80, mote: 0xffc890 },
+  castle: { name: 'Citadel of Kings', floor: 0x55483a, alt: 0x625340, wallTop: 0x2c2218, wallFace: 0x7a6244, grass: 0x1f3d2c, water: 0x17304a, moon: [94, 112, 170], torch: [255, 150, 64], fog: 0x6a76a8, mote: 0xb9a8ff },
+  temple: { name: 'Jungle Temple', floor: 0x475041, alt: 0x525a45, wallTop: 0x202a1c, wallFace: 0x66704e, grass: 0x25492e, water: 0x143a3c, moon: [86, 132, 142], torch: [255, 170, 80], fog: 0x6f9c8c, mote: 0x9fffd0 },
+  crypt: { name: 'Buried Tomb', floor: 0x4c3a34, alt: 0x574238, wallTop: 0x241814, wallFace: 0x6e4c3c, grass: 0x2c3326, water: 0x22203c, moon: [106, 92, 156], torch: [150, 120, 255], fog: 0x7b68a8, mote: 0xd0a8ff },
+  forest: { name: 'Overgrown Ruins', floor: 0x414a38, alt: 0x4b5440, wallTop: 0x1a2616, wallFace: 0x586446, grass: 0x1d472a, water: 0x122b36, moon: [96, 136, 164], torch: [255, 140, 60], fog: 0x7ea39a, mote: 0xd8ff9a },
+  village: { name: 'Desert Necropolis', floor: 0x66563c, alt: 0x736042, wallTop: 0x342816, wallFace: 0x8e7048, grass: 0x34422a, water: 0x1c2b3c, moon: [110, 116, 160], torch: [255, 128, 50], fog: 0x9a8a80, mote: 0xffc890 },
 };
 
 const CW = 17; // cell size in tiles
@@ -207,7 +207,32 @@ function build(seed, opts) {
     const room = level.rooms[rng.pick(otherRooms)];
     level.hazards.push({ ...randomFloor(level, rng, room), kind: rng.pick(['spikes', 'spikes', 'urn']) });
   }
+  level.props = placeProps(level, makeRng((seed + 5000) >>> 0));
   return level;
+}
+
+// where the big pieces stand: only on open floor with free space all round, so
+// they can never close a route
+function placeProps(level, rng) {
+  const { w, tiles } = level;
+  const props = {};
+  const kinds = ['sarcophagus', 'statue', 'statue', 'obelisk'];
+  const near = (p, x, y, d) => Math.hypot(p.x / TILE - x - 0.5, p.y / TILE - y - 0.5) < d;
+  for (const room of level.rooms) {
+    const keep = [room.spot, level.start, level.exit, ...level.spawns, ...level.chests, ...level.hazards, ...level.torches];
+    let placed = 0;
+    for (let tries = 0; tries < 60 && placed < 2; tries++) {
+      const x = rng.int(room.x + 1, room.x + room.w - 2);
+      const y = rng.int(room.y + 2, room.y + room.h - 2);
+      let clear = true;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (tiles[(y + dy) * w + x + dx] !== T.FLOOR) clear = false;
+      if (!clear || keep.some((p) => near(p, x, y, 2.2))) continue;
+      tiles[y * w + x] = T.PILLAR;
+      props[y * w + x] = kinds[(placed + room.c + room.r * 2) % kinds.length];
+      placed++;
+    }
+  }
+  return props;
 }
 
 function bfsRooms(n, links, from) {

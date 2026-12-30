@@ -4,6 +4,7 @@ import { TILE, T, walkable } from './gen.js';
 import { TAU, makeRng } from './core.js';
 import { SQUASH } from './ik.js';
 import { shade, mix } from './art.js';
+import { dressFloor, dressWall } from './tomb.js';
 
 const TH = TILE * SQUASH;
 export const WALL_H = 34;
@@ -223,6 +224,8 @@ export function paintFloor(level, th) {
     }
   }
 
+  dressFloor(g, level, th, rng);
+
   // ritual circles
   for (const room of level.rooms) {
     if (!rng.chance(0.45)) continue;
@@ -358,6 +361,7 @@ export function paintWall(kind, v, th) {
     g.fillStyle = css(shade(th.grass, 1.35), 0.9);
     for (let i = 0; i < 34; i++) g.fillRect(rng.range(0, 46), TH - 3 + Math.pow(rng(), 2) * 24, 2, rng.range(2, 4));
   }
+  dressWall(g, kind, th, rng, WALL_H);
   if (kind === 'banner') {
     const cloth = mix(th.mote, th.wallTop, 0.68);
     g.fillStyle = 'rgba(0,0,0,0.45)';

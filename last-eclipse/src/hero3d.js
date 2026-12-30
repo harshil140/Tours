@@ -120,12 +120,13 @@
         else if (mode === 'run') { o.rh = [-.08 - .1 * sw, -.36, .42]; o.d = [-.93, -.34 + .06 * sw, -.08 + .06 * cw]; }
         else if (mode === 'rest') { o.rh = [.08, -.37, .39 + br]; o.d = [-.72, -.6, -.27 + .02 * cw]; }
         if (mode === 'strike') { o.two = .17 * clamp(Math.sin(clamp(q, 0, 1) * Math.PI) * 2.4 - .3, 0, 1); o.lh = o.two > .06 ? sub(o.rh, mul(nrm(o.d), o.two)) : [.05, .29, .37]; } else o.lh = mode === 'run' ? [.02 + .3 * sw, .29, .44 + .1 * Math.abs(sw)] : [.05, .29, .37 - br];
-      } else if (st === 'heavy') {      // held upright before the chest in both hands, the head above; to strike it goes up and over and comes down ahead
-        o.two = .2;
-        if (mode === 'strike') { o.rh = up(K([[.25, -.15, .6], [.08, -.12, .86], [0, -.06, 1.12], [.42, -.03, .46], [.38, -.04, .54], [.3, -.1, .6], [.25, -.15, .6]], q)); o.d = K([[.08, -.46, .88], [-.5, -.2, .84], [-.66, -.05, .75], [.9, 0, -.44], [.93, 0, -.3], [.5, -.2, .84], [.08, -.46, .88]], q); o.tw = K([-.25, -.5, -.35, .16, .1, -.08, -.25], q); o.lean = K([.34, .16, .02, .88, .74, .48, .34], q); o.drop = K([0, .01, -.05, .15, .11, .04, 0], q); o.roll = 0; }
-        else if (mode === 'run') { o.rh = [.18, -.3, .66 + .03 * Math.abs(sw)]; o.d = [-.42, -.82 + .04 * cw, .4]; o.tw = -.2 * sw - .12; /* carried out to the side: upright before her the great head hid the whole hero */ }
-        else { o.lean = .34; o.tw = -.25 + .04 * Math.sin(t * 1.9); o.rh = [.31, -.19, .68 + br]; o.d = [.08, -.46, .88 + .02 * cw]; }
-        o.lh = sub(o.rh, mul(nrm(o.d), .2));
+      } else if (st === 'heavy') {      // carried on the right shoulder; to strike, both hands take it up and over and bring it down ahead
+        
+        if (mode === 'strike') { o.rh = up(K([[0.164, -0.195, 0.559], [.08, -.12, .86], [0, -.06, 1.12], [.42, -.03, .46], [.38, -.04, .54], [.3, -.1, .6], [0.164, -0.195, 0.559]], q)); o.d = K([[-.55, -.5, .67], [-.5, -.2, .84], [-.66, -.05, .75], [.9, 0, -.44], [.93, 0, -.3], [.5, -.2, .84], [-.55, -.5, .67]], q); o.tw = K([-.25, -.5, -.35, .16, .1, -.08, -.25], q); o.lean = K([.34, .16, .02, .88, .74, .48, .34], q); o.drop = K([0, .01, -.05, .15, .11, .04, 0], q); o.roll = 0; }
+        else if (mode === 'run') { o.rh = [.2, -.26, .64 + .02 * Math.abs(sw)]; o.d = [-.56, -.5 + .04 * cw, .66]; o.tw = -.2 * sw - .1; o.lh = [.02 + .3 * sw, .29, .44 + .1 * Math.abs(sw)]; }
+        else { o.lean = .34; o.tw = -.2 + .04 * Math.sin(t * 1.9); o.rh = [.2, -.25, .64 + br]; o.d = [-.55, -.5, .67 + .02 * cw]; o.lh = [.05, .29, .37 - br]; }
+        o.two = 0; if (mode === 'strike') { o.two = .2 * clamp(Math.sin(clamp(q, 0, 1) * Math.PI) * 2.4 - .3, 0, 1); o.lh = o.two > .06 ? sub(o.rh, mul(nrm(o.d), o.two)) : [.05, .29, .37]; }
+      
       } else if (st === 'scythe') {      // the reaper's carry: the haft rests back over the shoulder, one hand high and one low; to reap it swings wide and flat in both hands
         let grip = .24;
         if (mode === 'strike') { o.rh = up(K([[0.139, -0.297, 0.444], [.04, -.3, .72], [.08, -.3, .68], [.4, -.1, .58], [.32, .1, .6], [.24, .06, .64], [0.139, -0.297, 0.444]], q)); o.d = K([[-0.3, -0.28, 0.91], [-.7, -.64, .32], [-.2, -.97, .14], [.95, -.25, 0], [.4, .91, .1], [-.1, .98, .2], [-0.3, -0.28, 0.91]], q); o.tw = K([-.2, -.75, -.9, .1, .75, .65, -.2], q); o.lean = K([.36, .28, .3, .54, .52, .44, .36], q); o.drop = .06 * Math.sin(q * Math.PI); o.roll = -o.tw * .18; }

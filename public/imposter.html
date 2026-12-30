@@ -118,11 +118,11 @@ function askName(i) {
   const input = el("input", { id: "name", maxLength: 15, value: names[i] || "", placeholder: "Enter your name", autocomplete: "off" });
   input.setAttribute("aria-label", `Name of player ${i + 1}`);
   const error = el("div", { className: "error", role: "alert" });
-  const form = el("form", {}, input, error, el("div", { className: "row" },
+  const form = el("div", {}, input, error, el("div", { className: "row" },
     el("button", { type: "button", className: "ghost", textContent: "Back", onclick: () => i ? askName(i - 1) : askCount() }),
-    el("button", { id: "go", textContent: i === count - 1 ? "Deal the cards" : "Next player" })));
-  form.onsubmit = e => {
-    e.preventDefault();
+    el("button", { id: "go", textContent: i === count - 1 ? "Deal the cards" : "Next player", onclick: () => save() })));
+  input.onkeydown = e => { if (e.key === "Enter" && !e.repeat && !e.isComposing) save(); };
+  function save() {
     const name = input.value.trim() || `Player ${i + 1}`;
     if (names.some((n, j) => j !== i && j < count && n.toLowerCase() === name.toLowerCase())) {
       error.textContent = "That name is taken. Try another.";
@@ -130,7 +130,7 @@ function askName(i) {
     }
     names[i] = name;
     i === count - 1 ? newRound() : askName(i + 1);
-  };
+  }
   show(0, el("h2", { textContent: `Player ${i + 1} of ${count}` }), form,
     el("div", { className: "row" }, ...names.slice(0, i).map(n => el("span", { className: "chip", textContent: n }))));
   input.focus();

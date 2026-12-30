@@ -80,3 +80,6 @@ The hidden `kusari` became the Crimson Chain Sickle, a seventh shown weapon (war
 
 ## 0.50
 - Sickles: card skill Crescent Hooks replaced by Moon Snare (`snare` event, two small two-colour circles on each foe). Nothing else changed.
+
+## 0.51
+- Rolled back 0.50 at the user’s wish: sickles use Crescent Hooks again, exactly as in 0.49.

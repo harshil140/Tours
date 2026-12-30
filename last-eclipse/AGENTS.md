@@ -77,3 +77,6 @@ The hidden `kusari` became the Crimson Chain Sickle, a seventh shown weapon (war
 
 ## 0.49
 - `mirrors` shown again as Twin Moon Sickles (assassin): hero style `sickle` (ember and frost blades, ribbons to match), `twoMoons` circle, skill Crescent Hooks, art Execution Vortex, mastery Ember and Frost. Handed out through `gear.eleven`.
+
+## 0.50
+- Sickles: card skill Crescent Hooks replaced by Moon Snare (`snare` event, two small two-colour circles on each foe). Nothing else changed.

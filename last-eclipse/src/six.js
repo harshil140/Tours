@@ -140,7 +140,7 @@
       if (e.k === 'art') { held.push(e); this.loose(run, e); }
       else if (e.k === 'ult' && String(e.id).startsWith('art_')) { held.push(e); this.h.up = .85; this.h.sw = null; this.sigil(k, run.x, run.y, HUE[k]); this.ringfx(run.x, run.y, 4, HUE[k], .6); this.light(run.x, run.y, 5, PAL[k], .9, .5); this.motes(run.x, run.y, 30, 2.2, C[k], { up: 2 }); }
       else if (e.k === 'fire' && k === 'voidorb') this.muzzle(e);
-      else if (e.k === 'hook' && k === 'mirrors') { held.push(e); const a = Math.atan2(run.y - e.y, run.x - e.x), R = .9; this.crescent(e.x - Math.cos(a) * R * .4, e.y - Math.sin(a) * R * .3, R, a + Math.PI, 2.6, e.hand ? -1 : 1, e.hand ? 'frost' : 'ember', .45, { width: .2, tail: .65 }); this.pounce(e.x, e.y, run.x, run.y, e.hand ? [[.45, .8, 1], [.2, .45, .9]] : [[1, .62, .25], [.85, .3, .08]]); }
+      else if (e.k === 'snare' && k === 'mirrors') { held.push(e); this.twoMoons(e.x, e.y, 1.05, e.a, .46); this.twoMoons(e.x, e.y, .62, -e.a, .38); this.motes(e.x, e.y - .25, 4, .6, [1, .66, .35]); this.motes(e.x, e.y - .25, 4, .6, [.6, .85, 1]); }
       else if (e.k === 'wheel2' && k === 'mirrors') { held.push(e); this.twoMoons(e.x, e.y, e.r, -.6, .65); }
       else if (e.k === 'rake' && k === 'tonfa') { held.push(e); this.rake(e.x, e.y, e.a, 1.6); }
       else if (e.k === 'anchor' && k === 'kusari' && !e.pal) { held.push(e); this.claw(e); }
@@ -203,8 +203,6 @@
     if (W.t >= W.next) { W.next += .11; const a = W.t * 7.5, R = W.r * (1 - .18 * W.t / 1.7); this.twoMoons(run.x, run.y, R, a, .34); this.twoMoons(run.x, run.y, R * .6, -a * 1.2, .3); }
     if (Math.random() < dt * 40) { const a = rand(0, TAU), r = W.r * rand(.7, 1.15); this.bit('dot', run.x + Math.cos(a) * r, run.y - .2 + Math.sin(a) * r * .8, { c: Math.random() < .5 ? [1, .62, .25] : [.55, .85, 1], vx: -Math.cos(a) * r * 1.6 - Math.sin(a) * 2, vy: -Math.sin(a) * r * 1.3 + Math.cos(a) * 1.6, size: rand(.08, .15), end: 0, life: .5, add: 1 }); }
   };
-  /* a hook drawn home: a trail of sparks from the foe back to the hero */
-  V.pounce = function (x0, y0, x1, y1, two) { for (let i = 1; i < 26; i++) { const t = i / 26; this.bit('dot', x0 + (x1 - x0) * t, y0 + (y1 - y0) * t - .4 - Math.sin(t * Math.PI) * .5, { c: two[i % 2], vx: rand(-.2, .2), vy: rand(-.4, 0), size: .1 + .26 * (1 - t), end: 0, life: .12 + .2 * (1 - t), add: .55 }); } };
   /* petals that drift off the fans */
   V.leaf_ = function (x, y, n, a) { if (this.calm) n = Math.ceil(n / 2); for (let i = 0; i < n; i++) { const b = a + rand(-1.2, 1.2) + (n > 12 ? i * TAU / n : 0), v = rand(1.6, 3.6); this.bit(i % 3 ? 'petal' : 'spark', x + rand(-.3, .3), y + rand(-.3, .3), { c: i % 2 ? [.82, .55, 1] : [1, .72, .92], vx: Math.cos(b) * v, vy: Math.sin(b) * v * .8 - .3, drag: 2.2, size: rand(.2, .42), end: 0, life: rand(.5, .95), add: .7, spin: rand(-7, 7) }); } };
   /* the mark on the ground as a great art is called: each weapon draws its own */

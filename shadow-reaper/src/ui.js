@@ -6,9 +6,31 @@ import { ABILITIES } from './abilities.js';
 import { RARITY, BY_ID, UPGRADES, synergies } from './upgrades.js';
 import { MODES, today } from './game.js';
 import { TILE, T, walkable } from './gen.js';
+import { SQUASH } from './rig.js';
+import { ART } from './assets.js';
+import sheets from './art/sprites.json';
+import weaponFrames from './art/weapons.json';
 import { writeSave, defaultSave } from './core.js';
 
 const $ = (s) => document.querySelector(s);
+const MODE_ICON = { standard: 'step', endless: 'eclipse', daily: 'star', ghost: 'phantom', speed: 'time', random: 'swap', risk: 'skull' };
+
+// a painted weapon cut out of its atlas, laid at a slant for the arsenal
+function weaponArt(id, color) {
+  const f = weaponFrames[id];
+  if (!f) return `<div class="weapon-art">${icon('attack')}</div>`;
+  const [x, y, w, h] = f;
+  const c = document.createElement('canvas');
+  c.width = 220;
+  c.height = 150;
+  const g = c.getContext('2d');
+  g.translate(110, 75);
+  g.rotate(1.05);
+  const k = Math.min(1, 220 / h);
+  g.drawImage(ART.weapons, x, y, w, h, (-w * k) / 2, (-h * k) / 2, w * k, h * k);
+  return `<img class="weapon-art" style="--c:${color}" alt="" src="${c.toDataURL()}">`;
+}
+
 const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 export const UNLOCKS = {
@@ -46,10 +68,13 @@ export class UI {
       this.actions?.[b.dataset.act]?.(b.dataset.arg, b);
     });
     this.els.pauseBtn.addEventListener('click', () => this.game.pause());
+    this.els.minimap.addEventListener('click', () => this.showMap());
     addEventListener('keydown', (e) => {
       if ((e.code === 'Escape' || e.code === 'KeyP') && this.paused && !e.repeat) {
         e.stopImmediatePropagation();
         this.unpause();
+      } else if (e.code === 'KeyM' && !e.repeat && this.game.state === 'play') {
+        this.showMap();
       } else if (this.cardKeys && /^Digit[123]$/.test(e.code)) this.cardKeys(+e.code.slice(5) - 1);
     }, true);
     this.applySettings();
@@ -94,18 +119,17 @@ export class UI {
   menu() {
     const s = this.save;
     const g = this.game;
+    const embers = Array.from({ length: 16 }, (_, i) => `<i style="left:${(i * 61) % 100}%;animation-duration:${7 + (i % 5) * 2}s;animation-delay:-${(i * 1.7) % 11}s"></i>`).join('');
+    const dock = [['Arsenal', 'weapons', 'blade'], ['Abilities', 'abilities', 'eclipse'], ['Records', 'stats', 'star'], ['Settings', 'settings', 'swap'], ['Guide', 'tutorial', 'hand']];
     this.open(`
-      <div class="title"><h1>SHADOW REAPER</h1><p>the dark remembers its master</p></div>
-      <nav class="menu">
+      <div class="embers">${embers}</div>
+      <div class="title"><h1>SHADOW REAPER</h1><div class="rule">&#9670;</div><p>The dark remembers its master</p></div>
+      <nav class="menu home">
         ${this.btn('Play', 'play', '', 'primary')}
-        ${this.btn(s.run ? `Continue · mission ${s.run.depth + 1}` : 'Continue', 'cont', '', '', !s.run)}
-        ${this.btn('Weapons', 'weapons')}
-        ${this.btn('Abilities', 'abilities')}
-        ${this.btn('Statistics', 'stats')}
-        ${this.btn('Settings', 'settings')}
-        ${this.btn('Tutorial', 'tutorial')}
+        ${s.run ? this.btn(`Continue · mission ${s.run.depth + 1}`, 'cont', '', 'wide') : ''}
+        <div class="dock">${dock.map(([name, act, ic]) => this.btn(`${icon(ic)}<span>${name}</span>`, act)).join('')}</div>
       </nav>
-      <div class="essence">${icon('drop')} ${s.essence} essence · ${WEAPONS[s.weapon].name}</div>`, {
+      <div class="essence"><span>${icon('drop')} ${s.essence} essence</span><span>${WEAPONS[s.weapon].name}</span></div>`, {
       menu: () => this.menu(),
       play: () => (s.tutorialSeen ? this.modes() : this.tutorial(true)),
       cont: () => { this.close(); g.continueRun(); },
@@ -124,7 +148,7 @@ export class UI {
       : k === 'endless' && s.stats.bestEndless ? `Deepest: ${s.stats.bestEndless}`
       : k === 'ghost' && s.records.ghost ? `Completed ${s.records.ghost}×` : '';
     this.open(this.page('Choose your hunt', `<div class="grid">${Object.entries(MODES).map(([k, m]) => `
-      <button class="tile" data-act="go" data-arg="${k}"><b>${m.name}</b><span>${m.desc}</span><em>${rec(k)}</em></button>`).join('')}</div>
+      <button class="tile mode" data-act="go" data-arg="${k}">${icon(MODE_ICON[k] ?? 'star')}<div><b>${m.name}</b><span>${m.desc}</span><em>${rec(k)}</em></div></button>`).join('')}</div>
       <p class="note">Weapon: <b>${WEAPONS[s.weapon].name}</b> · Starting ability: <b>${ABILITIES[s.ability].name}</b></p>`), {
       menu: () => this.menu(),
       go: (mode) => { this.close(); this.game.startRun(mode); },
@@ -137,7 +161,7 @@ export class UI {
       const owned = s.weapons.includes(id);
       const sel = s.weapon === id;
       const col = '#' + w.color.toString(16).padStart(6, '0');
-      return `<div class="tile ${sel ? 'sel' : ''}" style="--c:${col}"><b>${w.name}</b><span>${w.desc}</span>
+      return `<div class="tile ${sel ? 'sel' : ''}" style="--c:${col}">${weaponArt(id, col)}<b>${w.name}</b><span>${w.desc}</span>
         <span class="bars">Damage ${this.bar(w.moves[0].dmg / 40)} Speed ${this.bar(0.25 / w.moves[0].dur * w.speed)} Reach ${this.bar(w.ranged ? 1 : w.reach / 118)} Stealth ${this.bar(w.stealth / 5)}</span>
         <span><i>+ ${w.strength}</i><i>− ${w.weakness}</i></span><span>${w.special}</span><span>Mastery: ${w.upgrade.name} — ${w.upgrade.desc}</span>
         ${owned ? this.btn(sel ? 'Equipped' : 'Equip', 'equip', id, sel ? 'primary' : '') : this.btn(`Unlock · ${w.cost}`, 'buy', id, '', s.essence < w.cost)}</div>`;
@@ -299,8 +323,62 @@ export class UI {
     this.hudEl.classList.toggle('on', on);
     this.els.debug.textContent = '';
     this.els.boss.classList.remove('on');
+    this.els.compass.classList.remove('on');
     this.cache = {};
     this.seen = null;
+    if (on) this.portrait();
+  }
+
+  // the hero's head and shoulders, cut from the first walk frame
+  portrait() {
+    const g = this.els.portrait.getContext('2d');
+    const { ax, ay, tall } = sheets.reaper;
+    g.clearRect(0, 0, 96, 96);
+    g.save();
+    g.beginPath();
+    g.arc(48, 48, 48, 0, 7);
+    g.clip();
+    g.drawImage(ART.reaper, ax - 26, ay - tall - 4, 72, 72, 0, 0, 96, 96);
+    g.restore();
+  }
+
+  // an arrow at the screen's edge toward whatever the mission wants next
+  compass(g) {
+    const el = this.els.compass;
+    const p = g.player;
+    const m = g.mission;
+    let goals = [];
+    if (m.done) goals = [g.level.exit];
+    else goals = [...m.items.filter((i) => !i.taken && i.alive !== false), ...g.enemies.filter((e) => e.alive && e.target)];
+    let best = null;
+    for (const o of goals) if (!best || Math.hypot(o.x - p.x, o.y - p.y) < Math.hypot(best.x - p.x, best.y - p.y)) best = o;
+    const { world, app } = g.scene;
+    const { width, height } = app.screen;
+    const k = world.scale.x;
+    const sx = best && world.position.x + best.x * k;
+    const sy = best && world.position.y + best.y * SQUASH * k;
+    const away = best && (sx < 30 || sx > width - 30 || sy < 30 || sy > height - 30);
+    el.classList.toggle('on', !!away);
+    if (!away) return;
+    const a = Math.atan2(sy - height / 2, sx - width / 2);
+    el.style.color = m.done ? '#63ffc8' : '#ffd060';
+    el.style.transform = `translate(${width / 2 + Math.cos(a) * width * 0.3}px, ${height / 2 + Math.sin(a) * height * 0.3}px) rotate(${a}rad)`;
+  }
+
+  showMap() {
+    const g = this.game;
+    if (g.state !== 'play') return;
+    g.state = 'paused';
+    this.audio.target = 0;
+    const { level } = g;
+    const k = Math.floor(Math.min(1800 / level.w, 1100 / level.h));
+    const key = (c, name) => `<span><i style="background:${c}"></i>${name}</span>`;
+    this.open(`<div class="mapbox"><canvas width="${level.w * k}" height="${level.h * k}"></canvas>
+      <div class="legend">${key('#fff', 'You')}${key('#ffcc40', 'Objective')}${key('#ff5060', 'Foe')}${key('#50ffc0', 'Rift')}${key('#4a7ac0', 'Water')}${key('#3f9060', 'Tall grass')}${this.btn('Close', 'resume')}</div></div>`, {
+      resume: () => this.unpause(),
+    });
+    this.paused = true;
+    this.drawMap(this.screen.querySelector('canvas').getContext('2d'), g);
   }
 
   toast(text) {
@@ -375,6 +453,7 @@ export class UI {
       e.upgrades.innerHTML = Object.entries(g.run.upgrades).map(([id, n]) => `<i style="color:${RARITY[BY_ID[id].rarity].color}" title="${BY_ID[id].name}">●${n > 1 ? n : ''}</i>`).join('');
     });
     this.hints(g);
+    this.compass(g);
     this.mapTick = (this.mapTick ?? 0) + 1;
     if (this.mapTick % 6 === 0 || !this.seen) this.minimap(g);
   }
@@ -405,30 +484,61 @@ export class UI {
         if (i >= 0 && i < this.seen.length) this.seen[i] = 1;
       }
     }
+    this.drawMap(c, g);
+  }
+
+  // rooms with drawn walls, what has been explored, and who is known to be there
+  drawMap(c, g) {
+    const { level, player: p } = g;
+    const cv = c.canvas;
     const k = Math.min(cv.width / level.w, cv.height / level.h);
+    const ox = (cv.width - level.w * k) / 2;
+    const oy = (cv.height - level.h * k) / 2;
+    const open = (x, y) => x >= 0 && y >= 0 && x < level.w && y < level.h && walkable(level.tiles[y * level.w + x]);
     c.clearRect(0, 0, cv.width, cv.height);
+    const walls = [new Path2D(), new Path2D()];
     for (let y = 0; y < level.h; y++) {
       for (let x = 0; x < level.w; x++) {
-        const t = level.tiles[y * level.w + x];
-        if (!walkable(t)) continue;
-        c.fillStyle = !this.seen[y * level.w + x] ? 'rgba(120,110,160,0.14)' : t === T.GRASS ? '#2f6a48' : t === T.WATER ? '#2c4f80' : '#6c6590';
-        c.fillRect(x * k, y * k, k + 0.3, k + 0.3);
+        if (!open(x, y)) continue;
+        const i = y * level.w + x;
+        const t = level.tiles[i];
+        const seen = this.seen?.[i];
+        c.fillStyle = !seen ? '#241d3c' : t === T.GRASS ? '#2f6e4c' : t === T.WATER ? '#33609c' : (x + y) % 2 ? '#8a7a66' : '#927f6a';
+        const px = ox + x * k;
+        const py = oy + y * k;
+        c.fillRect(px, py, k + 0.6, k + 0.6);
+        const path = walls[seen ? 1 : 0];
+        for (const [dx, dy, ax, ay, bx, by] of [[0, -1, 0, 0, 1, 0], [0, 1, 0, 1, 1, 1], [-1, 0, 0, 0, 0, 1], [1, 0, 1, 0, 1, 1]]) {
+          if (open(x + dx, y + dy)) continue;
+          path.moveTo(px + ax * k, py + ay * k);
+          path.lineTo(px + bx * k, py + by * k);
+        }
       }
     }
-    const dot = (o, color, r = 2.4) => {
+    c.lineCap = 'round';
+    c.lineWidth = Math.max(1.5, k * 0.22);
+    c.strokeStyle = '#6a5c94';
+    c.stroke(walls[0]);
+    c.strokeStyle = '#f0d596';
+    c.stroke(walls[1]);
+    const r = Math.max(4, k * 0.55);
+    const dot = (o, color, size = 1) => {
       c.fillStyle = color;
+      c.strokeStyle = '#0a0612';
+      c.lineWidth = r * 0.35;
       c.beginPath();
-      c.arc((o.x / TILE) * k, (o.y / TILE) * k, r, 0, 7);
+      c.arc(ox + (o.x / TILE) * k, oy + (o.y / TILE) * k, r * size, 0, 7);
+      c.stroke();
       c.fill();
     };
     for (const e of g.enemies) {
       if (!e.alive) continue;
-      const known = this.seen[Math.floor(e.y / TILE) * level.w + Math.floor(e.x / TILE)];
-      if (e.target) dot(e, '#ffcc40', 3.2);
-      else if (known) dot(e, e.state === 'combat' ? '#ff4050' : '#b05a6a', 1.8);
+      const known = this.seen?.[Math.floor(e.y / TILE) * level.w + Math.floor(e.x / TILE)];
+      if (e.target) dot(e, '#ffcc40', 1.4);
+      else if (known) dot(e, e.state === 'combat' ? '#ff3048' : '#ff7080', 0.8);
     }
-    for (const i of g.mission.items) if (!i.taken && i.alive !== false) dot(i, '#ffcc40', 3.2);
-    dot(level.exit, g.mission.done ? '#50ffc0' : '#55607a', 3);
-    dot(p, '#ffffff', 3);
+    for (const i of g.mission.items) if (!i.taken && i.alive !== false) dot(i, '#ffcc40', 1.4);
+    dot(level.exit, g.mission.done ? '#50ffc0' : '#7a86a8', 1.3);
+    dot(p, '#ffffff', 1.2);
   }
 }

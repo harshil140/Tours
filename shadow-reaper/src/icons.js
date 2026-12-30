@@ -28,8 +28,17 @@ const P = {
   blade: 'M20 2l-1 7L9 19l-4-4L15 5zM4 16l4 4-3 3-4-4z',
 };
 
+// the attack button's emblem: the Reaper's two curved daggers, crossed
+const KNIFE = `<path d="M29 41C26.500 28 28.500 15 39 3c-2 9 .500 15-.500 22-.500 6-2.500 10-2.500 16z" fill="url(#steel)" stroke="#2a1150" stroke-width="1"/>
+<path d="M31.500 39C30 28 32 18 37 8" fill="none" stroke="#fff" stroke-width=".900" opacity=".85"/>
+<path d="M22 39.500q10 4 21 0l-2 5q-8.500-2-17 0z" fill="url(#gilt)" stroke="#3a2608" stroke-width=".800"/>
+<rect x="29.500" y="43.500" width="6" height="11" rx="2" fill="#241536" stroke="#c9a25e" stroke-width=".800"/>
+<circle cx="32.500" cy="57" r="3.200" fill="url(#gilt)" stroke="#3a2608" stroke-width=".800"/>`;
+const EMBLEM = `<svg viewBox="0 0 64 64" aria-hidden="true">
+<g transform="rotate(42 32 32)">${KNIFE}</g><g transform="translate(64 0) scale(-1 1) rotate(42 32 32)">${KNIFE}</g></svg>`;
+
 export const icon = (name, color = 'currentColor') =>
-  `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="${color}" fill-rule="evenodd" d="${P[name] ?? P.star}"/></svg>`;
+  name === 'attack' && color === 'currentColor' ? EMBLEM : `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="${color}" fill-rule="evenodd" d="${P[name] ?? P.star}"/></svg>`;
 
 const CARD_ICON = {
   vitality: 'heart', reservoir: 'drop', edge: 'blade', swift: 'boot', siphon: 'drop', hush: 'boot', quickreturn: 'dagger',

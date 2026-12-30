@@ -1,7 +1,7 @@
 # Turns the supplied paintings into small game-ready WebP files in src/art.
 # Usage: python3 -I tools/prepare-art.py <folder with floor.png, wall.png, ...>
 import sys, os
-from PIL import Image, ImageChops
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 SRC = sys.argv[1]
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'art')
@@ -69,4 +69,11 @@ save(wall.crop((0, int(h * 0.43), w, int(h * 0.73))).resize((624, 125), Image.LA
 cutout('sarcophagus', 256)
 cutout('statue', 144)
 cutout('column', 128)
-save(load('title').convert('RGB').resize((1280, 720), Image.LANCZOS), 'title', 74)
+title = load('title').convert('RGB').resize((1600, 900), Image.LANCZOS)
+# paint over the generator's watermark with the stonework beside it
+box = (1404, 710, 1514, 820)
+donor = title.crop((box[0] + 84, box[1] - 6, box[2] + 84, box[3] - 6))
+hole = Image.new('L', donor.size, 0)
+ImageDraw.Draw(hole).ellipse((6, 6, 104, 104), fill=255)
+title.paste(donor, box, hole.filter(ImageFilter.GaussianBlur(5)))
+save(title.filter(ImageFilter.UnsharpMask(radius=1.6, percent=70, threshold=2)), 'title', 80)

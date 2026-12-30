@@ -44,7 +44,8 @@ async function bundle() {
   const html = readFileSync('src/index.html', 'utf8')
     .replace('/*BOOT*/', () => readFileSync('src/boot.js', 'utf8'))
     .replace('/*ART*/', () => art)
-    .replace('/*CSS*/', () => readFileSync('src/styles.css', 'utf8'))
+    .replace('/*CSS*/', () => ['styles', 'theme'].map((f) => readFileSync(`src/${f}.css`, 'utf8')).join('\n')
+      .replace(/url\((fonts\/[^)]+)\)/g, (_, f) => `url(data:font/woff2;base64,${readFileSync(`src/${f}`).toString('base64')})`))
     .replace('/*JS*/', () => js);
   mkdirSync('dist', { recursive: true });
   writeFileSync('dist/index.html', html);

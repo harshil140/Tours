@@ -26,7 +26,6 @@ The hero has whole painted frames with the daggers; with other weapons the joint
 
 1. Painted frames for the other weapons, so switching keeps the solid hero.
 2. Up and down facing for characters.
-3. An on-screen arrow pointing to the objective or extraction rift.
-4. Turn the text tutorial into a short playable one.
-5. A real play-through of the boss fights and difficulty tuning on a phone.
+3. Turn the text tutorial into a short playable one.
+4. A real play-through of the boss fights and difficulty tuning on a phone.
 

@@ -162,24 +162,34 @@ h1{font-size:1.9rem;font-weight:700;letter-spacing:-.02em}h2{font-size:1.2rem;fo
       await new Promise(r => setTimeout(r, 60)); let pic = null, r = null, seen = null, why = '';
       try { pic = await this.picture(f); r = this.local(pic); } catch (e) { console.warn(e); }
       const gone = () => job !== this.job || this.screen !== 'read'; if (gone()) return;
-      const ask = pic && await this.claude(); if (gone()) return;
+      const ask = pic && await this.claude(); if (gone()) return; if (pic && !ask) why = this.nope;
       if (ask) {
         $('#saying').textContent = 'Claude is reading your sudoku…'; $('#own').hidden = false;
         try { seen = await this.byClaude(ask, pic, stop.signal); } catch (e) {
           if (e.code !== 'cancelled') console.warn(e.code, e.message);
-          why = e.code === 'not_granted' ? 'Claude was not allowed, so the phone read it.' : e.code === 'rate_limited' ? 'Claude is busy or your usage limit is reached, so the phone read it.' : e.code === 'cancelled' ? '' : 'Claude could not read it, so the phone did.';
+          why = e.code === 'not_granted' ? 'it was not allowed (not_granted). Reload the page and tap Allow' : e.code === 'rate_limited' ? 'it is busy or your usage limit is reached (rate_limited)' : e.code === 'cancelled' ? 'you chose to read without it' : 'it could not read the picture (' + (e.code || 'unknown') + ')';
         }
         if (gone()) return;
       }
       if (seen) { if (seen.grid.filter(Boolean).length < 5) { this.home(); this.toast('Claude found no sudoku in that picture. Try again with the whole grid in it.'); return; } const unique = SU.solve(seen.grid, 2).length === 1; const doubt = new Set([...seen.unsure, ...SU.clashes(seen.grid)]); /* the small cut-outs of the photo are only shown if the phone saw the grid the same way up */
-        let same = false; if (r && r.n >= 5) { const own = SU.mend(r.p).grid; same = seen.grid.filter((d, k) => d && own[k] === d).length >= .7 * seen.grid.filter(Boolean).length; } this.check(seen.grid, doubt, same ? r : { claude: true }, unique); return; }
-      if (!r || r.n < 5) { this.home(); this.toast('No sudoku found. Take the photo from straight above, with the whole grid in it.'); return; } const m = SU.mend(r.p); this.check(m.grid, m.doubt, r, m.ok); if (why) this.toast(why);
+        let same = false; if (r && r.n >= 5) { const own = SU.mend(r.p).grid; same = seen.grid.filter((d, k) => d && own[k] === d).length >= .7 * seen.grid.filter(Boolean).length; } this.check(seen.grid, doubt, same ? r : { claude: true }, unique); this.said('Read by Claude.'); return; }
+      const note = why ? 'Read on the phone, not by Claude: ' + why + '.' : '';
+      if (!r || r.n < 5) { this.home(); this.toast('No sudoku found. Take the photo from straight above, with the whole grid in it.' + (why ? ' Claude was not used: ' + why + '.' : '')); return; } const m = SU.mend(r.p); this.check(m.grid, m.doubt, r, m.ok); this.said(note);
     },
+    /* a line on the check screen that stays */
+    said(t) { if (!t) return; const p = document.createElement('p'); p.className = 'dim'; p.id = 'who'; p.style.textAlign = 'center'; p.style.fontSize = '.85rem'; p.textContent = t; $('.bar').after(p); },
     /* the picture, small enough to work with */
     async picture(f) { const u = URL.createObjectURL(f), im = new Image(); try { im.src = u; await im.decode(); const k = Math.min(1, Math.sqrt(3.2e6 / (im.naturalWidth * im.naturalHeight))), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k)); const x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height); return c; } finally { URL.revokeObjectURL(u); } },
     local(c) { const w = c.width, h = c.height, d = c.getContext('2d').getImageData(0, 0, w, h).data, g = new Uint8Array(w * h); for (let i = 0; i < g.length; i++) g[i] = d[i * 4] * .3 + d[i * 4 + 1] * .59 + d[i * 4 + 2] * .11; return SU.eye.read(g, w, h); },
     /* Claude, only where the page is opened through its claude.ai link; null anywhere else */
-    async claude() { try { if (!window.claude || !window.claude.use) return null; const ask = await window.claude.use('sample'); if (!ask) return null; const l = await ask.limits(); return l.images ? ask : null; } catch (e) { console.warn(e); return null; } },
+    async claude() {
+      this.nope = '';
+      try {
+        if (!window.claude || !window.claude.use) { this.nope = 'this is not the claude.ai link (the Android app and saved copies cannot use Claude)'; return null; }
+        const ask = await window.claude.use('sample'); if (!ask) { this.nope = 'this view does not let the page use Claude. Open the link signed in, in your browser'; return null; }
+        const l = await ask.limits(); if (!l.images) { this.nope = 'this view cannot send pictures to Claude'; return null; } return ask;
+      } catch (e) { console.warn(e); this.nope = 'it did not start (' + ((e && (e.code || e.message)) || 'unknown') + ')'; return null; }
+    },
     async byClaude(ask, pic, signal) {
       const photo = await new Promise(r => pic.toBlob(r, 'image/jpeg', .92));
       const a = await ask.json(`The picture is a photo of a sudoku, for example from a newspaper. Copy its printed starting digits.

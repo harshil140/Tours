@@ -24,9 +24,9 @@ export const TYPES = {
   shield: { name: 'Shield Guardian', hp: 84, speed: 62, range: 270, fov: 1.0, hear: 0.9, reach: 48, shield: true, turn: 2.6, poise: 1.5, moves: [M.bash, M.thrust], weapon: weapon('sword', 20, 0xffd070), style: look({ body: 0x55483a, pauldron: 0x7a6848, hood: 0x6a5a40, head_style: 'helm', trim: 0xe0c070, shield: true, bulk: 1.2, scale: 1.08, sheet: 'pavise', height: 70, outline: 0x8a3446}) },
   beast: { name: 'Shade Hound', hp: 38, speed: 150, range: 230, fov: 1.2, hear: 1.6, scent: 74, reach: 40, beast: true, moves: [M.bite], weapon: null, style: look({ beast: true, body: 0x2a2030, legs: 0x1c1422, hood: 0x32243a, trim: 0x8a50c0, eye: 0xff4050, scale: 0.95, sheet: 'hound', height: 38, sprawl: true, stride: 1.4, tint: 0xc8b4d8, outline: 0x6a2a6a}) },
 
-  king: { name: 'The Hollow King', title: 'Sovereign of the empty throne', hp: 900, speed: 72, range: 340, fov: 1.4, hear: 1, reach: 74, boss: true, poise: 7, moves: [M.overhead, M.slash, M.thrust], weapon: weapon('scythe', 34, 0x9a70ff, 'two', { r: [8, 7, 25], rp: 55 }), style: look({ body: 0x2e2a48, legs: 0x201c34, arms: 0x3a3458, hood: 0x8a84a8, face: 0x06040c, pauldron: 0x5a5280, cloak: 0x1a1430, eye: 0xb890ff, trim: 0xd8b45a, head_style: 'crown', bulk: 1.12, scale: 1.55, paint: 'king', cape: 0.9, lift: 6, stride: 1.12, outline: 0x6a44b0 }) },
-  executioner: { name: 'The Crimson Executioner', title: 'He relights what you extinguish', hp: 1050, speed: 84, range: 340, fov: 1.3, hear: 1, reach: 76, boss: true, poise: 8, charger: true, moves: [M.overhead, M.slash], weapon: weapon('hammer', 30, 0xff4a38, 'two', { r: [8, 8, 23], rp: 45 }), style: look({ body: 0x5a1c1c, legs: 0x2c1010, arms: 0x74382c, hood: 0x40100e, cloak: null, eye: 0xffd040, trim: 0xff7040, spikes: true, head_style: 'horns', bulk: 1.55, scale: 1.6, sheet: 'colossus', height: 104, outline: 0xa03020}) },
-  mirror: { name: 'The Mirror Assassin', title: 'Your reflection, unchained', hp: 780, speed: 150, range: 360, fov: 2.2, hear: 1.3, nightEyes: 0.7, reach: 58, boss: true, poise: 6, evade: 0.3, moves: [M.flurry, M.thrust, M.slash], weapon: weapon('mirror', 24, 0xe8e0ff, 'dual', { l: [6, -10, 25] }), style: look({ body: 0xb8b4d0, legs: 0x6c6888, arms: 0x8884a0, hood: 0xd8d4f0, cloak: 0x807aa8, face: 0x14101c, eye: 0xff3060, trim: 0xffffff, scale: 1.2, paint: 'hero', lift: 6, stride: 1.12, tint: 0xf0ecff, outline: 0xc02850}) },
+  king: { name: 'The Hollow King', title: 'Sovereign of the empty throne', hp: 760, speed: 72, range: 340, fov: 1.4, hear: 1, reach: 74, boss: true, poise: 7, moves: [M.overhead, M.slash, M.thrust], weapon: weapon('scythe', 34, 0x9a70ff, 'two', { r: [8, 7, 25], rp: 55 }), style: look({ body: 0x2e2a48, legs: 0x201c34, arms: 0x3a3458, hood: 0x8a84a8, face: 0x06040c, pauldron: 0x5a5280, cloak: 0x1a1430, eye: 0xb890ff, trim: 0xd8b45a, head_style: 'crown', bulk: 1.12, scale: 1.55, paint: 'king', cape: 0.9, lift: 6, stride: 1.12, outline: 0x6a44b0 }) },
+  executioner: { name: 'The Crimson Executioner', title: 'He relights what you extinguish', hp: 780, speed: 80, range: 340, fov: 1.3, hear: 1, reach: 76, boss: true, poise: 8, charger: true, moves: [M.overhead, M.slash], weapon: weapon('hammer', 30, 0xff4a38, 'two', { r: [8, 8, 23], rp: 45 }), style: look({ body: 0x5a1c1c, legs: 0x2c1010, arms: 0x74382c, hood: 0x40100e, cloak: null, eye: 0xffd040, trim: 0xff7040, spikes: true, head_style: 'horns', bulk: 1.55, scale: 1.6, sheet: 'colossus', height: 104, outline: 0xa03020}) },
+  mirror: { name: 'The Mirror Assassin', title: 'Your reflection, unchained', hp: 620, speed: 142, range: 360, fov: 2.2, hear: 1.3, nightEyes: 0.7, reach: 58, boss: true, poise: 6, evade: 0.3, moves: [M.flurry, M.thrust, M.slash], weapon: weapon('mirror', 24, 0xe8e0ff, 'dual', { l: [6, -10, 25] }), style: look({ body: 0xb8b4d0, legs: 0x6c6888, arms: 0x8884a0, hood: 0xd8d4f0, cloak: 0x807aa8, face: 0x14101c, eye: 0xff3060, trim: 0xffffff, scale: 1.2, paint: 'hero', lift: 6, stride: 1.12, tint: 0xf0ecff, outline: 0xc02850}) },
 };
 
 export const TRAITS = ['cautious', 'aggressive', 'curious', 'disciplined', 'distractible', 'protective', 'fearful'];
@@ -45,7 +45,7 @@ export class Enemy {
     this.y = y;
     this.vx = this.vy = 0;
     this.radius = def.boss ? 15 : def.beast ? 11 : 10;
-    const tough = 1 + game.depth * (def.boss ? 0.1 : 0.12);
+    const tough = 1 + game.depth * (def.boss ? 0.03 : 0.12);
     this.maxHp = Math.round(def.hp * tough * (opts.hpMul ?? 1));
     this.hp = this.maxHp;
     this.facing = rng.range(-Math.PI, Math.PI);
@@ -491,7 +491,7 @@ export class Enemy {
 
   startAction(move) {
     this.rig.startMove(move);
-    const speed = (this.trait === 'aggressive' ? 1.12 : 1) * (this.def.boss ? 1 + (this.phase - 1) * 0.18 : 1);
+    const speed = (this.trait === 'aggressive' ? 1.12 : 1) * (this.def.boss ? 1 + (this.phase - 1) * 0.1 : 1);
     this.action = { move, t: 0, speed, done: false };
   }
 
@@ -525,7 +525,7 @@ export class Enemy {
           ac.done = true;
           const x = t?.x ?? this.x + Math.cos(this.facing) * 140;
           const y = t?.y ?? this.y + Math.sin(this.facing) * 140;
-          g.explode(x, y, 56, m.dmg * 2, def.weapon.color);
+          g.explode(x, y, 56, m.dmg * (def.boss ? 1.4 : 2), def.weapon.color);
         }
       } else if (!ac.marked && ac.t >= 0.3 && t) {
         ac.marked = true;
@@ -540,7 +540,7 @@ export class Enemy {
         const d = Math.hypot(v.x - this.x, v.y - this.y);
         if (d > reach + v.radius) continue;
         if (d > 18 && Math.abs(angDiff(this.facing, Math.atan2(v.y - this.y, v.x - this.x))) > arc) continue;
-        const dmg = m.dmg * g.mods.enemyDmg * (def.boss ? 1.3 : 1);
+        const dmg = m.dmg * this.power;
         if (v === g.player) {
           if (v.hurt(dmg, this)) ac.done = true;
         } else {
@@ -561,9 +561,15 @@ export class Enemy {
     }
     if (ac.t >= 1) {
       this.action = null;
-      const base = def.boss ? 0.9 - this.phase * 0.15 : def.ranged ? 1.1 : def.spell ? 1.8 : 0.9;
+      const base = def.boss ? 1.2 - this.phase * 0.14 : def.ranged ? 1.1 : def.spell ? 1.8 : 0.9;
       this.cool = base * (this.trait === 'aggressive' ? 0.7 : 1) + g.rng.range(0, 0.5);
     }
+  }
+
+  // damage multiplier: guardians barely grow with depth, they are big enough
+  get power() {
+    const d = this.game.mods.enemyDmg;
+    return this.def.boss ? 1.05 * (1 + (d - 1) * 0.25) : d;
   }
 
   // ---------- possession ----------
@@ -647,7 +653,7 @@ export class Enemy {
         this.vy = Math.sin(c.a) * 430;
         g.scene.burst(this.x, this.y, 0xff5030, 2, { z: 6 });
         const p = g.player;
-        if (!c.done && Math.hypot(p.x - this.x, p.y - this.y) < 34) c.done = p.hurt(24 * g.mods.enemyDmg, this);
+        if (!c.done && Math.hypot(p.x - this.x, p.y - this.y) < 34) c.done = p.hurt(18 * this.power, this);
         if (hit) {
           this.charging = null;
           this.stun(3.2);
@@ -660,7 +666,7 @@ export class Enemy {
       return;
     }
     if (this.skill > 0 || this.action) return;
-    this.skill = 7.5 - this.phase;
+    this.skill = 9 - this.phase;
     const t = this.lastSeen;
     if (this.type === 'executioner') {
       this.charging = { a: Math.atan2(t.y - this.y, t.x - this.x), t: 0 };

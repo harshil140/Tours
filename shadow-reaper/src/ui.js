@@ -13,7 +13,7 @@ import weaponFrames from './art/weapons.json';
 import { writeSave, defaultSave } from './core.js';
 
 const $ = (s) => document.querySelector(s);
-const MODE_ICON = { standard: 'step', endless: 'eclipse', daily: 'star', ghost: 'phantom', speed: 'time', random: 'swap', risk: 'skull' };
+const MODE_ICON = { standard: 'step', wild: 'swap', endless: 'eclipse', daily: 'star', ghost: 'phantom', speed: 'time', random: 'swap', risk: 'skull' };
 
 // a painted weapon cut out of its atlas, laid at a slant for the arsenal
 function weaponArt(id, color) {
@@ -145,6 +145,7 @@ export class UI {
     const s = this.save;
     const rec = (k) => k === 'daily' && s.records['daily-' + today()] ? `Best today: ${s.records['daily-' + today()]} missions`
       : k === 'speed' && s.records.speed ? `Record ${fmt(s.records.speed)}`
+      : k === 'wild' && s.stats.bestWild ? `Highest level: ${s.stats.bestWild}`
       : k === 'endless' && s.stats.bestEndless ? `Deepest: ${s.stats.bestEndless}`
       : k === 'ghost' && s.records.ghost ? `Completed ${s.records.ghost}×` : '';
     this.open(this.page('Choose your hunt', `<div class="grid">${Object.entries(MODES).map(([k, m]) => `
@@ -414,7 +415,7 @@ export class UI {
     this.set('hp', Math.ceil(p.hp) + '/' + s.maxHp, (v) => { e.hpText.textContent = v; e.hpFill.style.width = (p.hp / s.maxHp) * 100 + '%'; });
     this.set('en', Math.floor(p.energy) + '/' + s.maxEnergy, (v) => { e.enText.textContent = v; e.enFill.style.width = (p.energy / s.maxEnergy) * 100 + '%'; });
     this.set('obj', g.mission.text, (v) => (e.objective.textContent = v));
-    this.set('info', `Mission ${g.run.depth + 1}${g.run.mode === 'endless' ? '' : '/6'} · ${p.weapon.name}${g.modifierNames.length ? ' · ' + g.modifierNames.join(', ') : ''}`, (v) => (e.info.textContent = v));
+    this.set('info', `${g.run.mode === 'wild' ? `Level ${g.run.depth + 1} · ${g.mission.band}` : `Mission ${g.run.depth + 1}${g.run.mode === 'endless' ? '' : '/6'}`} · ${p.weapon.name}${g.modifierNames.length ? ' · ' + g.modifierNames.join(', ') : ''}`, (v) => (e.info.textContent = v));
     this.set('debugOff', g.debug, (v) => !v && (e.debug.textContent = ''));
 
     const state = g.enemies.some((x) => x.alive && x.ally <= 0 && x.state === 'combat') ? 'combat'

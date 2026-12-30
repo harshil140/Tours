@@ -62,7 +62,7 @@ Characters, scenery and relic art are painted pictures supplied for this game an
 | `src/body.js` | costumes: armour, coats, cloaks, hoods and helms |
 | `src/gear.js` | weapons and beasts |
 | `src/weapons.js` | weapon and attack data |
-| `src/abilities.js`, `src/upgrades.js`, `src/missions.js` | abilities, cards, objectives |
+| `src/abilities.js`, `src/upgrades.js`, `src/missions.js` | abilities, cards, objectives and Wild Hunt's enemy groups |
 | `src/gen.js`, `src/nav.js` | generation/validation, collision, line of sight, pathfinding |
 | `src/render.js`, `src/audio.js`, `src/input.js`, `src/ui.js`, `src/icons.js` | presentation and input |
 | `src/theme.css` | the look of menus, HUD and buttons |

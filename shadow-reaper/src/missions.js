@@ -1,5 +1,5 @@
 // Mission types, modifiers, level population and objective logic.
-import { TILE, nearestFloor, randomFloor } from './gen.js';
+import { TILE, nearestFloor, randomFloor, reachable } from './gen.js';
 import { SQUASH } from './rig.js';
 import { TAU } from './core.js';
 
@@ -42,6 +42,22 @@ export function pickType(rng, depth) {
   return 'guard';
 }
 
+// Wild Hunt: each level is held by one of these, [type, weight]
+export const WARBANDS = [
+  { name: 'Mixed Garrison', from: 0 },
+  { name: 'Hound Pack', from: 0, troops: [['beast', 5], ['guard', 2]] },
+  { name: 'Bowmen’s Roost', from: 0, troops: [['archer', 4], ['guard', 3]] },
+  { name: 'Iron Legion', from: 1, troops: [['knight', 3], ['shield', 3], ['guard', 3]] },
+  { name: 'Night Stalkers', from: 2, troops: [['hunter', 4], ['beast', 2], ['assassin', 1]] },
+  { name: 'Grave Coven', from: 3, troops: [['mage', 3], ['guard', 3], ['sentinel', 1], ['summoner', 0.6]] },
+];
+
+function pickFrom(rng, troops) {
+  let roll = rng() * troops.reduce((a, t) => a + t[1], 0);
+  for (const [type, w] of troops) if ((roll -= w) <= 0) return type;
+  return troops[0][0];
+}
+
 export class Mission {
   constructor(game, type, modifier) {
     this.game = game;
@@ -60,9 +76,12 @@ export class Mission {
   populate() {
     const g = this.game;
     const { level, rng, depth } = g;
-    const far = level.rooms[level.farRoom];
     const mod = MODIFIERS[this.modifier];
+    const wild = g.run.mode === 'wild';
     const rooms = level.rooms.filter((_, i) => i !== level.startRoom);
+    // in Wild Hunt the objective can be in any room, not just the farthest
+    if (wild) rng.shuffle(rooms);
+    const far = wild ? rooms[0] : level.rooms[level.farRoom];
 
     if (this.type === 'boss') {
       // bosses keep a small honour guard so there is room to plan an approach
@@ -70,22 +89,28 @@ export class Mission {
       this.boss = boss;
       this.text = 'Destroy ' + boss.def.name;
     }
-    let count = this.type === 'boss' ? 6 : Math.min(30, 11 + depth * 3 + (mod.extra ?? 0));
+    let count = this.type === 'boss' ? (wild ? 4 : 6) : Math.min(30, 11 + depth * 3 + (mod.extra ?? 0));
+    if (wild && this.type !== 'boss') count = 8 + Math.min(depth, 6) * 2 + rng.int(0, 5) + (mod.extra ?? 0);
+    const band = wild ? rng.pick(WARBANDS.filter((w) => w.from <= depth)) : null;
+    this.band = band?.name;
+    const troop = () => (band?.troops ? pickFrom(rng, band.troops) : pickType(rng, depth));
+    const open = wild ? reachable(level, level.start) : null;
     if (this.type === 'ambush') count = 0;
     const spawns = rng.shuffle([...level.spawns]);
     const safe = (p) => Math.hypot(p.x - level.start.x, p.y - level.start.y) > 420;
     let placed = 0;
     for (let i = 0; placed < count && i < spawns.length * 3; i++) {
       let p = spawns[i % spawns.length];
-      if (i >= spawns.length) p = randomFloor(level, rng, rng.pick(rooms));
+      if (wild || i >= spawns.length) p = randomFloor(level, rng, rng.pick(rooms));
+      if (wild && !open[Math.floor(p.y / TILE) * level.w + Math.floor(p.x / TILE)]) continue;
       if (!safe(p) || g.enemies.some((e) => Math.hypot(e.x - p.x, e.y - p.y) < 56)) continue;
-      g.spawnEnemy(pickType(rng, depth), p.x, p.y, { ward: g.wardFor() });
+      g.spawnEnemy(troop(), p.x, p.y, { ward: g.wardFor() });
       placed++;
     }
 
     const at = (room) => ({ x: room.spot.x, y: room.spot.y });
     const distinct = (n) => {
-      const sorted = [...rooms].sort((a, b) => b.depth - a.depth);
+      const sorted = wild ? rooms : [...rooms].sort((a, b) => b.depth - a.depth);
       return sorted.slice(0, n);
     };
     const target = (type, p, hpMul) => g.spawnEnemy(type, p.x, p.y, { target: true, hpMul, ward: g.wardFor() });

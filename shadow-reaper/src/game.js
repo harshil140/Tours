@@ -12,6 +12,7 @@ import { WEAPONS } from './weapons.js';
 
 export const MODES = {
   standard: { name: 'Descent', desc: 'Six missions, two guardians.' },
+  wild: { name: 'Wild Hunt', desc: 'Every level shuffled: map, goal, enemies and where they wait.' },
   endless: { name: 'Endless', desc: 'No final mission. A guardian every third.' },
   daily: { name: 'Daily Seed', desc: 'The same fortress and weapon for everyone today.' },
   ghost: { name: 'Perfect Shadow', desc: 'Being detected ends the run.' },
@@ -57,7 +58,7 @@ export class Game {
   }
 
   get isBossDepth() {
-    return this.run.depth % 3 === 2;
+    return this.run.mode === 'wild' ? this.run.depth % 5 === 4 : this.run.depth % 3 === 2;
   }
 
   startMission() {
@@ -68,7 +69,9 @@ export class Game {
     this.teardown();
     const seed = (run.seed + run.depth * 104729) >>> 0;
     const rng = (this.rng = makeRng(seed ^ 0x5eed));
-    this.depth = run.depth;
+    // Wild Hunt never ends, so enemies stop growing stronger after level 9
+    const wild = run.mode === 'wild';
+    this.depth = wild ? Math.min(run.depth, 8) : run.depth;
     this.bossIndex = run.bossIndex + (run.seed % BOSSES.length);
     const themes = Object.keys(THEMES);
     const type = this.isBossDepth ? 'boss' : rng.pick(['commander', 'sorcerer', 'relic', 'spirit', 'anchors', 'ghost', 'rival', 'collapse', 'targets', 'ambush'].filter((t) => run.depth > 0 || ['commander', 'relic', 'spirit', 'anchors'].includes(t)));
@@ -76,7 +79,7 @@ export class Game {
     // modifiers
     const pool = Object.keys(MODIFIERS).filter((k) => k !== 'none');
     const modKeys = run.mode === 'risk' ? rng.shuffle(pool).slice(0, 2) : run.depth > 0 && rng.chance(0.6) ? [rng.pick(pool)] : ['none'];
-    this.mods = { enemyDmg: 1 + run.depth * 0.07, detect: 1, vision: 1, dmg: 1, essence: run.mode === 'risk' ? 2 : run.mode === 'random' ? 1.3 : 1, hp: 1, extra: 0 };
+    this.mods = { enemyDmg: 1 + this.depth * 0.07, detect: 1, vision: 1, dmg: 1, essence: run.mode === 'risk' ? 2 : run.mode === 'random' ? 1.3 : 1, hp: 1, extra: 0 };
     for (const k of modKeys) {
       const m = MODIFIERS[k];
       for (const key of ['enemyDmg', 'detect', 'vision', 'dmg', 'essence', 'hp']) if (m[key]) this.mods[key] *= m[key];
@@ -84,7 +87,8 @@ export class Game {
     }
     this.modifierNames = modKeys.map((k) => MODIFIERS[k].name).filter(Boolean);
 
-    this.level = generate(seed, { theme: rng.pick(themes), cols: run.depth >= 3 ? 4 : 3, rows: this.isBossDepth ? 2 : 3 });
+    const size = wild ? rng.pick([[3, 2], [3, 3], [4, 2], [4, 3]]) : [run.depth >= 3 ? 4 : 3, this.isBossDepth ? 2 : 3];
+    this.level = generate(seed, { theme: rng.pick(themes), cols: size[0], rows: size[1] });
     if (modKeys.includes('blackout')) this.level.torches.forEach((t) => (t.lit = rng.chance(0.25)));
     this.nav = new Nav(this.level);
     scene.load(this.level, this.nav);
@@ -133,7 +137,7 @@ export class Game {
     this.audio.boss = type === 'boss';
     if (type === 'boss') this.audio.sfx('boss');
     this.ui.showHud(true);
-    this.ui.banner(this.mission.def.name, [this.mission.text, ...this.modifierNames].join(' · '));
+    this.ui.banner(wild ? `Level ${run.depth + 1} · ${this.mission.def.name}` : this.mission.def.name, [this.mission.text, this.mission.band, ...this.modifierNames].filter(Boolean).join(' · '));
   }
 
   teardown() {
@@ -196,7 +200,8 @@ export class Game {
     this.ui.showHud(false);
     this.input.flush();
 
-    const finished = run.mode !== 'endless' && run.depth >= 5;
+    if (run.mode === 'wild') s.bestWild = Math.max(s.bestWild ?? 0, run.depth + 1);
+    const finished = run.mode !== 'endless' && run.mode !== 'wild' && run.depth >= 5;
     if (finished) {
       bank();
       return this.endRun(true);

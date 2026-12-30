@@ -82,6 +82,11 @@ for name, (folder, sheet, tall) in CHARS.items():
         # 10 frames of creeping, then 3 of holding still
         anims['crouch'] = low[1:11] + low[12:15]
         anims['dodge'] = aligned([defringe(f) for f in cells(find(folder, f'dodge_{sheet}.png'))[:15]], ground, middle)
+        # toward and away from the camera (tools/make-turn-walk.py, or painted sheets)
+        for way in ('down', 'up'):
+            path = find(folder, f'walk_{way}_{sheet}.png')
+            if path:
+                anims[way] = aligned(cells(path), ground, middle)
         for kind, frames in anims.items():
             for n, f in enumerate(frames):
                 r, g, b, a = f.split()

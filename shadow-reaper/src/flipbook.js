@@ -11,7 +11,7 @@ function frames(name) {
   const info = sheets[name];
   const cut = (key) => {
     const source = Texture.from(ART[key]).source;
-    const count = Math.max(...['walk', 'attack', 'fall', 'crouch', 'dodge'].map((k) => (info[k] ? info[k][0] + info[k][1] : 0)));
+    const count = Math.max(...['walk', 'attack', 'fall', 'crouch', 'dodge', 'down', 'up'].map((k) => (info[k] ? info[k][0] + info[k][1] : 0)));
     return Array.from({ length: count }, (_, i) => new Texture({
       source,
       frame: new Rectangle((i % info.cols) * info.w, Math.floor(i / info.cols) * info.h, info.w, info.h),
@@ -30,6 +30,12 @@ export function paintFlipbook(rig, sheet) {
   }
   const cos = Math.cos(rig.facing);
   if (Math.abs(cos) > 0.2) rig.flip = Math.sign(cos);
+  // heading up or down the screen shows the back or the front; the margin
+  // between entering and leaving stops it flickering on the diagonals
+  const sin = Math.sin(rig.facing);
+  if (Math.abs(sin) > 0.83) rig.turn = sin > 0 ? 'down' : 'up';
+  else if (Math.abs(sin) < 0.72 || (rig.turn === 'down') !== sin > 0) rig.turn = null;
+  let mirror = rig.flip;
 
   const [walkAt, walkN] = info.walk;
   const [hitAt, hitN] = info.attack;
@@ -64,6 +70,14 @@ export function paintFlipbook(rig, sheet) {
     // the last three frames hold still; the ones before them creep
     const still = info.crouch[1] - 3;
     frame = info.crouch[0] + (rig.move > 0.3 ? Math.floor(rig.phase * still) % still : still + (Math.floor(rig.time * 2) % 3));
+  } else if (rig.turn && info[rig.turn] && rig.crouch <= 0.5) {
+    const [at, n] = info[rig.turn];
+    mirror = 1; // front and back are not mirrored: the gear stays put
+    if (rig.move > 0.4) frame = at + (Math.floor(rig.phase * n) % n);
+    else {
+      frame = at;
+      squash = 1 + Math.sin(rig.time * 2.2) * 0.012;
+    }
   } else if (rig.move > 0.4) {
     frame = walkAt + (Math.floor(rig.phase * walkN) % walkN);
   } else {
@@ -90,7 +104,7 @@ export function paintFlipbook(rig, sheet) {
     sprite.texture = set[frame];
     sprite.anchor.set(info.ax / info.w, pivot / info.h);
     sprite.position.set(0, -lift);
-    sprite.scale.set(k * rig.flip, k * squash);
+    sprite.scale.set(k * mirror, k * squash);
     sprite.rotation = tilt;
     sprite.tint = tint;
   }

@@ -68,6 +68,7 @@ Characters, scenery and relic art are painted pictures supplied for this game an
 | `src/theme.css` | the look of menus, HUD and buttons |
 | `tools/prepare-icons.py` | packs the painted combat button icons |
 | `android/` | the Android app: `npm run build`, then `android/build.sh` (the signing key is not in the repository) |
+| `tools/make-turn-walk.py` | the hero walking toward and away from the camera, made from the front and back paintings |
 | `src/core.js` | math, seeded RNG, event bus, save data |
 
 ## Extending

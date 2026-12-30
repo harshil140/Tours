@@ -1,5 +1,5 @@
 // Frame-animated characters. Painted sheets (tools/prepare-sprites.py) face
-// right and are mirrored; the hero (tools/render-hero.mjs) has eight facings.
+// right and are mirrored; the painted hero and soldiers (tools/prepare-figures.py) have eight facings.
 import { Sprite, Texture, Rectangle } from 'pixi.js';
 import { ART } from './assets.js';
 import sheets from './art/sprites.json';

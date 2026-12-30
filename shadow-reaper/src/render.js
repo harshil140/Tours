@@ -245,7 +245,22 @@ export class Scene {
       if (!made.has(key)) made.set(key, this.tex(paintBlock(bw, bh, roof, fronts)));
       return made.get(key);
     };
-    if (sunny) this.buildHouses(block);
+    if (sunny) {
+      this.buildHouses(block);
+      const PAD = 1200;
+      const beyond = new TilingSprite({ texture: block(4, 3, 'roofA', ['plain', 'window']), width: w * TILE + PAD * 2, height: h * TH + PAD * 2 });
+      beyond.tileScale.set(WALL_SCALE);
+      beyond.position.set(-PAD, -PAD);
+      beyond.tint = 0xc9b49c;
+      this.ground.addChildAt(beyond, 0);
+      // mortar under the seams between those roofs
+      const under = new Sprite(Texture.WHITE);
+      under.tint = 0x8a6a44;
+      under.position.copyFrom(beyond.position);
+      under.width = beyond.width;
+      under.height = beyond.height;
+      this.ground.addChildAt(under, 0);
+    }
     for (const m of this.level.marks ?? []) {
       // monuments may stand a little wider than the ground they block
       const width = { pylon: 204, sphinx: 156, colossus: 104, fountain: 148 }[m.kind];
@@ -372,7 +387,7 @@ export class Scene {
       for (let x = 0; x < w; x++) {
         const t = tiles[y * w + x];
         if (t !== T.WALL && t !== T.SECRET) continue;
-        for (let dy = -3; dy <= 3 && !want[y * w + x]; dy++) for (let dx = -3; dx <= 3; dx++) if (walkable(tiles[(y + dy) * w + x + dx] ?? 0)) { want[y * w + x] = 1; break; }
+        want[y * w + x] = 1;
       }
     }
     let built = 0, decorated = 0;

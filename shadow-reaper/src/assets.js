@@ -10,8 +10,6 @@ import guard from './art/guard.webp';
 import guardRim from './art/guard-rim.webp';
 import mage from './art/mage.webp';
 import mageRim from './art/mage-rim.webp';
-import summoner from './art/summoner.webp';
-import summonerRim from './art/summoner-rim.webp';
 import city from './art/city.webp';
 import paving from './art/paving.webp';
 import archer from './art/archer.webp';
@@ -55,7 +53,7 @@ function picture(name, url) {
 }
 
 export async function loadArt(progress) {
-  const files = { city, paving, reaper, reaperRim, summoner, summonerRim, mage, mageRim, guard, guardRim, ground, relics, archer, archerRim, hound, houndRim, golem, golemRim, colossus, colossusRim, king, weapons, hero, floor, wallPlain, wallCarved, sarcophagus, statue, column };
+  const files = { city, paving, reaper, reaperRim, mage, mageRim, guard, guardRim, ground, relics, archer, archerRim, hound, houndRim, golem, golemRim, colossus, colossusRim, king, weapons, hero, floor, wallPlain, wallCarved, sarcophagus, statue, column };
   const names = Object.keys(files);
   let done = 0;
   // one at a time: easier on a phone's memory, and the bar moves steadily

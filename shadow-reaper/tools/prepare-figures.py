@@ -1,7 +1,7 @@
 # Builds the hero and palace guard sprites from painted sheets (green background):
 # a five-view turnaround animated as a paper doll (legs move under the robe) and
 # the hero's painted action poses. Writes the same atlas layout as render-hero.mjs.
-# Usage: python3 -I tools/prepare-figures.py <folder with the three sheets>
+# Usage: python3 -I tools/prepare-figures.py <folder with all the sheets>
 import json, math, os, sys
 import numpy as np
 from PIL import Image
@@ -173,6 +173,21 @@ sneak, run, windup, slash, spin, lunge = [cell(acts, 3, 2, i) for i in range(6)]
 # the action sheet is drawn at its own size: match the hoods
 act = scale * 1.2
 
+def cycle(name):
+    sheet = keyed(name)
+    frames = [cell(sheet, 4, 2, i) for i in range(8)]
+    return frames, TALL * 0.97 / np.median([f.height for f in frames])
+
+def stride(im, k, lean=0.0, lift=0.0):
+    """One painted walk frame, stood on its lowest foot and centred on the body."""
+    cv = Image.new('RGBA', (W * SS, H * SS))
+    a = np.array(im)
+    place(cv, im, (centre(a), a.shape[0]), (AX, AY - lift), k, angle=lean)
+    return cv
+
+walks = {0: cycle('1-hero-walk-side.png'), 2: cycle('2-hero-walk-front.png'), 6: cycle('3-hero-walk-back.png')}
+walks[1], walks[7] = walks[2], walks[6]
+
 views = []
 for view in VIEWS:
     fig = Figure(stand[PANEL[view]], 0.755, scale)
@@ -180,8 +195,8 @@ for view in VIEWS:
     side = view == 0
     views.append({
         'idle': [doll(fig, view, bob=b) for b in (0, 0.7, 1.2, 0.6)],
-        'walk': [doll(fig, view, i / 8, 0.7, abs(math.sin(i / 8 * math.tau)) * 2.4, 0.04 * max(0, dx)) for i in range(8)],
-        'run': [doll(fig, view, i / 8, 1.0, abs(math.sin(i / 8 * math.tau)) * 5, 0.17 * dx) for i in range(8)],
+        'walk': [stride(f, walks[view][1]) for f in walks[view][0]],
+        'run': [stride(f, walks[view][1], 0.14 * dx, abs(math.sin(i / 8 * math.tau)) * 4) for i, f in enumerate(walks[view][0])],
         'creep': [pose(sneak, act, (0, -abs(math.sin(i / 8 * math.tau)) * 2.5), math.sin(i / 8 * math.tau) * 0.035) if side
                   else doll(fig, view, i / 8, 0.55, abs(math.sin(i / 8 * math.tau)) * 1.5, 0.12 * dx, 0.2) for i in range(8)],
         'crouch': [pose(sneak, act, (0, b)) if side else doll(fig, view, squat=0.22, bob=b, lean=0.1 * dx) for b in (0, 0.8)],
@@ -194,26 +209,32 @@ for view in VIEWS:
     })
 atlas('reaper', views)
 
-# ---------- the palace guard ----------
-turn = keyed('3-guard-turnaround.png')
-stand = [cell(turn, 5, 1, i) for i in range(5)]
-scale = TALL / (stand[0].height * 0.89)       # the spear stands above his helmet
-views = []
-for view in VIEWS:
-    fig = Figure(stand[PANEL[view]], 0.73, scale)
-    dx, dy = facing(view)
-    def thrust(t):
-        # draw back, drive the spear forward, recover
-        k = -t / 0.4 if t < 0.4 else -1 + (t - 0.4) / 0.2 * 2.4 if t < 0.6 else 1.4 * (1 - (t - 0.6) / 0.4)
-        return doll(fig, view, lean=0.2 * k * (dx if abs(dx) > 0.3 else 0.3), shift=(dx * k * 14, dy * k * 14), squat=max(0, k) * 0.06)
-    views.append({
-        'idle': [doll(fig, view, bob=b) for b in (0, 0.6, 1.0, 0.5)],
-        'walk': [doll(fig, view, i / 10, 0.75, abs(math.sin(i / 10 * math.tau)) * 2.2, 0.03 * dx) for i in range(10)],
-        'attack': [thrust(i / 10) for i in range(10)],
-        'hit': [doll(fig, view, lean=-0.22 if dx >= 0 else 0.22, squat=0.08, shift=(-dx * 6, -dy * 6))],
-        'fall': [fallen(fig, i) for i in range(6)],
-    })
-atlas('guard', views)
+# ---------- the palace soldiers ----------
+def soldier(name, sheet, hem, rise):
+    """rise: how much of the drawing is the man rather than what stands above him."""
+    turn = keyed(sheet)
+    stand = [cell(turn, 5, 1, i) for i in range(5)]
+    scale = TALL / (stand[0].height * rise)
+    views = []
+    for view in VIEWS:
+        fig = Figure(stand[PANEL[view]], hem, scale)
+        dx, dy = facing(view)
+        def thrust(t):
+            # draw back, drive the spear forward, recover
+            k = -t / 0.4 if t < 0.4 else -1 + (t - 0.4) / 0.2 * 2.4 if t < 0.6 else 1.4 * (1 - (t - 0.6) / 0.4)
+            return doll(fig, view, lean=0.2 * k * (dx if abs(dx) > 0.3 else 0.3), shift=(dx * k * 14, dy * k * 14), squat=max(0, k) * 0.06)
+        views.append({
+            'idle': [doll(fig, view, bob=b) for b in (0, 0.6, 1.0, 0.5)],
+            'walk': [doll(fig, view, i / 10, 0.75, abs(math.sin(i / 10 * math.tau)) * 2.2, 0.03 * dx) for i in range(10)],
+            'attack': [thrust(i / 10) for i in range(10)],
+            'hit': [doll(fig, view, lean=-0.22 if dx >= 0 else 0.22, squat=0.08, shift=(-dx * 6, -dy * 6))],
+            'fall': [fallen(fig, i) for i in range(6)],
+        })
+    atlas(name, views)
+
+soldier('guard', '3-guard-turnaround.png', 0.73, 0.89)
+soldier('archer', '4-archer-turnaround.png', 0.73, 0.97)
+soldier('mage', '5-mage-turnaround.png', 0.87, 0.93)
 for gone in ('knight', 'shield'):
     meta.pop(gone, None)
 json.dump(meta, open(os.path.join(art, 'sprites.json'), 'w'))

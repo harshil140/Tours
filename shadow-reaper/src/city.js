@@ -110,24 +110,9 @@ export function paintCityFloor(level, th, k) {
         disc(g, sx, sy, r, r * 0.7, rng.pick(['#c9a46c', '#b08048', '#e2c692', '#a85c34']));
       }
       if (t === T.GRASS) disc(g, px + TILE / 2, py + TH / 2, TILE * 0.6, TH * 0.55, 'rgba(92,104,40,0.55)');
-      if (t === T.WATER) {
-        g.fillStyle = '#1f9aa4';
-        g.fillRect(px, py, TILE + 0.5, TH + 0.5);
-        g.strokeStyle = 'rgba(220,255,255,0.6)';
-        g.lineWidth = 1;
-        for (let i = 0; i < 3; i++) {
-          g.beginPath();
-          g.ellipse(px + rng.range(10, 38), py + rng.range(8, TH - 8), rng.range(5, 11), rng.range(1.5, 3), 0, 0.3, 2.8);
-          g.stroke();
-        }
-        for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) {
-          if (get(x + dx, y + dy) === T.WATER) continue;
-          if (dy) for (let i = 0; i < 3; i++) block(g, rng, px + i * 16, py + (dy > 0 ? TH - 6 : 0), 16, 6, 74);
-          else for (let i = 0; i < 3; i++) block(g, rng, px + (dx > 0 ? TILE - 7 : 0), py + (i * TH) / 3, 7, TH / 3, 74);
-        }
-      }
     }
   }
+  paintPools(g, rng, w, h, get);
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
       const t = get(x, y);
@@ -136,35 +121,101 @@ export function paintCityFloor(level, th, k) {
     }
   }
   // painted mosaics in the squares: lapis, turquoise and gold
+  let mosaics = 0;
   for (const room of level.rooms) {
-    if (!rng.chance(0.65)) continue;
+    // a rare find, sun-faded, never two alike
+    if (!rng.chance(0.3)) continue;
+    // drawn small and tinted in one pass: a filter on every stroke of the floor is ruinously slow
+    const art = painted(140, 140, (g) => {
+      g.translate(70, 70);
+      for (const [r, col] of [[66, '#caa24a'], [61, '#1f4f8a'], [50, '#e8cf94'], [46, '#1c8f8c'], [30, '#e8cf94'], [26, '#a8432c'], [10, '#e9bd4e']]) disc(g, 0, 0, r, r, col);
+      g.strokeStyle = 'rgba(90,50,20,0.55)';
+      g.lineWidth = 1;
+      for (let i = 0; i < 32; i++) {
+        const a = (i / 32) * TAU;
+        g.beginPath();
+        g.moveTo(Math.cos(a) * 30, Math.sin(a) * 30);
+        g.lineTo(Math.cos(a) * 66, Math.sin(a) * 66);
+        g.stroke();
+      }
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * TAU;
+        g.fillStyle = '#e9bd4e';
+        g.beginPath();
+        g.moveTo(Math.cos(a - 0.14) * 30, Math.sin(a - 0.14) * 30);
+        g.lineTo(Math.cos(a) * 46, Math.sin(a) * 46);
+        g.lineTo(Math.cos(a + 0.14) * 30, Math.sin(a + 0.14) * 30);
+        g.fill();
+      }
+      // age: flakes of paint gone
+      for (let i = 0; i < 260; i++) disc(g, rng.range(-62, 62), rng.range(-62, 62), rng.range(0.6, 2.6), rng.range(0.5, 2), 'rgba(214,180,120,0.6)');
+    });
+    const size = rng.range(0.7, 1.05) * 140;
     g.save();
-    g.translate(room.spot.x, room.spot.y * SQUASH);
-    g.scale(1, SQUASH);
-    for (const [r, col] of [[66, '#caa24a'], [61, '#1f4f8a'], [50, '#e8cf94'], [46, '#1c8f8c'], [30, '#e8cf94'], [26, '#a8432c'], [10, '#e9bd4e']]) disc(g, 0, 0, r, r, col);
-    g.strokeStyle = 'rgba(90,50,20,0.55)';
-    g.lineWidth = 1;
-    for (let i = 0; i < 32; i++) {
-      const a = (i / 32) * TAU;
-      g.beginPath();
-      g.moveTo(Math.cos(a) * 30, Math.sin(a) * 30);
-      g.lineTo(Math.cos(a) * 66, Math.sin(a) * 66);
-      g.stroke();
-    }
-    for (let i = 0; i < 12; i++) {
-      const a = (i / 12) * TAU;
-      g.fillStyle = '#e9bd4e';
-      g.beginPath();
-      g.moveTo(Math.cos(a - 0.14) * 30, Math.sin(a - 0.14) * 30);
-      g.lineTo(Math.cos(a) * 46, Math.sin(a) * 46);
-      g.lineTo(Math.cos(a + 0.14) * 30, Math.sin(a + 0.14) * 30);
-      g.fill();
-    }
-    // age: flakes of paint gone
-    for (let i = 0; i < 260; i++) disc(g, rng.range(-62, 62), rng.range(-62, 62), rng.range(0.6, 2.6), rng.range(0.5, 2), 'rgba(214,180,120,0.6)');
+    g.globalAlpha = 0.6;
+    g.filter = `hue-rotate(${[0, 150, -35, 70][mosaics++ % 4]}deg) saturate(0.8)`;
+    g.drawImage(art, room.spot.x - size / 2, (room.spot.y - size / 2) * SQUASH, size, size * SQUASH);
     g.restore();
   }
   return c;
+}
+
+// each pool is one basin: a stone kerb, depth toward the middle and moving light
+function paintPools(g, rng, w, h, get) {
+  const seen = new Set();
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (get(x, y) !== T.WATER || seen.has(y * w + x)) continue;
+      let x1 = x;
+      while (get(x1 + 1, y) === T.WATER) x1++;
+      let y1 = y;
+      while (get(x, y1 + 1) === T.WATER) y1++;
+      for (let j = y; j <= y1; j++) for (let i = x; i <= x1; i++) seen.add(j * w + i);
+      const px = x * TILE, py = y * TH, pw = (x1 - x + 1) * TILE, ph = (y1 - y + 1) * TH;
+      // kerb stones outside the water
+      const stone = (sx, sy, sw, sh) => block(g, rng, sx, sy, sw, sh, rng.range(70, 78));
+      for (let sx = px - 8; sx < px + pw + 8; sx += 22) {
+        const sw = Math.min(22, px + pw + 8 - sx);
+        stone(sx, py - 9, sw, 9);
+        stone(sx, py + ph, sw, 10);
+      }
+      for (let sy = py; sy < py + ph; sy += 18) {
+        const sh = Math.min(18, py + ph - sy);
+        stone(px - 8, sy, 8, sh);
+        stone(px + pw, sy, 8, sh);
+      }
+      g.save();
+      g.beginPath();
+      g.rect(px, py, pw, ph);
+      g.clip();
+      const deep = g.createRadialGradient(px + pw / 2, py + ph / 2, 4, px + pw / 2, py + ph / 2, Math.max(pw, ph) * 0.65);
+      deep.addColorStop(0, '#0f5f73');
+      deep.addColorStop(1, '#3fa9a0');
+      g.fillStyle = deep;
+      g.fillRect(px, py, pw, ph);
+      // the near wall of the basin and its shadow
+      g.fillStyle = '#8a7048';
+      g.fillRect(px, py, pw, 7);
+      const lip = g.createLinearGradient(0, py + 7, 0, py + 22);
+      lip.addColorStop(0, 'rgba(5,35,45,0.6)');
+      lip.addColorStop(1, 'rgba(5,35,45,0)');
+      g.fillStyle = lip;
+      g.fillRect(px, py + 7, pw, 15);
+      // a net of light on the water
+      g.lineCap = 'round';
+      for (let i = (pw * ph) / 340; i > 0; i--) {
+        const cx = px + rng() * pw, cy = py + 10 + rng() * (ph - 10), r = rng.range(4, 14);
+        g.strokeStyle = `rgba(200,255,240,${rng.range(0.1, 0.38)})`;
+        g.lineWidth = rng.range(0.6, 1.6);
+        g.beginPath();
+        g.moveTo(cx - r, cy);
+        g.quadraticCurveTo(cx - r * 0.3, cy - r * 0.35, cx, cy);
+        g.quadraticCurveTo(cx + r * 0.4, cy + r * 0.3, cx + r, cy - 1);
+        g.stroke();
+      }
+      g.restore();
+    }
+  }
 }
 
 // a piece of the art sheet, `width` wide with its foot at (cx, base)

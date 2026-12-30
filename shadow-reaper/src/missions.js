@@ -89,8 +89,8 @@ export class Mission {
       this.boss = boss;
       this.text = 'Destroy ' + boss.def.name;
     }
-    let count = this.type === 'boss' ? (wild ? 4 : 6) : Math.min(30, 11 + depth * 3 + (mod.extra ?? 0));
-    if (wild && this.type !== 'boss') count = 8 + Math.min(depth, 6) * 2 + rng.int(0, 5) + (mod.extra ?? 0);
+    let count = this.type === 'boss' ? (wild ? 7 : 10) : Math.min(42, 20 + depth * 3 + (mod.extra ?? 0));
+    if (wild && this.type !== 'boss') count = 16 + Math.min(depth, 6) * 3 + rng.int(0, 6) + (mod.extra ?? 0);
     const band = wild ? rng.pick(WARBANDS.filter((w) => w.from <= depth)) : null;
     this.band = band?.name;
     const troop = () => (band?.troops ? pickFrom(rng, band.troops) : pickType(rng, depth));

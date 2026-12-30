@@ -250,7 +250,7 @@ export class UI {
 
   tutorial(thenPlay) {
     const rows = [
-      ['Move', 'Left thumb joystick', 'WASD / arrows'], ['Dash kill', 'Attack with a foe in your circle', 'Left click / J'], ['Attack (hold to charge)', 'Blade button', 'Left click / J'],
+      ['Move', 'Left thumb joystick', 'WASD / arrows'], ['Dash kill (unseen only)', 'Attack with a foe in your circle', 'Left click / J'], ['Attack (hold to charge)', 'Blade button', 'Left click / J'],
       ['Assassinate · Open · Snuff', 'Hand button (appears when possible)', 'E / F'], ['Dodge', 'Arrows button', 'Space'],
       ['Shadow Step (hold to aim)', 'Step button, drag to aim', 'Right click / Q / Shift'], ['Spectral Dagger', 'Attack with the foe out of reach', 'Attack, or aim with K'],
       ['Your skill', 'Skill button', 'R'], ['Sneak', 'Sneak button', 'C'],
@@ -441,7 +441,7 @@ export class UI {
     cool(e.bStep, p.charges > 0 ? 0 : p.stepTimer / 3.5, String(p.charges));
     cool(e.bDagger, p.daggerCd / s.daggerCd, '');
     this.set('ctx', g.context?.label ?? '', (v) => { e.bInteract.classList.toggle('on', !!v); e.ctxLabel.textContent = v; });
-    this.set('attackLabel', g.context?.kind === 'assassinate' || (p.dashCd <= 0 && p.inCircle()) ? 'kill' : '', (v) => e.bAttack.classList.toggle('lethal', !!v));
+    this.set('attackLabel', g.context?.kind === 'assassinate' || (p.dashCd <= 0 && !p.spotted() && p.inCircle()) ? 'kill' : '', (v) => e.bAttack.classList.toggle('lethal', !!v));
 
     const boss = g.mission.boss;
     const showBoss = boss?.alive && (boss.state === 'combat' || boss.hp < boss.maxHp);

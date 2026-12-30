@@ -24,6 +24,7 @@ export const baseStats = () => ({
 
 export const STRIKE_RADIUS = 140;
 export const DASH_COOLDOWN = 3;
+export const DASH_CHAIN = 0.45; // after a kill, ready for the next
 
 export class Player {
   constructor(game, weaponId, skin) {
@@ -102,9 +103,19 @@ export class Player {
   // Dash kill: blink through the foe in the circle and cut them down on the way.
   // Guards and soldiers die outright; elites and guardians are badly hurt.
   // A kill brings the next dash round much sooner.
+  // seen: someone is fighting you, and no kill comes free until you shake them
+  spotted() {
+    return this.game.enemies.some((e) => e.alive && e.ally <= 0 && e.state === 'combat');
+  }
+
+  // finishing a helpless foe is always allowed; a clean assassination only unseen
+  canAssassinate() {
+    return !this.spotted() || this.game.context?.execute;
+  }
+
   dashKill() {
     const g = this.game;
-    if (this.dashCd > 0) return false;
+    if (this.dashCd > 0 || this.spotted()) return false;
     const e = this.inCircle();
     if (!e) return false;
     const from = { x: this.x, y: this.y };
@@ -136,7 +147,7 @@ export class Player {
     g.audio.sfx('tele');
     g.audio.sfx('crit');
     g.damageEnemy(e, soldier ? e.maxHp * 20 : 60 * g.damageMul(), { source: 'dash', from, crit: true });
-    this.dashCd = e.alive ? DASH_COOLDOWN : 1.2;
+    this.dashCd = e.alive ? DASH_COOLDOWN : DASH_CHAIN;
     return true;
   }
 
@@ -190,8 +201,8 @@ export class Player {
     const a = v.x || v.y ? Math.atan2(v.y, v.x) : this.facing;
     this.facing = a;
     this.rig.facing = a;
-    this.action = { type: 'dodge', t: 0, dur: 0.36, a, perfect: false };
-    this.invuln = Math.max(this.invuln, 0.27);
+    this.action = { type: 'dodge', t: 0, dur: 0.27, a, perfect: false };
+    this.invuln = Math.max(this.invuln, 0.24);
     this.game.audio.sfx('dodge');
     this.game.scene.dust(this.x, this.y, 9, a + Math.PI);
     this.game.noise(this.x, this.y, 90 * this.stats.noise, 'dodge');
@@ -304,7 +315,7 @@ export class Player {
     const canChain = act?.type === 'attack' && act.t >= (act.move.queue ?? 0.7);
     if (!busy || canChain) {
       if (inp.take('attack', 220)) {
-        if (g.context?.kind === 'assassinate' && !act) this.assassinate(g.context.target);
+        if (g.context?.kind === 'assassinate' && !act && this.canAssassinate()) this.assassinate(g.context.target);
         else if (act || !(this.dashKill() || this.throwIfFar())) this.attack();
         act = this.action;
       } else if (canChain && inp.held('attack') > 0.34 && act.move !== this.weapon.heavy) {
@@ -329,8 +340,8 @@ export class Player {
       if (act.type === 'dodge') {
         act.t += dt / act.dur;
         const k = 1 - act.t * act.t * 0.7;
-        this.vx = Math.cos(act.a) * 330 * k;
-        this.vy = Math.sin(act.a) * 330 * k;
+        this.vx = Math.cos(act.a) * 520 * k;
+        this.vy = Math.sin(act.a) * 520 * k;
         act.echo = (act.echo ?? 0) - dt;
         if (act.echo <= 0 && act.t < 0.8) {
           act.echo = 0.04;
@@ -534,7 +545,7 @@ export class Player {
     sc.decals.ellipse(this.x, this.y * SQUASH, 16, 16 * SQUASH).stroke({ width: 1.6, color: this.rig.style.trim, alpha: concealed ? 0.25 : 0.65 });
     if (this.dead < 0) {
       // the dash circle: lit when ready, red with a foe inside, refilling when spent
-      const ready = this.dashCd <= 0;
+      const ready = this.dashCd <= 0 && !this.spotted();
       const hot = ready && !!this.inCircle();
       const color = hot ? 0xff4a5e : 0xc9a0ff;
       const ry = STRIKE_RADIUS * SQUASH, cy = this.y * SQUASH;

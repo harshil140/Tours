@@ -140,6 +140,18 @@ const url = 'file://' + path.join(__dirname, '..', 'dist', 'index.html');
     return { pressed: run(true), idle: run(false) };
   });
   check('attack dash-kills a foe in the circle', rush.pressed.dead && rush.pressed.moved > 20 && !rush.idle.hit && Math.abs(rush.idle.moved) < 5, JSON.stringify(rush));
+  const seenRule = await page.evaluate(() => {
+    T.start(31);
+    const g = T.g, p = g.player;
+    p.dashCd = 0; p.invuln = 99;
+    const e = T.duel('guard', 95);
+    e.lastSeen = { x: p.x, y: p.y };
+    e.setState('combat');
+    g.input.press('attack'); T.tick(2); g.input.release('attack');
+    T.tick(20);
+    return { alive: e.alive, spotted: p.spotted() };
+  });
+  check('no dash kill once spotted', seenRule.alive && seenRule.spotted, JSON.stringify(seenRule));
   check('assassination', r.ctx === 'assassinate' && r.assassinated, JSON.stringify(r));
   check('spectral dagger hits and returns', r.dagger && r.returned);
   check('shadow step', r.stepped && r.inside);

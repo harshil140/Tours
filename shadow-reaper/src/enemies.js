@@ -263,7 +263,7 @@ export class Enemy {
     if (this.state === 'combat') {
       if (this.seeing) this.lost = 0;
       else this.lost += dt;
-      if (this.lost > (this.def.boss ? 30 : 3.2)) {
+      if (this.lost > (this.def.boss ? 30 : 2.4)) {
         this.detect = 0.6;
         this.setState('search');
       }

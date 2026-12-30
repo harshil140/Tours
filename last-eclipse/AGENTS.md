@@ -65,3 +65,6 @@ The hidden `kusari` became the Crimson Chain Sickle, a seventh shown weapon (war
 
 ## 0.45
 - `chakram` shown again as Eclipse Rings (assassin): hero style `ring` in hero3d.js, FX kind `halo` (fx.js), rings/gate/guard drawn in six.js; rings curve (`curl`) and come back; a full Catch opens a Moon Gate (rift zone, art chakram); card skill Halo Guard, art Eclipse Wheel, mastery Twin Eclipse. Handed out through `gear.nine`.
+
+## 0.46
+- `tonfa` shown again as Moonshadow Claws (assassin): hero style `claw`, three-streak swipes and `rake` marks (six.js), skill Rending Moon, art Night Hunt, mastery Triple Fang. No animal, no hand ribbons. Handed out through `gear.ten`.

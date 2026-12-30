@@ -22,7 +22,7 @@
     firebow: W('Far Shot', 'The farther the arrow flies, the bigger it bursts, up to double.', 'Obsidian Rain', 'Every burst comes twice and leaves burning ground.'),
     icebow: W('Splinters', 'Chilled foes may freeze. Frozen ones break into flying shards.', 'Glacier Lance', 'Every 3rd shot is a giant lance of ice that goes through everything.'),
     venombow: W('Contagion', 'When a poisoned foe falls, its poison leaps to 4 others.', 'Wood of Thorns', 'Thorns grow where your arrows hit. They hold and hurt.'),
-    tonfa: W('Combo', 'Strike without a pause: up to 60% faster. A blow against you ends it.', 'Hundred Blows', 'At full combo every blow hits all around and throws lightning.', 1),
+    tonfa: W('Prowl', 'Strike without a pause: up to 60% faster. A blow against you ends it.', 'Night Fury', 'At full pace every swipe rakes all around.', 1),
     kusari: W('Thirst', 'Cuts give life back. Every fourth throw circles you.', 'Red Gale', 'The chain never stops: it whirls between your throws too, and drinks as it goes.', 1),
     naginata: W('The Tip of the Blade', 'Foes at the edge of the sweep take double damage. Keep your distance.', 'Jade Tempest', 'Every 3rd sweep sends out 3 great blades of wind.'),
     chakram: W('Moon Gate', 'Caught rings build power. When full, a Moon Gate draws foes in.', 'Orbit', 'Four rings always circle you.', 1),
@@ -41,7 +41,7 @@
   };
   /* what a weapon is worth at each of its steps; the sixth is the final form */
   /* how hard its blows are beside the others, so that all of them carry about the same */
-  LE.HEFT = { fans: 1, lantern: 1.4, rod: 1.75, crescent: 1.05, maul: 0.9, bow: 1.45, flask: 0.95, greatsword: 0.48, scythe: 0.8, daggers: 1.1, glaive: 1.1, stormstaff: 0.95, voidorb: 1.3, starbow: 1.4, hammer: 0.95, firebow: 1.25, icebow: 1.5, venombow: 1.15, tonfa: 1.1, kusari: 1, naginata: .72, chakram: 1.15, sabre: 1, dragonsword: .7, axe: .85, bell: .8, shadowchain: .9, mirrors: 1.1, dragonbow: 1.4, foxbow: 1.3, runes: 1.4, book: 1.2, vines: .9, soul: 1.2 };
+  LE.HEFT = { fans: 1, lantern: 1.4, rod: 1.75, crescent: 1.05, maul: 0.9, bow: 1.45, flask: 0.95, greatsword: 0.48, scythe: 0.8, daggers: 1.1, glaive: 1.1, stormstaff: 0.95, voidorb: 1.3, starbow: 1.4, hammer: 0.95, firebow: 1.25, icebow: 1.5, venombow: 1.15, tonfa: 1.22, kusari: 1, naginata: .72, chakram: 1.15, sabre: 1, dragonsword: .7, axe: .85, bell: .8, shadowchain: .9, mirrors: 1.1, dragonbow: 1.4, foxbow: 1.3, runes: 1.4, book: 1.2, vines: .9, soul: 1.2 };
   LE.GROW = [1, 1.32, 1.75, 2.3, 3, 4.1]; LE.PRIME = 6;
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
   Object.defineProperties(LE.Run.prototype, Object.getOwnPropertyDescriptors({
@@ -119,7 +119,7 @@
         case 'glaive': if (c % 3 === 0) for (const q of [-.55, .55]) fly(a + q, { pal: 'fire', r: 1.45 * A, dmg: dmg * .85, burn: .6 }); break;
         case 'starbow': this.stars_(x, y - .4, 3, dmg * .8 / this.lift, src); break;
         case 'icebow': if (c % 3 === 0) fly(a, { k: 'slash', lance: 1, pal: 'ice', v: 11, life: .75, r: 1.05 * A, dmg: dmg * 2.2, freeze: .35 }); break;
-        case 'tonfa': if (this.fuel >= 1) { this.round(this.reach * 1.2, dmg * .55, a + this.beatN, { all: 1, late: 1 }); if (c % 2) this.bolt(x, y - .4, f, dmg * .7, 4, { src, d: 1 }); } break;
+        case 'tonfa': if (this.fuel >= 1) { this.round(this.reach * 1.2, dmg * .55, a + this.beatN, { all: 1, late: 1 }); if (c % 2) this.near(x, y, this.reach * 1.2, g => { this.hit(g, dmg * .25, { el: 'shadow', src, d: 1 }); }); } break;
         case 'naginata': if (c % 3 === 0) for (const q of [-.6, 0, .6]) fly(a + q, { pal: 'wind', r: 1.25 * A, dmg: dmg * .8 }); break;
       }
     },

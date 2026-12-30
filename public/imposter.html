@@ -21,6 +21,7 @@
   <p id="message"></p>
   <div class="cards" id="cards"></div>
   <button id="next"></button>
+  <button id="round">New round</button>
 
 <script>
 // Each pair is two similar words. One is shared by two players, the other goes to the imposter.
@@ -85,7 +86,7 @@ function render(open = null, voted = null) {
     return card;
   }));
 
-  next.hidden = phase === "vote" || (phase === "look" && (seen.size < 3 || open !== null));
+  next.hidden = phase === "vote" || phase === "result" || (phase === "look" && (seen.size < 3 || open !== null));
   if (phase === "look") {
     message.textContent = "Type your names. One at a time, look at your word while the others look away, then hide it.";
     next.textContent = "Start describing";
@@ -100,11 +101,10 @@ function render(open = null, voted = null) {
   } else {
     message.textContent = (voted === imposter ? "Correct! " : "Wrong! The imposter wins. ")
       + (names[imposter] || "Player " + (imposter + 1)) + " was the imposter.";
-    next.textContent = "Play again";
-    next.onclick = newRound;
   }
 }
 
+document.getElementById("round").onclick = newRound;
 newRound();
 </script>
 </body>

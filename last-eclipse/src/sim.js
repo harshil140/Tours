@@ -104,6 +104,7 @@
     strike(f, seen) {
       this.strikes++; this.count('strikes', 1); const five = this.has('fifth') && this.strikes % 5 === 0, N = this.way(f), dmg = this.might * N.d * (this.soft || 1) * (five ? 1 + this.has('fifth') : 1) * (this.C.heavy && this.strikes % 5 === 0 ? 1 + this.C.heavy / 100 : 1), close = Math.hypot(f.x - this.x, f.y - this.y) < 1, a = seen && close ? this.aim : Math.atan2(f.y - this.y, f.x - this.x), /* in the thick of them the arm goes where it was raised for */ n = this.A.count, L = this.wlv, Z = N.a; this.aim = a; if (!seen) this.say('swing', { a, lead: 0, all: .4 });
       if (this.H.art === 'runes') { const k = 3 + (L > 2) + n, hops = 2 + (L > 1) + (L > 3) + (L > 4 ? 3 : 0), used = new Set(); for (let i = 0; i < k; i++) { const g = this.closest(this.x, this.y, this.H.range, used) || f; used.add(g); const s = this.own_({ k: 'disc', art: 'runes', dmg: dmg * (i ? .7 : 1), r: .34, left: hops, life: 2.4, i, n: k, a: a + (i - (k - 1) / 2) * .5, look: 'star', top: 8.2 }); if (s) { s.goal = g; s.free = true; } } }
+      else if (this.H.art === 'book') { const P_ = L > 4 && this.strikes % 4 === 0, turn = (this.strikes - 1) % 3; for (const e of P_ ? [0, 1, 2] : [turn]) this.throwGem(e, e === turn ? f : this.any(this.H.range) || f, dmg * (P_ && e !== turn ? .7 : 1), L > 2, n); }
       else if (this.form === 'spark') { const k = 1 + (L > 1) + n; for (let i = 0; i < k; i++) this.shoot({ k: 'spark', x: this.x + Math.cos(a) * .35, y: this.y - .1 + Math.sin(a) * .3, a: a + (i - (k - 1) / 2) * .2, v: 8.2, life: 1.05, r: .2, dmg, burst: .62 * (L > 2 ? 1.35 : 1) * this.area * Z, five, art: this.H.art, el: this.H.el }); }
       else if (this.form === 'chain') { const go = () => this.bolt(this.x, this.y - .5, f, dmg * (L > 2 ? 1.2 : 1), 2 + (L > 1) + (L > 3) + n + N.k, { w: true, src: 'weapon' }); go(); if (L > 4) this.then(() => { if (!f.dead) go(); }); }
       else if (this.form === 'blow') { const far = Math.min(1.75, Math.max(.8, Math.hypot(f.x - this.x, f.y - this.y))), R = 1.4 * (L > 1 ? 1.25 : 1) * this.area * Z, blow = q => { const x = this.x + Math.cos(q) * far, y = this.y + Math.sin(q) * far; this.zones.push({ k: 'blow', x, y, r: R, t: 0, wait: .2, dmg: dmg * (q === a ? 1 : .7), stun: L > 2 ? .55 : 0, a: q, wave: L > 4, twin: !!this.asTwin }); }; blow(a); for (let i = 0; i < n; i++) blow(a + Math.PI * (i + 1) / Math.max(1, n + .001) * (n > 1 ? 1 : 1)); }
@@ -119,6 +120,12 @@
     lob(x, y, dmg, src, big) { if (this.zones.length < 90) this.zones.push({ k: 'flask', x0: this.x, y0: this.y, x, y, t: 0, wait: .42 + Math.hypot(x - this.x, y - this.y) * .035, dmg, src, big }); }
     shoot(o) { if (this.shots.length >= MAXSHOTS) return; o.t = 0; if (this.asTwin) o.twin = true; o.vx = Math.cos(o.a) * o.v; o.vy = Math.sin(o.a) * o.v; o.id = this.nid++; this.shots.push(o); return o; }
     /* lightning from a point to a foe, and on from there */
+    /* the gauntlets: 0 a ball of fire that bursts, 1 a shard of frost that bursts, 2 lightning from the knuckles */
+    throwGem(e, f, dmg, big, more) {
+      if (!f || f.dead) return; this.say('cast', { x: this.x, y: this.y, a: Math.atan2(f.y - this.y, f.x - this.x), e });
+      if (e === 2) return this.bolt(this.x, this.y - .5, f, dmg * .9, 2 + (big ? 1 : 0) + more, { w: true, src: 'weapon', shock: 1 });
+      const s = this.own_({ k: 'orb', art: 'book', el: e ? 'ice' : 'fire', dmg, r: .32, burst: (big ? 1.5 : 1.15) * Math.sqrt(this.area), life: 2, i: 0, n: 1, a: Math.atan2(f.y - this.y, f.x - this.x), v: 7.5, top: 9 }); if (s) { s.free = true; s.goal = f; }
+    }
     bolt(x, y, f, dmg, jumps, o) { const met = new Set(); let px = x, py = y; for (let i = 0; i < jumps + 1 && f; i++) { met.add(f); this.say('bolt', { x: px, y: py, x2: f.x, y2: f.y - .35, w: !!o.w, n: i, src: o.src }); px = f.x; py = f.y - .35; this.hit(f, dmg * Math.pow(.86, i), Object.assign({ el: 'storm', shock: 1 }, o, i ? { w: false } : null)); f = this.closest(f.x, f.y, 2.7, met); } }
 
     /* ---------- a blow: o.el element, o.w from the weapon itself, o.d how many blows led to this one ---------- */
@@ -314,11 +321,18 @@
     dart(x, y, a, v, dmg, k) { if (this.darts.length < 170) this.darts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, life: 6, dmg, k }); }
     moveDarts(dt) { if (this.still > 0) return; /* whoever is hit may bring down the great one, and with it all that still flies: so the list is made anew */ const l = this.darts, keep = this.darts = []; for (const s of l) { s.t += dt; if (s.k === 'bubble' && s.t < 4.5) { const a = turn(Math.atan2(s.vy, s.vx), Math.atan2(this.y - .3 - s.y, this.x - s.x), 1.1 * dt), v = Math.hypot(s.vx, s.vy); s.vx = Math.cos(a) * v; s.vy = Math.sin(a) * v; } s.x += s.vx * dt; s.y += s.vy * dt; if (Math.hypot(s.x - this.x, s.y - (this.y - .3)) < .34) { const f = this.kills; this.hurt(s.dmg); if (this.kills > f && !this.foes.some(q => q.boss && !q.dead)) return; continue; } if (s.t < s.life) keep.push(s); } }
     drop(k, f, v) {
-      if (this.gems.length >= MAXGEMS && k.startsWith('xp')) { const l = this.gems, g = l.find(q => q.k.startsWith('xp') && !q.to) || l.find(q => q.k.startsWith('xp')); if (g) { g.v += v; g.k = g.v >= 20 ? 'xp20' : g.v >= 5 ? 'xp5' : 'xp'; return; } }
-      if (this.gems.length >= MAXGEMS + 50 && k !== 'chest') { if (k === 'coin') this.gold += v; else if (k.startsWith('xp')) this.learn(v); return; }
+      /* the ground holds only so much: the one left farthest behind makes room, so what falls now is always seen where it fell */
+      const xp = k.startsWith('xp');
+      if (this.gems.length >= (xp ? MAXGEMS : MAXGEMS + 50)) {
+        const old = this.farthest(q => xp ? q.k.startsWith('xp') : q.k === 'coin' || q.k.startsWith('xp'));
+        if (old >= 0) { const q = this.gems.splice(old, 1)[0]; if (xp) { v += q.v; k = v >= 20 ? 'xp20' : v >= 5 ? 'xp5' : 'xp'; } else if (q.k === 'coin') this.gold += q.v; else this.learn(q.v); }
+      }
       const a = this.rnd() * TAU, r = k === 'xp' ? .1 + this.rnd() * .25 : .25 + this.rnd() * .5; this.gems.push({ k, v, x: f.x + Math.cos(a) * r, y: f.y + Math.sin(a) * r, t: 0, sp: 0 });
     }
+    farthest(ok) { let at = -1, d = -1; for (let i = 0; i < this.gems.length; i++) { const q = this.gems[i]; if (q.to || !ok(q)) continue; const e = (q.x - this.x) ** 2 + (q.y - this.y) ** 2; if (e > d) { d = e; at = i; } } return at; }
     moveGems(dt) {
+      /* too much lies unclaimed: a magnet goes off by itself and clears the ground */
+      if (this.gems.length >= MAXGEMS) { let n = 0; for (const g of this.gems) if (!g.to && g.k !== 'chest') n++; if (n >= MAXGEMS) { for (const g of this.gems) if (g.k !== 'chest') g.to = true; this.say('take', { what: 'magnet', v: 0 }); } }
       const R = 1.55 * (1 + this.A.pick / 100); let j = 0; for (const g of this.gems) { g.t += dt; const dx = this.x - g.x, dy = this.y - .25 - g.y, d = Math.hypot(dx, dy); if (!g.to && g.t > .25 && d < (g.k === 'chest' ? .7 : R)) g.to = true;
         if (g.to) { g.sp = Math.min(17, g.sp + 26 * dt); if (d < .32 || g.sp * dt > d) { this.take(g); continue; } g.x += dx / d * g.sp * dt; g.y += dy / d * g.sp * dt; } this.gems[j++] = g; } this.gems.length = j;
     }

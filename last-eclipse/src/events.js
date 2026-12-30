@@ -77,6 +77,7 @@
     mirrors: { name: 'Ember and Frost', text: 'Every 9th strike draws a two-coloured circle that cuts all around.', every: 9, go: r => { r.say('wheel2', { x: r.x, y: r.y, r: 3 * r.area }); r.near(r.x, r.y, 3 * r.area, g => r.hit(g, r.H.dmg * 1.3 * r.lift, { el: 'wind', src: 'mastery' })); } },
     shadowchain: { name: 'Black Moon', text: 'Every 8th cut, the blade turns a full circle of night.', every: 8, go: r => { r.say('blackmoon', { x: r.x, y: r.y, r: 3.1 * r.area }); r.near(r.x, r.y, 3.1 * r.area, g => r.hit(g, r.H.dmg * 1.4 * r.lift, { el: 'shadow', src: 'mastery' })); } },
     runes: { name: 'Night Flower', text: 'Every 10th throw, stars fly out in all directions.', every: 10, go: r => { r.say('starwheel', { x: r.x, y: r.y }); for (let i = 0; i < 10; i++) r.own_({ k: 'disc', art: 'runes', dmg: r.H.dmg * .8 * r.lift, r: .34, left: 2, life: 1.8, i, n: 10, a: i * Math.PI / 5, look: 'star' }); } },
+    book: { name: 'Three as One', text: 'Every 10th blow, fire, frost and lightning fly at once.', every: 10, go: r => { for (let e = 0; e < 3; e++) r.throwGem(e, r.any(6) || r.closest(r.x, r.y, 7), r.H.dmg * r.lift, true, 1); } },
     kusari: { name: 'Red Hooks', text: 'Every 9th throw drags foes near you inward and cuts them.', every: 9, go: r => { r.near(r.x, r.y, 3.6, f => { if (!f.boss && !f.elite) { f.x += (r.x - f.x) * .4; f.y += (r.y - f.y) * .4; } r.hit(f, r.H.dmg * .8 * r.lift, { el: 'shadow', src: 'mastery' }); }); r.say('pop', { x: r.x, y: r.y, r: 2.2 }); } },
   };
   /* what is remembered of a weapon: n foes felled, w nights won */

@@ -13,6 +13,7 @@ const P = {
   chain: 'M7 3a5 5 0 015 5v2h-3V8a2 2 0 00-4 0v3a2 2 0 003 1v3a5 5 0 01-6-4V8a5 5 0 015-5zM17 21a5 5 0 01-5-5v-2h3v2a2 2 0 004 0v-3a2 2 0 00-3-1V9a5 5 0 016 4v3a5 5 0 01-5 5z',
   eclipse: 'M12 1l1.500 4h-3zM12 23l-1.500-4h3zM1 12l4-1.500v3zM23 12l-4 1.500v-3zM4 4l4 2-2 2zM20 20l-4-2 2-2zM20 4l-2 4-2-2zM4 20l2-4 2 2zM12 6a6 6 0 110 12 6 6 0 010-12zm2 2a5 5 0 01-5 7 5 5 0 105-7z',
   phantom: 'M3 8l4 3 5-7 5 7 4-3-2 11H5zM6 20h12v2H6z',
+  blossom: 'M12 2c3 3 3 6 0 8-3-2-3-5 0-8zM22 12c-3 3-6 3-8 0 2-3 5-3 8 0zM12 22c-3-3-3-6 0-8 3 2 3 5 0 8zM2 12c3-3 6-3 8 0-2 3-5 3-8 0zM12 10.5a1.5 1.5 0 110 3 1.5 1.5 0 010-3z',
   heart: 'M12 21C-4 11 4 0 12 7c8-7 16 4 0 14z',
   drop: 'M12 2c4 7 7 10 7 13a7 7 0 01-14 0c0-3 3-6 7-13z',
   bolt: 'M14 1L4 14h6l-2 9 12-14h-7z',
@@ -36,8 +37,8 @@ export function paintedIcon(name) {
   return n === undefined ? icon(name) : `<i class="paint" style="background-position:${((n % 4) / 3) * 100}% ${Math.floor(n / 4) * 100}%"></i>`;
 }
 
-export const icon = (name, color = 'currentColor') =>
-  `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="${color}" fill-rule="evenodd" d="${P[name] ?? P.star}"/></svg>`;
+export const icon = (name, color = 'currentColor') => // nova shares the snowflake
+  `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="${color}" fill-rule="evenodd" d="${P[name === 'nova' ? 'snow' : name] ?? P.star}"/></svg>`;
 
 const CARD_ICON = {
   vitality: 'heart', reservoir: 'drop', edge: 'blade', swift: 'boot', siphon: 'drop', hush: 'boot', quickreturn: 'dagger',
@@ -45,7 +46,7 @@ const CARD_ICON = {
   bloodpact: 'heart', triple: 'dagger', bounce: 'dagger', marker: 'dagger', echostep: 'clone', mimic: 'clone', shatter: 'snow',
   storm: 'bolt', perfect: 'time', orbit: 'blade', detonate: 'star', stormdagger: 'bolt', battery: 'bolt', cloneknives: 'clone',
   living: 'clone', passage: 'step', deathecho: 'skull', monarch: 'eclipse', eternal: 'possess', soulstorm: 'drop', thousand: 'clone',
-  eclipse: 'eclipse', phantom: 'phantom', learn_clone: 'clone', learn_veil: 'veil', learn_time: 'time', learn_possess: 'possess',
+  eclipse: 'eclipse', phantom: 'phantom', learn_clone: 'clone', learn_blossom: 'blossom', learn_nova: 'snow', learn_veil: 'veil', learn_time: 'time', learn_possess: 'possess',
   learn_chain: 'chain', mastery: 'attack', keen: 'blade',
 };
 
@@ -55,7 +56,7 @@ const RELIC = {
   critflow: 38, nightblade: 3, rhythm: 32, hide: 22, linger: 29, bloodpact: 33, triple: 25, bounce: 36, marker: 6,
   echostep: 39, mimic: 16, shatter: 35, storm: 4, perfect: 14, orbit: 8, detonate: 5, stormdagger: 41, battery: 7,
   cloneknives: 11, living: 20, passage: 13, deathecho: 9, monarch: 50, eternal: 47, soulstorm: 28, thousand: 49,
-  eclipse: 44, phantom: 15, learn_clone: 16, learn_veil: 34, learn_time: 32, learn_possess: 45, learn_chain: 12,
+  eclipse: 44, phantom: 15, learn_clone: 16, learn_blossom: 8, learn_nova: 35, learn_veil: 34, learn_time: 32, learn_possess: 45, learn_chain: 12,
   mastery: 19, keen: 0,
 };
 

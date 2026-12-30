@@ -34,6 +34,8 @@ function weaponArt(id, color) {
 const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 export const UNLOCKS = {
+  blossom: { test: () => true, how: 'Known from the start' },
+  nova: { test: () => true, how: 'Known from the start' },
   clone: { test: () => true, how: 'Known from the start' },
   veil: { test: (s) => s.stats.missions >= 2, how: 'Complete 2 missions' },
   time: { test: (s) => s.stats.bosses >= 1, how: 'Defeat a guardian' },
@@ -196,7 +198,7 @@ export class UI {
         ${ok ? this.btn(s.ability === id ? 'Starting ability' : 'Start with this', 'pick', id) : `<em>Locked: ${u.how}</em>`}</div>`;
     }).join('');
     const codex = UPGRADES.filter((c) => c.id !== 'mastery').map((c) => `<div class="row"><b style="color:${RARITY[c.rarity].color}">${c.name}</b><span>${c.desc}</span></div>`).join('');
-    this.open(this.page('Abilities', `<p class="note">Always yours: <b>Shadow Step</b> (teleport between shadows), <b>Spectral Dagger</b>, <b>Soul Harvest</b> (souls restore energy) and <b>Shadow Execution</b> (finish wounded, stunned or frozen foes).</p>
+    this.open(this.page('Abilities', `<p class="note">Always yours: <b>Shadow Step</b> (teleport between shadows), the <b>Spectral Dagger</b> (Attack throws it at distant foes), <b>Soul Harvest</b> (souls restore energy) and <b>Shadow Execution</b> (finish wounded, stunned or frozen foes).</p>
       <div class="grid">${start}</div><h3>Upgrade codex</h3><div class="list">${codex}</div>`), {
       menu: () => this.menu(),
       pick: (id) => { s.ability = id; this.persist(); this.abilities(); },
@@ -250,8 +252,8 @@ export class UI {
     const rows = [
       ['Move', 'Left thumb joystick', 'WASD / arrows'], ['Attack (hold to charge)', 'Blade button', 'Left click / J'],
       ['Assassinate · Open · Snuff', 'Hand button (appears when possible)', 'E / F'], ['Dodge', 'Arrows button', 'Space'],
-      ['Shadow Step (hold to aim)', 'Step button, drag to aim', 'Right click / Q / Shift'], ['Spectral Dagger (hold to aim)', 'Dagger button, drag to aim', 'Middle click / K'],
-      ['Active ability / switch', 'Ability and swap buttons', 'R / Tab'], ['Crouch', 'Crouch button', 'C'],
+      ['Shadow Step (hold to aim)', 'Step button, drag to aim', 'Right click / Q / Shift'], ['Spectral Dagger', 'Attack with the foe out of reach', 'Attack, or aim with K'],
+      ['Your skill', 'Skill button', 'R'], ['Sneak', 'Sneak button', 'C'],
     ];
     this.open(this.page('The way of the Reaper', `<div class="list">${rows.map((r) => `<div class="row three"><b>${r[0]}</b><span>${r[1]}</span><span>${r[2]}</span></div>`).join('')}</div>
       <ul class="tips">
@@ -465,7 +467,7 @@ export class UI {
       [touch ? 'Drag the left side to move. Dark ground hides you.' : 'WASD to move. Dark ground hides you.', () => g.stats.time > 5],
       [touch ? 'Press Crouch, creep behind a guard, then tap Assassinate.' : 'Press C to crouch, creep behind a guard, then press E.', () => g.stats.assassinations > 0 || g.stats.time > 30],
       [touch ? 'Hold Step, drag to aim into a shadow, release.' : 'Hold right mouse (or Q) to aim Shadow Step, release to go.', () => g.run.usage.step],
-      [touch ? 'Throw the Spectral Dagger. It returns to you.' : 'K or middle click throws the Spectral Dagger.', () => g.run.usage.dagger],
+      [touch ? 'Tap Attack at a distant foe to throw your dagger.' : 'Attack a distant foe to throw your dagger.', () => g.run.usage.dagger],
     ];
     const active = g.run.depth === 0 && this.hintStep !== undefined && this.hintStep < list.length;
     if (active && list[this.hintStep][1]()) this.hintStep++;

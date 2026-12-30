@@ -44,7 +44,7 @@ export class Game {
     let weapon = this.save.weapon;
     if (mode === 'daily' || mode === 'random') weapon = (mode === 'daily' ? rng : makeRng((Math.random() * 1e9) | 0)).pick(Object.keys(WEAPONS));
     this.run = {
-      mode, seed, depth: 0, upgrades: {}, abilities: [mode === 'daily' ? rng.pick(['clone', 'veil', 'time']) : this.save.ability],
+      mode, seed, depth: 0, upgrades: {}, abilities: [mode === 'daily' ? rng.pick(['blossom', 'nova', 'clone', 'veil']) : this.save.ability],
       hpFrac: 1, weapon, kills: 0, assassinations: 0, essence: 0, time: 0, bossIndex: 0, rerolls: 1, usage: {}, detections: 0,
     };
     this.save.stats.runs++;

@@ -108,3 +108,15 @@ div.weapon-art .paint { display: block; width: 74px; height: 74px; margin: auto;
 #loading { font-family: Cinzel, serif; }
 #loadTrack { border: 1px solid #e9c77e66; }
 @media (prefers-reduced-motion: reduce) { #screen.main::before, .embers i, .btn.primary::after, #pad .act.big::after, #compass svg { animation: none; } }
+
+/* comfortable thumb layout: four actions and sneak */
+#bDagger, #bCycle { display: none !important; }
+#bDodge { right: calc(var(--u) * 1.75); bottom: 0; }
+#bStep { right: calc(var(--u) * 1.45); bottom: calc(var(--u) * 1.22); }
+#bAbility { right: calc(var(--u) * .2); bottom: calc(var(--u) * 1.75); width: calc(var(--u) * 1.1); height: calc(var(--u) * 1.1); }
+#bCrouch { right: calc(var(--u) * 3.05); bottom: 0; }
+#bInteract { right: calc(var(--u) * 2.75); bottom: calc(var(--u) * 1.3); }
+/* a slim ribbon for announcements, clear of the map */
+#banner { left: 22%; right: 22%; top: 25%; padding: 8px 0; font-size: 12px; background: linear-gradient(90deg, #0000, #0b0716d0 22%, #0b0716d0 78%, #0000); border-block: 1px solid #0000; border-image: linear-gradient(90deg, #0000, #e9c77e88, #0000) 1; }
+#banner b { font-size: clamp(15px, 4.6vh, 24px); letter-spacing: 2px; }
+@keyframes banner { 0% { opacity: 0; transform: translateY(8px); } 12%, 78% { opacity: 1; transform: none; } 100% { opacity: 0; } }

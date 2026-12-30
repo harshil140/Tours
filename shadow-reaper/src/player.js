@@ -84,6 +84,27 @@ export class Player {
     this.action = { type, move, t: 0, hit: new Set(), ...extra };
   }
 
+  // the attack button throws the spectral dagger when the foe ahead is out of reach
+  throwIfFar() {
+    const g = this.game;
+    const w = this.weapon;
+    if (w.ranged || this.crouch || this.daggerCd > 0 || g.abilities.daggers.some((d) => d.owner === this)) return false;
+    const a = this.aim(320);
+    let far = false;
+    for (const e of g.targets()) {
+      const d = Math.hypot(e.x - this.x, e.y - this.y);
+      if (d < w.reach * 1.7) return false;
+      if (d < 320 && Math.abs(angDiff(a, Math.atan2(e.y - this.y, e.x - this.x))) < 0.3 && g.nav.los(this.x, this.y, e.x, e.y)) far = true;
+    }
+    if (!far) return false;
+    this.facing = this.rig.facing = a;
+    this.cast();
+    g.abilities.throwDagger(a);
+    this.daggerCd = this.stats.daggerCd;
+    g.used('dagger');
+    return true;
+  }
+
   attack() {
     const w = this.weapon;
     const step = this.comboTimer > 0 ? this.combo % w.moves.length : 0;
@@ -227,7 +248,7 @@ export class Player {
     if (!busy || canChain) {
       if (inp.take('attack', 220)) {
         if (g.context?.kind === 'assassinate' && !act) this.assassinate(g.context.target);
-        else this.attack();
+        else if (act || !this.throwIfFar()) this.attack();
         act = this.action;
       } else if (canChain && inp.held('attack') > 0.34 && act.move !== this.weapon.heavy) {
         this.rig.startMove(this.weapon.heavy);

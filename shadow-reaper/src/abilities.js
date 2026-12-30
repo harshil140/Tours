@@ -4,6 +4,8 @@ import { playerStyle } from './player.js';
 import { clamp, angDiff, TAU } from './core.js';
 
 export const ABILITIES = {
+  blossom: { name: 'Death Blossom', icon: '✺', cost: 35, cd: 8, desc: 'Spin your blades: everything around you is cut and hurled back.' },
+  nova: { name: 'Soul Freeze', icon: '❄', cost: 40, cd: 13, desc: 'A ring of grave-cold freezes nearby foes. Frozen foes can be finished.' },
   clone: { name: 'Shadow Clone', icon: '♊', cost: 30, cd: 9, desc: 'An illusion that draws eyes and blades.' },
   veil: { name: 'Dark Veil', icon: '▓', cost: 28, cd: 12, desc: 'Pool of magical darkness that blinds.' },
   time: { name: 'Time Fracture', icon: '⧗', cost: 45, cd: 16, desc: 'The world crawls while you move freely.' },
@@ -33,9 +35,10 @@ export class Abilities {
     return this.owned[this.index % this.owned.length];
   }
 
+  // one skill at a time: a new one takes the old one's place
   grant(id) {
-    if (!this.owned.includes(id)) this.owned.push(id);
-    this.index = this.owned.indexOf(id);
+    this.owned = [id];
+    this.index = 0;
   }
 
   reduceCooldowns(s) {
@@ -321,7 +324,22 @@ export class Abilities {
       return;
     }
     const linger = g.flags.linger ? 1.5 : 1;
-    if (id === 'clone') {
+    if (id === 'blossom') {
+      p.invuln = Math.max(p.invuln, 0.6);
+      for (const [r, delay] of [[60, 0], [95, 0.08], [130, 0.16]]) g.after(delay, () => g.scene.ring(p.x, p.y, r, p.weapon.color, 0.35, 7));
+      for (const e of g.hittables()) {
+        if (Math.hypot(e.x - p.x, e.y - p.y) > 125 + (e.radius ?? 0) || !g.nav.los(p.x, p.y, e.x, e.y)) continue;
+        g.damageEnemy(e, 42 * g.damageMul(), { source: 'blossom', from: p });
+        if (e.push) e.push(Math.atan2(e.y - p.y, e.x - p.x), 260);
+      }
+      g.scene.burst(p.x, p.y, p.weapon.color, 40, { speed: 260 });
+      g.scene.shake(8);
+      g.hitstop(0.06);
+    } else if (id === 'nova') {
+      g.scene.ring(p.x, p.y, 180, 0x9fe8ff, 0.5, 10);
+      for (const e of g.targets()) if (Math.hypot(e.x - p.x, e.y - p.y) < 180 && g.nav.los(p.x, p.y, e.x, e.y)) g.freeze(e, 3 * linger);
+      g.scene.burst(p.x, p.y, 0xcff4ff, 30, { speed: 200 });
+    } else if (id === 'clone') {
       const n = g.flags.thousand ? 3 : 1;
       for (let i = 0; i < n; i++) {
         const a = p.facing + (i - (n - 1) / 2) * 1.5;

@@ -94,7 +94,8 @@ export const defaultSave = () => ({
   skins: ['umbral'],
   skin: 'umbral',
   weapon: 'daggers',
-  ability: 'clone',
+  ability: 'blossom',
+  skillsV2: true,
   seenAbilities: ['step', 'dagger', 'clone'],
   achievements: [],
   stats: {
@@ -127,6 +128,9 @@ export function loadSave() {
     return {
       ...base,
       ...data,
+      // saves from before Death Blossom start on it once
+      ability: data.skillsV2 ? data.ability ?? base.ability : base.ability,
+      skillsV2: true,
       stats: { ...base.stats, ...data.stats },
       settings: { ...base.settings, ...data.settings },
     };

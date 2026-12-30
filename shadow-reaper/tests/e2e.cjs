@@ -111,6 +111,19 @@ const url = 'file://' + path.join(__dirname, '..', 'dist', 'index.html');
     g.input.press('step'); T.tick(12); g.input.release('step'); T.tick(10);
     return { ctx, assassinated, dagger, returned, stepped: Math.abs(p.x - x) > 20 || p.stepUsed > 0, inside: g.nav.fits(p.x, p.y, p.radius, true) };
   });
+  const smart = await page.evaluate(() => {
+    const press = (dist) => {
+      T.start(31);
+      const g = T.g;
+      const e = T.duel('guard', dist);
+      e.facing = 0;
+      T.tick(2);
+      g.input.press('attack'); T.tick(2); g.input.release('attack');
+      return { thrown: g.abilities.daggers.length > 0, act: g.player.action?.type };
+    };
+    return { far: press(170), near: press(40) };
+  });
+  check('attack throws at range, strikes up close', smart.far.thrown && !smart.near.thrown, JSON.stringify(smart));
   check('assassination', r.ctx === 'assassinate' && r.assassinated, JSON.stringify(r));
   check('spectral dagger hits and returns', r.dagger && r.returned);
   check('shadow step', r.stepped && r.inside);
@@ -139,7 +152,7 @@ const url = 'file://' + path.join(__dirname, '..', 'dist', 'index.html');
   // abilities
   r = await page.evaluate(() => {
     const out = {};
-    for (const id of ['clone', 'veil', 'time', 'possess', 'chain', 'eclipse', 'phantom']) {
+    for (const id of ['blossom', 'nova', 'clone', 'veil', 'time', 'possess', 'chain', 'eclipse', 'phantom']) {
       T.start(51);
       const g = T.g, p = g.player;
       g.abilities.owned = [id];
@@ -149,7 +162,7 @@ const url = 'file://' + path.join(__dirname, '..', 'dist', 'index.html');
       p.invuln = 999;
       g.input.press('ability');
       T.tick(3);
-      out[id] = id === 'clone' || id === 'phantom' ? g.allies.length > 0
+      out[id] = id === 'blossom' ? e.hp < e.maxHp : id === 'nova' ? e.frozen > 0 : id === 'clone' || id === 'phantom' ? g.allies.length > 0
         : id === 'veil' ? g.veils.length > 0 : id === 'time' ? g.timeScale < 1
         : id === 'possess' ? g.controlled === e : id === 'chain' ? e.hp < e.maxHp : g.scene.darkness > 0;
       T.tick(900, 30);
@@ -164,7 +177,7 @@ const url = 'file://' + path.join(__dirname, '..', 'dist', 'index.html');
     const g = T.g, p = g.player;
     const save = g.run;
     const list = g.ui.constructor && null;
-    const ids = ['vitality','reservoir','edge','swift','siphon','hush','quickreturn','charge','shortcut','critflow','nightblade','rhythm','hide','linger','bloodpact','triple','bounce','marker','echostep','mimic','shatter','storm','perfect','orbit','detonate','stormdagger','battery','cloneknives','living','passage','deathecho','monarch','eternal','soulstorm','thousand','eclipse','phantom','learn_clone','learn_veil','learn_time','learn_possess','learn_chain','mastery','keen'];
+    const ids = ['learn_blossom','learn_nova','vitality','reservoir','edge','swift','siphon','hush','quickreturn','charge','shortcut','critflow','nightblade','rhythm','hide','linger','bloodpact','triple','bounce','marker','echostep','mimic','shatter','storm','perfect','orbit','detonate','stormdagger','battery','cloneknives','living','passage','deathecho','monarch','eternal','soulstorm','thousand','eclipse','phantom','learn_clone','learn_veil','learn_time','learn_possess','learn_chain','mastery','keen'];
     for (const id of ids) save.upgrades[id] = 1;
     g.startMission();
     let finite = true;

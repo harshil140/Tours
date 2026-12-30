@@ -184,14 +184,24 @@
     row(face) { let a = ((face * 180 / Math.PI) % 360 + 540) % 360 - 180, flip = false; if (Math.abs(a) > 90) { flip = true; a = a > 0 ? 180 - a : -180 - a; } return [clamp(Math.round((90 - a) / 45), 0, 4), flip]; }
     /* the weapon in the hand, at the place and in the direction that was noted when the figure was photographed. front: before the body or behind it */
     held(run, pose, face, x, y, size, o, front) {
-      const H = this.who, q = H.w[run.H.art]; if (!q) return; const [r, flip] = this.row(face), h = H.h[pose] && H.h[pose][r]; if (!h) return; const s = this.s * size, u = s / H.ppt, m = flip ? -1 : 1, alpha = o.alpha === undefined ? 1 : o.alpha, rank = run.gear.weapon ? run.gear.weapon.r : 0, bow = this.set === 'bow', n = bow ? 1 : h.length;
+      const H = this.who, q = H.w[run.H.art]; if (!q) return; const [r, flip] = this.row(face), h = H.h[pose] && H.h[pose][r]; if (!h) return; const s = this.s * size, u = s / H.ppt, m = flip ? -1 : 1, alpha = o.alpha === undefined ? 1 : o.alpha, rank = run.gear.weapon ? run.gear.weapon.r : 0, bow = this.set === 'bow', n = bow ? 1 : h.length, G = GRAND[this.set] || 1;      /* the weapons are a little larger than life: they are what is looked at */
+      if (run.H.art === 'book') { if (front && !o.ghost) this.tome(run, q, x + h[0][0] * s * m, y + h[0][1] * s, s, u * G, alpha, !!o.quiet); return; }
       for (let i = 0; i < n; i++) {
         const [hx, hy, an, ln, side, fr] = h[i]; if (!!fr !== front) continue; const px = x + hx * s * m, py = y + hy * s, a0 = flip ? Math.PI - an : an, a = bow && pose >= 33 && pose < 42 && !this.gl.pal ? this.h.aim /* the bow follows the foe */ : a0, sy = side * m * u;
-        if (front || i === 0) { this.tip = [px + Math.cos(a) * ln * s * .7, py + Math.sin(a) * ln * s * .7]; } if (!o.ghost && !o.quiet) this.pic('glow', px + Math.cos(a) * ln * s * .4, py + Math.sin(a) * ln * s * .4, .62, { c: col(ELEMENT[this.hue(run)]), add: 1, alpha: .3 * alpha }); if (rank > 2 && !o.ghost) this.pic('glow', px + Math.cos(a) * ln * s * .45, py + Math.sin(a) * ln * s * .45, .55 + .05 * rank, { c: col(LE.RANKS[rank].c), add: 1, alpha: (.16 + .05 * rank) * alpha });
+        if (front || i === 0) { this.tip = [px + Math.cos(a) * ln * s * .7 * G, py + Math.sin(a) * ln * s * .7 * G]; } if (!o.ghost && !o.quiet) this.pic('glow', px + Math.cos(a) * ln * s * .4, py + Math.sin(a) * ln * s * .4, .62, { c: col(ELEMENT[this.hue(run)]), add: 1, alpha: .3 * alpha }); if (rank > 2 && !o.ghost) this.pic('glow', px + Math.cos(a) * ln * s * .45, py + Math.sin(a) * ln * s * .45, .55 + .05 * rank, { c: col(LE.RANKS[rank].c), add: 1, alpha: (.16 + .05 * rank) * alpha });
         if (bow && !o.ghost && (this.nock > 0 || o.quiet) && pose >= 33) { const k = this.nock, w = this.h.aim, d = Math.atan2(Math.sin(w - a), Math.cos(w - a)), a_ = Math.abs(d) < .7 && !this.gl.pal ? w : a; this.nockAt = [px, py]; this.pic('glow', px + Math.cos(a_) * s * .5, py + Math.sin(a_) * s * .5, .3 * k, { c: col(ELEMENT[this.hue(run)]), add: 1, alpha: .6 * k * alpha }); this.paint('ar_' + run.H.art, px + Math.cos(a_) * s * .12 * k, py + Math.sin(a_) * s * .12 * k, .56, { a: a_, alpha: alpha * k, add: .1 }); }
-        this.gl.color(...(o.c || W1)); this.gl.pic(4, q, px, py, u * ln, sy, a, alpha, (o.add || 0) + (o.ghost ? 0 : .1 + .03 * rank), o.white || 0);
+        this.gl.color(...(o.c || W1)); this.gl.pic(4, q, px, py, u * ln * G, sy * G, a, alpha, (o.add || 0) + (o.ghost ? 0 : .1 + .03 * rank), o.white || 0);
         if (front && !o.ghost) { const f = H.f[0][H.f[0].length - 1]; this.gl.pic(4, f, px, py, u, u, 0, alpha, o.add || 0, o.white || 0); }
       }
+    }
+    /* the Book of Storms does not lie in her hand: it floats open above it, breathing, and crackles; when she casts it rises and its pages fly (the player asked for more life) */
+    tome(run, q, hx, hy, s, u, alpha, quiet) {
+      const T = this.time, w = !quiet && this.h.sw, c = w ? Math.sin(Math.min(1, w.t / w.d) * Math.PI) : 0, a = this.h.aim, X = hx + Math.cos(a) * s * .5, Y = hy + Math.sin(a) * s * .25 - s * (.56 + .06 * Math.sin(T * 2.6) + .24 * c), k = u * (.84 + .18 * c);
+      this.magic('rune', X, Y + s * .2, .62 + .24 * c, 'storm', { a: T * 1.4, sq: .46, add: .5, alpha: (.75 + .25 * c) * alpha }); this.magic('eyering', X, Y + s * .2, .5 + .2 * c, 'storm', { a: -T * 2, sq: .46, add: .5, alpha: .6 * alpha }); this.pic('glow', X, Y, .85 + .35 * c, { c: [.4, .6, 1], add: 1, alpha: (.24 + .26 * c) * alpha });
+      this.gl.color(...W1); this.gl.pic(4, [q[0], q[1], q[2], q[3], q[2] / 2, q[3] / 2], X, Y, k * (1 - .07 * c * Math.abs(Math.sin(T * 22))), k, -Math.PI / 2 + .08 * Math.sin(T * 1.7) - .12 * c * Math.cos(a), alpha, .08 + .2 * c, 0);
+      for (let i = 0; i < 3; i++) { const b = T * (1.9 + .4 * c) + i * TAU / 3, px = X + Math.cos(b) * s * (.42 + .1 * c), py = Y + Math.sin(b) * s * .17 - s * .04 * Math.sin(b * 2); this.pic('petal', px, py, .55, { c: [.93, .96, 1], a: b * 2.3, alpha: .85 * alpha }); }      // loose pages that circle it
+      if (!quiet) { if (Math.random() < .3 + .7 * c) { const b = Math.random() * TAU, d = s * rand(.5, .85), [x1, y1] = this.at([X, Y]), [x2, y2] = this.at([X + Math.cos(b) * d, Y + Math.sin(b) * d * .7]); this.bolts.push({ e: { x: x1, y: y1, x2, y2 }, pal: 'storm', t: 0, life: .14, k: Math.floor(Math.random() * 8), up: Math.random() < .5 ? -1 : 1 }); } if (c > .5 && Math.random() < .45) { const [x1, y1] = this.at([X, Y]); this.bit('petal', x1, y1, { c: [.95, .97, 1], vx: rand(-1.4, 1.4), vy: rand(-1.8, -.4), drag: 1.5, size: rand(.35, .55), life: .6, spin: rand(-9, 9) }); } }
+      this.tip = [X, Y];
     }
     /* legs, body, weapon. was: a moment before, for the smear a fast weapon leaves */
     figure(run, leg, legs, up, face, x, y, yy, size, o, was) {
@@ -201,7 +211,7 @@
     /* how far a blow is, 0 to 1: the arm goes back until the blow lands (hit), then it swings through */
     /* a whirl: a short turn back, the blade at its mark just when the ring appears, then once around with it */
     whirl(q) { const H = this.who.hit; return q < H ? -.7 * Math.sin(Math.PI * q / H) : TAU * ease((q - H) / (1 - H)); }
-    swing(w) { const H = this.who.hit; return w.t < w.lead ? w.t / w.lead * H : Math.min(1, H + (w.t - w.lead) / Math.max(.05, w.d - w.lead) * (1 - H)); }
+    swing(w) { const H = this.who.hit; if (w.t < w.lead) return Math.pow(w.t / w.lead, 1.8) * H; /* slowly back, then fast through the blow, and a soft end */ const p = Math.min(1, (w.t - w.lead) / Math.max(.05, w.d - w.lead)); return H + (1 - H) * (1 - Math.pow(1 - p, 2.2)); }
     hero(run, dt) {
       if (this.guardT > 0) { this.guardT -= dt; const q = Math.min(1, this.guardT * 3); this.magic('eyering', this.X(run.x), this.Y(run.y) - this.s * .45, 2.7 + .1 * Math.sin(this.time * 7), 'star', { a: this.time * 2, add: .8, alpha: .7 * q }); }
       if (run.veil || run.skills.some(p => p.up)) { const X = this.X(run.x), Y = this.Y(run.y) - this.s * .5, T = this.time; this.pic('glow', X, Y, 1.5, { c: [1, .8, .35], add: 1, alpha: .22 }); this.magic('eyering', X, Y, 2.75 + .06 * Math.sin(T * 3), 'star', { a: T * .8, add: .8, alpha: .8 }); this.magic('fog0', X, Y, .95, 'star', { a: -T * .6, add: .9, alpha: .22 }); const b = T * 1.7; this.pic('spark', X + Math.cos(b) * this.s * .82, Y + Math.sin(b) * this.s * .82, .5, { c: [1, .95, .7], add: 1, a: b }); }
@@ -394,5 +404,5 @@
     /* chests and the great ones beyond the edge are shown at the edge */
     pointers(run) { const at = (x, y, k, c, size) => { const X = this.X(x), Y = this.Y(y), m = 30, t = 150, b = this.H - 40; if (X > 0 && X < this.W && Y > 0 && Y < this.H) return; const px = clamp(X, m, this.W - m), py = clamp(Y, t, b), a = Math.atan2(Y - py, X - px) || Math.atan2(Y - this.H / 2, X - this.W / 2); this.pic('glow', px, py, .9, { c, add: 1, alpha: .5 + .2 * Math.sin(this.time * 6) }); this.pic('spark', px + Math.cos(a) * 17, py + Math.sin(a) * 17, .4, { c, a: a, add: 1 }); if (k) this.pic(k, px, py, size, {}); }; for (const g of run.gems) if (g.k === 'chest') at(g.x, g.y, 'o_chest', [1, .82, .4], .62); for (const f of run.foes) if (f.boss || f.elite) at(f.x, f.y, '', f.boss ? [1, .4, .4] : col((MARKS[f.mark] || {}).c || '#ffffff'), 1); }
   }
-  const W1 = [1, 1, 1], K = [.02, .02, .05]; LE.View = View;
+  const W1 = [1, 1, 1], K = [.02, .02, .05], GRAND = { pole: 1.16, dual: 1.22, heavy: 1.12, staff: 1.12, bow: 1.06, throw: 1.15 }; LE.View = View;
 })(globalThis.LE);

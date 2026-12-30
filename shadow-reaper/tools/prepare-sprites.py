@@ -55,21 +55,10 @@ def defringe(im):
 
 
 def cleaned(im):
-    """Remove the pale grey specks and halo a painted walk sheet comes with."""
+    """Drop the faint haze and the see-through watermark around a painted walk pose."""
     r, g, b, a = im.split()
-    a = a.point(lambda v: 255 if v > 150 else 0)
-    hi = ImageChops.lighter(ImageChops.lighter(r, g), b)
-    lo = ImageChops.darker(ImageChops.darker(r, g), b)
-    # grey and light: the violet daggers are saturated, so they survive
-    grey = ImageChops.darker(ImageChops.subtract(hi, lo).point(lambda v: 255 if v < 38 else 0),
-                             hi.point(lambda v: 255 if v > 80 else 0))
-    for _ in range(5):
-        edge = ImageChops.subtract(a, a.filter(ImageFilter.MinFilter(3)))
-        a = ImageChops.subtract(a, ImageChops.darker(edge, grey))
-    # keep only what is near a solid part of the figure
-    core = a.filter(ImageFilter.MinFilter(9)).filter(ImageFilter.MaxFilter(17))
-    a = ImageChops.darker(a, core)
-    return Image.merge('RGBA', (r, g, b, a.filter(ImageFilter.GaussianBlur(0.6))))
+    a = a.point(lambda v: 0 if v < 140 else v)
+    return Image.merge('RGBA', (r, g, b, a))
 
 
 def resized(frames, stand, ground, middle):
@@ -113,15 +102,16 @@ for name, (folder, sheet, tall) in CHARS.items():
         # 10 frames of creeping, then 3 of holding still
         anims['crouch'] = low[1:11] + low[12:15]
         anims['dodge'] = aligned([defringe(f) for f in cells(find(folder, f'dodge_{sheet}.png'))[:15]], ground, middle)
-        # painted walks: to the side, toward the camera and away from it.
-        # The 16th frame of each carries the watermark.
+        # painted walks, four poses in a row: to the side, toward the camera and
+        # away from it. Poses 1 and 3 of the back view wear a different cape.
         stand = sorted(b[3] - b[1] for b in base)[len(base) // 2]
-        for kind, file in (('walk', 'walk_side'), ('down', 'walk_down'), ('up', 'walk_up')):
+        for kind, file, use in (('walk', 'walk_side', (0, 1, 2, 3)), ('down', 'walk_down', (0, 1, 2, 3)), ('up', 'walk_up', (1, 3))):
             path = find(folder, f'{file}_{sheet}.png')
             if path:
                 # front and back stand a little taller than the leaning side view
                 tall_ = stand if kind == 'walk' else stand * 1.06
-                anims[kind] = resized([cleaned(f) for f in cells(path)[:15]], tall_, ground, middle)
+                poses = cells(path)
+                anims[kind] = resized([cleaned(poses[n]) for n in use], tall_, ground, middle)
         for kind, frames in anims.items():
             for n, f in enumerate(frames):
                 r, g, b, a = f.split()

@@ -42,6 +42,7 @@ export function paintFlipbook(rig, sheet) {
   let frame;
   let tilt = rig.reel.f * 0.16 * rig.flip;
   let squash = 1;
+  rig.walking = false;
   if (s.dead >= 0) {
     if (info.fall) frame = info.fall[0] + Math.min(info.fall[1] - 1, Math.floor(s.dead * info.fall[1] * 1.3));
     else {
@@ -73,12 +74,14 @@ export function paintFlipbook(rig, sheet) {
   } else if (rig.turn && info[rig.turn] && rig.crouch <= 0.5) {
     const [at, n] = info[rig.turn];
     mirror = 1; // front and back are not mirrored: the gear stays put
-    if (rig.move > 0.4) frame = at + (Math.floor(rig.phase * n) % n);
+    rig.walking = rig.move > 0.4;
+    if (rig.walking) frame = at + (Math.floor(rig.phase * n) % n);
     else {
       frame = at;
       squash = 1 + Math.sin(rig.time * 2.2) * 0.012;
     }
   } else if (rig.move > 0.4) {
+    rig.walking = walkN === 4; // other figures' walk sheets carry their own bob
     frame = walkAt + (Math.floor(rig.phase * walkN) % walkN);
   } else {
     frame = hitAt; // the rest stance
@@ -90,6 +93,8 @@ export function paintFlipbook(rig, sheet) {
   // without painted frames the figure ducks, and a dodge rolls it over
   let lift = 0;
   let pivot = info.ay;
+  // the four painted walk poses share a ground line: add the step's rise and fall
+  if (rig.walking) lift = Math.abs(Math.sin(rig.phase * Math.PI * 2)) * height * 0.025;
   if (s.dead < 0) {
     if (!info.crouch) squash *= 1 - rig.crouch * 0.14;
     if (s.roll >= 0 && !info.dodge) {

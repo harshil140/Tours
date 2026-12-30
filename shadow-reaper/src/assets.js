@@ -24,6 +24,7 @@ import ground from './art/ground.webp';
 import reaper from './art/reaper.webp';
 import reaperRim from './art/reaper-rim.webp';
 import relics from './art/relics.webp';
+import icons from './art/icons.webp';
 import hero from './art/hero.webp';
 import king from './art/king.webp';
 import weapons from './art/weapons.webp';
@@ -31,6 +32,7 @@ import weapons from './art/weapons.webp';
 export const ART = {};
 export const TITLE_URL = title;
 export const RELICS_URL = relics;
+export const ICONS_URL = icons;
 
 // `onload` rather than img.decode(): decode can stay pending forever in some
 // embedded mobile views, which left the game stuck on its loading screen.

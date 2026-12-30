@@ -9,7 +9,7 @@ import { Rig } from './rig.js';
 import { WEAPONS } from './weapons.js';
 import { TYPES } from './enemies.js';
 import { playerStyle } from './player.js';
-import { loadArt, TITLE_URL, RELICS_URL } from './assets.js';
+import { loadArt, TITLE_URL, RELICS_URL, ICONS_URL } from './assets.js';
 
 async function boot() {
   const save = loadSave();
@@ -19,6 +19,7 @@ async function boot() {
   await loadArt((k) => boot.set(70 + k * 20, 'Unpacking art'));
   document.documentElement.style.setProperty('--title-art', `url("${TITLE_URL}")`);
   document.documentElement.style.setProperty('--relics', `url("${RELICS_URL}")`);
+  document.documentElement.style.setProperty('--icons', `url("${ICONS_URL}")`);
   const scene = new Scene();
   boot.set(92, 'Starting graphics');
   let timer;

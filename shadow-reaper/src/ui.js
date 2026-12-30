@@ -1,5 +1,5 @@
 // DOM interface: menus, HUD, upgrade cards, minimap and settings.
-import { icon, cardArt } from './icons.js';
+import { icon, paintedIcon, cardArt } from './icons.js';
 import { WEAPONS } from './weapons.js';
 import { SKINS } from './player.js';
 import { ABILITIES } from './abilities.js';
@@ -18,7 +18,7 @@ const MODE_ICON = { standard: 'step', endless: 'eclipse', daily: 'star', ghost: 
 // a painted weapon cut out of its atlas, laid at a slant for the arsenal
 function weaponArt(id, color) {
   const f = weaponFrames[id];
-  if (!f) return `<div class="weapon-art">${icon('attack')}</div>`;
+  if (!f) return `<div class="weapon-art">${paintedIcon('attack')}</div>`;
   const [x, y, w, h] = f;
   const c = document.createElement('canvas');
   c.width = 220;
@@ -57,7 +57,7 @@ export class UI {
     this.hudEl = $('#hud');
     this.els = {};
     for (const el of document.querySelectorAll('[id]')) this.els[el.id] = el;
-    for (const el of document.querySelectorAll('[data-icon]')) el.insertAdjacentHTML('afterbegin', icon(el.dataset.icon));
+    for (const el of document.querySelectorAll('[data-icon]')) el.insertAdjacentHTML('afterbegin', (el.classList.contains('act') ? paintedIcon : icon)(el.dataset.icon));
     this.mini = this.els.minimap.getContext('2d');
     this.cache = {};
     this.screen.addEventListener('click', (e) => {
@@ -428,7 +428,7 @@ export class UI {
 
     const ab = g.abilities;
     const def = ABILITIES[ab.current];
-    this.set('abIcon', ab.current, (v) => { e.bAbility.querySelector('.ic').innerHTML = icon(v); e.bAbility.title = def.name; e.abName.textContent = def.name; });
+    this.set('abIcon', ab.current, (v) => { e.bAbility.querySelector('.ic').innerHTML = paintedIcon(v); e.bAbility.title = def.name; e.abName.textContent = def.name; });
     this.set('swap', ab.owned.length > 1, (v) => (e.bCycle.style.display = v ? '' : 'none'));
     const cool = (el, k, text) => {
       const q = Math.max(0, Math.min(1, k));

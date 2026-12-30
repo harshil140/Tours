@@ -50,7 +50,7 @@ button.tile:hover, button.tile:active { transform: translateY(-2px); border-colo
 .tile.mode div { min-width: 0; }
 .tile.mode b { display: block; }
 .weapon-art { width: 100%; height: 74px; object-fit: contain; text-align: center; filter: drop-shadow(0 0 8px var(--c, #a866ff)); }
-div.weapon-art svg { width: 74px; height: 74px; }
+div.weapon-art .paint { display: block; width: 74px; height: 74px; margin: auto; }
 .card { border-radius: 10px; background: linear-gradient(#241844, #0b0815 75%); box-shadow: 0 0 22px -4px var(--c), inset 0 0 0 3px #0a0714, inset 0 0 0 4px #ffffff1c; }
 
 /* ---------- combat buttons: a metal bezel around a dark gem ---------- */
@@ -61,7 +61,13 @@ div.weapon-art svg { width: 74px; height: 74px; }
 #pad .act.big::before { inset: -4px; padding: 4px; }
 #pad .act.big::after { content: ''; position: absolute; inset: 6px; border-radius: 50%; pointer-events: none; background: conic-gradient(#0000 0 70%, #e8d0ff66 82%, #0000 94%); -webkit-mask: radial-gradient(circle, #0000 58%, #000 60%); mask: radial-gradient(circle, #0000 58%, #000 60%); animation: orbit 4.5s linear infinite; }
 @keyframes orbit { to { transform: rotate(360deg); } }
-#pad .act.big > svg { width: 74%; height: 74%; fill: initial; filter: drop-shadow(0 2px 3px #000) drop-shadow(0 0 7px #b47cffcc); position: relative; }
+/* painted icons; they dim while cooling down so the sweep behind shows */
+.paint { background-image: var(--icons); background-size: 400% 200%; background-repeat: no-repeat; pointer-events: none; }
+.act .paint { position: absolute; inset: 7%; opacity: calc(1 - var(--cd, 0) * .7); filter: brightness(1.25) drop-shadow(0 2px 3px #000); }
+#pad .act.big .paint { inset: 8%; filter: brightness(1.12) drop-shadow(0 2px 3px #000) drop-shadow(0 0 6px #b47cffaa); }
+#pad .act .ic { position: absolute; inset: 0; }
+#pad .act .ic > svg { position: absolute; inset: 24%; width: 52%; height: 52%; }
+#pad .act .n, #pad .act small, #pad .act kbd { z-index: 1; }
 #pad .act.held { filter: brightness(1.45); transform: scale(.92); }
 #pad .act.big.lethal { background: radial-gradient(circle at 50% 30%, #e0485cf2, #7a1026f5 48%, #24040cf8 78%); box-shadow: 0 0 0 7px #0b0716aa, 0 0 0 8px #ff8090aa, 0 0 30px #ff3060cc, inset 0 0 20px #000b; }
 #pad .act .n { font: 700 14px Cinzel, serif; color: #ffe9b8; }

@@ -66,6 +66,7 @@ Characters, scenery and relic art are painted pictures supplied for this game an
 | `src/gen.js`, `src/nav.js` | generation/validation, collision, line of sight, pathfinding |
 | `src/render.js`, `src/audio.js`, `src/input.js`, `src/ui.js`, `src/icons.js` | presentation and input |
 | `src/theme.css` | the look of menus, HUD and buttons |
+| `tools/prepare-icons.py` | packs the painted combat button icons |
 | `src/core.js` | math, seeded RNG, event bus, save data |
 
 ## Extending

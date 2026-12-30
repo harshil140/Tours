@@ -52,3 +52,9 @@ The hidden `kusari` became the Crimson Chain Sickle, a seventh shown weapon (war
 - Only `LE.SHOWN` (src/arts.js) is offered: great sword, hammer, ember staff (id `voidorb`), wind bow, twin fangs, reaper’s scythe. The player asked to **hide, not delete** the others: keep their code and tests.
 - Those six are not painted: `src/hero3d.js` draws the hero live with plain solid weapons (also the menu pictures), `src/fx.js` computes slashes, rings, seals and fire in a shader, `src/six.js` joins both to the view, `src/arts.js` gives each weapon its great art.
 - The player’s wish: hero and weapon small, the field drawn well back, all the richness in trails, slashes and arts. Night play: no white-hot light, no rays.
+
+## Surprises, clever foes, mastery, balance (0.33, src/events.js)
+- Surprises at fixed times (`LE.SURPRISES`): glimmer (flees, pays gold, a magnet and a chest), moon shrine (stand 3 s: heal and a gift), red rush (20 s, then a chest). Held back while a great one is on the field. The name "blood moon" and `bloodT` belong to a talent: do not reuse.
+- Clever foes (all melee): pouncer (leaps to a marked spot), warden (shield takes 3/4 of blows until 4 have landed), brood (splits into 2 sprouts). They wear other foes' figures (`as`, `tint`, `size`); own art would need pictures from the player.
+- Mastery: 600 foes = colour, 2500 = the weapon's own skill, 6000 and a night won = second colour. The weapon's own colour stays the default.
+- Balance measured with tools/bot.js, which always backs away, so short weapons look weaker than for a person. 10 nights each: every weapon wins 3 to 8.

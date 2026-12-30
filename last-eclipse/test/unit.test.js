@@ -93,3 +93,19 @@ test('the six weapons: only they are shown, each has its own great art, and ever
 });
 
 test('the chain sickle gives life back from what it cuts, but only a little in one second', () => { const r = quiet('kusari'); assert.equal(r.ultId, 'art_kusari'); r.hp = 1; const f = foe(r, 2, 0, 1e7); r.hit(f, 10, { el: 'shadow', src: 'weapon' }); assert(r.hp > 1); for (let i = 0; i < 50; i++) r.hit(f, 1e5, { el: 'shadow', src: 'weapon' }); assert(r.hp <= 1 + r.max * .03 + 1e-6, String(r.hp)); r.t += 1.1; const was = r.hp; r.hit(f, 1e5, { el: 'shadow', src: 'weapon' }); assert(r.hp > was); });
+
+test('surprises come in their order; the glimmer flees and pays, the shrine gives a gift, the red rush ends in a chest', () => {
+  const r = quiet('bow'); r.H = { ...r.H, range: 0, hp: 1e7 }; r.sum(); r.hp = r.max; r.t = 71.99; go(r, .1); const g = r.foes.find(f => f.type === 'glimmer'); assert.ok(g, 'glimmer'); const d0 = Math.hypot(g.x - r.x, g.y - r.y); go(r, 1); assert.ok(Math.hypot(g.x - r.x, g.y - r.y) > d0, 'it runs away'); assert.equal(r.hp, r.max, 'it does no harm');
+  const coins = () => r.gems.filter(q => q.k === 'coin').length, was = coins(); r.kill(g, { src: 'weapon' }, 0); assert.ok(coins() > was + 10);
+  r.t = 127.99; go(r, .1); assert.ok(r.shrine); r.x = r.shrine.x; r.y = r.shrine.y; let gift = false; for (let i = 0; i < 260; i++) { r.step(1 / 60); if (r.choice) { gift = gift || r.choice.kind === 'gift'; r.pick(0); } } assert.ok(gift && !r.shrine, 'gift');
+  r.choice = null; r.pending = 0; r.must = []; r.gems = []; r.stag = true; r.t = 213.99; go(r, .5); assert.ok(r.blood > 0 && r.foes.length > 2); r.events.length = 0; go(r, 20.5); assert.ok(!r.blood);
+});
+test('the leaper lands where it showed, the shield takes blows until it breaks, the brood cap splits', () => {
+  const r = quiet('bow'); r.H = { ...r.H, range: 0 }; r.sum(); r.hp = r.max; const p = foe(r, 3, 0, 1e6, 'pouncer'); p.F = LE.FOES.pouncer; go(r, 3); assert.ok(r.hp < r.max, 'it lands on a hero who stands still'); p.dead = true;
+  r.H = { ...r.H, crit: 0 }; const w = foe(r, 2, 2, 1e6, 'warden'); w.shield = 4; let h = w.hp; r.hit(w, 100, { src: 'x' }); const guarded = h - w.hp; for (let i = 0; i < 4; i++) { r.t += .3; r.hit(w, 100, { src: 'x' }); } assert.equal(w.shield, 0); h = w.hp; r.hit(w, 100, { src: 'x' }); assert.ok(h - w.hp > guarded * 2.5, 'open once broken');
+  const b = foe(r, -3, 0, 1, 'brood'); r.hit(b, 1e9, { src: 'x' }); go(r, .1); assert.equal(r.foes.filter(f => f.type === 'sprout' && !f.dead).length, 2);
+});
+test('a weapon learns: three steps, and the second is a skill of its own', () => {
+  assert.equal(LE.masteryStep({ n: 599, w: 0 }), 0); assert.equal(LE.masteryStep({ n: 600, w: 0 }), 1); assert.equal(LE.masteryStep({ n: 9999, w: 0 }), 2); assert.equal(LE.masteryStep({ n: 6000, w: 1 }), 3);
+  for (const k in LE.MASTER_SKILLS) { const g = LE.start(); const it = LE.give(g, k, 0); g.worn.weapon = it.id; const r = new LE.Run(k, { seed: 2, gear: LE.wear(g), book: { [k]: { n: 3000 } } }); r.director = () => { }; assert.equal(r.master, 2, k); let used = 0; const S = LE.MASTER_SKILLS[k], was = S.go; S.go = x => { used++; was(x); }; for (let i = 0; i < 16; i++) foe(r, Math.cos(i) * 1.8, Math.sin(i) * 1.8); go(r, 15); S.go = was; assert.ok(used > 0, k + ' uses its skill'); }
+});

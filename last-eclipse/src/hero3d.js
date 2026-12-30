@@ -222,7 +222,7 @@
       g.uniform1f(u.flat_, 0); g.enable(g.DEPTH_TEST); g.depthFunc(g.LEQUAL);
       g.enable(g.CULL_FACE); g.frontFace(g.CW); /* the picture is painted upside down, which turns the faces about */ g.cullFace(g.FRONT); g.uniform1f(u.mode, 1); g.uniform1f(u.fat, .013); this.scene(S, st);      // the dark edge
       g.disable(g.CULL_FACE); g.uniform1f(u.mode, 0); g.uniform1f(u.fat, 0); this.scene(S, st);
-      if (trails.length) { g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE); g.depthMask(false); const c = TRAIL[st][2]; g.uniform1f(u.mode, 3); g.uniform4f(u.tint, c[0], c[1], c[2], 1); for (const m of trails) { this.moving('trail', m); this.put('trail', basis([1, 0, 0], [0, 1, 0], [0, 0, 1], [0, 0, 0])); } g.depthMask(true); }
+      if (trails.length) { g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE); g.depthMask(false); const c = o.tint || TRAIL[st][2]; g.uniform1f(u.mode, 3); g.uniform4f(u.tint, c[0], c[1], c[2], 1); for (const m of trails) { this.moving('trail', m); this.put('trail', basis([1, 0, 0], [0, 1, 0], [0, 0, 1], [0, 0, 0])); } g.depthMask(true); }
       g.bindFramebuffer(g.READ_FRAMEBUFFER, this.fm); g.bindFramebuffer(g.DRAW_FRAMEBUFFER, this.ft); g.blitFramebuffer(0, 0, SIZE, SIZE, 0, 0, SIZE, SIZE, g.COLOR_BUFFER_BIT, g.NEAREST); g.bindFramebuffer(g.FRAMEBUFFER, null);
       g.disable(g.DEPTH_TEST); g.disable(g.CULL_FACE); g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA); g.viewport(0, 0, g.canvas.width, g.canvas.height);
       this.box = [x - TILES * s / 2, y - TILES * s * (1 + .24) / 2, TILES * s, TILES * s]; this.lay(alpha);

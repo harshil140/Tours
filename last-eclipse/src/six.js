@@ -11,7 +11,12 @@
   const plain = {}; for (const k of ['figure', 'piece', 'held', 'shade', 'trail', 'hero', 'impact', 'take', 'dartly', 'gauge', 'pointers', 'draw']) plain[k] = V[k];
   /* the two drawers belong to the view; they are made when first needed, and anew if the phone threw the picture away */
   const tools = v => { if (!v.glow) { v.glow = new LE.FX(v.gl); v.h3d = new LE.Hero3D(v.gl); v.gl.cv_ = v.gl.cv_ || v.gl.g.canvas; v.gl.cv_.addEventListener('webglcontextrestored', () => { v.glow = v.h3d = v.twin3d = null; }, { once: true }); } return v.glow; };
-  V.draw = function (run, dt, rdt) { this.run_ = run; this.dt_ = rdt; tools(this).step(rdt); return plain.draw.call(this, run, dt, rdt); };
+  /* the colours a mastered weapon may take instead of its own: 0 its own, 1 and 2 the earned ones */
+  const DYE = LE.DYES = { gold: ['sun', [1, .76, .3], 'star', [1, .7, .24]], violet: ['void', [.7, .42, 1], 'moon', [.66, .3, 1]], azure: ['frost', [.55, .84, 1], 'snow', [.4, .76, 1]], jade: ['soul', [.3, .95, .8], 'ice', [.18, .9, .72]] };
+  const EARNED = LE.EARNED = { greatsword: ['gold', 'violet'], hammer: ['azure', 'violet'], voidorb: ['violet', 'azure'], bow: ['gold', 'violet'], daggers: ['violet', 'jade'], scythe: ['violet', 'gold'], kusari: ['violet', 'gold'] };
+  const OWN = {}; for (const k in ST) OWN[k] = [HUE[k], C[k], PAL[k], null];
+  const dye = (k, t) => { const d = t && EARNED[k] && EARNED[k][t - 1] ? DYE[EARNED[k][t - 1]] : OWN[k]; [HUE[k], C[k], PAL[k]] = d; return d[3]; };
+  V.draw = function (run, dt, rdt) { this.run_ = run; this.trailDye = ST[run.H.art] ? dye(run.H.art, run.dye) : null; this.dt_ = rdt; tools(this).step(rdt); return plain.draw.call(this, run, dt, rdt); };
   V.gauge = function (...a) { this.glow.draw(this, true); return plain.gauge.apply(this, a); };
   V.pointers = function (run) { this.glow.draw(this, false); return plain.pointers.call(this, run); };
   /* ---------- the hero ---------- */
@@ -38,7 +43,7 @@
     const F = this.fly; if (!F) return; const { u, th, r } = this.flight(run), wx = run.x + Math.cos(th) * r, wy = run.y + Math.sin(th) * r * .88, x = this.X(wx), y = this.Y(wy) - s * .42;
     this.chainTo(gx, gy, x, y, s * .22 * (1 - Math.sin(Math.PI * u)));
     this.pic('glow', x, y, 1.4, { c: C.kusari, add: 1, alpha: .5 }); this.pic('glow', x, y, .42, { c: [.85, .92, 1], add: 1, alpha: .85 });
-    const spin = F.t * 26 * F.way, gx0 = wx, gy0 = wy - .5; this.glow.now(this, { kind: 0, x: gx0, y: gy0, r: .8, c: LE.FXC.crimson, q: .3, sq: 1, seed: 2, A: [spin, 4.4 * F.way, .5, .3] }); this.glow.now(this, { kind: 0, x: gx0, y: gy0, r: .6, c: LE.FXC.frost, q: .3, sq: 1, seed: 5, A: [spin + .5 * F.way, 3 * F.way, .34, .3] });
+    const spin = F.t * 26 * F.way, gx0 = wx, gy0 = wy - .5; this.glow.now(this, { kind: 0, x: gx0, y: gy0, r: .8, c: LE.FXC[HUE.kusari], q: .3, sq: 1, seed: 2, A: [spin, 4.4 * F.way, .5, .3] }); this.glow.now(this, { kind: 0, x: gx0, y: gy0, r: .6, c: LE.FXC.frost, q: .3, sq: 1, seed: 5, A: [spin + .5 * F.way, 3 * F.way, .34, .3] });
   };
   V.figure = function (run, leg, legs, up, face, x, y, yy, size, o, was) {
     const st = ST[run.H.art]; if (!st) return plain.figure.call(this, run, leg, legs, up, face, x, y, yy, size, o, was);
@@ -50,7 +55,7 @@
     if (!twin) { if (run.over) { mode = 'rest'; } else if (h.up > 0) mode = 'cast'; else if (h.sw) { mode = 'strike'; q = eased(this, this.swing(h.sw), st === 'bow'); } else if (st === 'bow' && h.hold > .14) { mode = 'strike'; q = .72; } else if (st !== 'bow' && h.hold > (moving ? .14 : 0)) { mode = 'strike'; const k = 1 - Math.min(1, h.hold / .3); q = AFTER + (1 - AFTER) * k * k * (3 - 2 * k); } else if (st === 'bow' && h.calm > 0) { mode = 'strike'; q = 0; } }
     if (!twin) { const F = this.fly, dt = this.dt_ || 1 / 60; if (this.caught > 0) this.caught -= dt; if (F && (F.t += dt) >= F.d) { this.fly = null; this.caught = .18; this.glint = 1; } }
     const d = twin ? this.twin3d || (this.twin3d = new LE.Hero3D(this.gl)) : this.h3d, pal = this.gl.pal; this.gl.pal = 0;
-    d.draw(x, y + this.s * .04, this.s * SMALL * size / 1.08, { st, mode, q, ph: h.ph, back: !twin && h.back, face, legs: moving && !twin ? run.face : null, moving: moving && !twin, dt: this.dt_ || 1 / 60, white: o.white || 0, bare: !twin && !!this.fly, reach: !twin && this.fly ? this.flight(run) : null, caught: twin ? 0 : this.caught || 0 }, (o.alpha === undefined ? 1 : o.alpha) * (twin ? .45 : 1));
+    d.draw(x, y + this.s * .04, this.s * SMALL * size / 1.08, { st, mode, q, ph: h.ph, tint: this.trailDye, back: !twin && h.back, face, legs: moving && !twin ? run.face : null, moving: moving && !twin, dt: this.dt_ || 1 / 60, white: o.white || 0, bare: !twin && !!this.fly, reach: !twin && this.fly ? this.flight(run) : null, caught: twin ? 0 : this.caught || 0 }, (o.alpha === undefined ? 1 : o.alpha) * (twin ? .45 : 1));
     this.gl.pal = pal; if (twin) return; this.tip = d.tip; if (st === 'chain') this.thrown(run, d); if (st === 'bow') this.nockAt = d.grip;
     /* what drifts from the weapon while it rests */
     if (Math.random() < (this.dt_ || 0) * 9) { const [wx, wy] = this.at(d.tip); this.bit('dot', wx + rand(-.15, .15), wy + rand(-.15, .15), { c: C[run.H.art], vy: -rand(.25, .7), size: rand(.035, .075), end: 0, life: rand(.5, .9), add: 1 }); }
@@ -133,19 +138,19 @@
     }
   };
   /* ---------- the fire staff ---------- */
-  V.fx_fall = function (x, y, r, high) { this.glow.add('burst', x, y, r, 'ember', .42, { fall: high, sq: .95 }); };
+  V.fx_fall = function (x, y, r, high) { this.glow.add('burst', x, y, r, HUE.voidorb, .42, { fall: high, sq: .95 }); };
   /* as it leaves the staff: a ring of fire at its head and sparks that fan out */
-  V.muzzle = function (e) { if (!this.tip) return; const [wx, wy] = this.at(this.tip); this.glow.add('ring', wx, wy, .75, 'ember', .26, { A: [.14, 4, 0, 0], sq: .9 }); this.glow.add('burst', wx, wy, .42, 'ember', .24, { sq: 1 }); this.shards(wx, wy, e.a, .8, 6, [1, .72, .3], 5); };
+  V.muzzle = function (e) { if (!this.tip) return; const [wx, wy] = this.at(this.tip); this.glow.add('ring', wx, wy, .75, HUE.voidorb, .26, { A: [.14, 4, 0, 0], sq: .9 }); this.glow.add('burst', wx, wy, .42, HUE.voidorb, .24, { sq: 1 }); this.shards(wx, wy, e.a, .8, 6, [1, .72, .3], 5); };
   /* where a fireball lands: it opens like a flower of flame */
-  V.blaze = function (e) { const R = e.r * (e.small ? 1.25 : 1.6); this.flower(e.x, e.y, R, 'ember', .44, { h: .3 }); this.ringfx(e.x, e.y, R * 1.2, 'ember', .34, { width: .09 }); for (const s of [-1, 1]) this.crescent(e.x, e.y, R * .9, s * 1.2 + Math.random() * 3, 2.6, s, 'ember', .32, { width: .3 }); this.motes(e.x, e.y - .2, 5, R * .6, C.voidorb, { up: 1.6 }); this.light(e.x, e.y, R * 2.2, 'fire', .25, .35); };
+  V.blaze = function (e) { const R = e.r * (e.small ? 1.25 : 1.6); this.flower(e.x, e.y, R, HUE.voidorb, .44, { h: .3 }); this.ringfx(e.x, e.y, R * 1.2, HUE.voidorb, .34, { width: .09 }); for (const s of [-1, 1]) this.crescent(e.x, e.y, R * .9, s * 1.2 + Math.random() * 3, 2.6, s, HUE.voidorb, .32, { width: .3 }); this.motes(e.x, e.y - .2, 5, R * .6, C.voidorb, { up: 1.6 }); this.light(e.x, e.y, R * 2.2, 'fire', .25, .35); };
   /* the fireball itself: a living head, a long tongue of flame behind it and two embers that wind about it */
   V.fireball = function (o, x, y) {
     const s = this.s, C0 = Math.cos(o.a), D = Math.sin(o.a), big = Math.max(1, Math.min(1.55, o.burst / .68)), L = Math.min(2.2, o.t * 11) * s * big;
     /* the tongue of flame: soft round breaths, smaller and redder towards the end, licking from side to side */
-    for (let i = 12; i >= 1; i--) { const u = i / 12, d = L * u, q = Math.sin(o.t * 24 - i * 1.1) * s * .13 * u * big, X = x - C0 * d - D * q, Y = y - D * d + C0 * q; this.pic('glow', X, Y, (.78 - .58 * u) * big, { c: [1, .62 - .48 * u, .16 - .13 * u], add: 1, alpha: .5 * (1 - u * .8) }); if (i < 6) this.pic('glow', X, Y, (.34 - .04 * i) * big, { c: [1, .8, .4], add: 1, alpha: .55 * (1 - u) }); }
+    for (let i = 12; i >= 1; i--) { const u = i / 12, d = L * u, q = Math.sin(o.t * 24 - i * 1.1) * s * .13 * u * big, X = x - C0 * d - D * q, Y = y - D * d + C0 * q; this.pic('glow', X, Y, (.78 - .58 * u) * big, { c: [1, .62 - .48 * u, .16 - .13 * u], add: 1, alpha: .5 * (1 - u * .8) }); if (i < 6) this.pic('glow', X, Y, (.34 - .04 * i) * big, { c: C.voidorb, add: 1, alpha: .55 * (1 - u) }); }
     for (let i = 1; i < 7; i++) for (const m of [-1, 1]) { const d = L * i / 7, q = Math.sin(o.t * 24 - i * 1.1) * s * .24 * m * big; this.pic('glow', x - C0 * d - D * q, y - D * d + C0 * q, .17 * big * (1 - i / 9), { c: m > 0 ? [1, .55, .12] : [1, .28, .05], add: 1, alpha: .85 * (1 - i / 7) }); }
-    this.pic('glow', x, y, 1.15 * big, { c: [1, .42, .08], add: 1, alpha: .6 });
-    this.glow.now(this, { kind: 4, x: (x - this.W / 2) / s + this.cx, y: (y - this.H * .485) / s + this.cy, r: .5 * big, c: LE.FXC.ember, q: .14, sq: 1, seed: o.id || 3 });
+    this.pic('glow', x, y, 1.15 * big, { c: C.voidorb, add: 1, alpha: .6 });
+    this.glow.now(this, { kind: 4, x: (x - this.W / 2) / s + this.cx, y: (y - this.H * .485) / s + this.cy, r: .5 * big, c: LE.FXC[HUE.voidorb], q: .14, sq: 1, seed: o.id || 3 });
     if (Math.random() < .55) this.bit('dot', o.x - C0 * .3 + (Math.random() - .5) * .3, o.y - .32 - D * .3, { c: [1, .5 + Math.random() * .3, .1], vx: -C0 * 1.2 + (Math.random() - .5), vy: -.5 - Math.random(), drag: 2, size: .06 + Math.random() * .07, end: 0, life: .35 + Math.random() * .3, add: 1 });
   };
   /* ---------- the arrow: a long soft wake, two motes winding about it, and a breath of light as it leaves ---------- */
@@ -155,8 +160,8 @@
     const s = this.s, Cs = Math.cos(o.a), D = Math.sin(o.a), off = o.off || [0, 0], f = Math.pow(1 - Math.max(0, Math.min(1, o.t / .2)), 2), X = x + off[0] * f * s, Y = y + off[1] * f * s, L = Math.min(3.4, o.t * 12) * s * k, c = [.34, 1, .72];
     for (const [len, w, col, al] of [[1, .55, c, .17], [.75, .26, c, .42], [.45, .085, [.85, 1, .93], .8]]) if (L > 4) this.strip(X - Cs * L * len, Y - D * L * len, o.a, L * len, s * w * k, col, al, 1);
     for (let i = 1; i < 9; i++) for (const m of [-1, 1]) { const d = L * i / 9, q = Math.sin(o.t * 22 - i * .9) * s * .16 * m * k; this.pic('glow', X - Cs * d - D * q, Y - D * d + Cs * q, .17 * (1 - i / 11) * k, { c: m > 0 ? c : [.7, 1, .5], add: 1, alpha: .8 * (1 - i / 9) }); }
-    if (!o.left_) { o.left_ = true; const n = this.nockAt; if (n && !o.child) { const [wx, wy] = this.at([n[0] + Cs * s * .45, n[1] + D * s * .45]); this.ringfx(wx, wy, 1.05, 'leaf', .3, { low: false, width: .1 }); this.crescent(n[0] ? o.x : wx, o.y + .1, 1.35, o.a, 1.9, 1, 'leaf', .28, { width: .3 }); this.shards(wx, wy, o.a, .65, 6, [.7, 1, .85], 5); } }
-    if (Math.random() < .35) this.bit('petal', o.x - Cs * .4, o.y - .32 - D * .4, { c: [.55, 1, .5], size: .32, end: 0, life: .55, add: .5, spin: 5, vy: -.3 });
+    if (!o.left_) { o.left_ = true; const n = this.nockAt; if (n && !o.child) { const [wx, wy] = this.at([n[0] + Cs * s * .45, n[1] + D * s * .45]); this.ringfx(wx, wy, 1.05, HUE.bow, .3, { low: false, width: .1 }); this.crescent(n[0] ? o.x : wx, o.y + .1, 1.35, o.a, 1.9, 1, HUE.bow, .28, { width: .3 }); this.shards(wx, wy, o.a, .65, 6, [.7, 1, .85], 5); } }
+    if (Math.random() < .35) this.bit('petal', o.x - Cs * .4, o.y - .32 - D * .4, { c: C.bow, size: .32, end: 0, life: .55, add: .5, spin: 5, vy: -.3 });
     return plain.dartly.call(this, o, x, y, art, pal, k);
   };
   /* ---------- the pictures of the hero in the menus, taken from the very hero who fights ---------- */

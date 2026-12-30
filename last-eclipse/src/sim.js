@@ -28,7 +28,7 @@
   class Run {
     constructor(arm, o = {}) {
       { const Q = this.Q = LE.heaven(o.tree); this.T = Q.t; this.L = Q.L; this.souls = 0; this.hurtAt = -99; }
-      this.night = LE.NIGHTS[(o.night || 1) - 1]; this.loot = { wood: 0, silver: 0, gold: 0, eclipse: 0 }; this.lootT = 150; this.ran = 0; this.frenzy = 0; this.totalT = 20; this.danced = 0; this.danceT = 0; this.arm(o.gear || { weapon: null, pow: 1, add: {}, E: {}, procs: [], C: {} }, arm);
+      this.night = LE.NIGHTS[(o.night || 1) - 1]; this.loot = { wood: 0, silver: 0, gold: 0, eclipse: 0 }; this.lootT = 150; this.ran = 0; this.frenzy = 0; this.totalT = 20; this.danced = 0; this.danceT = 0; this.book = o.book; /* what the weapons have learned over earlier nights */ this.arm(o.gear || { weapon: null, pow: 1, add: {}, E: {}, procs: [], C: {} }, arm);
       this.seed = o.seed === undefined ? Math.floor(Math.random() * 1e9) : o.seed; this.rnd = rng(this.seed); this.vw = 4.1; this.vh = 9.2;
       this.t = 0; this.x = 0; this.y = 0; this.ix = 0; this.iy = 0; this.face = Math.PI / 2; this.moving = false; this.inv = 0; this.level = 1; this.xp = 0; this.pending = 0; this.gold = 0; this.kills = 0; this.charge = 0; this.wlv = 1; this.wt = .5; this.strikes = 0; this.hits = 0; this.ultT = 0; this.still = 0;
       this.foes = []; this.shots = []; this.darts = []; this.zones = []; this.gems = []; this.foxes = []; this.twins = []; this.powers = []; this.mix = {}; this.awake = null; this.beat = 0; this.beats = 0; this.traits = {}; this.offers = []; this.events = []; this.queue = []; this.late = []; this.must = []; /* cards still to be shown: never dropped */ this.grid = new Map(); this.buff = { conductor: 0, conductorT: 0 };
@@ -296,6 +296,8 @@
         const dx = this.x - f.x, dy = this.y - f.y, d = Math.hypot(dx, dy) || 1; if (still || f.frozen > 0 || f.stun > 0) { f.vx = f.vy = 0; f.halt = true; continue; } f.halt = false;
         if (!f.boss && (Math.abs(dx) > this.vw + 3.2 || Math.abs(dy) > this.vh + 3.2)) { const [x, y] = this.edge(Math.atan2(this.iy, this.ix) + (this.rnd() - .5) * 2.4); f.x = x; f.y = y; continue; }
         let ax = dx / d, ay = dy / d, v = F.speed * f.pace * quick * (f.chill > 0 ? .58 : 1) * (f.poison > 0 && this.H.el === 'poison' ? .85 : 1) * (f.chillW > 0 ? .5 : 1) * (f.mark === 'swift' ? 1.5 : 1);
+        if (F.leaps && this.pounce(f, dt, dx, dy, d)) continue;
+        if (F.flees) { const w = this.flee(f, dt, dx, dy, d); if (!w) continue; [ax, ay, v] = w; if (f.chill > 0) v *= .7; }
         if (F.flank && d > 1.6) { const s = f.id % 2 ? 1 : -1, k = Math.min(1, d / 5) * .8; [ax, ay] = [ax - ay * s * k, ay + ax * s * k]; } if (F.fly && !f.boss) { const w = Math.sin(f.t * 2.6 + f.id) * .7; [ax, ay] = [ax - ay * w, ay + ax * w]; }
         if (F.shoots) { if (d < 4.1 && this.seen(f)) { v = d < 2.6 ? -v * .6 : 0; if ((f.sh -= dt) <= 0) { f.sh = 3.1 + this.rnd(); f.atk = .35; this.dart(f.x, f.y - .35, Math.atan2(dy, dx), 2.7, F.dmg, 'spore'); } } }
         if (F.bursts) { if (f.fuse > 0) { v = 0; if ((f.fuse -= dt) <= 0) { f.dead = true; this.say('slam', { x: f.x, y: f.y, r: 1.3, fire: 1 }); if (d < 1.4) this.hurt(F.dmg); this.burst(f.x, f.y, 1.3, 30 * this.lift, { el: 'fire', src: 'cinder', d: 2 }); this.kills++; this.drop('xp', f, 2); continue; } } else if (d < 1.15) { f.fuse = .85; this.zones.push({ k: 'mark', x: f.x, y: f.y, r: 1.3, t: 0, wait: .85, dmg: 0, on: f, fire: 1, soft: 1 }); } }
@@ -304,7 +306,7 @@
         /* they give each other room */
         if (!f.boss) { const cx = Math.floor(x / CELL), cy = Math.floor(y / CELL); let px = 0, py = 0, c = 0; room: for (let i = cx - 1; i <= cx + 1; i++) for (let k = cy - 1; k <= cy + 1; k++) { const l = this.grid.get(i * 5003 + k); if (l) for (const g of l) { if (g === f || g.dead) continue; const ex = x - g.x, ey = y - g.y, q = (f.r + g.r) * (g.boss ? 1 : .98), h = ex * ex + ey * ey; if (h < q * q && h > 1e-6) { const w = Math.sqrt(h), o = (q - w) / w * (g.r / (f.r + g.r)); px += ex * o; py += ey * o; if (++c > 7) break room; /* eight neighbours are enough, however thick the crowd */ } } } const k = Math.min(1, dt * 14); x += px * k; y += py * k; }
         f.x = x; f.y = y; if (Math.hypot(f.vx, f.vy) > .15) f.face = Math.atan2(f.vy, f.vx); if (F.shoots && v <= 0) f.face = Math.atan2(dy, dx); f.go = Math.hypot(f.vx, f.vy);
-        if (d < f.r + .3 && f.hitT <= 0 && !(f.fuse > 0) && !F.bursts) { f.hitT = .75; this.hurt(F.dmg * (f.elite ? 1.4 : 1)); }
+        if (d < f.r + .3 && f.hitT <= 0 && !(f.fuse > 0) && !F.bursts && F.dmg > 0) { f.hitT = .75; this.hurt(F.dmg * (f.elite ? 1.4 : 1)); }
       }
     }
     dart(x, y, a, v, dmg, k) { if (this.darts.length < 170) this.darts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, life: 6, dmg, k }); }
@@ -326,8 +328,8 @@
     /* ---------- who comes, and when: tides that rise and fall ---------- */
     edge(a) { const c = Math.cos(a), s = Math.sin(a), w = this.vw + 1, h = this.vh + 1, k = Math.min(w / Math.max(.001, Math.abs(c)), h / Math.max(.001, Math.abs(s))); return [this.x + c * k, this.y + s * k]; }
     spawn(type, x, y, o = {}) {
-      if (this.foes.length >= MAXFOES && !o.elite && !FOES[type].boss) return null; const F = FOES[type], m = this.min, big = o.elite ? 8.5 : 1, hp = F.hp * (F.boss ? 1 + Math.max(0, m - { stag: 4, king: 6, queen: 8 }[type]) * .55 + (type === 'queen' ? 1.3 : .5) : 1 + .56 * m + .67 * m * m + .21 * m * m * m + .0076 * Math.pow(m, 5) + Math.pow(Math.max(0, m - 8), 2.6) * 2) * big * (this.has('midas') ? 1.15 : 1) * this.night.hp * (F.boss ? 1.35 : 1 + Math.min(.5, m * .14));
-      const f = { id: this.nid++, type, F, x, y, vx: 0, vy: 0, hp, max: hp, r: F.r * (o.elite ? 1.45 : 1), t: this.rnd() * 3, pace: .9 + this.rnd() * .22, hitT: 0, flash: 0, face: 0, go: 0, sh: 1 + this.rnd() * 2, elite: !!o.elite, mark: o.mark || '', boss: !!F.boss, act: 2.2 }; this.foes.push(f); if (f.elite || f.boss) this.say('comes', { f }); return f;
+      if (this.foes.length >= MAXFOES && !o.elite && !FOES[type].boss && !FOES[type].flees) return null; const F = FOES[type], m = this.min, big = o.elite ? 8.5 : 1, hp = F.hp * (F.boss ? 1 + Math.max(0, m - { stag: 4, king: 6, queen: 8 }[type]) * .55 + (type === 'queen' ? 1.3 : .5) : 1 + .56 * m + .67 * m * m + .21 * m * m * m + .0076 * Math.pow(m, 5) + Math.pow(Math.max(0, m - 8), 2.6) * 2) * big * (this.has('midas') ? 1.15 : 1) * this.night.hp * (F.boss ? 1.35 : 1 + Math.min(.5, m * .14));
+      const f = { id: this.nid++, type, F, x, y, vx: 0, vy: 0, hp, max: hp, r: F.r * (o.elite ? 1.45 : 1), t: this.rnd() * 3, pace: .9 + this.rnd() * .22, hitT: 0, flash: 0, face: 0, go: 0, sh: 1 + this.rnd() * 2, elite: !!o.elite, mark: o.mark || '', boss: !!F.boss, act: 2.2, shield: F.shield || 0 }; this.foes.push(f); if (f.elite || f.boss) this.say('comes', { f }); return f;
     }
     who() { const l = Object.entries(FOES).filter(([, F]) => F.w && this.t >= F.from); let s = 0; for (const [, F] of l) s += F.w; let r = this.rnd() * s; for (const [k, F] of l) if ((r -= F.w) <= 0) return k; return 'hoodling'; }
     elite() { const marks = Object.keys(LE.MARKS), l = ['hoodling', 'hound', 'moth', 'gloomcap', 'brute'].filter(k => this.t >= FOES[k].from), [x, y] = this.edge(this.rnd() * TAU); return this.spawn(l[Math.floor(this.rnd() * l.length)], x, y, { elite: true, mark: marks[Math.floor(this.rnd() * marks.length)] }); }

@@ -7,7 +7,8 @@
   const PLAN = LE.PLAN = {
     stag: [['stomp', 'roots', 'charge', 'call', 'thorns'], ['charge', 'thorns', 'roots', 'stomp', 'charge', 'call']],
     king: [['leap', 'bubbles', 'tongue', 'rain', 'croak'], ['leap', 'tongue', 'bubbles', 'leap', 'rain', 'croak']],
-    queen: [['nova', 'stars', 'beam', 'spiral', 'blink'], ['dusk', 'nova', 'beam', 'blink', 'stars', 'spiral', 'halo'], ['dusk', 'halo', 'beam', 'nova', 'blink', 'spiral']] };
+    queen: [['nova', 'stars', 'beam', 'spiral', 'blink'], ['dusk', 'nova', 'beam', 'blink', 'stars', 'spiral', 'halo'], ['dusk', 'halo', 'beam', 'nova', 'blink', 'spiral']],
+    serpent: [['rush', 'pearls', 'coil', 'tide', 'rain'], ['rush', 'coil', 'tide', 'pearls', 'rain', 'wisps', 'rush'], ['coil', 'tide', 'rush', 'pearls', 'rain', 'tide']] };
   Object.assign(R, {
     /* a great one steps onto the field, in sight; everything else holds its breath */
     arrive(type) {
@@ -21,13 +22,14 @@
     sweep(f, r) { for (const g of this.foes) if (!g.boss && !g.elite && !g.dead && Math.hypot(g.x - f.x, g.y - f.y) < r) this.kill(g, { el: 'star', src: 'scene', d: 9 }, 0); },
     /* half of its strength is gone (the Eclipse: also at a quarter): it cannot be hurt for a moment, then it fights harder */
     turning(f) {
-      const at = !f.rage ? .5 : f.type === 'queen' && !f.last ? .24 : 0; if (!at || f.hp > f.max * at) return; f.hp = f.max * at; if (f.rage) f.last = true; f.rage = true; f.roar = 1.15; f.act = 1.4; f.n = -1; f.do = null; f.z = 0; f.spiral = 0; this.darts.length = 0; this.zones = this.zones.filter(z => !z.of); this.say('rage', { f, x: f.x, y: f.y, last: !!f.last });
+      const at = !f.rage ? .5 : f.F.final && !f.last ? .24 : 0; if (!at || f.hp > f.max * at) return; f.hp = f.max * at; if (f.rage) f.last = true; f.rage = true; f.roar = 1.15; f.act = 1.4; f.n = -1; f.do = null; f.z = 0; f.spiral = 0; this.darts.length = 0; this.zones = this.zones.filter(z => !z.of); this.say('rage', { f, x: f.x, y: f.y, last: !!f.last });
     },
     /* what it does now; gives the speed it walks with */
     boss(f, dt, d, v) {
+      if (f.type === 'serpent') this.trail(f);
       if (f.atk > 0) f.atk -= dt; if (f.roar > 0) { f.roar -= dt; return 0; } if (f.tired > 0) { f.tired -= dt; return 0; } if (f.do) { this.doing(f, dt); return 0; }
       if (f.spiral > 0) { f.spiral -= dt; if ((f.sp2 = (f.sp2 || 0) - dt) <= 0) { f.sp2 = f.last ? .1 : .13; f.sa = (f.sa || 0) + .42; for (let i = 0; i < (f.last ? 3 : 2); i++) this.dart(f.x, f.y - .9, f.sa + i * TAU / (f.last ? 3 : 2), 2.5, 12, 'dark'); } return 0; }
-      if ((f.act -= dt) > 0) return f.atk > .3 || d < 1.1 ? 0 : v; f.n = (f.n || 0) + 1; f.atk = .9; const plan = PLAN[f.type][f.last ? 2 : f.rage ? 1 : 0], k = plan[(f.n + (f.rage ? 0 : -1)) % plan.length]; f.act = { stag: 1.9, king: 1.8, queen: 2.1 }[f.type] * (f.last ? .62 : f.rage ? .74 : 1); this.attack(f, k); return 0;
+      if ((f.act -= dt) > 0) { if (f.type !== 'serpent') return f.atk > .3 || d < 1.1 ? 0 : v; this.swim(f, dt); return 0; } f.n = (f.n || 0) + 1; f.atk = .9; const plan = PLAN[f.type][f.last ? 2 : f.rage ? 1 : 0], k = plan[(f.n + (f.rage ? 0 : -1)) % plan.length]; f.act = { stag: 1.9, king: 1.8, queen: 2.1, serpent: 2.2 }[f.type] * (f.last ? .62 : f.rage ? .74 : 1); this.attack(f, k); return 0;
     },
     attack(f, k) {
       const mark = (x, y, r, wait, dmg, o) => this.zones.push({ k: 'mark', x, y, r, t: 0, wait, dmg, of: f, ...o }), a = Math.atan2(this.y - f.y, this.x - f.x), hot = f.rage, ahead = s => [this.x + this.ix * s, this.y + this.iy * s], round = (n, r, fn) => { for (let i = 0; i < n; i++) fn(i * TAU / n, i, f.x + Math.cos(i * TAU / n) * r, f.y + Math.sin(i * TAU / n) * r * .85); }; this.say('act', { f, what: k });
@@ -44,6 +46,13 @@
         case 'bubbles': round(hot ? 12 : 8, 1, b => this.dart(f.x + Math.cos(b) * .8, f.y - .5 + Math.sin(b) * .6, b + (hot ? .3 : 0), 1.5, 10, 'bubble')); break;
         case 'rain': mark(this.x, this.y, 1.05, 1.05, 11, { bog: 1 }); for (let i = 0; i < (hot ? 11 : 7); i++) { const b = this.rnd() * TAU, r = 1.3 + this.rnd() * 2.6; mark(this.x + Math.cos(b) * r, this.y + Math.sin(b) * r, .8 + this.rnd() * .35, 1.1 + i * .12, 11, { bog: 1 }); } break;
         case 'croak': round(hot ? 7 : 5, 2, (b, i, x, y) => this.spawn('gloomcap', x, y)); this.zones.push({ k: 'shock', of: f, x: f.x, y: f.y, r: .5, v: 2.8, max: 7, wait: .6, t: 0, dmg: 13, gaps: this.gaps(4, a), gw: .42 }); break;
+        /* the Jade Serpent */
+        case 'rush': f.do = { k: 'charge', t: 0, wait: hot ? .8 : 1, a, len: 8.5, left: f.last ? 3 : hot ? 2 : 1 }; this.lane(f, a, 8.5, .9, f.do.wait, 0); break;
+        case 'pearls': { const n = hot ? 16 : 11, o = this.rnd(); round(n, 1, b => this.dart(f.x, f.y - .6, b + o, 1.9, 12, 'spore')); if (hot) this.after(.6, () => { if (!f.dead && !(f.roar > 0)) for (let i = 0; i < n; i++) this.dart(f.x, f.y - .6, (i + .5) * TAU / n + o, 1.7, 12, 'spore'); }); break; }
+        case 'coil': { const n = 14, open = Math.floor(this.rnd() * n), X = this.x, Y = this.y; for (let i = 0; i < n; i++) if ((i - open + n) % n > (f.last ? 1 : 2)) mark(X + Math.cos(i * TAU / n) * 2.5, Y + Math.sin(i * TAU / n) * 2.5, .7, 1.5, 20); if (hot) mark(X, Y, 1.2, 2.1, 20); break; }
+        case 'tide': for (let i = 0; i < (f.last ? 3 : hot ? 2 : 1); i++) this.zones.push({ k: 'shock', of: f, x: f.x, y: f.y, r: .5, v: 2.7, max: 8.5, wait: .8 + i * 1.1, t: 0, dmg: 17, gaps: this.gaps(3, a + i * .8), gw: .42 }); break;
+        case 'rain': mark(this.x, this.y, 1.1, 1.1, 21); for (let i = 0; i < (hot ? 11 : 7); i++) { const b = this.rnd() * TAU, r = 1.4 + this.rnd() * 2.5; mark(this.x + Math.cos(b) * r, this.y + Math.sin(b) * r, .85 + this.rnd() * .3, 1.15 + i * .11, 19); } break;
+        case 'wisps': round(6, 1.8, (b, i, x, y) => this.spawn('moth', x, y)); break;
         /* the Eclipse */
         case 'nova': { const n = hot ? 20 : 15, o = this.rnd(); round(n, 1, b => this.dart(f.x, f.y - .9, b + o, 2.3, 13, 'dark')); if (hot) this.after(.55, () => { if (!f.dead && !(f.roar > 0)) for (let i = 0; i < n; i++) this.dart(f.x, f.y - .9, (i + .5) * TAU / n + o, 2, 13, 'dark'); }); this.say('ringout', { x: f.x, y: f.y }); break; }
         case 'stars': mark(this.x, this.y, 1.25, 1.1, 24, { dark: 1 }); for (let i = 0; i < (hot ? 9 : 6); i++) { const b = this.rnd() * TAU, r = 1.6 + this.rnd() * 2.2; mark(this.x + Math.cos(b) * r, this.y + Math.sin(b) * r, 1.05, 1.15 + i * .1, 22, { dark: 1 }); } break;
@@ -54,6 +63,13 @@
         /* the whole field goes dark but for one circle of light */
         case 'dusk': { const b = this.rnd() * TAU, r = 2.1 + this.rnd() * .5; this.zones.push({ k: 'dusk', of: f, x: this.x + Math.cos(b) * r, y: this.y + Math.sin(b) * r, r: f.last ? 1.25 : 1.5, t: 0, wait: f.last ? 2.3 : 2.7, dmg: 42 }); f.do = { k, t: 0, wait: f.last ? 2.3 : 2.7 }; break; }
       }
+    },
+    /* the serpent circles the hero, weaving, and its body goes where its head has been */
+    swim(f, dt) {
+      f.orb = (f.orb === undefined ? -Math.PI / 2 : f.orb) + dt * (f.rage ? .75 : .55); const r = 3 + .6 * Math.sin(f.t * 1.7), dx = this.x + Math.cos(f.orb) * r - f.x, dy = this.y + Math.sin(f.orb) * r * 1.2 - f.y, d = Math.hypot(dx, dy) || 1, s = Math.min(d, (f.rage ? 3.4 : 2.7) * dt); f.x += dx / d * s; f.y += dy / d * s; f.go = 2;
+    },
+    trail(f) {
+      const l = f.trail || (f.trail = Array.from({ length: 36 }, (_, i) => [f.x + Math.sin(i * .28) * .7, f.y - i * .2])); let h = l[0], d = Math.hypot(f.x - h[0], f.y - h[1]); if (d > 6) return; for (; d >= .2; d -= .2) { h = [h[0] + (f.x - h[0]) * .2 / d, h[1] + (f.y - h[1]) * .2 / d]; l.unshift(h); l.pop(); }
     },
     /* where a ring lets one through: n gaps, one of them never far from the hero */
     gaps(n, a) { const o = a + (this.rnd() - .5) * 1.3, l = []; for (let i = 0; i < n; i++) l.push(wrap(o + i * TAU / n)); return l; },

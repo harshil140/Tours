@@ -149,12 +149,13 @@
     brute: { hp: 135, speed: .82, dmg: 17, r: .55, xp: 6, from: 161, w: 1.4 },
     stag: { hp: 4400, speed: .9, dmg: 15, r: .85, xp: 60, boss: 'Old Antler', title: 'The forest gone dark', w: 0 },
     king: { hp: 14500, speed: .8, dmg: 15, r: .95, xp: 90, boss: 'The Marsh King', title: 'He swallowed the moon’s reflection', w: 0 },
-    queen: { hp: 42000, speed: .85, dmg: 22, r: .8, xp: 0, boss: 'The Eclipse', title: 'She who put out the light', w: 0, fly: true }
+    queen: { hp: 42000, speed: .85, dmg: 22, r: .8, xp: 0, boss: 'The Eclipse', title: 'She who put out the light', w: 0, fly: true, final: true }
   };
   /* the temple's own folk: each stands where a creature of the wood would, with the same strength, and one thing of its own (grip: holds the feet; cracks: falls into two) */
   { const F = LE.FOES, of = (k, o) => Object.assign({}, F[k], { w: 0 }, o);
     F.vine = of('hoodling', { grip: true }); F.creeper = of('gloomcap', { grip: true, size: 1.15 }); F.monkey = of('hound'); F.wisp = of('moth'); F.puff = of('cinder', { soft: true }); F.guard = of('brute', { cracks: true, xp: 4 }); F.chip = of('hoodling', { hp: 40, speed: 1.5, xp: 1, size: 1 }); }
-  LE.TEMPLEFOLK = { hoodling: 'vine', gloomcap: 'creeper', hound: 'monkey', moth: 'wisp', cinder: 'puff', brute: 'guard' };
+  LE.FOES.serpent = Object.assign({}, LE.FOES.queen, { boss: 'The Jade Serpent', title: 'Keeper of the drowned halls', r: .95, hp: 90000 });
+  LE.TEMPLEFOLK = { queen: 'serpent', hoodling: 'vine', gloomcap: 'creeper', hound: 'monkey', moth: 'wisp', cinder: 'puff', brute: 'guard' };
   /* the old seals of the temple: stand in the ring, and after a moment it wakes */
   LE.SEALS = { ward: { pal: 'moon', name: 'Seal of Warding', time: 6 }, mend: { pal: 'poison', name: 'Seal of Mending', part: .3 }, wave: { pal: 'ice', name: 'Seal of Stillness', r: 5.5, time: 2.6 } }; LE.SEAL = { r: 1.2, wake: 1.5, rest: 40 };
   LE.MARKS = { swift: { name: 'Swift', c: '#8affd0' }, stone: { name: 'Stone-skinned', c: '#c8d4e8' }, splitting: { name: 'Splitting', c: '#ffb0f0' }, burning: { name: 'Burning', c: '#ffb060' }, mending: { name: 'Mending', c: '#a8ff8a' } };

@@ -151,3 +151,10 @@ test('the temple has its own folk and its seals work', () => {
     const q = LE.seal(0, 0); r.foes.length = 0; r.x = q.x; r.y = q.y; for (let i = 0; i < 120; i++) r.step(1 / 60); assert.ok(r.ward > r.t); const hp = r.hp; r.inv = 0; r.hurt(50); assert.equal(r.hp, hp); for (let i = 0; i < 200; i++) r.step(1 / 60); assert.ok(!r.sealAt, 'it rests');
   } finally { LE.map = 0; }
 });
+
+test('the temple ends with the Jade Serpent, which swims and can be beaten', () => {
+  LE.map = 1; try {
+    const r = new LE.Run({ seed: 4 }); r.director = () => {}; r.hurt = () => {}; const f = r.arrive('queen'); assert.equal(f.type, 'serpent'); for (let i = 0; i < 60 * 25; i++) { r.choice = null; r.step(1 / 60); } assert.ok(f.trail.length === 36);
+    f.enter = f.roar = 0; f.rage = f.last = true; r.hit(f, 1e9, {}); assert.equal(r.over, 'won');
+  } finally { LE.map = 0; }
+});

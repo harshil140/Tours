@@ -113,3 +113,4 @@ The hidden `kusari` became the Crimson Chain Sickle, a seventh shown weapon (war
 - 0.74: riftfang's serpent replaced by the fang bite (zone 'bite').
 - 0.75: `nightstep` (assassin): zones 'xcut'/'slit'/'warp'/'chainrun', `Run.surge` meter, `App.chainTick`/`chainBind` (hold #chain, drag, release), hit-freeze, `navigator.vibrate` (VIBRATE permission), `gear.twentythree`. Chain sounds await the player's approval.
 - 0.76: the player chose chain sound A (`FX.chainhit`, `FX.chainend` added to audio.js).
+- 0.77: #surge bar shows the chain meter until the button replaces it.

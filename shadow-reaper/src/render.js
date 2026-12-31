@@ -71,7 +71,7 @@ export class Scene {
       resizeTo: parent,
       background: 0x07060d,
       antialias: settings.quality !== 'low',
-      resolution: settings.quality === 'high' ? Math.min(2, devicePixelRatio || 1) : 1,
+      resolution: settings.quality === 'high' ? Math.min(2.6, devicePixelRatio || 1) : 1,
       autoDensity: true,
       preference: 'webgl',
       autoStart: false,
@@ -296,6 +296,18 @@ export class Scene {
       return s;
     };
     const clutter = set([['jars', 36], ['baskets', 34], ['potted', 24], ['jars', 30], ['cart', 44], ['cat', 20]]);
+    const cast = (s) => {
+      if (!sunny) return s;
+      const c = new Sprite(s.texture);
+      c.anchor.set(0.5, 0.97);
+      c.position.set(s.x, s.y - 2);
+      c.scale.set(s.scale.x, -s.scale.y * 0.55);
+      c.skew.x = 0.8;
+      c.tint = 0x000000;
+      c.alpha = 0.3;
+      this.ground.addChild(c);
+      return s;
+    };
     const swaying = (s, amount) => (this.sway.push({ s, amount, phase: s.x * 0.013 + s.y * 0.021 }), s);
     for (let y = 0; y < h; y++) {
       for (let x = 0; x < w; x++) {
@@ -309,12 +321,13 @@ export class Scene {
           const s = stand(clutter[(hash + y) % clutter.length], x, y, 0, (hash % 21) - 10);
           s.position.y = y * TH + 15;
           s.zIndex = y * TH + 6;
+          cast(s);
         }
         if (sunny && (t === T.WALL || t === T.SECRET)) continue; // built as whole houses
         if (sunny && t === T.PILLAR) {
           if ((this.level.marks ?? []).some((m) => x >= m.x && x < m.x + m.w && y >= m.y && y < m.y + m.h)) continue;
           const palm = hash % 5 < 2;
-          const s = palm ? swaying(stand(palms[hash % 3], x, y, 2), 0.03) : stand(goods[hash % goods.length], x, y, 1);
+          const s = cast(palm ? swaying(stand(palms[hash % 3], x, y, 2), 0.03) : stand(goods[hash % goods.length], x, y, 1));
           this.wallSprites.set(y * w + x, s);
           continue;
         }

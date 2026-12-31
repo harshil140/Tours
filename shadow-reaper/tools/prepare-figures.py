@@ -17,7 +17,8 @@ def keyed(name):
     r, g, b = a[..., 0], a[..., 1], a[..., 2]
     over = g - np.maximum(r, b)
     alpha = np.where(g > 150, np.clip((110 - over) * 255 // 70, 0, 255), 255)
-    a[..., 1] = np.where((over > 8) & (alpha < 255), np.maximum(r, b), g)
+    # nothing drawn is greener than it is red or blue, so any excess is the screen
+    a[..., 1] = np.minimum(g, np.maximum(r, b) + 2)
     return Image.fromarray(np.dstack([a, alpha]).astype(np.uint8), 'RGBA')
 
 def blobs(mask):
@@ -186,24 +187,22 @@ def stride(im, k, lean=0.0, lift=0.0):
     place(cv, im, ((np.median(hood) * 0.5 + centre(a) * 0.5), a.shape[0]), (AX, AY - lift), k, angle=lean)
     return cv
 
-def crouched(im, k, dx, sink=0.0):
-    """A standing or walking frame folded at the waist: knees compressed, back bent forward."""
-    cv = Image.new('RGBA', (W * SS, H * SS))
-    a = np.array(im)
-    h = a.shape[0]
-    waist = int(h * 0.52)
-    above, below = a.copy(), a.copy()
-    above[waist + int(h * 0.05):, :, 3] = 0
-    below[:waist - int(h * 0.03), :, 3] = 0
-    cx = centre(a)
-    legs = 0.7
-    hip = AY - (h - waist) * k * legs + sink
-    place(cv, Image.fromarray(below, 'RGBA'), (cx, h), (AX, AY), k, sy=legs)
-    place(cv, Image.fromarray(above, 'RGBA'), (cx, waist), (AX + dx * 5, hip), k, angle=0.42 * dx, sy=1 - (1 - abs(dx)) * 0.1)
-    return cv
-
 walks = {0: cycle('1-hero-walk-side.png'), 2: cycle('2-hero-walk-front.png'), 6: cycle('3-hero-walk-back.png')}
 walks[1], walks[7] = walks[2], walks[6]
+
+def hood_width(frames):
+    # the hood is drawn the same size standing or crouched, so it sets the scale
+    return np.median([np.count_nonzero(np.array(f)[int(f.height * 0) + 28, :, 3] > 200) for f in frames])
+
+def creep(name, walk):
+    sheet = keyed(name)
+    frames = [cell(sheet, 4, 2, i) for i in range(8)]
+    return frames, walk[1] * hood_width(walk[0]) / hood_width(frames)
+
+creeps = {0: creep('1-crouch-walk-side.png', walks[0]), 2: creep('2-crouch-walk-front.png', walks[2]), 6: creep('3-crouch-walk-back.png', walks[6])}
+creeps[1], creeps[7] = creeps[2], creeps[6]
+for v in (0, 2, 6):
+    print('view', v, 'crouch / walk height', round(float(np.median([f.height for f in creeps[v][0]]) * creeps[v][1] / (np.median([f.height for f in walks[v][0]]) * walks[v][1])), 2))
 
 views = []
 for view in VIEWS:
@@ -214,8 +213,8 @@ for view in VIEWS:
         'idle': [doll(fig, view, bob=b) for b in (0, 0.7, 1.2, 0.6)],
         'walk': [stride(f, walks[view][1], 0, abs(math.sin(i / 4 * math.pi)) * 2.5) for i, f in enumerate(walks[view][0])],
         'run': [stride(f, walks[view][1], 0.14 * dx, abs(math.sin(i / 8 * math.tau)) * 4) for i, f in enumerate(walks[view][0])],
-        'creep': [crouched(f, walks[view][1], dx, abs(math.sin(i / 4 * math.pi)) * 1.5) for i, f in enumerate(walks[view][0])],
-        'crouch': [pose(sneak, act, (0, b)) if side else crouched(stand[PANEL[view]], scale, dx, b) for b in (0, 0.8)],
+        'creep': [stride(f, creeps[view][1]) for f in creeps[view][0]],
+        'crouch': [stride(creeps[view][0][1], creeps[view][1], 0, b) for b in (0, 0.8)],
         'slashA': [pose(windup, act, (-4, 0)), pose(windup, act, (-7, 0), -0.06), pose(slash, act, (2, 0)), pose(slash, act, (9, 0), 0.05),
                    pose(slash, act, (11, 0), 0.06), pose(slash, act, (9, 0)), pose(slash, act, (5, 0)), pose(spin, act, (2, 0))],
         'slashB': [pose(windup, act, (-4, 0)), pose(spin, act, (-2, 0), -0.08), pose(spin, act, (6, 0)), pose(slash, act, (10, 0), 0.08),

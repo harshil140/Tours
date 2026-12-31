@@ -1189,20 +1189,37 @@ export class Game {
     }
     for (const c of this.level.chests) {
       const y = c.y * SQUASH;
-      sc.over.rect(c.x - 12, y - 14, 24, 14).fill(c.opened ? 0x2a2018 : 0x5a3c20).stroke({ width: 1.5, color: 0x100a06 });
-      sc.over.rect(c.x - 12, y - (c.opened ? 24 : 18), 24, 5).fill(0x7a5428);
-      if (!c.opened) { sc.over.rect(c.x - 2, y - 13, 4, 5).fill(0xffd060); sc.glow(c.x, c.y, 26, 0xffc050, 0.35, 12); }
+      const o = sc.over, x = c.x, lid = c.opened ? 9 : 0;
+      o.ellipse(x + 5, y + 1, 19, 6).fill({ color: 0x000000, alpha: 0.32 });
+      o.roundRect(x - 14, y - 15, 28, 16, 2).fill(0x6e4424).stroke({ width: 1.2, color: 0x241206 });
+      for (const dy of [-10, -5]) o.moveTo(x - 13, y + dy).lineTo(x + 13, y + dy).stroke({ width: 0.8, color: 0x3a2010, alpha: 0.8 });
+      if (c.opened) o.rect(x - 12, y - 16, 24, 4).fill(0x140a04);
+      o.roundRect(x - 15, y - 24 - lid, 30, 10, 5).fill(0x86552c).stroke({ width: 1.2, color: 0x241206 });
+      o.moveTo(x - 11, y - 22 - lid).lineTo(x + 11, y - 22 - lid).stroke({ width: 1.2, color: 0xc08a50, alpha: 0.8 });
+      for (const bx of [-10, 7]) o.rect(x + bx, y - 24 - lid, 3, 10).rect(x + bx, y - 15, 3, 16).fill(0xb98c3c);
+      if (!c.opened) {
+        o.roundRect(x - 3, y - 17, 6, 8, 1.5).fill(0xf0c862).stroke({ width: 1, color: 0x5a3a10 });
+        o.circle(x, y - 13, 1.1).fill(0x2a1804);
+        sc.glow(c.x, c.y, 26, 0xffc050, 0.3, 12);
+      }
     }
     for (const h of this.level.hazards) {
       if (h.used) continue;
       const y = h.y * SQUASH;
       if (h.kind === 'urn') {
-        sc.over.ellipse(h.x, y - 9, 8, 11).fill(0x6a5446).stroke({ width: 1.5, color: 0x140e0a });
-        sc.over.ellipse(h.x, y - 20, 5, 2.4).fill(0x2a1e18);
+        const o = sc.over, x = h.x;
+        o.ellipse(x + 5, y + 1, 12, 4.5).fill({ color: 0x000000, alpha: 0.32 });
+        for (const side of [-1, 1]) o.moveTo(x + side * 4, y - 22).quadraticCurveTo(x + side * 13, y - 22, x + side * 8, y - 13).stroke({ width: 2.4, color: 0x8a4426 });
+        o.moveTo(x - 4, y - 24).quadraticCurveTo(x - 3, y - 19, x - 9, y - 14).quadraticCurveTo(x - 12, y - 5, x - 4, y + 1)
+          .lineTo(x + 4, y + 1).quadraticCurveTo(x + 12, y - 5, x + 9, y - 14).quadraticCurveTo(x + 3, y - 19, x + 4, y - 24).closePath().fill(0xb4633a).stroke({ width: 1.2, color: 0x3a1a0c });
+        o.ellipse(x - 4, y - 10, 2.4, 6).fill({ color: 0xf0b084, alpha: 0.55 });
+        o.moveTo(x - 9, y - 9).quadraticCurveTo(x, y - 6, x + 9, y - 9).stroke({ width: 2, color: 0x2a5a78 });
+        o.ellipse(x, y - 24, 5, 2.2).fill(0x2a120a).stroke({ width: 1.4, color: 0xc87848 });
       } else {
-        sc.decals.rect(h.x - 17, y - 12, 34, 24).fill({ color: 0x0a0810, alpha: 0.6 });
+        sc.decals.roundRect(h.x - 19, y - 14, 38, 28, 3).fill(0x8a6c46).stroke({ width: 1.2, color: 0x4a3218 });
+        sc.decals.rect(h.x - 16, y - 11, 32, 22).fill({ color: 0x1a1008, alpha: 0.8 });
         const up = h.cool > 1 ? 12 : 4;
-        for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j += 2) sc.decals.poly([h.x + i * 10 - 3, y + j * 5, h.x + i * 10, y + j * 5 - up, h.x + i * 10 + 3, y + j * 5]).fill(0x9aa0b0);
+        for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j += 2) sc.decals.poly([h.x + i * 10 - 3, y + j * 5, h.x + i * 10, y + j * 5 - up, h.x + i * 10 + 3, y + j * 5]).fill(0xc9b48a).stroke({ width: 0.8, color: 0x4a3a22 });
       }
     }
   }

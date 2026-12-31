@@ -121,6 +121,42 @@ export function paintCityFloor(level, th, k) {
     }
   }
   // painted mosaics in the squares: lapis, turquoise and gold
+  // hairline cracks, each with a lit lower lip
+  g.lineWidth = 0.9;
+  for (let i = (w * h) / 5; i > 0; i--) {
+    let x = rng() * w * TILE, y = rng() * h * TH, a = rng() * TAU;
+    const path = [[x, y]];
+    for (let n = rng.int(3, 7); n > 0; n--) {
+      a += rng.range(-0.9, 0.9);
+      x += Math.cos(a) * rng.range(4, 10);
+      y += Math.sin(a) * rng.range(3, 7);
+      path.push([x, y]);
+    }
+    for (const [dy, color] of [[1, 'rgba(255,238,200,0.35)'], [0, 'rgba(84,48,20,0.45)']]) {
+      g.strokeStyle = color;
+      g.beginPath();
+      path.forEach(([px, py], n) => g[n ? 'lineTo' : 'moveTo'](px, py + dy));
+      g.stroke();
+    }
+  }
+  // the grain of sand and weathered stone, laid over everything in one pass
+  const grain = canvas(256, 256);
+  const gg = grain.getContext('2d');
+  const noise = gg.createImageData(256, 256);
+  for (let i = 0; i < noise.data.length; i += 4) {
+    const v = 128 + (rng() - 0.5) * (rng() < 0.04 ? 200 : 90);
+    noise.data[i] = noise.data[i + 1] = noise.data[i + 2] = v;
+    noise.data[i + 3] = 255;
+  }
+  gg.putImageData(noise, 0, 0);
+  g.save();
+  g.globalCompositeOperation = 'overlay';
+  g.globalAlpha = 0.34;
+  const fine = g.createPattern(grain, 'repeat');
+  fine.setTransform(new DOMMatrix().scale(0.6, 0.6 * SQUASH));
+  g.fillStyle = fine;
+  g.fillRect(0, 0, w * TILE, h * TH + 2);
+  g.restore();
   let mosaics = 0;
   for (const room of level.rooms) {
     // a rare find, sun-faded, never two alike

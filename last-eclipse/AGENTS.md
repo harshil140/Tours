@@ -114,3 +114,4 @@ The hidden `kusari` became the Crimson Chain Sickle, a seventh shown weapon (war
 - 0.75: `nightstep` (assassin): zones 'xcut'/'slit'/'warp'/'chainrun', `Run.surge` meter, `App.chainTick`/`chainBind` (hold #chain, drag, release), hit-freeze, `navigator.vibrate` (VIBRATE permission), `gear.twentythree`. Chain sounds await the player's approval.
 - 0.76: the player chose chain sound A (`FX.chainhit`, `FX.chainend` added to audio.js).
 - 0.77: #surge bar shows the chain meter until the button replaces it.
+- 0.78: Chain Slash starts by itself (`Run.chainPick`, `App.chainTick`/`chainPace`), no button; nightstep has the chain sickle's lifesteal.

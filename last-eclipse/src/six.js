@@ -444,7 +444,7 @@
     const blade = (p, q, w, al, bow = 0) => { const at = seg(p, q, bow), wd = k => u => s * w * k * Math.pow(Math.sin(Math.PI * Math.min(1, .04 + u * .96)), .8);
       this.ribbon(14, at, wd(1), VIO, () => .42 * al, .55, 1); this.ribbon(14, at, wd(.45), DEEP, () => .3 * al, 0, 1); this.ribbon(14, at, wd(.16), PALE_, () => .7 * al, .35, 1); };
     const aim = this.aim_;
-    if (aim) this.strip(0, this.H / 2, 0, this.W, this.H * 2.2, [.02, 0, .08], .38, 0);   /* the world dims while the thumb chooses */
+    if (aim) this.strip(0, this.H / 2, 0, this.W, this.H * 2.2, [.02, 0, .08], .38, 0);   /* the world dims while the marks are set */
     for (const z of run.zones) {
       if (z.k === 'xcut') { const q = Math.min(1, z.t / z.wait), fade = Math.max(0, (z.t - z.wait) / (z.life - z.wait)), h = z.len / 2;
         for (const [i, a] of [.7, -.7].entries()) { const g = Math.max(0, Math.min(1, q * 1.6 - i * .6)); if (g <= 0) continue; const p = P(z.x - Math.cos(a) * h, z.y - Math.sin(a) * h), e = P(z.x - Math.cos(a) * h + Math.cos(a) * z.len * g, z.y - Math.sin(a) * h + Math.sin(a) * z.len * g); blade(p, e, 1.45 * (1 - fade * .5), 1 - fade, i ? -.16 : .16); } }
@@ -459,7 +459,7 @@
         this.ribbon(14, seg(prev, p, .1), u => s * (.12 + .34 * Math.sin(Math.PI * u)), VIO, () => .55, .55, 1); prev = p;
         this.ribbon(24, u => [p[0] + Math.cos(u * TAU + T * 2) * R, p[1] + Math.sin(u * TAU + T * 2) * R * .8], () => s * .09, PALE_, () => .75, .45, 0);
         for (let k = 0; k < i; k++) this.pic('glow', p[0] + (k - (i - 1) / 2) * s * .2, p[1] - s * .85, .24, { c: PALE_, add: .7, alpha: .95 }); }   /* as many motes as its place in the chain */
-      if (aim.finger) this.ribbon(10, seg(prev, aim.finger, 0), u => s * .08 * (1 - u * .6), VIO, () => .45, .55, 1); }
+    }
   };
   /* petals that drift off the fans */
   V.leaf_ = function (x, y, n, a) { if (this.calm) n = Math.ceil(n / 2); for (let i = 0; i < n; i++) { const b = a + rand(-1.2, 1.2) + (n > 12 ? i * TAU / n : 0), v = rand(1.6, 3.6); this.bit(i % 3 ? 'petal' : 'spark', x + rand(-.3, .3), y + rand(-.3, .3), { c: i % 2 ? [.82, .55, 1] : [1, .72, .92], vx: Math.cos(b) * v, vy: Math.sin(b) * v * .8 - .3, drag: 2.2, size: rand(.2, .42), end: 0, life: rand(.5, .95), add: .7, spin: rand(-7, 7) }); } };

@@ -228,11 +228,17 @@
     between(x0, y0, x1, y1, w, fn) { const dx = x1 - x0, dy = y1 - y0, L2 = dx * dx + dy * dy || 1; this.near((x0 + x1) / 2, (y0 + y1) / 2, Math.sqrt(L2) / 2 + w + 1, f => { const u = Math.max(0, Math.min(1, ((f.x - x0) * dx + (f.y - y0) * dy) / L2)); if (Math.hypot(f.x - x0 - dx * u, f.y - y0 - dy * u) < w + f.r) fn(f); }); }
     hop(f, past) { const x0 = this.x, y0 = this.y, a = Math.atan2(f.y - y0, f.x - x0); this.x = f.x + Math.cos(a) * past; this.y = f.y + Math.sin(a) * past; this.face = a; this.zones.push({ k: 'warp', x0, y0, x1: this.x, y1: this.y, t: 0, life: .3 }); this.say('warp', { x0, y0, x1: this.x, y1: this.y }); return [x0, y0]; }
     blinkCut(f, dmg) { this.inv = Math.max(this.inv, .45); const [x0, y0] = this.hop(f, .8); this.between(x0, y0, this.x, this.y, .7, g => this.hit(g, dmg, { el: 'shadow', src: 'weapon', w: true })); }
+    /* whom the chain takes: up to eight near the hero, the great ones first, ordered so that the path criss-crosses like a star; none until three stand near, or a great one */
+    chainPick(R = 6.5, most = 8) {
+      const l = []; this.near(this.x, this.y, R, f => { if (!f.dead && !(f.enter > 0) && Math.abs(f.x - this.x) < 4 && Math.abs(f.y - this.y) < 6.5) l.push(f); }); if (l.length < 3 && !l.some(f => f.boss || f.elite)) return [];
+      const far = f => Math.hypot(f.x - this.x, f.y - this.y) - (f.boss ? 100 : f.elite ? 50 : 0); l.sort((p, q) => far(p) - far(q)); const c = l.slice(0, most), turn = f => Math.atan2(f.y - this.y, f.x - this.x); c.sort((p, q) => turn(p) - turn(q));
+      const n = c.length, step = n % 3 ? 3 : n > 4 ? 5 : 1, out = []; for (let i = 0, k = 0; i < n; i++, k = (k + step) % n) { while (out.includes(c[k].id)) k = (k + 1) % n; out.push(c[k].id); } return out;
+    }
     /* Chain Slash: the hero flashes through the chosen foes one after another; only at the end do all the cuts open */
     chainGo(ids, o = {}) { if (!ids.length || this.zones.some(z => z.k === 'chainrun')) return false; if (!o.free) { if (this.surge < 1) return false; this.surge = 0; } this.zones.push({ k: 'chainrun', ids, i: 0, t: 0, next: .05, end: 0, met: new Map(), path: [[this.x, this.y]], dmg: o.dmg || this.H.dmg * this.lift, free: !!o.free, src: o.src || 'weapon' }); this.say('chaingo'); return true; }
     chainStep(z) {
       this.inv = Math.max(this.inv, .5);
-      if (z.i < z.ids.length) { if (z.t < z.next) return true; const id = z.ids[z.i++], f = this.foes.find(g => g.id === id && !g.dead); if (f) { const [x0, y0] = this.hop(f, .7); z.path.push([this.x, this.y]); this.between(x0, y0, this.x, this.y, .85, g => z.met.set(g, Math.max(z.met.get(g) || 0, g === f ? 6 : 3))); this.say('chainhit', { x: f.x, y: f.y, n: z.i }); z.next = z.t + .17; } return true; }
+      if (z.i < z.ids.length) { if (z.t < z.next) return true; const id = z.ids[z.i++], f = this.foes.find(g => g.id === id && !g.dead); if (f) { const [x0, y0] = this.hop(f, .7); z.path.push([this.x, this.y]); this.between(x0, y0, this.x, this.y, .85, g => z.met.set(g, Math.max(z.met.get(g) || 0, g === f ? 6 : 3))); this.say('chainhit', { x: f.x, y: f.y, n: z.i }); z.next = z.t + .12; } return true; }
       if (!z.end) { z.end = z.t + .4; return true; }
       if (z.t < z.end) return true;
       const before = this.kills; this.chaining = true; let i = 0; for (const [g, k] of z.met) if (!g.dead) { this.hit(g, z.dmg * k, { el: 'shadow', src: z.src, w: z.src === 'weapon', stun: .5 }); if (i++ < 40) this.zones.push({ k: 'slit', f: g, x: g.x, y: g.y, a: i * 2.4, len: 1.9, dmg: 0, t: 0, wait: 0, fell: true, life: .45 }); } this.chaining = false;

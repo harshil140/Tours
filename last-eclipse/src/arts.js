@@ -47,7 +47,7 @@
   /* the thirst of the chain sickle: a part of what it cuts comes back as life, never more than a little in one second */
   const hit = R.hit;
   R.hit = function (f, dmg, o) {
-    if (this.H.art !== 'kusari' || o.tick || (o.src !== 'weapon' && o.src !== 'ult')) return hit.call(this, f, dmg, o);
+    if ((this.H.art !== 'kusari' && this.H.art !== 'nightstep') || o.tick || (o.src !== 'weapon' && o.src !== 'ult')) return hit.call(this, f, dmg, o);
     const was = f.hp, v = hit.call(this, f, dmg, o), dealt = Math.min(was, was - f.hp); if (!(dealt > 0)) return v;
     if (this.sipT === undefined || this.t - this.sipT >= 1) { this.sipT = this.t; this.sipped = 0; this.motes_ = 0; }
     const gain = Math.min(dealt * .03, this.max * .03 - this.sipped); if (gain > 0 && this.hp < this.max) { this.sipped += gain; this.heal(gain, true); }

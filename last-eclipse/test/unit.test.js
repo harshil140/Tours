@@ -133,3 +133,7 @@ test('the chain slash: kills fill it, it flashes through the chosen, and the cut
   const l = [[3, 0], [3, 3], [-2, 2]].map(([x, y]) => { const f = r.spawn('hoodling', x, y); f.pace = 0; return f; }); assert.ok(r.chainGo(l.map(f => f.id))); assert.strictEqual(r.surge, 0);
   for (let i = 0; i < 90; i++) r.step(1 / 60); assert.ok(l.every(f => f.dead), 'all three are cut'); assert.ok(Math.hypot(r.x, r.y) > 1, 'the hero has moved'); assert.ok(!r.zones.some(z => z.k === 'chainrun'));
 });
+test('the chain picks its own: none until three stand near, then up to eight', () => {
+  const r = new LE.Run('nightstep', { seed: 5 }); r.director = () => {}; r.foes.length = 0; r.spawn('hoodling', 2, 0); r.spawn('hoodling', -2, 0); assert.deepStrictEqual(r.chainPick(), []);
+  for (let i = 0; i < 10; i++) r.spawn('hoodling', Math.cos(i) * 3, Math.sin(i) * 3); const l = r.chainPick(); assert.strictEqual(l.length, 8); assert.strictEqual(new Set(l).size, 8);
+});

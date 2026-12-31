@@ -105,3 +105,4 @@ The hidden `kusari` became the Crimson Chain Sickle, a seventh shown weapon (war
 - 0.65/0.66: `celestial` (hammer class): slim staff with the blades' swing (style 'pole', mesh `ruyi`), golden waves (own_ art 'celestial'), zones 'pole'/'wheel', `gear.twenty`. The player disliked the first thick, giant staff.
 - 0.67: engine gained `GL.quad` and `View.ribbon` (smooth tapered curves); `riftfang` (assassin): zones 'ink'/'gash'/'snake'/'coil', rune circle drawn via `V.tally`, `gear.twentyone`.
 - 0.68: polish pass: `V.night_life` (fireflies, leaves; off when calm), rune circle on the Ready screen, corona on the title, panel and button trim (end of style.css).
+- 0.69: `naginata` shown again as the Jade Naginata (blade): 'pole' cuts drawn as ribbons, windblade (own_ art 'naginata', straight), leaf ring (wheel, leaf:1), jade dragon (zones 'coil'), `gear.twentytwo`. Portrait scripts must pass the style and blade: check the h_ picture by eye.

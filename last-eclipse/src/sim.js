@@ -114,6 +114,10 @@
         if (form === 0) { this.ink(a, way, 3.3 * g, v, {}); if (L > 4) this.ink(a + Math.PI, way, 2.7 * g, v * .6, {}); }
         else if (form === 1) { const c = this.crowd(this.H.range) || f, q = a + Math.PI / 2; for (let i = 0; i < 1 + (L > 4 ? 1 : 0); i++) this.gash(c.x, c.y, q + i * Math.PI / 2 + .35, 3.2 * g, v * (i ? .8 : 1.35), .34, {}); }
         else for (let i = 0; i < 1 + (L > 3 ? 1 : 0) + (n ? 1 : 0); i++) this.serpent(a + (i ? (i % 2 ? .45 : -.45) : 0), v * (i ? .75 : 1.1), g); }
+      else if (this.H.art === 'naginata') { const g = Math.sqrt(this.area) * (L > 1 ? 1.1 : 1), way = this.strikes % 2 ? 1 : -1, v = dmg * (L > 2 ? 1.15 : 1);
+        this.pole('sweep', a, way, 3.4 * g, v, { span: 3.2, d: .2, life: .34 });
+        if (L > 4) this.pole('sweep', a + Math.PI, way, 2.7 * g, v * .6, { span: 2.6, d: .2, life: .34 });
+        if (this.strikes % 3 === 0) { const k = (L > 4 ? 3 : 1) + (n ? 1 : 0); for (let i = 0; i < k; i++) this.windblade(a + (i - (k - 1) / 2) * .34, dmg * .8, g); } }
       else if (this.H.art === 'venombow') { const R = 2.8 * Math.sqrt(this.area) * (L > 1 ? 1.15 : 1), way = this.strikes % 2 ? 1 : -1;
         for (let i = 0; i < (L > 4 ? 2 : 1); i++) this.zones.push({ k: 'eden', x: this.x, y: this.y, R: R * (i ? .82 : 1), way, a0: a - way * 1.1 + i * Math.PI, t: 0, d: .34, life: .48, dmg: dmg * (i ? .6 : 1) * (L > 2 ? 1.15 : 1), met: new Set() });
         for (let i = 0; i < n; i++) { const g = this.any(this.H.range) || f; this.vine(g.x, g.y, .8, dmg * .6); }
@@ -211,6 +215,8 @@
     ink(a, way, R, dmg, o) { this.zones.push({ k: 'ink', x: this.x, y: this.y, a, way, R, dmg, t: 0, d: .2, life: .62, span: 3.6, seed: this.nid++, met: new Set(), ...o }); }
     gash(x, y, a, len, dmg, wait, o) { let n = 0; for (const z of this.zones) if (z.k === 'gash') n++; if (n >= 24) return; this.zones.push({ k: 'gash', x, y, a, len, dmg, t: 0, wait, born: 0, life: wait + .24, ...o }); this.say('gash', { x, y }); }
     serpent(a, dmg, g = 1) { this.zones.push({ k: 'snake', x: this.x, y: this.y, a, dmg, t: 0, life: .85, v: 7.5, w: .55 * g, seed: this.nid++, met: new Set() }); }
+    /* a blade of wind from the naginata: straight on, through whoever stands there */
+    windblade(a, dmg, g = 1) { this.own_({ k: 'disc', art: 'naginata', el: 'wind', a, dmg, r: .8 * g, left: 6, life: .62, v: 7, top: 11 }); }
     flowerUp(x, y, dmg, life) { let n = 0; for (const z of this.zones) if (z.k === 'bloom') n++; if (n >= 8) return; this.zones.push({ k: 'bloom', x, y, dmg, t: 0, life: life || 3.2, cd: .35, seed: this.nid++ }); this.say('bloom', { x, y }); }
     /* a fallen foe stands up again on the hero's side */
     raise(x, y, type, dmg, life) {

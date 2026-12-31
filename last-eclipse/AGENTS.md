@@ -111,3 +111,4 @@ The hidden `kusari` became the Crimson Chain Sickle, a seventh shown weapon (war
 - 0.72: rune circle only with the great skill of riftfang/naginata (zones 'coil'); fire redone: `View.flame` (burning foes, ground fire, marks; at most 40 a frame), `View.fireTail`, `V.fireBloom`, plum-and-ember palettes. The player dislikes thin stringy flames.
 - 0.73: red ring-and-cross marks of 0.63 removed (soft marks again); the leaper no longer spawns (w: 0).
 - 0.74: riftfang's serpent replaced by the fang bite (zone 'bite').
+- 0.75: `nightstep` (assassin): zones 'xcut'/'slit'/'warp'/'chainrun', `Run.surge` meter, `App.chainTick`/`chainBind` (hold #chain, drag, release), hit-freeze, `navigator.vibrate` (VIBRATE permission), `gear.twentythree`. Chain sounds await the player's approval.

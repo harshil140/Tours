@@ -1,7 +1,7 @@
 'use strict';
 /* The six weapons the player plays with now, and their great arts. The other weapons are not gone: they are only not shown (the player's wish). To bring one back, put it into SHOWN. */
 (function (LE) {
-  const TAU = Math.PI * 2, SHOWN = LE.SHOWN = ['greatsword', 'hammer', 'voidorb', 'bow', 'daggers', 'scythe', 'kusari', 'fans', 'chakram', 'tonfa', 'mirrors', 'shadowchain', 'runes', 'book', 'soul', 'venombow', 'icebow', 'hourglass', 'tarot', 'celestial', 'riftfang', 'naginata'];
+  const TAU = Math.PI * 2, SHOWN = LE.SHOWN = ['greatsword', 'hammer', 'voidorb', 'bow', 'daggers', 'scythe', 'kusari', 'fans', 'chakram', 'tonfa', 'mirrors', 'shadowchain', 'runes', 'book', 'soul', 'venombow', 'icebow', 'hourglass', 'tarot', 'celestial', 'riftfang', 'naginata', 'nightstep'];
   LE.shown = k => !LE.ARMS[k] || SHOWN.includes(k);
   LE.ARMS.scythe.name = 'Reaper’s Scythe';
   /* six weapons, six classes: the staff belongs to the mage now */
@@ -30,6 +30,7 @@
     art_celestial: ART('A Hundred Staves', 'a_celestial', 1, 'Golden staves shoot out all around you, one after another, then once more.'),
     art_riftfang: ART('A Thousand Folds', 'a_riftfang', 1.05, 'A spiral of ink unwinds around you, cuts hang in the air, and then all of them part at once.'),
     art_naginata: ART('Jade Dragon', 'a_naginata', 1.05, 'A dragon of jade wind uncoils around you in wide turns.'),
+    art_nightstep: ART('Night Unseen', 'a_nightstep', 1.05, 'You flash through up to eight foes, and every cut opens at once.'),
     art_tonfa: ART('Night Hunt', 'a_tonfa', 1, 'Claws strike from the shadows all around you, then one great rake tears the field.'),
     art_fans: ART('Moonlit Dance', 'a_fans', 1, 'Three turns of the dance, each wider, then a ring of petals flies out and returns.'),
     art_scythe: ART('Reaping Moon', 'a_scythe', 1.05, 'Two vast circles of the scythe. The fallen give you back your strength.')
@@ -37,7 +38,7 @@
   /* what lies and what was worn: every one of the six is in the bag, as good as the best weapon owned, and one of them is in the hand */
   LE.sixfold = g => {
     const arms = g.items.filter(i => LE.ARMS[i.k]), best = arms.reduce((a, b) => !a || b.r > a.r || (b.r === a.r && b.lv > a.lv) ? b : a, null);
-    if (!g.six || !g.seven || !g.eight || !g.nine || !g.ten || !g.eleven || !g.twelve || !g.thirteen || !g.fourteen || !g.fifteen || !g.sixteen || !g.seventeen || !g.eighteen || !g.nineteen || !g.twenty || !g.twentyone || !g.twentytwo) { g.fifteen = g.sixteen = g.seventeen = g.eighteen = g.nineteen = g.twenty = g.twentyone = g.twentytwo = true; g.six = g.seven = g.eight = g.nine = g.ten = g.eleven = g.twelve = g.thirteen = g.fourteen = true; /* a weapon added later is handed out once */ for (const k of SHOWN) if (!g.items.some(i => i.k === k && (!best || i.r >= best.r))) LE.give(g, k, best ? best.r : 0, best ? best.lv : 1); }
+    if (!g.six || !g.seven || !g.eight || !g.nine || !g.ten || !g.eleven || !g.twelve || !g.thirteen || !g.fourteen || !g.fifteen || !g.sixteen || !g.seventeen || !g.eighteen || !g.nineteen || !g.twenty || !g.twentyone || !g.twentytwo || !g.twentythree) { g.fifteen = g.sixteen = g.seventeen = g.eighteen = g.nineteen = g.twenty = g.twentyone = g.twentytwo = g.twentythree = true; g.six = g.seven = g.eight = g.nine = g.ten = g.eleven = g.twelve = g.thirteen = g.fourteen = true; /* a weapon added later is handed out once */ for (const k of SHOWN) if (!g.items.some(i => i.k === k && (!best || i.r >= best.r))) LE.give(g, k, best ? best.r : 0, best ? best.lv : 1); }
     const worn = LE.item(g, g.worn.weapon); if (!worn || !LE.shown(worn.k)) { const mine = g.items.filter(i => SHOWN.includes(i.k)).sort((a, b) => b.r - a.r || b.lv - a.lv); const it = mine[0] || LE.give(g, 'greatsword', 0); g.worn.weapon = it.id; it.new = false; }
     return g;
   };
@@ -128,6 +129,9 @@
       this.inv = Math.max(this.inv, 2.2); const R = 5.6 * A; see('dragon', {});
       for (let w = 0; w < 2; w++) this.after(w * .55, () => this.zones.push({ k: 'coil', x: this.x, y: this.y, R: R * (w ? 1 : .85), t: 0, life: 1.45, dmg: D * (w ? .6 : .45), src: 'ult', turn: w * Math.PI, met: new Set() }));
       this.after(1.25, () => { for (let i = 0; i < 8; i++) this.windblade(i * Math.PI / 4, D * .18); });
+    } else if (art === 'nightstep') {
+      const l = []; this.near(this.x, this.y, 6.5, f => l.push(f)); l.sort((p, q) => Math.hypot(p.x - this.x, p.y - this.y) - Math.hypot(q.x - this.x, q.y - this.y)); see('veil', {});
+      this.inv = Math.max(this.inv, 2); this.chainGo(l.slice(0, 8).map(f => f.id), { free: true, dmg: D * .2, src: 'ult' });
     } else if (art === 'tonfa') {
       this.inv = Math.max(this.inv, 1.6); see('melt', {});
       for (let i = 0; i < 12; i++) this.after(.1 + i * .08, () => { const g = this.any(6) || this.closest(this.x, this.y, 8); if (!g) return; this.say('rake', { x: g.x, y: g.y, a: this.rnd() * TAU }); struck(g.x, g.y, .95 * A, D * .45, { el: 'shadow' }); });

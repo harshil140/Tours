@@ -116,3 +116,8 @@ h2{text-shadow:0 .12rem 0 #2a1230,0 0 1rem #ffb93a33}
 .flies~.logo::after{content:'';position:fixed;left:50%;top:36.8%;width:15rem;height:15rem;translate:-50% -50%;border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,#0000 52%,#ffcf8a26 66%,#c890ff14 82%,#0000);animation:corona 7s ease-in-out infinite alternate}
 @keyframes corona{from{opacity:.25;scale:.96}to{opacity:.9;scale:1.05}}
 #over .sheet{gap:.5rem;padding-top:.85rem;padding-bottom:.85rem}
+
+/* the chain slash button: round, violet, breathing slowly */
+#hud #chain{position:absolute;left:50%;translate:-50% 0;bottom:calc(1rem + var(--b));width:5.4rem;height:5.4rem;border-radius:50%;display:none;flex-direction:column;align-items:center;justify-content:center;line-height:1;color:#f1eaff;background:radial-gradient(circle at 50% 40%,#5a3c9ee0,#1c0f3ae0 72%);box-shadow:inset 0 0 0 .14rem #b89aff,0 0 1rem #8a5cff66;pointer-events:auto;touch-action:none;animation:chainbreath 2.6s ease-in-out infinite}
+#hud #chain.on{display:flex}#chain b{font-family:'LE Head';font-weight:400;font-size:1.25rem}#chain small{font-size:.6rem;color:#cbbcf0;margin-top:.15rem}
+@keyframes chainbreath{50%{box-shadow:inset 0 0 0 .14rem #cdb6ff,0 0 1.5rem #8a5cff99}}

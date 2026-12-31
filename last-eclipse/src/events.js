@@ -6,7 +6,7 @@
   /* ---------- the clever foes: all of them close in and touch, none throws anything ---------- */
   /* as: whose figure it wears. tint: its colour. size: how large it is drawn */
   Object.assign(LE.FOES, {
-    pouncer: { hp: 26, speed: 1.45, dmg: 14, r: .32, xp: 3, from: 96, w: 2.2, leaps: true, as: 'hound', tint: [1, .5, .42], size: 1.18, name: 'Leaper' },
+    pouncer: { hp: 26, speed: 1.45, dmg: 14, r: .32, xp: 3, from: 96, w: 0, leaps: true, as: 'hound', tint: [1, .5, .42], size: 1.18, name: 'Leaper' },
     warden: { hp: 46, speed: .98, dmg: 13, r: .4, xp: 4, from: 128, w: 1.6, shield: 4, as: 'brute', tint: [.62, .8, 1], size: .72, name: 'Shield bearer' },
     brood: { hp: 40, speed: 1.1, dmg: 10, r: .38, xp: 2, from: 152, w: 1.8, splits: 2, as: 'gloomcap', tint: [.55, 1, .5], size: 1.25, name: 'Brood cap' },
     sprout: { hp: 11, speed: 1.9, dmg: 6, r: .22, xp: 1, from: 0, w: 0, as: 'gloomcap', tint: [.7, 1, .55], size: .68 },

@@ -20,7 +20,7 @@
   const dye = (k, t) => { const d = t && EARNED[k] && EARNED[k][t - 1] ? DYE[EARNED[k][t - 1]] : OWN[k]; [HUE[k], C[k], PAL[k]] = d; return d[3]; };
   V.draw = function (run, dt, rdt) { this.run_ = run; this.trailDye = ST[run.H.art] ? dye(run.H.art, run.dye) : null; this.dt_ = rdt; tools(this).step(rdt); return plain.draw.call(this, run, dt, rdt); };
   V.gauge = function (...a) { this.glow.draw(this, true); return plain.gauge.apply(this, a); };
-  V.pointers = function (run) { this.blooms(); this.night_life(run); this.naginata(run); this.riftfang(run); this.celestial(run); this.warn(run); this.tarot(run); this.sands(run); this.eden(run); this.rime(run); this.thorns(run); this.spirits(run); this.gems(run); this.stars(run); this.vortexStep(run); this.rings(run); this.glow.draw(this, false); return plain.pointers.call(this, run); };
+  V.pointers = function (run) { this.blooms(); this.night_life(run); this.naginata(run); this.riftfang(run); this.celestial(run); this.tarot(run); this.sands(run); this.eden(run); this.rime(run); this.thorns(run); this.spirits(run); this.gems(run); this.stars(run); this.vortexStep(run); this.rings(run); this.glow.draw(this, false); return plain.pointers.call(this, run); };
   /* ---------- the hero ---------- */
   V.piece = function (...a) { if (mine(this)) return; return plain.piece.apply(this, a); };
   V.held = function (run, ...a) { if (ST[run.H.art]) return; return plain.held.call(this, run, ...a); };

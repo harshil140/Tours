@@ -198,7 +198,7 @@
       this.hear(r); this.chained(r); this.view.take(r); r.events.length = 0; this.view.draw(r, dt, live ? go : r.over ? dt : 0); this.hud(); if (r.choice && !this.modal && !r.over) this.choose(); if (r.over && !this.modal) { this.ended += dt; if (this.ended > (r.over === 'won' ? 2.2 : 1.3)) this.end(); }
     },
     /* Chain Slash: the button shows when the meter is full; hold it, drag across foes, let go */
-    chained(r) { for (const e of r.events) if (e.k === 'chainhit') this.freeze = .05; else if (e.k === 'chainend') { if (navigator.vibrate) try { navigator.vibrate(35); } catch (_) {} if (e.n) this.toast(`${e.n} cut down${e.back ? '<br><small>meter part filled</small>' : ''}`); } },
+    chained(r) { for (const e of r.events) if (e.k === 'chainhit') { this.freeze = .05; SND.play('chainhit', e.n); } else if (e.k === 'chainend') { SND.play('chainend'); if (navigator.vibrate) try { navigator.vibrate(35); } catch (_) {} if (e.n) this.toast(`${e.n} cut down${e.back ? '<br><small>meter part filled</small>' : ''}`); } },
     chainTick(r, dt, live) {
       const b = $('#chain'); if (!b) return; const v = this.view; if (v.aim_ && (!live || (v.aim_.left -= dt) <= 0)) this.chainDrop(live);
       const show = live && r.H.art === 'nightstep' && (r.surge >= 1 || !!v.aim_), name = show ? 'on' : ''; if (b.className !== name) b.className = name;

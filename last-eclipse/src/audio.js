@@ -210,6 +210,9 @@
   /* ---------- effects ---------- every pitch is a step of the same scale */
   const SCALE = ['D4', 'F4', 'G4', 'A4', 'C5', 'D5', 'F5', 'G5', 'A5'].map(note); let rung = 0, heap = 0, fellAt = -9;
   const FX = {
+    /* the Chain Slash (clip A, chosen by the player): five soft rising chimes, then a deep swell with one high chime */
+    chainhit: (t, o, n) => { const f = [392, 440, 523.25, 587.33, 659.25][((n || 1) - 1) % 5]; for (const [k, v, d] of [[1, .07, .5], [2.01, .02, .22], [.5, .009, .5]]) osc('sine', f * k, t, d, gain(t, v, .008, d, o)); },
+    chainend: (t, o) => { for (const [k, v] of [[.5, .032], [1, .064], [1.5, .032], [2, .016]]) osc('sine', 130.81 * k, t, 1.4, gain(t, v, .06, 1.4, o)); osc('sine', 1318.5, t, .9, gain(t, .024, .008, .9, o)); },
     tap: (t, o) => { bell(note('A4'), t, 0.05, 0.28, o); puff(t, 0.05, 0.04, 'bandpass', 900, 500, o); },
     /* a pressed button sounds like what it gives off (art-nature.js), and a cleared wave like a forest in spring: all chosen by the player from clips */
     drop: (t, o) => {for(const [d,f,v] of [[0,430,.12],[.085,620,.045]]){const g=gain(t+d,v,.004,.17,o),q=osc('sine',f,t+d,.22,g);q.frequency.setValueAtTime(f,t+d);q.frequency.exponentialRampToValueAtTime(f*2.1,t+d+.09)} hold(note('A3'),t,.3,.02,o)},

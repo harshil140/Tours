@@ -63,7 +63,7 @@
     a = clamp(a * al, 0., 1.) * (kind == 4 ? .74 : kind == 2 ? .82 : .94); if (a < .004) discard; /* the broad ones are held down: the player plays at night */ vec3 c = ramp(min(e, kind == 4 ? .72 : .9)); o = vec4(c * a, a * paint); }`;
   const rgb = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16) / 255), KIND = { slash: 0, ring: 1, seal: 2, hole: 3, burst: 4, cut: 5, halo: 6 };
   /* the colours of each weapon: deep, rich, bright */
-  const HUE = { frost: ['#12489e', '#59c4ff', '#e6fbff'], sun: ['#8a3400', '#ffab1e', '#fff1c0'], void: ['#22046a', '#a748ff', '#ffd2ff'], leaf: ['#02583a', '#2fe094', '#e2ffd8'], blood: ['#62052e', '#ff3a72', '#ffd6dc'], soul: ['#043c4e', '#2fe0bd', '#e4fff4'], ember: ['#5c0d04', '#ff5c14', '#ffd580'], crimson: ['#3a0214', '#e0143c', '#ffb4a8'], orchid: ['#2c0a56', '#c566f2', '#ffe6fb'], rose: ['#3c0832', '#ff6fb8', '#fff0f8'] };
+  const HUE = { frost: ['#12489e', '#59c4ff', '#e6fbff'], sun: ['#8a3400', '#ffab1e', '#fff1c0'], void: ['#22046a', '#a748ff', '#ffd2ff'], leaf: ['#02583a', '#2fe094', '#e2ffd8'], blood: ['#62052e', '#ff3a72', '#ffd6dc'], soul: ['#043c4e', '#2fe0bd', '#e4fff4'], ember: ['#3e0838', '#ff5a26', '#ffb886'], crimson: ['#3a0214', '#e0143c', '#ffb4a8'], orchid: ['#2c0a56', '#c566f2', '#ffe6fb'], rose: ['#3c0832', '#ff6fb8', '#fff0f8'] };
   const COL = {}; for (const k in HUE) COL[k] = HUE[k].map(rgb);
   class FX {
     constructor(gl) { this.host = gl; this.g = gl.g; this.list = []; this.time = 0; this.build(); }

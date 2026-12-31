@@ -13,7 +13,7 @@
   };
   /* Powers: five steps each. `n(l)` gives the numbers of step l, 1 to 5 */
   /* magic colours: dark edge, rich colour, glowing core */
-  LE.PAL = { moon: ['#2a0a7a', '#a03cff', '#ffe9a0'], fire: ['#7a0c04', '#ff6a12', '#fff0a0'], poison: ['#02200e', '#128036', '#b4f04a'], ice: ['#0a3290', '#46b4ff', '#f2ffff'], star: ['#8a4400', '#ffae1a', '#fffbe0'], storm: ['#1a249a', '#6a8cff', '#fffbd8'], shadow: ['#1c0450', '#b42cff', '#ffc8ff'], wind: ['#06403c', '#36d0a4', '#f0fff0'], gold: ['#8a3a00', '#ffc21a', '#ffffff'], rose: ['#5a0420', '#ff3a6e', '#ffe2d8'], royal: ['#160646', '#7a34ff', '#f6ecff'], snow: ['#2a86d8', '#8fdcff', '#ffffff'] };
+  LE.PAL = { moon: ['#2a0a7a', '#a03cff', '#ffe9a0'], fire: ['#4a0a3c', '#ff5a22', '#ffbe8c'], poison: ['#02200e', '#128036', '#b4f04a'], ice: ['#0a3290', '#46b4ff', '#f2ffff'], star: ['#8a4400', '#ffae1a', '#fffbe0'], storm: ['#1a249a', '#6a8cff', '#fffbd8'], shadow: ['#1c0450', '#b42cff', '#ffc8ff'], wind: ['#06403c', '#36d0a4', '#f0fff0'], gold: ['#8a3a00', '#ffc21a', '#ffffff'], rose: ['#5a0420', '#ff3a6e', '#ffe2d8'], royal: ['#160646', '#7a34ff', '#f6ecff'], snow: ['#2a86d8', '#8fdcff', '#ffffff'] };
   LE.PALS = new Float32Array(Object.values(LE.PAL).flat().flatMap(h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16) / 255)).concat(Array(9).fill(1)));
   LE.POWERS = {
     breath: { name: 'Dragon Breath', el: 'fire', text: 'Breathes fire at the thickest crowd.', step: 'Longer and hotter', n: l => ({ cd: 6.2 - l * .3, t: 1.2 + l * .25, dmg: 4 + l * 2.2, r: 3.3 + l * .22 }) },

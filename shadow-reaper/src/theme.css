@@ -10,6 +10,8 @@ body { -webkit-font-smoothing: antialiased; }
 #screen.main::before { content: ''; position: absolute; inset: 0; z-index: -2; background: var(--title-art) 70% center / cover no-repeat; animation: drift 26s ease-in-out infinite alternate; transform-origin: 75% 55%; }
 #screen.main::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, #0c0907f7 0%, #0c0907cc 32%, #0c090726 58%, #0c090700 75%), radial-gradient(ellipse at 75% 45%, #0000 45%, #080605cc 100%); }
 @keyframes drift { to { transform: scale(1.07); } }
+/* wider than the painting: fit its height, so the hero keeps head and feet, and fade the free edge */
+@media (min-aspect-ratio: 16/9) { #screen.main::before { background-size: auto 100%; background-position: right center; transform-origin: 100% 100%; -webkit-mask-image: linear-gradient(90deg, #0000 calc(100% - 177.7vh), #000 calc(100% - 177.7vh + 22vh)); mask-image: linear-gradient(90deg, #0000 calc(100% - 177.7vh), #000 calc(100% - 177.7vh + 22vh)); } }
 #screen.main > * { width: min(560px, 48vw); }
 #screen.main .embers { position: absolute; inset: 0; width: 100%; z-index: -1; pointer-events: none; }
 .embers i { position: absolute; bottom: -8px; width: 3px; height: 3px; border-radius: 50%; background: #f9e0ba; box-shadow: 0 0 8px 2px #f2b65d; animation: ember linear infinite; opacity: 0; }

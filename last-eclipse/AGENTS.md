@@ -107,3 +107,4 @@ The hidden `kusari` became the Crimson Chain Sickle, a seventh shown weapon (war
 - 0.68: polish pass: `V.night_life` (fireflies, leaves; off when calm), rune circle on the Ready screen, corona on the title, panel and button trim (end of style.css).
 - 0.69: `naginata` shown again as the Jade Naginata (blade): 'pole' cuts drawn as ribbons, windblade (own_ art 'naginata', straight), leaf ring (wheel, leaf:1), jade dragon (zones 'coil'), `gear.twentytwo`. Portrait scripts must pass the style and blade: check the h_ picture by eye.
 - 0.70: tarot cards held out to the side (hidden behind the body before); item panel a little tighter so the longest weapons stay within the test's limit.
+- 0.71: foes gain health over a run (`Run.nightGrows`): none before 1:00, up to +40% at 6:00, great ones +20% (the player felt too strong late on).

@@ -384,8 +384,10 @@
 
     /* ---------- who comes, and when: tides that rise and fall ---------- */
     edge(a) { const c = Math.cos(a), s = Math.sin(a), w = this.vw + 1, h = this.vh + 1, k = Math.min(w / Math.max(.001, Math.abs(c)), h / Math.max(.001, Math.abs(s))); return [this.x + c * k, this.y + s * k]; }
+    /* the hero grows with every level, so the night grows too: nothing extra in the first minute, then steadily up to LE.LATE more health at six minutes (the great ones get half of it) */
+    nightGrows(boss) { const k = Math.max(0, Math.min(1, (this.t - 60) / 300)); return 1 + (LE.LATE === undefined ? .4 : LE.LATE) * k * (boss ? .5 : 1); }
     spawn(type, x, y, o = {}) {
-      if (this.foes.length >= MAXFOES && !o.elite && !FOES[type].boss && !FOES[type].flees) return null; const F = FOES[type], m = this.min, big = o.elite ? 8.5 : 1, hp = F.hp * (F.boss ? 1 + Math.max(0, m - { stag: 4, king: 6, queen: 8 }[type]) * .55 + (type === 'queen' ? 1.3 : .5) : 1 + .56 * m + .67 * m * m + .21 * m * m * m + .0076 * Math.pow(m, 5) + Math.pow(Math.max(0, m - 8), 2.6) * 2) * big * (this.has('midas') ? 1.15 : 1) * this.night.hp * (F.boss ? 1.35 : 1 + Math.min(.5, m * .14));
+      if (this.foes.length >= MAXFOES && !o.elite && !FOES[type].boss && !FOES[type].flees) return null; const F = FOES[type], m = this.min, big = o.elite ? 8.5 : 1, hp = F.hp * (F.boss ? 1 + Math.max(0, m - { stag: 4, king: 6, queen: 8 }[type]) * .55 + (type === 'queen' ? 1.3 : .5) : 1 + .56 * m + .67 * m * m + .21 * m * m * m + .0076 * Math.pow(m, 5) + Math.pow(Math.max(0, m - 8), 2.6) * 2) * big * (this.has('midas') ? 1.15 : 1) * this.night.hp * (F.boss ? 1.35 : 1 + Math.min(.5, m * .14)) * this.nightGrows(F.boss);
       const f = { id: this.nid++, type, F, x, y, vx: 0, vy: 0, hp, max: hp, r: F.r * (o.elite ? 1.45 : 1), t: this.rnd() * 3, pace: .9 + this.rnd() * .22, hitT: 0, flash: 0, face: 0, go: 0, sh: 1 + this.rnd() * 2, elite: !!o.elite, mark: o.mark || '', boss: !!F.boss, act: 2.2, shield: F.shield || 0 }; this.foes.push(f); if (f.elite || f.boss) this.say('comes', { f }); return f;
     }
     who() { const l = Object.entries(FOES).filter(([, F]) => F.w && this.t >= F.from); let s = 0; for (const [, F] of l) s += F.w; let r = this.rnd() * s; for (const [k, F] of l) if ((r -= F.w) <= 0) return k; return 'hoodling'; }

@@ -102,3 +102,4 @@ The hidden `kusari` became the Crimson Chain Sickle, a seventh shown weapon (war
 - 0.60: new class `mystic` (7th) with `hourglass` (zones 'sand'/'clock', hero style 'glass', `gear.eighteen`, traits y1-y4). From now on: NO homing on new weapons (the player's wish).
 - 0.61: `tarot` (mystic): cards fly straight (own_ art 'tarot'), zone 'arcana' for the great art, hero style 'deck', `gear.nineteen`. build.js needs src/art/h_<key>.webp before the portrait can be rendered (copy any first).
 - 0.63: soldier danger marks (and the toad's landing, `clear`) drawn over effects by `V.warn`; toad leap slower to land; star cost 1/2/3 by row, sky reset once (`save.sky2`).
+- 0.65: `celestial` (hammer class): zones 'pole' (sweep/thrust)/'vault'/'pillar', hero style 'monk', `gear.twenty`.

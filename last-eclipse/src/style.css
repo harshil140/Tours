@@ -115,3 +115,4 @@ h2{text-shadow:0 .12rem 0 #2a1230,0 0 1rem #ffb93a33}
 @media (min-height:740px){.wayline{padding:.3rem .55rem;border-radius:.7rem;background:#ffffff0d;box-shadow:inset .16rem 0 0 #ffd16699}}
 .flies~.logo::after{content:'';position:fixed;left:50%;top:36.8%;width:15rem;height:15rem;translate:-50% -50%;border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,#0000 52%,#ffcf8a26 66%,#c890ff14 82%,#0000);animation:corona 7s ease-in-out infinite alternate}
 @keyframes corona{from{opacity:.25;scale:.96}to{opacity:.9;scale:1.05}}
+#over .sheet{gap:.5rem;padding-top:.85rem;padding-bottom:.85rem}

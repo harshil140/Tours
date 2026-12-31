@@ -258,7 +258,7 @@
       } else if (st === 'deck') {       // the cards fanned in the left hand; the right draws one across and flicks it out
         if (mode === 'strike') { o.rh = K([[.24, -.34, .6], [.2, .06, .74], [.3, .02, .78], [.52, -.3, .76], [.4, -.46, .68], [.24, -.34, .6]], q); o.tw = K([0, -.35, -.3, .42, .2, 0], q); o.lean = K([.3, .24, .26, .48, .38, .3], q); }
         else { o.rh = mode === 'run' ? [.08 - .14 * sw, -.36, .54] : [.22, -.36, .6 + br]; }
-        o.lh = mode === 'run' ? [.14 + .1 * sw, .26, .66] : [.3, .2, .7 - br]; o.d = [.25, -.1, 1];
+        o.lh = mode === 'run' ? [.1 + .08 * sw, .5, .74] : [.2, .52, .76 - br]; o.d = [.25, -.1, 1];   /* held well out, or the hat and body hide the cards from behind */
       } else if (st === 'glass') {      // the hourglass floats above the open right hand; to strike it is raised and turned over
         const bob = .03 * Math.sin(t * 2.2);
         if (mode === 'strike') { const e = q * q * (3 - 2 * q), w = Math.sin(Math.PI * q); o.rh = [.3 + .08 * w, -.34, .72 + .22 * w]; o.lh = [.06, .34, .46 + .2 * w]; o.d = [Math.sin(Math.PI * e), 0, Math.cos(Math.PI * e)]; o.lean = .28 - .12 * w; o.float = .3 + .1 * w; }

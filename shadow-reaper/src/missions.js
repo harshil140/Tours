@@ -15,6 +15,7 @@ export const MISSIONS = {
   targets: { name: 'The Triumvirate', text: 'Slay the three marked lieutenants' },
   ambush: { name: 'The Ambush', text: 'Hold the circle and survive the ambush' },
   boss: { name: 'Reckoning', text: 'Destroy the guardian' },
+  rush: { name: 'Reaper’s Rush', text: 'Kill fast. Stay unseen.' },
 };
 
 export const MODIFIERS = {

@@ -282,6 +282,8 @@ export class AudioEngine {
       case 'freeze': this.tone({ f: 2100, to: 3400, type: 'triangle', dur: 0.2, vol: 0.08 }); this.noise({ f: 8000, type: 'highpass', dur: 0.2, vol: 0.12 }); break;
       case 'spot': this.tone({ f: 620, type: 'square', dur: 0.12, vol: 0.07 }); this.tone({ f: 930, type: 'square', dur: 0.22, vol: 0.07, at: 0.1 }); break;
       case 'curious': this.tone({ f: 300, to: 420, type: 'triangle', dur: 0.2, vol: 0.09 }); break;
+      // each kill in a streak rings a step higher
+      case 'streak': { const f = 440 * 2 ** (Math.min(k - 1, 10) / 6); this.tone({ f, type: 'triangle', dur: 0.18, vol: 0.13 }); this.tone({ f: f * 1.5, dur: 0.26, vol: 0.07, at: 0.05 }); break; }
       case 'card': this.tone({ f: 520, type: 'triangle', dur: 0.4, vol: 0.12 }); this.tone({ f: 780, type: 'triangle', dur: 0.5, vol: 0.1, at: 0.08 }); this.tone({ f: 1040, dur: 0.7, vol: 0.09, at: 0.16 }); break;
       case 'gust': this.gust(k); break;
       case 'rustle': for (let i = 0; i < 4; i++) this.noise({ f: (2600 + Math.random() * 2600) * r(), q: 1.2, dur: 0.05, vol: 0.09 * k, at: i * 0.028 }); break;

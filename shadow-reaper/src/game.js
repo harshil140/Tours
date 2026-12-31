@@ -9,8 +9,10 @@ import { Abilities } from './abilities.js';
 import { Mission, MODIFIERS, BOSSES } from './missions.js';
 import { BY_ID, rollCards } from './upgrades.js';
 import { WEAPONS } from './weapons.js';
+import { Rush, rankFor, nextRank } from './rush.js';
 
 export const MODES = {
+  rush: { name: 'Reaper’s Rush', desc: '60 seconds. Chain kills for points and time.' },
   standard: { name: 'Descent', desc: 'Six missions, two guardians.' },
   wild: { name: 'Wild Hunt', desc: 'Every level shuffled: map, goal, enemies and where they wait.' },
   endless: { name: 'Endless', desc: 'No final mission. A guardian every third.' },
@@ -64,7 +66,7 @@ export class Game {
   startMission() {
     const run = this.run;
     const scene = this.scene;
-    this.save.run = structuredClone(run);
+    this.save.run = run.mode === 'rush' ? null : structuredClone(run); // a minute's sprint is not resumed
     writeSave(this.save);
     this.teardown();
     const seed = (run.seed + run.depth * 104729) >>> 0;
@@ -74,20 +76,23 @@ export class Game {
     this.depth = wild ? Math.min(run.depth, 8) : run.depth;
     this.bossIndex = run.bossIndex + (run.seed % BOSSES.length);
     const themes = Object.keys(THEMES);
-    const type = this.isBossDepth ? 'boss' : rng.pick(['commander', 'sorcerer', 'relic', 'spirit', 'anchors', 'ghost', 'rival', 'collapse', 'targets', 'ambush'].filter((t) => run.depth > 0 || ['commander', 'relic', 'spirit', 'anchors'].includes(t)));
+    const rush = run.mode === 'rush';
+    const type = rush ? 'rush' : this.isBossDepth ? 'boss' : rng.pick(['commander', 'sorcerer', 'relic', 'spirit', 'anchors', 'ghost', 'rival', 'collapse', 'targets', 'ambush'].filter((t) => run.depth > 0 || ['commander', 'relic', 'spirit', 'anchors'].includes(t)));
 
     // modifiers
     const pool = Object.keys(MODIFIERS).filter((k) => k !== 'none');
-    const modKeys = run.mode === 'risk' ? rng.shuffle(pool).slice(0, 2) : run.depth > 0 && rng.chance(0.6) ? [rng.pick(pool)] : ['none'];
+    const modKeys = rush ? ['none'] : run.mode === 'risk' ? rng.shuffle(pool).slice(0, 2) : run.depth > 0 && rng.chance(0.6) ? [rng.pick(pool)] : ['none'];
     this.mods = { enemyDmg: 1 + this.depth * 0.07, detect: 1, vision: 1, dmg: 1, essence: run.mode === 'risk' ? 2 : run.mode === 'random' ? 1.3 : 1, hp: 1, extra: 0 };
     for (const k of modKeys) {
       const m = MODIFIERS[k];
       for (const key of ['enemyDmg', 'detect', 'vision', 'dmg', 'essence', 'hp']) if (m[key]) this.mods[key] *= m[key];
       this.mods.extra += m.extra ?? 0;
     }
+    // slower eyes and softer blows, so the pace stays high
+    if (rush) Object.assign(this.mods, { detect: 0.6, vision: 0.85, enemyDmg: 0.6 });
     this.modifierNames = modKeys.map((k) => MODIFIERS[k].name).filter(Boolean);
 
-    const size = wild ? rng.pick([[3, 2], [3, 3], [4, 2], [4, 3]]) : [run.depth >= 3 ? 4 : 3, this.isBossDepth ? 2 : 3];
+    const size = rush ? [3, 2] : wild ? rng.pick([[3, 2], [3, 3], [4, 2], [4, 3]]) : [run.depth >= 3 ? 4 : 3, this.isBossDepth ? 2 : 3];
     this.level = generate(seed, { theme: 'city', cols: size[0], rows: size[1] });
     if (modKeys.includes('blackout')) this.level.torches.forEach((t) => (t.lit = rng.chance(0.25)));
     this.nav = new Nav(this.level);
@@ -130,7 +135,7 @@ export class Game {
     this.bus.on('attackStart', (d) => this.abilities.mimicAttack(d.move));
     scene.actors.addChild(player.rig.g);
 
-    this.mission = new Mission(this, type, modKeys[0]);
+    this.mission = rush ? new Rush(this) : new Mission(this, type, modKeys[0]);
     this.mission.populate();
     scene.snap(player.x, player.y);
     this.input.flush();
@@ -232,6 +237,7 @@ export class Game {
     this.state = 'over';
     this.over = true;
     this.save.run = null;
+    if (run.mode === 'rush') return this.endRush();
     if (won) s.wins++;
     else s.deaths++;
     if (won && run.mode === 'speed') {
@@ -249,6 +255,19 @@ export class Game {
     this.audio.boss = false;
     this.ui.showHud(false);
     this.ui.showEnd(won, run, () => this.startRun(run.mode));
+  }
+
+  endRush() {
+    const m = this.mission;
+    const best = this.save.records.rush ?? 0;
+    const gain = Math.round(m.score / 150);
+    this.save.records.rush = Math.max(best, m.score);
+    this.save.essence += gain;
+    writeSave(this.save);
+    this.audio.sfx(m.score > best ? 'win' : 'card');
+    this.audio.target = 0;
+    this.ui.showHud(false);
+    this.ui.showRush({ score: m.score, best, kills: m.kills, streak: m.best, gain, rank: rankFor(m.score), next: nextRank(m.score) }, () => this.startRun('rush'));
   }
 
   playerDied() {
@@ -578,9 +597,13 @@ export class Game {
     const now = this.stats.time;
     this.chain = now - (this.chainAt ?? -99) < 4 ? this.chain + 1 : 1;
     this.chainAt = now;
+    this.audio.sfx('streak', this.chain);
     if (this.chain < 2) return;
     const p = this.player;
-    this.scene.number(p.x, p.y, `CHAIN ×${this.chain}`, 0x9fe8ff, true);
+    const call = ['DOUBLE KILL', 'TRIPLE KILL', 'RAMPAGE', 'UNSTOPPABLE', 'SHADOW LEGEND'][Math.min(this.chain, 6) - 2];
+    this.scene.number(p.x, p.y - 56, `${call}${this.chain > 6 ? ` ×${this.chain}` : ''}`, this.chain > 3 ? 0xff7a50 : 0x9fe8ff, true);
+    this.scene.punch(0.05 + Math.min(this.chain, 6) * 0.02);
+    this.scene.shake(1.5 + Math.min(this.chain, 6));
     this.restoreEnergy(4 * Math.min(this.chain, 5));
   }
 
@@ -606,6 +629,7 @@ export class Game {
     this.save.stats.kills++;
     this.orbs.push({ x: e.x, y: e.y, t: 0 });
     if (this.player.weaponId === 'scythe' && this.rng.chance(0.45)) this.addWisp();
+    this.mission.killed?.(e);
     this.bus.emit('kill', { x: e.x, y: e.y, frozen: e.frozen > 0, target: e });
     if (e.def.boss) {
       this.save.stats.bosses++;

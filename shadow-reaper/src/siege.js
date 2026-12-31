@@ -20,8 +20,7 @@ export const needFor = (level) => Math.floor(3 + level * 1.5 + level * level * 0
 const FOES = {
   guard: { sheet: 'guard', hp: 18, speed: 62, dmg: 6, xp: 1, r: 11, h: 52, from: 0, w: 10 },
   hound: { sheet: 'hound', hp: 12, speed: 112, dmg: 5, xp: 1, r: 10, h: 33, from: 30, w: 4 },
-  archer: { sheet: 'archer', hp: 18, speed: 55, dmg: 7, xp: 2, r: 11, h: 52, from: 80, w: 2.5, shoots: 250 },
-  mage: { sheet: 'mage', hp: 30, speed: 48, dmg: 10, xp: 3, r: 11, h: 55, from: 140, w: 1.4, shoots: 280 },
+  mage: { sheet: 'mage', hp: 34, speed: 70, dmg: 9, xp: 3, r: 11, h: 55, from: 90, w: 2.4 },
   sentinel: { sheet: 'golem', hp: 130, speed: 40, dmg: 16, xp: 6, r: 17, h: 66, from: 110, w: 0.8 },
 };
 const BOSS = [
@@ -37,7 +36,7 @@ export const SKILLS = {
   boots: { name: 'Desert Boots', icon: 'boot', max: 4, desc: '+10% movement' },
   magnet: { name: 'Crystal Call', icon: 'drop', max: 4, desc: 'Draw crystals from farther' },
   vigor: { name: 'Iron Heart', icon: 'heart', max: 5, desc: '+25 health, and heal 40' },
-  leech: { name: 'Soul Drinker', icon: 'bloodpact', max: 4, desc: 'Kills restore health' },
+  leech: { name: 'Lifesteal', icon: 'bloodpact', max: 5, desc: 'Your blows give back health' },
   blades: { name: 'Orbiting Daggers', icon: 'storm', max: 5, desc: 'Daggers circle you; one more each level' },
   flame: { name: 'Sunfire Edge', icon: 'eclipse', max: 5, desc: 'Slashed foes burn' },
   bolt: { name: 'Sky Lightning', icon: 'bolt', max: 5, desc: 'Lightning strikes the crowd' },
@@ -82,7 +81,7 @@ export class Siege extends Mission {
   constructor(game) {
     super(game, 'rush');
     Object.assign(this, {
-      time: 0, level: 1, xp: 0, kills: 0, foes: [], gems: [], shots: [], waves: [], clones: [], skills: {}, fused: new Set(),
+      time: 0, level: 1, xp: 0, kills: 0, foes: [], gems: [], hearts: [], drain: 0, waves: [], clones: [], skills: {}, fused: new Set(),
       spawnIn: 0, pending: 0, ult: null, charge: 0, chargeNeed: 45, swing: 0, swings: 0, move: null, moveT: 0, dash: null,
       spin: 0, timers: {}, bossNext: 0, pool: [], grid: new Map(),
     });
@@ -110,7 +109,7 @@ export class Siege extends Mission {
 
   // ---------- foes ----------
   spawn(type, near) {
-    const def = type.boss ? type : FOES[type];
+    const def = typeof type === 'object' ? type : FOES[type];
     const g = this.game, p = g.player, lvl = g.level;
     let x, y;
     for (let i = 0; i < 12; i++) {
@@ -119,7 +118,7 @@ export class Siege extends Mission {
       y = clamp(p.y + Math.sin(a) * d, 3.4 * TILE, (lvl.h - 3.4) * TILE);
       if (Math.hypot(x - p.x, y - p.y) > 170) break;
     }
-    const tough = def.boss ? 1 : 1 + this.time / 120;
+    const tough = def.boss ? 1 : 1 + this.time / 100 + (this.time / 220) ** 3;
     const hp = def.hp * tough;
     const f = { def, x, y, hp, max: hp, kx: 0, ky: 0, flash: 0, burn: 0, cool: 1 + g.rng(), step: g.rng(), hitBy: 0, born: 0 };
     this.foes.push(f);
@@ -159,6 +158,8 @@ export class Siege extends Mission {
 
   hit(f, dmg, ax, ay, knock = 0) {
     if (f.hp <= 0) return;
+    // lifesteal counts only the life actually taken, and is capped each second below
+    this.drain += Math.min(dmg, f.hp) * 0.008 * this.lv('leech');
     f.hp -= dmg;
     f.flash = 0.12;
     if (knock && !f.def.boss) {
@@ -179,8 +180,9 @@ export class Siege extends Mission {
       if (this.kills % 3 === 0) sc.smoke(f.x, f.y, 0.55);
     }
     this.drop(f.x, f.y, f.def.xp);
-    const leech = this.lv('leech');
-    if (leech && this.kills % (14 - leech * 2) === 0) g.heal(3);
+    // health drops now and then; the heavy foes carry it more often
+    const hearts = f.def.boss ? 3 : g.rng() < (f.def.sheet === 'golem' ? 0.12 : 0.015) ? 1 : 0;
+    for (let i = 0; i < hearts && this.hearts.length < 12; i++) this.hearts.push({ x: f.x + i * 26, y: f.y + 14, pulled: false, t: 0 });
     g.audio.sfx('hit');
     if (f.def.boss) {
       g.save.stats.bosses++;
@@ -189,7 +191,6 @@ export class Siege extends Mission {
       sc.flash(0xffffff, 0.45);
       buzz(g, [80, 60, 80, 60, 200]);
       for (let i = 0; i < 12; i++) this.drop(f.x + Math.cos(i) * 60, f.y + Math.sin(i) * 45, 8);
-      g.heal(60);
     }
   }
 
@@ -233,8 +234,7 @@ export class Siege extends Mission {
       if (f.hp <= 0) continue;
       const dx = p.x - f.x, dy = p.y - f.y, d = Math.hypot(dx, dy) || 1;
       f.a = Math.atan2(dy, dx);
-      const stop = f.def.shoots && d < f.def.shoots;
-      const v = stop || d < f.def.r + 8 ? 0 : f.def.speed;
+      const v = d < f.def.r + 8 ? 0 : f.def.speed;
       f.x = clamp(f.x + ((dx / d) * v + f.kx) * dt, 3.3 * TILE, (lvl.w - 3.3) * TILE);
       f.y = clamp(f.y + ((dy / d) * v + f.ky) * dt, 3.3 * TILE, (lvl.h - 3.3) * TILE);
       f.kx *= Math.exp(-9 * dt);
@@ -243,25 +243,14 @@ export class Siege extends Mission {
       f.step = (f.step + (v * dt) / (f.def.boss ? 70 : 44)) % 1;
       f.cool -= dt;
       f.strike = Math.max(0, (f.strike ?? 0) - dt * 3);
-      if (stop && f.cool <= 0) {
-        f.cool = 3.2;
-        f.strike = 1;
-        this.shots.push({ x: f.x, y: f.y, vx: (dx / d) * 190, vy: (dy / d) * 190, t: 2.6, dmg: f.def.dmg, color: f.def.sheet === 'mage' ? 0xd070ff : 0x6ff0e0 });
-      } else if (d < f.def.r + 16 && f.cool <= 0) {
+      if (d < f.def.r + 16 && f.cool <= 0) {
         f.cool = 0.9;
         f.strike = 1;
-        this.wound(f.def.dmg);
+        // with nothing thrown, the blows themselves have to grow teeth
+        this.wound(f.def.dmg * (1 + this.time / 150));
       }
     }
     this.foes = this.foes.filter((f) => f.hp > 0);
-    for (let i = this.shots.length - 1; i >= 0; i--) {
-      const s = this.shots[i];
-      s.x += s.vx * dt;
-      s.y += s.vy * dt;
-      s.t -= dt;
-      if (Math.hypot(s.x - p.x, s.y - p.y) < 14) { this.wound(s.dmg); s.t = 0; }
-      if (s.t <= 0) this.shots.splice(i, 1);
-    }
   }
 
   wound(dmg) {
@@ -450,6 +439,25 @@ export class Siege extends Mission {
   updateGems(dt) {
     const g = this.game, p = g.player;
     const pull = 100 * (1 + 0.4 * this.lv('magnet'));
+    const healed = Math.min(this.drain, 2.5 * this.lv('leech') * dt);
+    p.hp = Math.min(p.stats.maxHp, p.hp + healed);
+    this.drain = Math.min(this.drain - healed, 10);
+    for (let i = this.hearts.length - 1; i >= 0; i--) {
+      const o = this.hearts[i];
+      const d = Math.hypot(p.x - o.x, p.y - o.y);
+      // left lying until it is needed
+      if (p.hp >= p.stats.maxHp) { o.pulled = false; continue; }
+      if (d < pull) o.pulled = true;
+      if (!o.pulled) continue;
+      const v = Math.min(d, 360 * dt);
+      o.x += ((p.x - o.x) / (d || 1)) * v;
+      o.y += ((p.y - o.y) / (d || 1)) * v;
+      if (d < 16) {
+        this.hearts.splice(i, 1);
+        g.heal(25);
+        g.audio.sfx('card');
+      }
+    }
     for (let i = this.gems.length - 1; i >= 0; i--) {
       const o = this.gems[i];
       o.t += dt;
@@ -669,6 +677,12 @@ export class Siege extends Mission {
       sc.fx.poly([gem.x, y - r * 1.4, gem.x + r, y, gem.x, y + r * 1.4, gem.x - r, y]).fill(col);
       sc.over.circle(gem.x - r * 0.25, y - r * 0.3, r * 0.3).fill(0xffffff);
     }
+    for (const o of this.hearts) {
+      const x = o.x, y = o.y * SQUASH - 12 - Math.sin(this.time * 4 + o.x) * 2.5;
+      sc.fx.circle(x - 3.4, y - 2, 4.4).circle(x + 3.4, y - 2, 4.4).poly([x - 7.4, y - 0.2, x + 7.4, y - 0.2, x, y + 8]).fill(0xff3050);
+      sc.over.circle(x - 3.8, y - 3.2, 1.5).fill(0xffd0d8);
+      sc.glow(o.x, o.y, 18, 0xff4060, 0.7, 12);
+    }
     for (const o of this.orbit ?? []) {
       const big = this.fused.has('halo') ? 2 : 1;
       const x = o.x, y = o.y * SQUASH - 26, a = o.a + Math.PI / 2;
@@ -684,10 +698,6 @@ export class Siege extends Mission {
       for (let i = 0; i <= 10; i++) { const a = w.a - 1.2 + i * 0.24; pts.push(x + Math.cos(a) * r, y + Math.sin(a) * r * SQUASH); }
       for (let i = 10; i >= 0; i--) { const a = w.a - 1.2 + i * 0.24, k = r * (1 - 0.45 * Math.sin((i / 10) * Math.PI)); pts.push(x + Math.cos(a) * k, y + Math.sin(a) * k * SQUASH); }
       sc.fx.poly(pts).fill({ color: w.color, alpha: 0.85 * Math.min(1, w.t * 3) });
-    }
-    for (const s of this.shots) {
-      sc.fx.circle(s.x, s.y * SQUASH - 24, 3.4).fill(0xffffff);
-      sc.glow(s.x, s.y, 16, s.color, 0.8, 24);
     }
     const hero = frames(p.rig.style.sheet ?? p.rig.style.frames);
     for (const cl of this.clones) {

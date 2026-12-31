@@ -194,7 +194,7 @@
     shard(x, y, a, src) { this.shoot({ k: 'shard', x, y, a, v: 7, life: .55, r: .2, dmg: 9 * this.lift, pierce: 2, src: src || 'shatter' }); }
     count(k, n) { const G = this.grow, was = G[k]; G[k] += n; for (const id in this.traits) { const T = TRAITS[id]; if (T.grow === k && Math.floor(G[k] / T.per) > Math.floor(was / T.per)) { this.sum(); this.say('grew', { id }); } } }
     kill(f, o, over) {
-      if (this.H.art === 'nightstep' && !this.chaining) this.surge = Math.min(1, this.surge + (this.t - (this.hurtAt === undefined ? -9 : this.hurtAt) > 4 ? 1.6 : 1) / 90);
+      if (this.H.art === 'nightstep' && !this.chaining) this.surge = Math.min(1, this.surge + (this.t - (this.hurtAt === undefined ? -9 : this.hurtAt) > 4 ? 1.6 : 1) / 130);
       if (f.dead) return; f.dead = true; this.kills++; { const C = this.C; if (C.dance) { this.danced = Math.min(15, this.danced + 1); this.danceT = 4; } if (C.sure && this.rnd() * 100 < C.sure) this.sure = true; if (C.sip && this.rnd() * 100 < C.sip) this.heal(1, true); } if (o.src !== 'ult') this.charge = Math.min(this.ultNeed, this.charge + (f.elite ? 8 : f.boss ? 40 : 1)); this.count('kills', 1); this.fallen(f, o); this.starfall(f, o); if (this.procs.length) this.stir('kill', f); this.say('die', { f, x: f.x, y: f.y, el: o.el }); const d = o.d || 0, F = f.F;
       if (this.H.art === 'soul' && !f.boss && !this.over && this.kills % (this.wlv > 4 ? 4 : 6) === 0) this.raise(f.x, f.y, f.type, this.H.dmg * this.lift * .5);
       let xp = F.xp * (f.elite ? 7 : 1); for (; xp > 0;) { const v = xp >= 20 ? 20 : xp >= 5 ? 5 : 1; xp -= v; this.drop(v === 1 ? 'xp' : v === 5 ? 'xp5' : 'xp20', f, v); if (this.gems.length > MAXGEMS + 40) break; }

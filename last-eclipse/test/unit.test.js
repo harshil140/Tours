@@ -134,6 +134,6 @@ test('the chain slash: kills fill it, it flashes through the chosen, and the cut
   for (let i = 0; i < 90; i++) r.step(1 / 60); assert.ok(l.every(f => f.dead), 'all three are cut'); assert.ok(Math.hypot(r.x, r.y) > 1, 'the hero has moved'); assert.ok(!r.zones.some(z => z.k === 'chainrun'));
 });
 test('the chain picks its own: none until three stand near, then up to eight', () => {
-  const r = new LE.Run('nightstep', { seed: 5 }); r.director = () => {}; r.foes.length = 0; r.spawn('hoodling', 2, 0); r.spawn('hoodling', -2, 0); assert.deepStrictEqual(r.chainPick(), []);
-  for (let i = 0; i < 10; i++) r.spawn('hoodling', Math.cos(i) * 3, Math.sin(i) * 3); const l = r.chainPick(); assert.strictEqual(l.length, 8); assert.strictEqual(new Set(l).size, 8);
+  const r = new LE.Run('nightstep', { seed: 5 }); r.H = { ...r.H, range: 0 }; r.director = () => {}; r.foes.length = 0; r.spawn('hoodling', 2, 0); r.spawn('hoodling', -2, 0); r.step(1 / 60); assert.deepStrictEqual(r.chainPick(), []);
+  for (let i = 0; i < 10; i++) r.spawn('hoodling', Math.cos(i) * 3, Math.sin(i) * 3); r.step(1 / 60); const l = r.chainPick(); assert.strictEqual(l.length, 8); assert.strictEqual(new Set(l).size, 8);
 });

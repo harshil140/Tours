@@ -43,16 +43,22 @@ def cell(im, cols, rows, i):
     return part.crop((max(0, x0 - 1), max(0, y0 - 1), x1 + 2, y1 + 2))
 
 SHEETS = [
-    ('1-house-fronts.png', 2, 3, ['plain', 'window', 'door', 'frieze', 'relief', 'cracked']),
-    ('2-rooftops.png', 3, 2, ['roofA', 'roofB', 'roofReed', 'roofPots', 'roofHatch', 'roofRugs']),
-    ('4-palms-and-plants.png', 4, 2, ['palmA', 'palmB', 'palmLow', 'papyrus', 'reeds', 'oleander', 'potted', 'lotus']),
-    ('5-street-props.png', 5, 2, ['jars', 'stall', 'awning', 'baskets', 'cart', 'well', 'obelisk', 'cat', 'columns', 'rugs']),
-    ('6-monuments.png', 2, 2, ['pylon', 'sphinx', 'colossus', 'fountain']),
+    ('2-walls.png', 3, 2, ['plain', 'window', 'door', 'frieze', 'relief', 'cracked']),
+    ('3-roofs.png', 3, 2, ['roofA', 'roofB', 'roofPots', 'roofReed', 'roofRugs', 'roofHatch']),
+    ('4-plants.png', 4, 2, ['palmA', 'palmB', 'palmLow', 'reeds', 'papyrus', 'oleander', 'potted', 'lotus']),
+    ('5-monuments.png', 2, 2, ['colossus', 'pylon', 'sphinx', 'fountain']),
+    ('6-street-props.png', 4, 3, ['jars', 'baskets', 'cart', 'stall', 'well', 'awning', 'columns', 'obelisk', 'cat', 'rugs', 'chest', 'chestOpen']),
 ]
 pieces = []
 for name, cols, rows, names in SHEETS:
     im = keyed(name)
-    pieces += [(n, cell(im, cols, rows, i)) for i, n in enumerate(names)]
+    for i, n in enumerate(names):
+        piece = cell(im, cols, rows, i)
+        if name == '2-walls.png':   # a doorway is dark inside, not see-through
+            dark = Image.new('RGBA', piece.size, (38, 22, 12, 255))
+            dark.alpha_composite(piece)
+            piece = dark
+        pieces.append((n, piece))
 
 # shelf packing, tallest first
 W, x, y, shelf, boxes = 2048, 0, 0, 0, {}
@@ -64,7 +70,7 @@ for n, p in sorted(pieces, key=lambda q: -q[1].height):
 atlas = Image.new('RGBA', (W, y + shelf))
 for n, p in pieces:
     atlas.paste(p, tuple(boxes[n][:2]))
-atlas.save(os.path.join(art, 'city.webp'), quality=88, method=6)
-Image.open(os.path.join(src, '3-street-paving.png')).convert('RGB').resize((1024, 1024), Image.LANCZOS).save(os.path.join(art, 'paving.webp'), quality=88, method=6)
+atlas.save(os.path.join(art, 'city.webp'), quality=92, method=6)
+Image.open(os.path.join(src, '1-paving.png')).convert('RGB').resize((1024, 1024), Image.LANCZOS).save(os.path.join(art, 'paving.webp'), quality=92, method=6)
 json.dump(boxes, open(os.path.join(art, 'city.json'), 'w'))
 print(atlas.size, {n: b[2:] for n, b in boxes.items()})

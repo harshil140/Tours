@@ -59,12 +59,12 @@ export function paintCityFloor(level, th, k) {
   const get = (x, y) => (x >= 0 && y >= 0 && x < w && y < h ? tiles[y * w + x] : T.WALL);
   // the painted paving, a few stones to every tile
   const stones = g.createPattern(ART.paving, 'repeat');
-  const span = TILE * 8;
+  const span = TILE * 6.5;
   stones.setTransform(new DOMMatrix().scale(span / ART.paving.width, (span * SQUASH) / ART.paving.height));
   g.fillStyle = stones;
   g.fillRect(0, 0, w * TILE, h * TH + 2);
   // a veil of sand quiets the joints, so whoever stands on it reads clearly
-  g.fillStyle = 'rgba(240,210,158,0.42)';
+  g.fillStyle = 'rgba(240,210,158,0.16)';
   g.fillRect(0, 0, w * TILE, h * TH + 2);
   // warmer and darker patches so the pattern never reads as a grid
   for (let i = (w * h) / 14; i > 0; i--) {
@@ -121,24 +121,6 @@ export function paintCityFloor(level, th, k) {
     }
   }
   // painted mosaics in the squares: lapis, turquoise and gold
-  // hairline cracks, each with a lit lower lip
-  g.lineWidth = 0.9;
-  for (let i = (w * h) / 5; i > 0; i--) {
-    let x = rng() * w * TILE, y = rng() * h * TH, a = rng() * TAU;
-    const path = [[x, y]];
-    for (let n = rng.int(3, 7); n > 0; n--) {
-      a += rng.range(-0.9, 0.9);
-      x += Math.cos(a) * rng.range(4, 10);
-      y += Math.sin(a) * rng.range(3, 7);
-      path.push([x, y]);
-    }
-    for (const [dy, color] of [[1, 'rgba(255,238,200,0.35)'], [0, 'rgba(84,48,20,0.45)']]) {
-      g.strokeStyle = color;
-      g.beginPath();
-      path.forEach(([px, py], n) => g[n ? 'lineTo' : 'moveTo'](px, py + dy));
-      g.stroke();
-    }
-  }
   // the grain of sand and weathered stone, laid over everything in one pass
   const grain = canvas(256, 256);
   const gg = grain.getContext('2d');
@@ -151,7 +133,7 @@ export function paintCityFloor(level, th, k) {
   gg.putImageData(noise, 0, 0);
   g.save();
   g.globalCompositeOperation = 'overlay';
-  g.globalAlpha = 0.34;
+  g.globalAlpha = 0.14;
   const fine = g.createPattern(grain, 'repeat');
   fine.setTransform(new DOMMatrix().scale(0.6, 0.6 * SQUASH));
   g.fillStyle = fine;

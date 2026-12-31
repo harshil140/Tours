@@ -1189,19 +1189,11 @@ export class Game {
     }
     for (const c of this.level.chests) {
       const y = c.y * SQUASH;
-      const o = sc.over, x = c.x, lid = c.opened ? 9 : 0;
-      o.ellipse(x + 5, y + 1, 19, 6).fill({ color: 0x000000, alpha: 0.32 });
-      o.roundRect(x - 14, y - 15, 28, 16, 2).fill(0x6e4424).stroke({ width: 1.2, color: 0x241206 });
-      for (const dy of [-10, -5]) o.moveTo(x - 13, y + dy).lineTo(x + 13, y + dy).stroke({ width: 0.8, color: 0x3a2010, alpha: 0.8 });
-      if (c.opened) o.rect(x - 12, y - 16, 24, 4).fill(0x140a04);
-      o.roundRect(x - 15, y - 24 - lid, 30, 10, 5).fill(0x86552c).stroke({ width: 1.2, color: 0x241206 });
-      o.moveTo(x - 11, y - 22 - lid).lineTo(x + 11, y - 22 - lid).stroke({ width: 1.2, color: 0xc08a50, alpha: 0.8 });
-      for (const bx of [-10, 7]) o.rect(x + bx, y - 24 - lid, 3, 10).rect(x + bx, y - 15, 3, 16).fill(0xb98c3c);
-      if (!c.opened) {
-        o.roundRect(x - 3, y - 17, 6, 8, 1.5).fill(0xf0c862).stroke({ width: 1, color: 0x5a3a10 });
-        o.circle(x, y - 13, 1.1).fill(0x2a1804);
-        sc.glow(c.x, c.y, 26, 0xffc050, 0.3, 12);
-      }
+      const tex = sc.chests[c.opened ? 1 : 0];
+      const cw = 36, ch = (cw * tex.height) / tex.width;
+      sc.over.ellipse(c.x + 5, y + 1, 19, 6).fill({ color: 0x000000, alpha: 0.32 });
+      sc.over.texture(tex, 0xffffff, c.x - cw / 2, y + 3 - ch, cw, ch);
+      if (!c.opened) sc.glow(c.x, c.y, 26, 0xffc050, 0.3, 12);
     }
     for (const h of this.level.hazards) {
       if (h.used) continue;

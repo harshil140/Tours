@@ -252,6 +252,7 @@ export class Scene {
       return made.get(key);
     };
     if (sunny) {
+      this.chests = [this.tex(paintPiece('chest', 36)), this.tex(paintPiece('chestOpen', 36))];
       this.buildHouses(block);
       const PAD = 1200;
       const beyond = new TilingSprite({ texture: block(4, 3, 'roofA', ['plain', 'window']), width: w * TILE + PAD * 2, height: h * TH + PAD * 2 });

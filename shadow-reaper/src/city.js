@@ -15,11 +15,15 @@ function canvas(w, h) {
   c.height = Math.ceil(h);
   return c;
 }
-// painted at twice world size so edges stay crisp
+// painted above world size so edges stay crisp: 3x matches a phone screen
+let RES = 3;
+export const setCityDetail = (quality) => (RES = quality === 'high' ? 3 : 2);
+export const cityScale = () => 1 / RES;
 function painted(w, h, draw) {
-  const c = canvas(w * 2, h * 2);
+  const c = canvas(w * RES, h * RES);
   const g = c.getContext('2d');
-  g.scale(2, 2);
+  g.imageSmoothingQuality = 'high';
+  g.scale(RES, RES);
   draw(g);
   return c;
 }
@@ -50,6 +54,35 @@ function block(g, rng, x, y, w, h, l, hue = 34) {
   g.fillRect(x + w - 0.9, y, 0.9, h);
 }
 
+// the paving itself repeats on the graphics card at the art's own sharpness;
+// the floor canvas only carries what differs from place to place
+export function paintPaving() {
+  const src = ART.paving;
+  const c = canvas(src.width, src.height);
+  const g = c.getContext('2d');
+  g.filter = 'contrast(1.1) saturate(1.12)';
+  g.drawImage(src, 0, 0);
+  g.filter = 'none';
+  // a thin veil of sand quiets the joints, so whoever stands on it reads clearly
+  g.fillStyle = 'rgba(240,210,158,0.09)';
+  g.fillRect(0, 0, c.width, c.height);
+  const rng = makeRng(5);
+  const grain = canvas(256, 256);
+  const gg = grain.getContext('2d');
+  const noise = gg.createImageData(256, 256);
+  for (let i = 0; i < noise.data.length; i += 4) {
+    noise.data[i] = noise.data[i + 1] = noise.data[i + 2] = 128 + (rng() - 0.5) * (rng() < 0.04 ? 200 : 90);
+    noise.data[i + 3] = 255;
+  }
+  gg.putImageData(noise, 0, 0);
+  g.globalCompositeOperation = 'overlay';
+  g.globalAlpha = 0.16;
+  g.fillStyle = g.createPattern(grain, 'repeat');
+  g.fillRect(0, 0, c.width, c.height);
+  return c;
+}
+export const PAVING_SPAN = TILE * 6.5;
+
 export function paintCityFloor(level, th, k) {
   const { w, h, tiles, seed } = level;
   const rng = makeRng(seed + 99);
@@ -57,15 +90,6 @@ export function paintCityFloor(level, th, k) {
   const g = c.getContext('2d');
   g.scale(k, k);
   const get = (x, y) => (x >= 0 && y >= 0 && x < w && y < h ? tiles[y * w + x] : T.WALL);
-  // the painted paving, a few stones to every tile
-  const stones = g.createPattern(ART.paving, 'repeat');
-  const span = TILE * 6.5;
-  stones.setTransform(new DOMMatrix().scale(span / ART.paving.width, (span * SQUASH) / ART.paving.height));
-  g.fillStyle = stones;
-  g.fillRect(0, 0, w * TILE, h * TH + 2);
-  // a veil of sand quiets the joints, so whoever stands on it reads clearly
-  g.fillStyle = 'rgba(240,210,158,0.16)';
-  g.fillRect(0, 0, w * TILE, h * TH + 2);
   // warmer and darker patches so the pattern never reads as a grid
   for (let i = (w * h) / 14; i > 0; i--) {
     const x = rng() * w * TILE, y = rng() * h * TH, r = rng.range(50, 140);
@@ -121,24 +145,6 @@ export function paintCityFloor(level, th, k) {
     }
   }
   // painted mosaics in the squares: lapis, turquoise and gold
-  // the grain of sand and weathered stone, laid over everything in one pass
-  const grain = canvas(256, 256);
-  const gg = grain.getContext('2d');
-  const noise = gg.createImageData(256, 256);
-  for (let i = 0; i < noise.data.length; i += 4) {
-    const v = 128 + (rng() - 0.5) * (rng() < 0.04 ? 200 : 90);
-    noise.data[i] = noise.data[i + 1] = noise.data[i + 2] = v;
-    noise.data[i + 3] = 255;
-  }
-  gg.putImageData(noise, 0, 0);
-  g.save();
-  g.globalCompositeOperation = 'overlay';
-  g.globalAlpha = 0.14;
-  const fine = g.createPattern(grain, 'repeat');
-  fine.setTransform(new DOMMatrix().scale(0.6, 0.6 * SQUASH));
-  g.fillStyle = fine;
-  g.fillRect(0, 0, w * TILE, h * TH + 2);
-  g.restore();
   let mosaics = 0;
   for (const room of level.rooms) {
     // a rare find, sun-faded, never two alike
@@ -207,8 +213,9 @@ function paintPools(g, rng, w, h, get) {
       g.rect(px, py, pw, ph);
       g.clip();
       const deep = g.createRadialGradient(px + pw / 2, py + ph / 2, 4, px + pw / 2, py + ph / 2, Math.max(pw, ph) * 0.65);
-      deep.addColorStop(0, '#0f5f73');
-      deep.addColorStop(1, '#3fa9a0');
+      deep.addColorStop(0, '#0b3f48');
+      deep.addColorStop(0.7, '#1c6660');
+      deep.addColorStop(1, '#4f8a6c');
       g.fillStyle = deep;
       g.fillRect(px, py, pw, ph);
       // the near wall of the basin and its shadow
@@ -219,17 +226,24 @@ function paintPools(g, rng, w, h, get) {
       lip.addColorStop(1, 'rgba(5,35,45,0)');
       g.fillStyle = lip;
       g.fillRect(px, py + 7, pw, 15);
-      // a net of light on the water
-      g.lineCap = 'round';
-      for (let i = (pw * ph) / 340; i > 0; i--) {
-        const cx = px + rng() * pw, cy = py + 10 + rng() * (ph - 10), r = rng.range(4, 14);
-        g.strokeStyle = `rgba(200,255,240,${rng.range(0.1, 0.38)})`;
-        g.lineWidth = rng.range(0.6, 1.6);
-        g.beginPath();
-        g.moveTo(cx - r, cy);
-        g.quadraticCurveTo(cx - r * 0.3, cy - r * 0.35, cx, cy);
-        g.quadraticCurveTo(cx + r * 0.4, cy + r * 0.3, cx + r, cy - 1);
-        g.stroke();
+      // the sky lies across it in soft bands, broken by fine ripples
+      for (let i = (ph / 16) | 0; i >= 0; i--) {
+        const cy = py + 14 + rng() * (ph - 16), cx = px + rng() * pw, rx = rng.range(20, 60);
+        const sky = g.createRadialGradient(cx, cy, 0, cx, cy, rx);
+        sky.addColorStop(0, 'rgba(190,220,215,0.2)');
+        sky.addColorStop(1, 'rgba(190,220,215,0)');
+        g.save();
+        g.translate(cx, cy);
+        g.scale(1, 0.16);
+        g.translate(-cx, -cy);
+        g.fillStyle = sky;
+        g.fillRect(cx - rx, cy - rx, rx * 2, rx * 2);
+        g.restore();
+      }
+      for (let i = (pw * ph) / 90; i > 0; i--) {
+        const cx = px + rng() * pw, cy = py + 9 + rng() * (ph - 9), r = rng.range(1.5, 6);
+        g.fillStyle = rng.chance(0.55) ? `rgba(215,240,225,${rng.range(0.06, 0.2)})` : `rgba(2,28,34,${rng.range(0.1, 0.25)})`;
+        g.fillRect(cx - r, cy, r * 2, rng.range(0.4, 0.9));
       }
       g.restore();
     }
@@ -256,7 +270,7 @@ export const paintBlock = (w, h, roof, fronts) => painted(w * TILE, h * TH + CIT
   for (let x = 0; x < w; x += 2) {
     const [sx, sy, sw, sh] = PIECES[fronts[x / 2]];
     const part = Math.min(2, w - x) / 2;
-    g.drawImage(ART.city, sx + 2, sy + 2, (sw - 4) * part, sh - 4, x * TILE, D - 1, part * 2 * TILE + 0.5, CITY_H + 1);
+    g.drawImage(ART.city, sx + 9, sy + 4, (sw - 18) * part, sh - 8, x * TILE, D - 1, part * 2 * TILE + 0.5, CITY_H + 1);
   }
   const shade = g.createLinearGradient(0, D, 0, D + CITY_H);
   shade.addColorStop(0, 'rgba(70,35,10,0.42)');

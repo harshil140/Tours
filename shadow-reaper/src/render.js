@@ -1,9 +1,9 @@
 // World rendering: baked floor and walls, raycast lightmap, particles,
 // telegraphs, camera and screen effects. Also answers "how lit is this point",
 // so what you see is what enemies see.
-import { Application, Container, Graphics, Sprite, Texture, Text, TilingSprite } from 'pixi.js';
+import { Application, Container, Graphics, Sprite, Texture, Text, TilingSprite, CanvasSource } from 'pixi.js';
 import { TILE, T, THEMES, walkable, inShade, SUN } from './gen.js';
-import { CITY_H, paintCityFloor, paintPiece, paintBlock, paintAwning } from './city.js';
+import { CITY_H, PAVING_SPAN, paintPaving, paintCityFloor, paintPiece, paintBlock, paintAwning, setCityDetail, cityScale } from './city.js';
 import { SQUASH } from './rig.js';
 import { ART } from './assets.js';
 import { Impacts } from './impacts.js';
@@ -206,8 +206,21 @@ export class Scene {
     return t;
   }
 
+  // city art is painted finer than the rest; the texture says so, and every sprite keeps one scale
+  cityTex(c) {
+    const t = new Texture({ source: new CanvasSource({ resource: c, resolution: WALL_SCALE / cityScale() }) });
+    this.textures.push(t);
+    return t;
+  }
+
   bakeFloor() {
     const k = floorScale(this.level, this.settings.quality);
+    if (this.theme.sunny) {
+      const tex = this.tex(paintPaving());
+      const s = new TilingSprite({ texture: tex, width: this.level.w * TILE, height: this.level.h * TH + 2 });
+      s.tileScale.set(PAVING_SPAN / tex.width, (PAVING_SPAN * SQUASH) / tex.height);
+      this.ground.addChild(s);
+    }
     const art = (this.theme.sunny ? paintCityFloor : this.theme.outdoor ? paintWildFloor : paintFloor)(this.level, this.theme, k);
     const SIZE = 2048;
     for (let y = 0; y < art.height; y += SIZE) {
@@ -240,7 +253,7 @@ export class Scene {
     this.bushes = new Map();
     this.awnings = [];
     const sunny = this.theme.sunny;
-    const set = (list) => (sunny ? list.map(([name, width]) => this.tex(paintPiece(name, width))) : []);
+    const set = (list) => (sunny ? list.map(([name, width]) => this.cityTex(paintPiece(name, width))) : []);
     const palms = set([['palmA', 104], ['palmB', 100], ['palmLow', 72]]);
     const goods = set([['jars', 50], ['baskets', 50], ['well', 46], ['obelisk', 30], ['cat', 34], ['columns', 52], ['potted', 34], ['stall', 54], ['cart', 58]]);
     const reeds = set([['reeds', 40], ['papyrus', 42]]);
@@ -248,11 +261,12 @@ export class Scene {
     const made = new Map();
     const block = (bw, bh, roof, fronts) => {
       const key = [bw, bh, roof, ...fronts].join();
-      if (!made.has(key)) made.set(key, this.tex(paintBlock(bw, bh, roof, fronts)));
+      if (!made.has(key)) made.set(key, this.cityTex(paintBlock(bw, bh, roof, fronts)));
       return made.get(key);
     };
+    setCityDetail(this.settings.quality);
     if (sunny) {
-      this.chests = [this.tex(paintPiece('chest', 36)), this.tex(paintPiece('chestOpen', 36))];
+      this.chests = [this.cityTex(paintPiece('chest', 36)), this.cityTex(paintPiece('chestOpen', 36))];
       this.buildHouses(block);
       const PAD = 1200;
       const beyond = new TilingSprite({ texture: block(4, 3, 'roofA', ['plain', 'window']), width: w * TILE + PAD * 2, height: h * TH + PAD * 2 });
@@ -271,7 +285,7 @@ export class Scene {
     for (const m of this.level.marks ?? []) {
       // monuments may stand a little wider than the ground they block
       const width = { pylon: 204, sphinx: 156, colossus: 104, fountain: 148 }[m.kind];
-      const s = new Sprite(this.tex(paintPiece(m.kind, width)));
+      const s = new Sprite(this.cityTex(paintPiece(m.kind, width)));
       s.anchor.set(0.5, 1);
       s.scale.set(WALL_SCALE);
       s.position.set((m.x + m.w / 2) * TILE, (m.y + m.h) * TH + 4);
@@ -280,7 +294,7 @@ export class Scene {
       for (let y = m.y; y < m.y + m.h; y++) for (let x = m.x; x < m.x + m.w; x++) this.wallSprites.set(y * w + x, s);
     }
     for (const [i, a] of (this.level.awnings ?? []).entries()) {
-      const s = new Sprite(this.tex(paintAwning(a.w, a.h)));
+      const s = new Sprite(this.cityTex(paintAwning(a.w, a.h)));
       s.scale.set(WALL_SCALE);
       s.position.set(a.x, a.y * SQUASH - 40);
       s.zIndex = (a.y + a.h) * SQUASH + 2;
@@ -566,9 +580,12 @@ export class Scene {
   // warm daylight, with one flat cool shade cast by everything that stands
   bakeSun(c, g) {
     const { w, h, tiles, awnings } = this.level;
+    const SL = 2; // finer than torch light: shadow edges are what you play around
+    c.width = Math.ceil((w * TILE) / SL);
+    c.height = Math.ceil((h * TH) / SL);
     const shade = canvas(c.width, c.height);
     const s = shade.getContext('2d');
-    s.scale(1 / LS, SQUASH / LS);
+    s.scale(1 / SL, SQUASH / SL);
     // noon, the long golden afternoon, then dusk: one hour for each mission in turn
     const [sunlight, shadow, roofs, fronts] = HOURS[(this.level.seed >>> 3) % HOURS.length];
     s.fillStyle = shadow;
@@ -589,26 +606,26 @@ export class Scene {
     for (const m of this.level.marks) s.clearRect(m.x * TILE + 4, m.y * TILE - TILE * 0.5, m.w * TILE - 8, (m.h + 0.5) * TILE);
     g.fillStyle = sunlight;
     g.fillRect(0, 0, c.width, c.height);
-    g.filter = `blur(${5 / LS}px)`; // the edge of a shadow is never razor sharp
+    g.filter = `blur(${4 / SL}px)`; // the edge of a shadow is never razor sharp
     g.drawImage(shade, 0, 0);
     g.filter = 'none';
     // roofs stay in full sun
     g.fillStyle = roofs;
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (tiles[y * w + x] === T.WALL) g.fillRect((x * TILE) / LS, ((y * TH) - CITY_H) / LS, TILE / LS + 0.5, TH / LS + 0.5);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (tiles[y * w + x] === T.WALL) g.fillRect((x * TILE) / SL, ((y * TH) - CITY_H) / SL, TILE / SL + 0.5, TH / SL + 0.5);
     // and the house fronts catch light bounced off the street
     g.fillStyle = fronts;
-    for (let y = 0; y < h - 1; y++) for (let x = 0; x < w; x++) if (tiles[y * w + x] === T.WALL && walkable(tiles[(y + 1) * w + x])) g.fillRect((x * TILE) / LS, ((y + 1) * TH - CITY_H) / LS, TILE / LS + 0.5, CITY_H / LS);
-    this.useLight(c);
+    for (let y = 0; y < h - 1; y++) for (let x = 0; x < w; x++) if (tiles[y * w + x] === T.WALL && walkable(tiles[(y + 1) * w + x])) g.fillRect((x * TILE) / SL, ((y + 1) * TH - CITY_H) / SL, TILE / SL + 0.5, CITY_H / SL);
+    this.useLight(c, SL);
   }
 
-  useLight(c) {
+  useLight(c, scale = LS) {
     if (this.lightSprite) {
       if (!this.lightSprite.destroyed) this.lightSprite.destroy({ texture: true, textureSource: true });
     }
     const tex = Texture.from(c, true);
     const s = new Sprite(tex);
     s.ownTexture = true;
-    s.scale.set(LS);
+    s.scale.set(scale);
     s.blendMode = 'multiply';
     this.lightSprite = s;
     this.lightLayer.removeChildren();

@@ -63,6 +63,9 @@ for name, cols, rows, names in SHEETS:
             dark = Image.new('RGBA', piece.size, (38, 22, 12, 255))
             dark.alpha_composite(piece)
             piece = dark
+            q = np.array(piece).astype(np.int32)   # no green left round the frames
+            q[..., 1] = np.minimum(q[..., 1], np.maximum(q[..., 0], q[..., 2]))
+            piece = Image.fromarray(q.astype(np.uint8), 'RGBA')
         pieces.append((n, piece))
 
 # shelf packing, tallest first

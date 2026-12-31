@@ -4,7 +4,7 @@
 # Usage: python3 -I tools/prepare-figures.py <folder with all the sheets>
 import json, math, os, sys
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 
 src, art = sys.argv[1], os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'art')
 W, H, AX, AY, TALL = 230, 204, 115, 176, 132
@@ -148,7 +148,7 @@ def atlas(name, anims):
         i = d * per
         for frames in anims[d].values():
             for f in frames:
-                body.paste(f.resize((W, H), Image.LANCZOS), ((i % cols) * W, (i // cols) * H))
+                body.paste(f.resize((W, H), Image.LANCZOS).filter(ImageFilter.UnsharpMask(1.0, 70, 2)), ((i % cols) * W, (i // cols) * H))
                 i += 1
     a = np.array(body.resize((body.width // 2, body.height // 2), Image.BILINEAR))[..., 3]
     fat = a.copy()
@@ -182,7 +182,24 @@ def stride(im, k, lean=0.0, lift=0.0):
     """One painted walk frame, stood on its lowest foot and centred on the body."""
     cv = Image.new('RGBA', (W * SS, H * SS))
     a = np.array(im)
-    place(cv, im, (centre(a), a.shape[0]), (AX, AY - lift), k, angle=lean)
+    hood = np.nonzero(a[:int(a.shape[0] * 0.2), :, 3] > 200)[1]     # the head is the steadiest thing
+    place(cv, im, ((np.median(hood) * 0.5 + centre(a) * 0.5), a.shape[0]), (AX, AY - lift), k, angle=lean)
+    return cv
+
+def crouched(im, k, dx, sink=0.0):
+    """A standing or walking frame folded at the waist: knees compressed, back bent forward."""
+    cv = Image.new('RGBA', (W * SS, H * SS))
+    a = np.array(im)
+    h = a.shape[0]
+    waist = int(h * 0.52)
+    above, below = a.copy(), a.copy()
+    above[waist + int(h * 0.05):, :, 3] = 0
+    below[:waist - int(h * 0.03), :, 3] = 0
+    cx = centre(a)
+    legs = 0.7
+    hip = AY - (h - waist) * k * legs + sink
+    place(cv, Image.fromarray(below, 'RGBA'), (cx, h), (AX, AY), k, sy=legs)
+    place(cv, Image.fromarray(above, 'RGBA'), (cx, waist), (AX + dx * 5, hip), k, angle=0.42 * dx, sy=1 - (1 - abs(dx)) * 0.1)
     return cv
 
 walks = {0: cycle('1-hero-walk-side.png'), 2: cycle('2-hero-walk-front.png'), 6: cycle('3-hero-walk-back.png')}
@@ -195,11 +212,10 @@ for view in VIEWS:
     side = view == 0
     views.append({
         'idle': [doll(fig, view, bob=b) for b in (0, 0.7, 1.2, 0.6)],
-        'walk': [stride(f, walks[view][1]) for f in walks[view][0]],
+        'walk': [stride(f, walks[view][1], 0, abs(math.sin(i / 4 * math.pi)) * 2.5) for i, f in enumerate(walks[view][0])],
         'run': [stride(f, walks[view][1], 0.14 * dx, abs(math.sin(i / 8 * math.tau)) * 4) for i, f in enumerate(walks[view][0])],
-        'creep': [pose(sneak, act, (0, -abs(math.sin(i / 8 * math.tau)) * 2.5), math.sin(i / 8 * math.tau) * 0.035) if side
-                  else doll(fig, view, i / 8, 0.55, abs(math.sin(i / 8 * math.tau)) * 1.5, 0.12 * dx, 0.2) for i in range(8)],
-        'crouch': [pose(sneak, act, (0, b)) if side else doll(fig, view, squat=0.22, bob=b, lean=0.1 * dx) for b in (0, 0.8)],
+        'creep': [crouched(f, walks[view][1], dx, abs(math.sin(i / 4 * math.pi)) * 1.5) for i, f in enumerate(walks[view][0])],
+        'crouch': [pose(sneak, act, (0, b)) if side else crouched(stand[PANEL[view]], scale, dx, b) for b in (0, 0.8)],
         'slashA': [pose(windup, act, (-4, 0)), pose(windup, act, (-7, 0), -0.06), pose(slash, act, (2, 0)), pose(slash, act, (9, 0), 0.05),
                    pose(slash, act, (11, 0), 0.06), pose(slash, act, (9, 0)), pose(slash, act, (5, 0)), pose(spin, act, (2, 0))],
         'slashB': [pose(windup, act, (-4, 0)), pose(spin, act, (-2, 0), -0.08), pose(spin, act, (6, 0)), pose(slash, act, (10, 0), 0.08),

@@ -13,7 +13,7 @@ export const SKINS = {
 };
 
 export const playerStyle = (skin) => ({
-  ...SKINS[skin], arms: 0x2a2244, boots: 0x1a1428, hands: 0x4a3c66, face: 0x0a0712, pauldron: SKINS[skin].hood, paint: 'hero', frames: 'reaper', frameHeight: 56, gait: { walk: 40, run: 68, creep: 29 }, frameOutline: 0x2a160c, frameTint: skin === 'umbral' ? 0xffffff : mix(0xffffff, SKINS[skin].trim, 0.4), lift: 6, stride: 1.12, cloak: mix(SKINS[skin].cloak, 0x14121c, 0.45), metal: mix(SKINS[skin].hood, 0xb8b4d8, 0.3), leather: 0x3a2634, scale: 1.14, outline: 0x0b0812, edge: mix(SKINS[skin].trim, 0xffffff, 0.12),
+  ...SKINS[skin], arms: 0x2a2244, boots: 0x1a1428, hands: 0x4a3c66, face: 0x0a0712, pauldron: SKINS[skin].hood, paint: 'hero', frames: 'reaper', frameHeight: 56, gait: { walk: 62, run: 86, creep: 44 }, frameOutline: 0x2a160c, frameTint: skin === 'umbral' ? 0xffffff : mix(0xffffff, SKINS[skin].trim, 0.4), lift: 6, stride: 1.12, cloak: mix(SKINS[skin].cloak, 0x14121c, 0.45), metal: mix(SKINS[skin].hood, 0xb8b4d8, 0.3), leather: 0x3a2634, scale: 1.14, outline: 0x0b0812, edge: mix(SKINS[skin].trim, 0xffffff, 0.12),
 });
 
 export const baseStats = () => ({

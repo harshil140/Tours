@@ -14,6 +14,12 @@ import { clamp, damp, TAU, makeRng } from './core.js';
 
 const TH = TILE * SQUASH;
 const LS = 4; // lightmap downscale
+// sunlight, shade, roofs, house fronts
+const HOURS = [
+  ['#fffcee', '#8a8cb8', '#fff2d8', '#e6d8d0'],
+  ['#ffe4ba', '#8578a6', '#ffd9a2', '#ecc6a4'],
+  ['#e8c4c0', '#6c6ca6', '#f2bea0', '#c8a0b0'],
+];
 export const LIGHT_R = 230;
 
 const hex = (c, a = 1) => `rgba(${(c >> 16) & 255},${(c >> 8) & 255},${c & 255},${a})`;
@@ -549,7 +555,9 @@ export class Scene {
     const shade = canvas(c.width, c.height);
     const s = shade.getContext('2d');
     s.scale(1 / LS, SQUASH / LS);
-    s.fillStyle = '#8a8cb8';
+    // noon, the long golden afternoon, then dusk: one hour for each mission in turn
+    const [sunlight, shadow, roofs, fronts] = HOURS[(this.level.seed >>> 3) % HOURS.length];
+    s.fillStyle = shadow;
     s.beginPath();
     const poly = (pts) => { pts.forEach(([x, y], i) => s[i ? 'lineTo' : 'moveTo'](x, y)); s.closePath(); };
     for (let y = 0; y < h; y++) {
@@ -565,16 +573,16 @@ export class Scene {
     s.fill();
     // a monument does not stand in its own shade
     for (const m of this.level.marks) s.clearRect(m.x * TILE + 4, m.y * TILE - TILE * 0.5, m.w * TILE - 8, (m.h + 0.5) * TILE);
-    g.fillStyle = '#fffcee';
+    g.fillStyle = sunlight;
     g.fillRect(0, 0, c.width, c.height);
     g.filter = `blur(${5 / LS}px)`; // the edge of a shadow is never razor sharp
     g.drawImage(shade, 0, 0);
     g.filter = 'none';
     // roofs stay in full sun
-    g.fillStyle = '#fff2d8';
+    g.fillStyle = roofs;
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (tiles[y * w + x] === T.WALL) g.fillRect((x * TILE) / LS, ((y * TH) - CITY_H) / LS, TILE / LS + 0.5, TH / LS + 0.5);
     // and the house fronts catch light bounced off the street
-    g.fillStyle = '#e6d8d0';
+    g.fillStyle = fronts;
     for (let y = 0; y < h - 1; y++) for (let x = 0; x < w; x++) if (tiles[y * w + x] === T.WALL && walkable(tiles[(y + 1) * w + x])) g.fillRect((x * TILE) / LS, ((y + 1) * TH - CITY_H) / LS, TILE / LS + 0.5, CITY_H / LS);
     this.useLight(c);
   }
@@ -1027,8 +1035,8 @@ export class Scene {
       }
     }
     const wind = this.life.wind;
-    for (const gr of this.grass) gr.s.skew.x = Math.sin(this.time * (1.4 + wind * 2.6) + gr.phase) * (0.07 + wind * 0.13) - wind * 0.12;
-    for (const q of this.sway) q.s.skew.x = Math.sin(this.time * 1.1 + q.phase) * q.amount * (0.5 + wind * 2) - wind * q.amount;
+    for (const gr of this.grass) gr.s.skew.x = Math.sin(this.time * 0.55 + gr.phase) * 0.022;
+    for (const q of this.sway) q.s.skew.x = Math.sin(this.time * 0.5 + q.phase) * q.amount * 0.4;
     this.life.update(dt, this.over, this.fx, c);
     // water can be heard when you are near it
     this.nextDrip -= dt;

@@ -53,11 +53,11 @@ export class Life {
     this.nextGust -= dt;
     if (this.nextGust <= 0) {
       this.gustT = 0;
-      this.nextGust = 6 + Math.random() * 8;
-      this.sound('gust', outdoor ? 1 : 0.45);
+      this.nextGust = 14 + Math.random() * 16;
+      this.sound('gust', outdoor ? 0.3 : 0.15);
     }
     this.gustT += dt;
-    this.wind = this.gustT < 3.4 ? Math.sin((this.gustT / 3.4) * Math.PI) ** 1.5 : 0;
+    this.wind = this.gustT < 3.4 ? Math.sin((this.gustT / 3.4) * Math.PI) ** 1.5 * 0.2 : 0;
 
     // leaves and grit riding the wind across the view
     if (outdoor && this.bits.length < 200 && Math.random() < dt * (2 + this.wind * 55)) {

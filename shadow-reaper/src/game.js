@@ -88,7 +88,7 @@ export class Game {
     this.modifierNames = modKeys.map((k) => MODIFIERS[k].name).filter(Boolean);
 
     const size = wild ? rng.pick([[3, 2], [3, 3], [4, 2], [4, 3]]) : [run.depth >= 3 ? 4 : 3, this.isBossDepth ? 2 : 3];
-    this.level = generate(seed, { theme: run.depth === 0 || rng.chance(0.45) ? 'city' : rng.pick(themes.filter((t) => t !== 'city')), cols: size[0], rows: size[1] });
+    this.level = generate(seed, { theme: 'city', cols: size[0], rows: size[1] });
     if (modKeys.includes('blackout')) this.level.torches.forEach((t) => (t.lit = rng.chance(0.25)));
     this.nav = new Nav(this.level);
     scene.sound = (name, k) => this.audio.sfx(name, k);

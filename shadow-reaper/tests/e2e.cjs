@@ -181,6 +181,24 @@ const url = 'file://' + path.join(__dirname, '..', 'dist', 'index.html');
     return out;
   });
   check('rush: foes close by, streak scores, clock ends the run', rushRun.near >= 2 && rushRun.crowd >= 14 && rushRun.score === 600 && rushRun.gained > 4 && rushRun.state === 'over' && rushRun.best === 600, JSON.stringify(rushRun));
+  const slash = await page.evaluate(() => {
+    T.g.ui.close();
+    T.g.startRun('rush', { seed: 9 });
+    const g = T.g, p = g.player, cs = g.chainSlash;
+    p.invuln = 99;
+    const early = (cs.start(), !!cs.aim);
+    cs.charge(1);
+    g.targets().slice(0, 3).forEach((e, i) => { e.x = p.x + 60 + i * 40; e.y = p.y; });
+    const marked = g.targets().slice(0, 3);
+    cs.start();
+    const aiming = !!cs.aim;
+    cs.aim.marks.push(...marked);
+    cs.release();
+    for (const e of marked) e.setState('combat'); // it works even when seen
+    T.tick(60);
+    return { early, aiming, dead: marked.filter((e) => !e.alive).length, focus: g.run.focus, goals: g.save.goals.length };
+  });
+  check('chain slash: earned, then cuts down every marked foe', !slash.early && slash.aiming && slash.dead === 3 && slash.focus === 0 && slash.goals === 3, JSON.stringify(slash));
   check('assassination', r.ctx === 'assassinate' && r.assassinated, JSON.stringify(r));
   check('spectral dagger hits and returns', r.dagger && r.returned);
   check('shadow step', r.stepped && r.inside);

@@ -125,7 +125,7 @@ export class Player {
     const k = clear(30) ? 30 : clear(-24) ? -24 : 0;
     for (let i = 0; i < 5; i++) {
       this.rig.g.position.set(from.x + (e.x - from.x) * (i / 5), (from.y + (e.y - from.y) * (i / 5)) * SQUASH);
-      g.scene.ghost(this.rig, this.weapon.color, 0.22 + i * 0.05, 0.3 + i * 0.1);
+      g.scene.ghost(this.rig, g.trailColor, 0.22 + i * 0.05, 0.3 + i * 0.1);
     }
     this.x = e.x + Math.cos(a) * k;
     this.y = e.y + Math.sin(a) * k;
@@ -135,12 +135,12 @@ export class Player {
     this.invuln = Math.max(this.invuln, 0.45);
     this.startMove('cast', this.weapon.moves[0]);
     const soldier = !e.def?.boss && !e.def?.elite && e.kind !== 'anchor';
-    g.scene.streak(from, this, this.weapon.color);
-    g.scene.slash(e.x, e.y, a, 62, this.weapon.color, { sweep: 4.2, life: 0.3 });
-    g.scene.star(e.x, e.y, this.weapon.color, 52);
+    g.scene.streak(from, this, g.trailColor);
+    g.scene.slash(e.x, e.y, a, 62, g.trailColor, { sweep: 4.2, life: 0.3 });
+    g.scene.star(e.x, e.y, g.trailColor, 52);
     g.scene.ring(e.x, e.y, 46, 0xffffff, 0.25, 6);
-    g.scene.burst(e.x, e.y, this.weapon.color, 22, { speed: 230, dir: a, spread: 1.6 });
-    g.scene.flash(this.weapon.color, 0.18);
+    g.scene.burst(e.x, e.y, g.trailColor, 22, { speed: 230, dir: a, spread: 1.6 });
+    g.scene.flash(g.trailColor, 0.18);
     g.scene.punch(0.12);
     g.scene.shake(7);
     g.hitstop(0.11);

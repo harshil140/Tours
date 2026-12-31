@@ -103,7 +103,11 @@ export const defaultSave = () => ({
     ghosts: 0, deaths: 0, bestDepth: 0, bestEndless: 0, fastestMission: 0, playTime: 0,
   },
   records: {},
+  goals: [],
+  trail: 'gold',
+  trails: ['gold'],
   settings: {
+    vibrate: true,
     music: 0.5, sfx: 0.8, shake: 1, flashes: true, quality: 'high',
     joy: 1, btnScale: 1, btnLift: 0, assist: true, damageNumbers: true,
   },

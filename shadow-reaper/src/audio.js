@@ -222,6 +222,15 @@ export class AudioEngine {
         const riff = this.boss ? [146.8, 146.8, 164.8, 146.8, 220, 185, 164.8, 123.5] : [146.8, 220, 246.9, 220, 293.7, 246.9, 220, 164.8];
         if (s % 2 === 0) this.tone({ f: riff[(s >> 1) % 8], type: 'triangle', dur: 0.24, vol: 0.075 * k, at, bus });
       }
+      // a killing streak brings the drums in, fuller with every kill
+      const streak = this.streak ?? 0;
+      if (streak >= 2 && i <= 0.55) {
+        const k = Math.min(1, streak / 6);
+        if (s % 4 === 0) this.tone({ f: 130, to: 45, dur: 0.2, vol: 0.14 + 0.12 * k, at, bus });
+        if (s % 8 === 4) this.tone({ f: 240, to: 180, dur: 0.1, vol: 0.1 * k, at, bus });
+        if (streak >= 3 && s % 2 === 1) this.noise({ f: 6000, type: 'highpass', dur: 0.03, vol: 0.04 * k, at, bus });
+        if (streak >= 4 && s % 2 === 0) this.tone({ f: [146.8, 220, 246.9, 220, 293.7, 246.9, 220, 164.8][(s >> 1) % 8], type: 'triangle', dur: 0.24, vol: 0.07 * k, at, bus });
+      }
       this.next += beat;
     }
   }
@@ -284,6 +293,8 @@ export class AudioEngine {
       case 'curious': this.tone({ f: 300, to: 420, type: 'triangle', dur: 0.2, vol: 0.09 }); break;
       // each kill in a streak rings a step higher
       case 'streak': { const f = 440 * 2 ** (Math.min(k - 1, 10) / 6); this.tone({ f, type: 'triangle', dur: 0.18, vol: 0.13 }); this.tone({ f: f * 1.5, dur: 0.26, vol: 0.07, at: 0.05 }); break; }
+      // the blade going through: heavier the longer the streak
+      case 'cleave': { const w = Math.min(k, 6); this.noise({ f: 5200, to: 700, q: 1.5, dur: 0.16, vol: 0.34 }); this.tone({ f: 150 - w * 10, to: 30, dur: 0.22 + w * 0.02, vol: 0.34 + w * 0.02 }); this.tone({ f: 2400, to: 1800, dur: 0.18, vol: 0.05, at: 0.02 }); break; }
       case 'card': this.tone({ f: 520, type: 'triangle', dur: 0.4, vol: 0.12 }); this.tone({ f: 780, type: 'triangle', dur: 0.5, vol: 0.1, at: 0.08 }); this.tone({ f: 1040, dur: 0.7, vol: 0.09, at: 0.16 }); break;
       case 'gust': this.gust(k); break;
       case 'rustle': for (let i = 0; i < 4; i++) this.noise({ f: (2600 + Math.random() * 2600) * r(), q: 1.2, dur: 0.05, vol: 0.09 * k, at: i * 0.028 }); break;

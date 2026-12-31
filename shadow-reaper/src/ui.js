@@ -5,6 +5,8 @@ import { SKINS } from './player.js';
 import { ABILITIES } from './abilities.js';
 import { RARITY, BY_ID, UPGRADES, synergies } from './upgrades.js';
 import { MODES, today } from './game.js';
+import { activeGoals, goalDef } from './goals.js';
+import { TRAILS } from './juice.js';
 import { TILE, T, walkable } from './gen.js';
 import { SQUASH } from './rig.js';
 import { ART } from './assets.js';
@@ -122,7 +124,7 @@ export class UI {
     const s = this.save;
     const g = this.game;
     const embers = Array.from({ length: 16 }, (_, i) => `<i style="left:${(i * 61) % 100}%;animation-duration:${7 + (i % 5) * 2}s;animation-delay:-${(i * 1.7) % 11}s"></i>`).join('');
-    const dock = [['Arsenal', 'weapons', 'blade'], ['Abilities', 'abilities', 'eclipse'], ['Records', 'stats', 'star'], ['Settings', 'settings', 'swap'], ['Guide', 'tutorial', 'hand']];
+    const dock = [['Daily', 'daily', 'time'], ['Arsenal', 'weapons', 'blade'], ['Abilities', 'abilities', 'eclipse'], ['Records', 'stats', 'star'], ['Settings', 'settings', 'swap'], ['Guide', 'tutorial', 'hand']];
     this.open(`
       <div class="embers">${embers}</div>
       <div class="title"><h1>SHADOW REAPER</h1><div class="rule">&#9670;</div><p>The dark remembers its master</p></div>
@@ -138,11 +140,37 @@ export class UI {
       cont: () => { this.close(); g.continueRun(); },
       rush: () => { this.close(); g.startRun('rush'); },
       weapons: () => this.weapons(),
+      daily: () => this.daily(),
       abilities: () => this.abilities(),
       stats: () => this.statistics(),
       settings: () => this.settingsPage(() => this.menu()),
       tutorial: () => this.tutorial(false),
     }, 'main');
+  }
+
+  // today's hunt, the three goals and the blade trails they pay for
+  daily() {
+    const s = this.save;
+    const n = (v) => v.toLocaleString('en-US');
+    const best = s.records['rush-' + today()];
+    const goals = activeGoals(s).map((g) => {
+      const d = goalDef(g.id);
+      return `<div class="row"><span>${d.text}</span><b>${n(Math.min(g.have, d.need))} / ${n(d.need)} · +${d.reward}</b></div>`;
+    }).join('');
+    const trails = Object.entries(TRAILS).map(([id, t]) => {
+      const owned = s.trails.includes(id);
+      return `<div class="tile small ${s.trail === id ? 'sel' : ''}" style="--c:#${t.color.toString(16).padStart(6, '0')}"><b style="color:var(--c)">${t.name}</b>
+        ${owned ? this.btn(s.trail === id ? 'In use' : 'Use', 'use', id) : this.btn(`Unlock · ${t.cost}`, 'trail', id, '', s.essence < t.cost)}</div>`;
+    }).join('');
+    const redraw = () => { this.persist(); this.daily(); };
+    this.open(this.page('Daily', `<h3>Daily Rush</h3><p class="note">The same streets for everyone today. ${best === undefined ? '+30 essence for your first run.' : `Your best today: <b>${n(best)}</b>`}</p>
+      <div class="menu inline">${this.btn('Play Daily Rush', 'go', '', 'primary')}</div>
+      <h3>Goals</h3><div class="list goals">${goals}</div><h3>Blade trails</h3><div class="grid">${trails}</div>`, `<span class="chip">${icon('drop')} ${s.essence}</span>`), {
+      menu: () => this.menu(),
+      go: () => { this.close(); this.game.startRun('rush', { daily: true }); },
+      use: (id) => { s.trail = id; redraw(); },
+      trail: (id) => { s.essence -= TRAILS[id].cost; s.trails.push(id); s.trail = id; redraw(); },
+    });
   }
 
   modes() {
@@ -222,7 +250,7 @@ export class UI {
     const check = (k, label) => `<label><span>${label}</span><input type="checkbox" data-k="${k}" ${s[k] ? 'checked' : ''}></label>`;
     this.open(this.page('Settings', `<div class="settings">
       ${range('music', 'Music volume', 0, 1, 0.05)}${range('sfx', 'Effects volume', 0, 1, 0.05)}
-      ${range('shake', 'Screen shake', 0, 1.5, 0.1)}${check('flashes', 'Screen flashes')}
+      ${range('shake', 'Screen shake', 0, 1.5, 0.1)}${check('flashes', 'Screen flashes')}${check('vibrate', 'Vibration')}
       ${check('damageNumbers', 'Damage numbers')}${check('assist', 'Aim assist (touch)')}
       ${range('joy', 'Joystick sensitivity', 0.6, 1.8, 0.1)}${range('btnScale', 'Button size', 0.75, 1.35, 0.05)}${range('btnLift', 'Button height', 0, 90, 5)}
       <label><span>Graphics (full effect after reload)</span><select data-k="quality">${['low', 'medium', 'high'].map((q) => `<option ${s.quality === q ? 'selected' : ''}>${q}</option>`).join('')}</select></label>
@@ -455,6 +483,7 @@ export class UI {
     cool(e.bAbility, (ab.cooldowns[ab.current] ?? 0) / def.cd, ab.cooldowns[ab.current] > 0 ? String(Math.ceil(ab.cooldowns[ab.current])) : p.energy < ab.cost(def.cost) ? '·' : '');
     cool(e.bStep, p.charges > 0 ? 0 : p.stepTimer / 3.5, String(p.charges));
     cool(e.bDagger, p.daggerCd / s.daggerCd, '');
+    this.set('chainOn', g.chainSlash.ready || !!g.chainSlash.aim, (v) => e.bChain.classList.toggle('on', v));
     this.set('ctx', g.context?.label ?? '', (v) => { e.bInteract.classList.toggle('on', !!v); e.ctxLabel.textContent = v; });
     this.set('attackLabel', g.context?.kind === 'assassinate' || (p.dashCd <= 0 && !p.spotted() && p.inCircle()) ? 'kill' : '', (v) => e.bAttack.classList.toggle('lethal', !!v));
 

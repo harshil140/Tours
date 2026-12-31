@@ -1,5 +1,5 @@
 // Run and mission orchestration, combat resolution and world effects.
-import { generate, TILE, THEMES } from './gen.js';
+import { generate, TILE, THEMES, T } from './gen.js';
 import { Nav } from './nav.js';
 import { Bus, makeRng, hashStr, clamp, angDiff, writeSave, TAU } from './core.js';
 import { SQUASH } from './rig.js';
@@ -10,6 +10,7 @@ import { Mission, MODIFIERS, BOSSES } from './missions.js';
 import { BY_ID, rollCards } from './upgrades.js';
 import { WEAPONS } from './weapons.js';
 import { Rush, rankFor, nextRank } from './rush.js';
+import { ChainSlash, impact, goal, buzz, trailColor } from './juice.js';
 
 export const MODES = {
   rush: { name: 'Reaper’s Rush', desc: '60 seconds. Chain kills for points and time.' },
@@ -33,6 +34,11 @@ export class Game {
     this.enemies = [];
     this.allies = [];
     this.debug = false;
+    this.chainSlash = new ChainSlash(this);
+  }
+
+  get trailColor() {
+    return trailColor(this.save);
   }
 
   get settings() {
@@ -41,12 +47,12 @@ export class Game {
 
   // ---------- run lifecycle ----------
   startRun(mode = 'standard', opts = {}) {
-    const seed = opts.seed ?? (mode === 'daily' ? hashStr('reaper-' + today()) : (Math.random() * 2 ** 32) >>> 0);
+    const seed = opts.seed ?? (opts.daily ? hashStr('rush-' + today()) : mode === 'daily' ? hashStr('reaper-' + today()) : (Math.random() * 2 ** 32) >>> 0);
     const rng = makeRng(seed);
-    let weapon = this.save.weapon;
+    let weapon = opts.daily ? 'daggers' : this.save.weapon; // the daily is the same hunt for all
     if (mode === 'daily' || mode === 'random') weapon = (mode === 'daily' ? rng : makeRng((Math.random() * 1e9) | 0)).pick(Object.keys(WEAPONS));
     this.run = {
-      mode, seed, depth: 0, upgrades: {}, abilities: [mode === 'daily' ? rng.pick(['blossom', 'nova', 'clone', 'veil']) : this.save.ability],
+      mode, seed, daily: !!opts.daily, focus: 0, depth: 0, upgrades: {}, abilities: [mode === 'daily' ? rng.pick(['blossom', 'nova', 'clone', 'veil']) : this.save.ability],
       hpFrac: 1, weapon, kills: 0, assassinations: 0, essence: 0, time: 0, bossIndex: 0, rerolls: 1, usage: {}, detections: 0,
     };
     this.save.stats.runs++;
@@ -119,6 +125,7 @@ export class Game {
     this.orbs = [];
     this.chain = 0;
     this.chainAt = -99;
+    this.chainSlash.reset();
     this.wisps = [];
     this.veils = [];
     this.wells = [];
@@ -197,7 +204,7 @@ export class Game {
     run.time += st.time;
     run.hpFrac = Math.min(1, this.player.hp / this.player.stats.maxHp + 0.35);
     s.missions++;
-    if (ghost) s.ghosts++;
+    if (ghost) { s.ghosts++; goal(this, 'ghost'); }
     s.bestDepth = Math.max(s.bestDepth, run.depth + 1);
     if (run.mode === 'endless') s.bestEndless = Math.max(s.bestEndless, run.depth + 1);
     if (!s.fastestMission || st.time < s.fastestMission) s.fastestMission = Math.round(st.time);
@@ -251,6 +258,7 @@ export class Game {
     if (won && run.mode === 'ghost') this.save.records.ghost = (this.save.records.ghost ?? 0) + 1;
     writeSave(this.save);
     this.audio.sfx(won ? 'win' : 'lose');
+    this.audio.streak = 0;
     this.audio.target = 0;
     this.audio.boss = false;
     this.ui.showHud(false);
@@ -259,15 +267,20 @@ export class Game {
 
   endRush() {
     const m = this.mission;
-    const best = this.save.records.rush ?? 0;
-    const gain = Math.round(m.score / 150);
-    this.save.records.rush = Math.max(best, m.score);
+    const daily = this.run.daily;
+    const key = daily ? 'rush-' + today() : 'rush';
+    const best = this.save.records[key] ?? 0;
+    // the first daily of the day pays extra
+    const gain = Math.round(m.score / 150) + (daily && !(key in this.save.records) ? 30 : 0);
+    this.save.records[key] = Math.max(best, m.score);
+    goal(this, 'rush', m.score);
+    if (daily) goal(this, 'daily');
     this.save.essence += gain;
     writeSave(this.save);
     this.audio.sfx(m.score > best ? 'win' : 'card');
     this.audio.target = 0;
     this.ui.showHud(false);
-    this.ui.showRush({ score: m.score, best, kills: m.kills, streak: m.best, gain, rank: rankFor(m.score), next: nextRank(m.score) }, () => this.startRun('rush'));
+    this.ui.showRush({ score: m.score, best, kills: m.kills, streak: m.best, gain, rank: rankFor(m.score), next: nextRank(m.score) }, () => this.startRun('rush', { daily }));
   }
 
   playerDied() {
@@ -499,7 +512,7 @@ export class Game {
     e.hp -= dmg;
     if (o.source !== 'expire' && !o.silent) {
       e.flash = 1;
-      sc.number(e.x, e.y, Math.round(dmg), o.crit ? 0xffd860 : 0xffffff, o.crit);
+      if (o.source !== 'dash' && o.source !== 'chain') sc.number(e.x, e.y, Math.round(dmg), o.crit ? 0xffd860 : 0xffffff, o.crit); // a clean kill needs no sum
       const from = o.from ?? this.player;
       const a = Math.atan2(e.y - from.y, e.x - from.x);
       const material = e.def.construct ? 'spirit' : e.def.armor || e.def.shield ? 'metal' : 'flesh';
@@ -598,6 +611,7 @@ export class Game {
     this.chain = now - (this.chainAt ?? -99) < 4 ? this.chain + 1 : 1;
     this.chainAt = now;
     this.audio.sfx('streak', this.chain);
+    goal(this, 'streak', this.chain);
     if (this.chain < 2) return;
     const p = this.player;
     const call = ['DOUBLE KILL', 'TRIPLE KILL', 'RAMPAGE', 'UNSTOPPABLE', 'SHADOW LEGEND'][Math.min(this.chain, 6) - 2];
@@ -629,10 +643,21 @@ export class Game {
     this.save.stats.kills++;
     this.orbs.push({ x: e.x, y: e.y, t: 0 });
     if (this.player.weaponId === 'scythe' && this.rng.chance(0.45)) this.addWisp();
+    impact(this, e, o);
+    // strikes from stealth fill the Chain Slash and count toward goals
+    if (o.source === 'dash' || o.source === 'assassinate') {
+      this.chainSlash.charge(this.run.mode === 'rush' ? 0.25 : 0.2);
+      goal(this, 'stealth');
+      const at = o.from ?? this.player;
+      const tile = this.nav.tile(at.x, at.y);
+      if (tile === T.GRASS || tile === T.BUSH) goal(this, 'grass');
+    }
     this.mission.killed?.(e);
     this.bus.emit('kill', { x: e.x, y: e.y, frozen: e.frozen > 0, target: e });
     if (e.def.boss) {
       this.save.stats.bosses++;
+      goal(this, 'boss');
+      buzz(this, [80, 60, 80, 60, 200]);
       this.slowmo(0.2, 1.5);
       sc.flash(0xffffff, 0.45);
       sc.shake(13);
@@ -1033,7 +1058,9 @@ export class Game {
     if (this.state === 'play') {
       if (this.input.take('pause')) return this.pause();
       if (this.input.take('debug')) this.debug = !this.debug;
-      if (this.stop > 0) this.stop -= realDt;
+      if (this.input.take('chainslash')) this.chainSlash.start();
+      if (this.chainSlash.aim) this.chainSlash.hold(realDt);
+      else if (this.stop > 0) this.stop -= realDt;
       else {
         dt = realDt;
         if (this.slow.t > 0) {
@@ -1062,8 +1089,11 @@ export class Game {
 
     this.context = this.computeContext();
     if (this.input.take('interact')) this.interact();
-    p.update(dt);
+    if (!this.chainSlash.run) p.update(dt);
+    this.chainSlash.update(dt);
     if (this.state !== 'play') return;
+    // the drums answer the streak
+    this.audio.streak = this.stats.time - this.chainAt < 4 ? this.chain : 0;
     this.abilities.update(dt);
     for (const e of this.enemies) e.update(worldDt);
     this.separate();
@@ -1176,6 +1206,7 @@ export class Game {
     for (const e of this.enemies) e.draw(dt * this.timeScale, sc.cam.x, sc.cam.y);
     this.abilities.drawAllies(dt);
     this.abilities.draw();
+    this.chainSlash.draw();
     this.mission.draw();
     this.drawWorld();
     sc.update(dt, realDt, focus);

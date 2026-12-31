@@ -150,7 +150,7 @@
       else if (e.k === 'blackmoon' && k === 'shadowchain') { held.push(e); this.crescent(e.x, e.y, e.r, -1.2, TAU * .94, 1, 'void', .7, { width: .24, tail: .8 }); this.crescent(e.x, e.y, e.r * .76, 2, TAU * .8, 1, 'orchid', .6, { width: .14, tail: .7, wait: .08 }); this.wisps(e.x, e.y, 16, e.r); }
       else if (e.k === 'hit' && k === 'icebow' && e.w && !e.tick && this.time - (this.struck_ || 0) > .06) { this.struck_ = this.time; this.shards(e.x, e.y - .35, rand(0, TAU), Math.PI, 6, [.72, .9, 1], 4); this.flower(e.x, e.y - .2, .55, 'frost', .24, { al: .4 }); }
       else if (e.k === 'nip' && e.look === 'thorn' && k === 'venombow') { held.push(e); this.shards(e.x, e.y - .35, rand(0, TAU), 1.6, 4, [.62, 1, .4], 3.5); if (Math.random() < .5) this.bit('petal', e.x, e.y - .5, { c: [1, .5, .66], size: rand(.3, .45), end: 0, life: .5, vy: -.6, spin: 5, add: .3 }); }
-      else if (e.k === 'sandburst' && k === 'hourglass') { held.push(e); this.crescent(e.x, e.y, e.r, rand(0, TAU), TAU * .7, 1, 'sun', .45, { width: .2, tail: .75, al: .5 }); this.motes(e.x, e.y - .2, 14, e.r * .8, [1, .84, .5], { up: 1.8 }); this.flower(e.x, e.y, e.r * .55, 'sun', .35, { al: .35 }); }
+      else if (e.k === 'sandburst' && k === 'hourglass') { held.push(e); this.crescent(e.x, e.y, e.r, rand(0, TAU), TAU * .7, 1, 'sun', .45, { width: .2, tail: .75, al: .5 }); this.motes(e.x, e.y - .2, 14, e.r * .8, [1, .84, .5], { up: 1.8 }); }
       else if (e.k === 'grain' && k === 'hourglass') { held.push(e); this.motes(e.x, e.y - .5, e.big ? 9 : 5, .35, [1, .86, .55], { up: e.big ? 2 : .9 }); this.flower(e.x, e.y - .2, e.big ? .8 : .5, 'sun', e.big ? .5 : 1.2, { al: e.big ? .4 : .28 }); }
       else if (e.k === 'stillness' && k === 'hourglass') { held.push(e); for (let j = 0; j < 2; j++) this.crescent(e.x, e.y, e.r * (1 - j * .25), j * 3, TAU * .8, j ? -1 : 1, 'void', .8, { width: .16, al: .45 }); }
       else if (e.k === 'nip' && e.look === undefined && k === 'tarot') { held.push(e); this.motes(e.x, e.y - .4, 4, .25, [1, .9, .65], { up: .9 }); }
@@ -305,11 +305,9 @@
     const arc = (x, y, R, from, span, w, col, al, add) => { const n = Math.ceil(span * R / (s * .22)) + 1; for (let i = 0; i < n; i++) { const a = from + span * i / n, b = from + span * (i + 1) / n, ax = x + Math.cos(a) * R, ay = y + Math.sin(a) * R * .8, bx = x + Math.cos(b) * R, by = y + Math.sin(b) * R * .8; this.strip(ax, ay, Math.atan2(by - ay, bx - ax), Math.hypot(bx - ax, by - ay) * 1.25 + 1, w * (.45 + .55 * Math.sin(Math.PI * (i + .5) / n)), col, al, add); } };
     for (const z of run.zones) {
       if (z.k === 'sand') { const x = this.X(z.x), y = this.Y(z.y), q = z.t / z.life, al = Math.min(1, z.t * 6, (z.life - z.t) * 6 + .3), R = z.r * s * Math.min(1, .4 + z.t * 3.5), turn = T * 1.3 + z.seed;
-        this.pic('glow', x, y, z.r * 2.3, { c: [1, .7, .28], add: 1, alpha: .2 * al });
         for (let j = 0; j < 2; j++) { arc(x, y, R, turn + j * Math.PI, 2.2, s * .1, [.95, .72, .32], .75 * al, .35); arc(x, y, R * .66, -turn * 1.4 + j * Math.PI, 1.5, s * .07, [1, .88, .56], .55 * al, .5); }
-        for (let i = 0; i < 16; i++) { const u = (i / 16 + T * .35) % 1, a = i * 2.4 + z.seed + u * 2.6, d = R * (1 - u); this.pic('glow', x + Math.cos(a) * d, y + Math.sin(a) * d * .8, .17 + .1 * (i % 3) / 2, { c: G, add: .8, alpha: al * Math.min(1, u * 5) * (1 - u * .5) }); }
-        for (let i = 0; i < 7; i++) { const u = (i / 7 + T * 1.5) % 1; this.pic('glow', x + Math.sin(i * 7 + T * 5) * s * .025, y - s * 1.1 * (1 - u), .2, { c: [1, .9, .6], add: .9, alpha: .7 * al * (1 - q * .5) }); }
-        this.pic('glow', x, y, .3 + q * .7, { c: [1, .85, .5], add: 1, alpha: .5 * al }); }
+        for (let i = 0; i < 16; i++) { const u = (i / 16 + T * .35) % 1, a = i * 2.4 + z.seed + u * 2.6, d = R * (1 - u * .5); this.pic('glow', x + Math.cos(a) * d, y + Math.sin(a) * d * .8, .17 + .1 * (i % 3) / 2, { c: G, add: .2, alpha: .6 * al * Math.min(1, u * 5) * (1 - u) }); }
+        }
       else if (z.k === 'clock') { const x = this.X(z.x), y = this.Y(z.y), al = Math.min(1, z.t * 4, (z.life - z.t) * 3), R = z.r * s * .82, e = 1 - (1 - Math.min(1, z.t / 2.2)) ** 3;
         this.pic('glow', x, y, z.r * 2.2, { c: [.62, .5, 1], add: 1, alpha: .14 * al });
         arc(x, y, R, 0, TAU * Math.min(1, z.t * 2.5), s * .09, [.95, .78, .42], .7 * al, .35);

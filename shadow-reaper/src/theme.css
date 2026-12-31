@@ -135,6 +135,14 @@ body.siege #xp { display: block; }
 body.siege #top { top: 24px; }
 body.siege :is(#minimap, #aware, #vitals .en, #bStep, #bDagger, #bAbility, #bCycle, #bCrouch, #bInteract, #compass) { display: none !important; }
 body.siege #bDodge { right: calc(var(--u) * 1.75); }
-body.siege #bChain { right: calc(var(--u) * .3); bottom: calc(var(--u) * 1.75); }
-body.siege #bChain.on.dim { animation: none; filter: saturate(.3) brightness(.7); }
+#bUlt2, #bUlt3 { display: none; }
+body.siege :is(#bChain, #bUlt2, #bUlt3) { width: calc(var(--u) * 1.08); height: calc(var(--u) * 1.08); }
+body.siege #bChain { right: calc(var(--u) * .2); bottom: calc(var(--u) * 1.9); }
+body.siege #bUlt2 { right: calc(var(--u) * 1.45); bottom: calc(var(--u) * 1.35); }
+body.siege #bUlt3 { right: calc(var(--u) * 2.95); bottom: calc(var(--u) * .95); }
+body.siege :is(#bUlt2, #bUlt3).on { display: block; animation: ready .8s ease-in-out infinite alternate; }
+body.siege :is(#bChain, #bUlt2, #bUlt3).on.dim { animation: none; filter: saturate(.3) brightness(.7); }
+body.siege #bChain > :not(.ult, small, kbd) { display: none; }
+.act .ult:empty { display: none; }
+.act .ult svg { width: 56%; height: 56%; fill: url(#goldFill); }
 .card .glyph svg { width: 44px; height: 44px; fill: var(--c); color: var(--c); filter: drop-shadow(0 0 8px var(--c)); }

@@ -382,11 +382,11 @@ const url = 'file://' + path.join(__dirname, '..', 'dist', 'index.html');
     s.skills.flame = 3; s.skills.wave = 3;
     const fusion = s.choices().some((c) => c.id === 'phoenix' || c.kind === 'ult');
     s.take({ kind: 'ult', id: 'sun' });
-    s.charge = s.chargeNeed;
+    s.ults[0].charge = s.ults[0].need;
     g.state = 'play'; s.pending = 0;
     g.player.invuln = 99;
     const before = s.foes.length;
-    s.unleash();
+    s.unleash(0);
     const burnt = before - s.foes.filter((f) => f.hp > 0).length;
     s.time = 359.99;
     T.tick(3);
@@ -410,6 +410,34 @@ const url = 'file://' + path.join(__dirname, '..', 'dist', 'index.html');
   });
   check('siege: slash, level, ultimate, six minutes', r.kills > 0 && r.level > 5 && r.fusion && r.burnt > 0 && r.over && r.won && r.record > 0, JSON.stringify(r));
   check('siege: health drops, lifesteal, nothing thrown', r.heart > 70 && r.steal > 50 && r.thrown === 0, JSON.stringify(r));
+  r = await page.evaluate(async () => {
+    const { g } = T;
+    g.startRun('siege');
+    const s = g.siege;
+    g.player.invuln = 1e9;
+    for (const id of ['khamsin', 'freeze', 'judgment']) s.take({ kind: 'ult', id });
+    const slots = s.ults.length;
+    const used = [];
+    for (const [i, key] of ['chainslash', 'ult2', 'ult3'].entries()) {
+      for (let n = 0; n < 30; n++) s.spawn('guard', 150);
+      s.ults[i].charge = s.ults[i].need;
+      g.input.press(key);
+      T.tick(8);
+      g.input.release(key);
+      used.push(s.ults[i].charge < s.ults[i].need);
+    }
+    const effects = [s.vortex > 0, s.frozen > 0, !!s.rain];
+    s.take({ kind: 'ult', id: 'anubis' });
+    for (const id of ['pharaoh', 'embers', 'thunder', 'quake', 'flare']) s.take({ kind: 'fusion', id });
+    Object.assign(s.skills, { blades: 3, bolt: 3, sand: 3, flame: 3 });
+    g.input.press('attack');
+    T.tick(400);
+    g.input.release('attack');
+    const kills = s.kills;
+    g.quitToMenu();
+    return { slots, used, effects, kills };
+  });
+  check('siege: three ultimate buttons and new fusions', r.slots === 3 && r.used.every(Boolean) && r.effects.every(Boolean) && r.kills > 20, JSON.stringify(r));
 
   for (const x of results) console.log(x.ok ? 'PASS' : 'FAIL', x.name, x.ok ? '' : x.info);
   console.log(`${results.filter((x) => x.ok).length}/${results.length} checks passed, ${errors.length} page errors`);

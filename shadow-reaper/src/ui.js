@@ -1,4 +1,4 @@
-import { needFor, SKILLS, FUSIONS } from './siege.js';
+import { needFor, SKILLS, FUSIONS, ULTIMATES } from './siege.js';
 // DOM interface: menus, HUD, upgrade cards, minimap and settings.
 import { icon, paintedIcon, cardArt } from './icons.js';
 import { WEAPONS } from './weapons.js';
@@ -323,7 +323,7 @@ export class UI {
 
   pauseSiege(s) {
     const chips = Object.entries(s.skills).map(([id, n]) => `<span class="chip">${SKILLS[id].name} ×${n}</span>`)
-      .concat([...s.fused].map((id) => `<span class="chip" style="color:#ff6a8a">${FUSIONS[id].name}</span>`)).join('') || '<span class="note">No powers yet</span>';
+      .concat(s.ults.map((u) => `<span class="chip" style="color:#ffb040">${ULTIMATES[u.id].name}</span>`), [...s.fused].map((id) => `<span class="chip" style="color:#ff6a8a">${FUSIONS[id].name}</span>`)).join('') || '<span class="note">No powers yet</span>';
     this.open(`<div class="panel narrow"><header><h2>Paused</h2></header><div class="scroll">
       <p class="note">Sandstorm Siege · level ${s.level} · ${s.kills} kills</p><div class="chips">${chips}</div>
       <div class="menu inline">${this.btn('Resume', 'resume', '', 'primary')}${this.btn('Settings', 'settings')}${this.btn('Restart', 'restart')}${this.btn('Quit', 'quit')}</div></div></div>`, {
@@ -417,10 +417,16 @@ export class UI {
     this.set('obj', `${fmt(left)}  ·  ${s.kills} kills`, (v) => (e.objective.textContent = v));
     this.set('info', '', (v) => (e.info.textContent = v));
     this.set('xp', `${s.level}:${s.xp}`, () => { e.xpFill.style.width = (s.xp / needFor(s.level)) * 100 + '%'; e.xpText.textContent = `LV ${s.level}`; });
-    const ready = !!s.ult && s.charge >= s.chargeNeed;
-    this.set('chainOn', !!s.ult, (v) => e.bChain.classList.toggle('on', v));
-    this.set('ultReady', ready, (v) => e.bChain.classList.toggle('dim', !v));
-    this.set('ultText', s.ult ? (ready ? 'ULTIMATE!' : `${Math.floor((s.charge / s.chargeNeed) * 100)}%`) : '', (v) => (e.bChain.querySelector('small').textContent = v || 'CHAIN SLASH'));
+    [e.bChain, document.getElementById('bUlt2'), document.getElementById('bUlt3')].forEach((b, i) => {
+      const u = s.ults[i];
+      const ready = !!u && u.charge >= u.need;
+      this.set(`ult${i}`, u?.id ?? '', (id) => {
+        b.classList.toggle('on', !!id);
+        b.querySelector('.ult').innerHTML = id ? icon(ULTIMATES[id].icon) : '';
+      });
+      this.set(`ultReady${i}`, ready, (v) => b.classList.toggle('dim', !v));
+      this.set(`ultText${i}`, u ? (ready ? 'READY!' : `${Math.floor((u.charge / u.need) * 100)}%`) : '', (v) => (b.querySelector('small').textContent = v));
+    });
   }
 
   // ---------- HUD ----------
@@ -433,7 +439,7 @@ export class UI {
     this.seen = null;
     const siege = on && !!this.game?.siege;
     document.body.classList.toggle('siege', siege);
-    if (!siege) { this.els.bChain.classList.remove('dim'); this.els.bChain.querySelector('small').textContent = 'CHAIN SLASH'; }
+    if (!siege) { this.els.bChain.classList.remove('dim'); this.els.bChain.querySelector('small').textContent = 'CHAIN SLASH'; this.els.bChain.querySelector('.ult').innerHTML = ''; }
     if (on) this.portrait();
   }
 

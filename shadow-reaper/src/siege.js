@@ -51,12 +51,22 @@ export const FUSIONS = {
   ra: { name: 'Wrath of Ra', icon: 'bolt', of: ['bolt', 'sharp'], desc: 'Lightning leaps through whole crowds' },
   legion: { name: 'Mirror Legion', icon: 'phantom', of: ['twin', 'reach'], desc: 'Three spirits fight with you' },
   haboob: { name: 'Haboob', icon: 'veil', of: ['sand', 'magnet'], desc: 'A storm that drags foes in and sweeps up crystals' },
+  pharaoh: { name: 'Blood Pharaoh', icon: 'heart', of: ['leech', 'vigor'], desc: 'A red aura that drains all who come near' },
+  embers: { name: 'Trail of Embers', icon: 'boot', of: ['boots', 'flame'], desc: 'You leave fire wherever you run' },
+  thunder: { name: 'Thunder Blades', icon: 'bolt', of: ['blades', 'bolt'], desc: 'Your daggers throw lightning' },
+  quake: { name: 'Earthshaker', icon: 'star', of: ['sharp', 'reach'], desc: 'Every fourth slash splits the ground' },
+  flare: { name: 'Solar Flare', icon: 'eclipse', of: ['sand', 'flame'], desc: 'Your nova erupts in fire, twice as wide' },
 };
 export const ULTIMATES = {
   dance: { name: 'Reaper’s Dance', icon: 'phantom', desc: 'Flash between 25 foes, untouchable' },
   sun: { name: 'Wrath of the Sun', icon: 'eclipse', desc: 'Burn everything on the screen' },
   army: { name: 'Army of Shadows', icon: 'clone', desc: 'Eight spirits charge out in all directions' },
+  khamsin: { name: 'Khamsin', icon: 'veil', desc: 'A whirlwind drags the crowd in and grinds it' },
+  freeze: { name: 'Hourglass of Ages', icon: 'time', desc: 'Every enemy stands frozen for five seconds' },
+  judgment: { name: 'Pharaoh’s Judgment', icon: 'blade', desc: 'Giant blades rain from the sky' },
+  anubis: { name: 'Anubis Awakened', icon: 'skull', desc: 'Grow huge: triple damage for eight seconds' },
 };
+export const ULT_LEVELS = [5, 12, 20];
 
 // the arena: one great square, walled in by the city
 export function arena(seed) {
@@ -82,7 +92,7 @@ export class Siege extends Mission {
     super(game, 'rush');
     Object.assign(this, {
       time: 0, level: 1, xp: 0, kills: 0, foes: [], gems: [], hearts: [], drain: 0, waves: [], clones: [], skills: {}, fused: new Set(),
-      spawnIn: 0, pending: 0, ult: null, charge: 0, chargeNeed: 45, swing: 0, swings: 0, move: null, moveT: 0, dash: null,
+      spawnIn: 0, pending: 0, ults: [], frozen: 0, vortex: 0, rain: null, giant: 0, fires: [], swing: 0, swings: 0, move: null, moveT: 0, dash: null,
       spin: 0, timers: {}, bossNext: 0, pool: [], grid: new Map(),
     });
     this.text = 'Survive six minutes';
@@ -100,11 +110,11 @@ export class Siege extends Mission {
   }
 
   get damage() {
-    return 15 * (1 + 0.25 * this.lv('sharp'));
+    return 15 * (1 + 0.25 * this.lv('sharp')) * (this.giant > 0 ? 3 : 1);
   }
 
   get reach() {
-    return 80 * (1 + 0.15 * this.lv('reach'));
+    return 80 * (1 + 0.15 * this.lv('reach')) * (this.giant > 0 ? 1.7 : 1);
   }
 
   // ---------- foes ----------
@@ -174,7 +184,7 @@ export class Siege extends Mission {
     const g = this.game, sc = g.scene;
     this.kills++;
     g.save.stats.kills++;
-    this.charge = Math.min(this.chargeNeed, this.charge + (f.def.boss ? 20 : 1));
+    for (const u of this.ults) u.charge = Math.min(u.need, u.charge + (f.def.boss ? 20 : 1));
     if (sc.particles.length < sc.maxParticles * 0.7) {
       sc.burst(f.x, f.y, 0xd8c8ff, 6, { speed: 130, grav: -20, z: 20 });
       if (this.kills % 3 === 0) sc.smoke(f.x, f.y, 0.55);
@@ -232,6 +242,7 @@ export class Siege extends Mission {
         if (Math.random() < dt * 6) g.scene.burst(f.x, f.y, 0xff8030, 1, { z: 24, speed: 20, grav: -60 });
       }
       if (f.hp <= 0) continue;
+      if (this.frozen > 0) { f.moving = false; continue; }
       const dx = p.x - f.x, dy = p.y - f.y, d = Math.hypot(dx, dy) || 1;
       f.a = Math.atan2(dy, dx);
       const v = d < f.def.r + 8 ? 0 : f.def.speed;
@@ -256,6 +267,7 @@ export class Siege extends Mission {
   wound(dmg) {
     const g = this.game, p = g.player;
     if (p.invuln > 0 || g.over) return;
+    if (this.giant > 0) dmg *= 0.3;
     p.invuln = 0.65;
     p.hp -= dmg;
     p.hurtFlash = 1;
@@ -274,7 +286,7 @@ export class Siege extends Mission {
     p.invuln = Math.max(0, p.invuln - dt);
     p.hurtFlash = Math.max(0, p.hurtFlash - dt * 4);
     const mv = inp.moveVector();
-    const speed = 178 * (1 + 0.1 * this.lv('boots'));
+    const speed = 178 * (1 + 0.1 * this.lv('boots')) * (this.giant > 0 ? 1.2 : 1);
     if (inp.take('dodge') && !this.dash) {
       const a = mv.x || mv.y ? Math.atan2(mv.y, mv.x) : p.facing;
       this.dash = { t: 0, a, cool: 0 };
@@ -337,6 +349,12 @@ export class Siege extends Mission {
       sc.shake(Math.min(5, 1 + cut * 0.4));
       if (cut >= 5) { g.hitstop(0.045); sc.punch(0.05); buzz(g, 18); }
     }
+    if (this.fused.has('quake') && this.swings % 4 === 0) {
+      for (let i = 0; i < 3; i++) sc.ring(p.x, p.y, 220 - i * 55, 0xd8a060, 0.35 + i * 0.1, 12 - i * 3);
+      sc.shake(7);
+      g.audio.sfx('slam');
+      for (const f of this.near(p.x, p.y, 220)) this.hit(f, this.damage * 2.5, p.x, p.y, 420);
+    }
     if (this.fused.has('phoenix')) this.fire(a, 1.6, this.damage * 1.5, 0xff7a20);
     else if (this.lv('wave') && this.swings % Math.max(1, 4 - Math.ceil(this.lv('wave') / 2)) === 0) this.fire(a, 1, this.damage * (0.5 + 0.2 * this.lv('wave')), color);
   }
@@ -387,14 +405,38 @@ export class Siege extends Mission {
       }
       if (pool.length >= 0) g.audio.sfx('zap');
     }
+    if (this.fused.has('thunder') && this.orbit.length && this.every('thunder', 0.3, dt)) {
+      const o = this.orbit[(g.rng() * this.orbit.length) | 0];
+      const f = this.near(o.x, o.y, 150)[0];
+      if (f) {
+        sc.bolt({ x: o.x, y: o.y }, { x: f.x, y: f.y }, 0x9fd8ff);
+        this.hit(f, this.damage * 1.4, o.x, o.y, 60);
+      }
+    }
+    if (this.fused.has('pharaoh') && this.every('pharaoh', 0.5, dt)) {
+      sc.ring(p.x, p.y, 115, 0xd02038, 0.4, 5);
+      for (const f of this.near(p.x, p.y, 115)) this.hit(f, this.damage * 0.55, p.x, p.y);
+    }
+    if (this.fused.has('embers') && Math.hypot(p.vx, p.vy) > 20 && this.every('embers', 0.12, dt)) this.fires.push({ x: p.x, y: p.y, t: 2.6 });
+    for (let i = this.fires.length - 1; i >= 0; i--) {
+      const f = this.fires[i];
+      f.t -= dt;
+      for (const e of this.near(f.x, f.y, 24)) e.burn = Math.max(e.burn, 1.2);
+      if (f.t <= 0) this.fires.splice(i, 1);
+    }
     const haboob = this.fused.has('haboob');
     if (this.lv('sand') && this.every('sand', haboob ? 4 : 4.6 - this.lv('sand') * 0.4, dt)) {
-      const r = haboob ? 300 : 100 + this.lv('sand') * 22;
+      const flare = this.fused.has('flare');
+      const r = (haboob ? 300 : 100 + this.lv('sand') * 22) * (flare ? 1.6 : 1);
       for (let i = 0; i < 3; i++) sc.ring(p.x, p.y, r * (1 - i * 0.22), 0xe8c070, 0.45 + i * 0.1, 10 - i * 2);
       sc.burst(p.x, p.y, 0xe8c888, 50, { speed: r * 2, z: 8, grav: 0 });
       sc.shake(haboob ? 9 : 4);
       g.audio.sfx('slam');
-      for (const f of this.near(p.x, p.y, r)) this.hit(f, this.damage * (haboob ? 2.2 : 1.2), p.x, p.y, haboob ? -420 : 380);
+      for (const f of this.near(p.x, p.y, r)) {
+        if (flare) f.burn = 3.5;
+        this.hit(f, this.damage * (haboob || flare ? 2.2 : 1.2), p.x, p.y, haboob ? -420 : 380);
+      }
+      if (flare) for (let i = 0; i < 3; i++) sc.ring(p.x, p.y, r * (0.9 - i * 0.2), 0xff7a20, 0.4 + i * 0.1, 9);
       if (haboob) for (const gem of this.gems) gem.pulled = true;
     }
     for (let i = this.waves.length - 1; i >= 0; i--) {
@@ -487,9 +529,14 @@ export class Siege extends Mission {
   // ---------- levelling ----------
   choices() {
     const g = this.game;
-    // the fifth level brings the ultimate
-    if (this.level - this.pending + 1 >= 5 && !this.ult) {
-      return Object.entries(ULTIMATES).map(([id, u]) => ({ id, kind: 'ult', ...u, tag: 'Ultimate', color: '#ffb040' }));
+    // levels 5, 12 and 20 each fill one of the three ultimate buttons
+    if (this.level - this.pending + 1 >= ULT_LEVELS[this.ults.length]) {
+      const left = Object.entries(ULTIMATES).filter(([id]) => !this.ults.some((u) => u.id === id));
+      for (let i = left.length - 1; i > 0; i--) {
+        const j = (g.rng() * (i + 1)) | 0;
+        [left[i], left[j]] = [left[j], left[i]];
+      }
+      return left.slice(0, 3).map(([id, u]) => ({ id, kind: 'ult', ...u, tag: `Ultimate ${this.ults.length + 1}`, color: '#ffb040' }));
     }
     const fusions = Object.entries(FUSIONS).filter(([id, f]) => !this.fused.has(id) && f.of.every((s) => this.lv(s) >= 3))
       .map(([id, f]) => ({ id, kind: 'fusion', ...f, tag: 'Fusion', color: '#ff6a8a' }));
@@ -501,8 +548,8 @@ export class Siege extends Mission {
     // half-raised skills come up more, so fusions are within reach
     open.sort((a, b) => (this.lv(b[0]) && g.rng() < 0.6 ? 1 : 0) - (this.lv(a[0]) && g.rng() < 0.6 ? 1 : 0));
     const cards = open.map(([id, s]) => {
-      const pair = Object.values(FUSIONS).find((f) => f.of.includes(id));
-      return { id, kind: 'skill', ...s, tag: this.lv(id) ? `Level ${this.lv(id) + 1}` : 'New', color: '#e9c77e', hint: pair && `Fuses into ${pair.name}` };
+      const pair = Object.values(FUSIONS).filter((f) => f.of.includes(id)).map((f) => f.name);
+      return { id, kind: 'skill', ...s, tag: this.lv(id) ? `Level ${this.lv(id) + 1}` : 'New', color: '#e9c77e', hint: pair.length ? `Fuses into ${pair.join(' or ')}` : '' };
     });
     const out = [...fusions, ...cards].slice(0, 3);
     while (out.length < 3) out.push({ id: 'feast', kind: 'heal', name: 'Feast', icon: 'heart', desc: 'Heal 60', tag: 'Rest', color: '#7ad08a' });
@@ -523,7 +570,7 @@ export class Siege extends Mission {
 
   take(card) {
     const g = this.game, p = g.player, sc = g.scene;
-    if (card.kind === 'ult') this.ult = card.id;
+    if (card.kind === 'ult') this.ults.push({ id: card.id, charge: 0, need: 45 });
     else if (card.kind === 'fusion') {
       this.fused.add(card.id);
       g.banner(card.name, 'Fusion');
@@ -543,26 +590,78 @@ export class Siege extends Mission {
   }
 
   // ---------- ultimates ----------
-  unleash() {
-    const g = this.game, p = g.player, sc = g.scene;
-    if (!this.ult || this.charge < this.chargeNeed || this.flurry) return;
-    this.charge = 0;
-    this.chargeNeed = Math.min(160, this.chargeNeed + 25);
-    g.banner(ULTIMATES[this.ult].name, 'Ultimate');
+  unleash(slot = 0) {
+    const g = this.game, p = g.player, sc = g.scene, u = this.ults[slot];
+    if (!u || u.charge < u.need || this.flurry) return;
+    u.charge = 0;
+    u.need = Math.min(160, u.need + 25);
+    g.banner(ULTIMATES[u.id].name, 'Ultimate');
     g.audio.sfx('boss');
     g.slowmo(0.35, 0.8);
     sc.flash(0xffd070, 0.25);
     sc.punch(0.25);
     buzz(g, [60, 40, 120]);
-    if (this.ult === 'dance') this.flurry = { n: 25, t: 0.25 };
-    else if (this.ult === 'sun') {
+    if (u.id === 'dance') this.flurry = { n: 25, t: 0.25 };
+    else if (u.id === 'sun') {
       for (let i = 0; i < 10; i++) sc.streak({ x: p.x, y: p.y - 30 }, { x: p.x + Math.cos((i / 10) * TAU) * 520, y: p.y + Math.sin((i / 10) * TAU) * 520 }, i % 2 ? 0xffe070 : 0xff8030);
       for (let i = 0; i < 5; i++) sc.ring(p.x, p.y, 110 * (i + 1), 0xffb040, 0.5 + i * 0.12, 14);
       for (const f of this.near(p.x, p.y, 620)) { f.burn = 3; this.hit(f, this.damage * 9, p.x, p.y, 300); }
       sc.shake(14);
+    } else if (u.id === 'khamsin') this.vortex = 5;
+    else if (u.id === 'freeze') {
+      this.frozen = 5;
+      for (let i = 0; i < 4; i++) sc.ring(p.x, p.y, 140 * (i + 1), 0x9fe8ff, 0.5 + i * 0.1, 10);
+    } else if (u.id === 'judgment') this.rain = { n: 24, t: 0, marks: [] };
+    else if (u.id === 'anubis') {
+      this.giant = 8;
+      p.invuln = Math.max(p.invuln, 1);
     } else {
       for (let i = 0; i < 8; i++) this.clones.push({ x: p.x, y: p.y, a: (i / 8) * TAU, cool: 0, rush: true, t: 2.6 });
     }
+  }
+
+  updateUlts(dt) {
+    const g = this.game, p = g.player, sc = g.scene;
+    this.frozen = Math.max(0, this.frozen - dt);
+    this.giant = Math.max(0, this.giant - dt);
+    if (this.vortex > 0) {
+      this.vortex -= dt;
+      for (const f of this.near(p.x, p.y, 420)) {
+        const dx = p.x - f.x, dy = p.y - f.y, d = Math.hypot(dx, dy) || 1;
+        // drawn inward on a spiral, but never onto the hero
+        const inward = f.def.boss || d < 90 ? 0 : 230;
+        f.x += ((dx / d) * inward - (dy / d) * 260) * dt;
+        f.y += ((dy / d) * inward + (dx / d) * 260) * dt;
+        if (d < 190) this.hit(f, this.damage * 2.6 * dt, p.x, p.y);
+      }
+      if (this.every('vortex', 0.14, dt)) {
+        sc.ring(p.x, p.y, 90 + g.rng() * 110, 0xe8c070, 0.35, 5);
+        sc.burst(p.x, p.y, 0xe8c888, 10, { speed: 320, z: 20, grav: 0 });
+        sc.shake(3);
+      }
+    }
+    const rain = this.rain;
+    if (!rain) return;
+    rain.t -= dt;
+    if (rain.t <= 0 && rain.n > 0) {
+      rain.t = 0.13;
+      rain.n--;
+      const pool = this.near(p.x, p.y, 380);
+      const f = pool[(g.rng() * pool.length) | 0];
+      rain.marks.push({ x: f?.x ?? p.x + (g.rng() - 0.5) * 500, y: f?.y ?? p.y + (g.rng() - 0.5) * 360, t: 0.4 });
+    }
+    for (let i = rain.marks.length - 1; i >= 0; i--) {
+      const m = rain.marks[i];
+      m.t -= dt;
+      if (m.t > 0) continue;
+      sc.ring(m.x, m.y, 95, 0xffd060, 0.35, 8);
+      sc.star(m.x, m.y, 0xffffff, 50);
+      sc.shake(5);
+      g.audio.sfx('slam');
+      for (const f of this.near(m.x, m.y, 85)) this.hit(f, this.damage * 7, m.x, m.y, 300);
+      rain.marks.splice(i, 1);
+    }
+    if (!rain.n && !rain.marks.length) this.rain = null;
   }
 
   updateFlurry(dt) {
@@ -590,9 +689,10 @@ export class Siege extends Mission {
   step(dt) {
     const g = this.game;
     this.time += dt;
-    if (g.input.take('chainslash')) this.unleash();
+    ['chainslash', 'ult2', 'ult3'].forEach((key, i) => g.input.take(key) && this.unleash(i));
     this.updateHero(dt);
     this.updateFlurry(dt);
+    this.updateUlts(dt);
     this.director(dt);
     this.updateSkills(dt);
     this.updateFoes(dt);
@@ -646,6 +746,8 @@ export class Siege extends Mission {
     p.rig.update(dt, { facing: p.facing, vx: p.vx, vy: p.vy, crouch: false, alert: true, move: this.move, t: this.moveT, roll: this.dash && this.dash.t < 0.27 ? this.dash.t / 0.27 : -1, hurt: 0, dead: -1, turnRate: moving || this.move ? 40 : 15 });
     p.rig.g.position.set(p.x, p.y * SQUASH);
     p.rig.g.zIndex = p.y * SQUASH;
+    p.rig.g.scale.set(this.giant > 0 ? 1.6 : 1);
+    if (this.giant > 0) sc.glow(p.x, p.y, 80, 0xffb030, 0.7, 40);
     p.rig.g.tint = p.hurtFlash > 0 ? 0xff8090 : 0xffffff;
     sc.decals.ellipse(p.x, p.y * SQUASH, 13, 7).fill({ color: 0, alpha: 0.45 });
     sc.decals.ellipse(p.x, p.y * SQUASH, 18, 18 * SQUASH).stroke({ width: 2, color: trailColor(g.save), alpha: 0.9 });
@@ -660,7 +762,7 @@ export class Siege extends Mission {
       s.anchor.set(info.ax / info.w, info.ay / info.h);
       s.position.set(f.x, f.y * SQUASH);
       s.scale.set(flip ? -k : k, k);
-      s.tint = f.flash > 0 ? hurtTint : f.burn > 0 ? 0xffc890 : 0xffffff;
+      s.tint = f.flash > 0 ? hurtTint : this.frozen > 0 ? 0x80c8ff : f.burn > 0 ? 0xffc890 : 0xffffff;
       s.zIndex = f.y * SQUASH;
       s.alpha = 1;
       s.visible = true;
@@ -676,6 +778,16 @@ export class Siege extends Mission {
       const col = gem.v >= 8 ? 0xff70c0 : gem.v >= 3 ? 0x70ff9a : 0x60d8ff;
       sc.fx.poly([gem.x, y - r * 1.4, gem.x + r, y, gem.x, y + r * 1.4, gem.x - r, y]).fill(col);
       sc.over.circle(gem.x - r * 0.25, y - r * 0.3, r * 0.3).fill(0xffffff);
+    }
+    for (const f of this.fires) {
+      sc.decals.ellipse(f.x, f.y * SQUASH, 17, 10).fill({ color: 0xff6a10, alpha: 0.4 * Math.min(1, f.t) });
+      sc.fx.circle(f.x + Math.sin(this.time * 17 + f.x) * 6, f.y * SQUASH - 6 - ((this.time * 30 + f.y) % 14), 2.6).fill({ color: 0xffc050, alpha: Math.min(1, f.t) });
+    }
+    for (const m of this.rain?.marks ?? []) {
+      const y = m.y * SQUASH, h = m.t * 900;
+      sc.decals.ellipse(m.x, y, 60, 34).stroke({ width: 2, color: 0xffd060, alpha: 0.8 });
+      sc.fx.poly([m.x - 11, y - h - 90, m.x + 11, y - h - 90, m.x + 8, y - h - 18, m.x, y - h, m.x - 8, y - h - 18]).fill(0xfff0c8);
+      sc.fx.rect(m.x - 20, y - h - 98, 40, 8).fill(0xd8a840);
     }
     for (const o of this.hearts) {
       const x = o.x, y = o.y * SQUASH - 12 - Math.sin(this.time * 4 + o.x) * 2.5;

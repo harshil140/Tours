@@ -3,7 +3,7 @@ import { clamp } from './core.js';
 
 const KEYMAP = {
   KeyJ: 'attack', Space: 'dodge', KeyQ: 'step', ShiftLeft: 'step', ShiftRight: 'step', KeyE: 'interact', KeyF: 'interact',
-  KeyR: 'ability', KeyK: 'dagger', KeyC: 'crouch', ControlLeft: 'crouch', Tab: 'cycle', KeyX: 'cycle', KeyV: 'chainslash', Escape: 'pause', KeyP: 'pause',
+  KeyR: 'ability', KeyK: 'dagger', KeyC: 'crouch', ControlLeft: 'crouch', Tab: 'cycle', KeyX: 'cycle', KeyV: 'chainslash', KeyB: 'ult2', KeyN: 'ult3', Escape: 'pause', KeyP: 'pause',
   Backquote: 'debug',
 };
 const AIMED = new Set(['step', 'dagger']);

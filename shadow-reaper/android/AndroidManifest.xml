@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.shadowreaper" android:versionCode="28" android:versionName="3.7">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.shadowreaper" android:versionCode="29" android:versionName="3.8">
   <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="34" />
   <!-- the whole game is inside the app; the one permission is for the buzz on a kill -->
   <uses-permission android:name="android.permission.VIBRATE" />

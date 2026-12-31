@@ -20,7 +20,7 @@
   const dye = (k, t) => { const d = t && EARNED[k] && EARNED[k][t - 1] ? DYE[EARNED[k][t - 1]] : OWN[k]; [HUE[k], C[k], PAL[k]] = d; return d[3]; };
   V.draw = function (run, dt, rdt) { this.run_ = run; this.trailDye = ST[run.H.art] ? dye(run.H.art, run.dye) : null; this.dt_ = rdt; tools(this).step(rdt); return plain.draw.call(this, run, dt, rdt); };
   V.gauge = function (...a) { this.glow.draw(this, true); return plain.gauge.apply(this, a); };
-  V.pointers = function (run) { this.tarot(run); this.sands(run); this.eden(run); this.rime(run); this.thorns(run); this.spirits(run); this.gems(run); this.stars(run); this.vortexStep(run); this.rings(run); this.glow.draw(this, false); return plain.pointers.call(this, run); };
+  V.pointers = function (run) { this.warn(run); this.tarot(run); this.sands(run); this.eden(run); this.rime(run); this.thorns(run); this.spirits(run); this.gems(run); this.stars(run); this.vortexStep(run); this.rings(run); this.glow.draw(this, false); return plain.pointers.call(this, run); };
   /* ---------- the hero ---------- */
   V.piece = function (...a) { if (mine(this)) return; return plain.piece.apply(this, a); };
   V.held = function (run, ...a) { if (ST[run.H.art]) return; return plain.held.call(this, run, ...a); };
@@ -336,6 +336,17 @@
       if (Math.random() < dt * 10) this.motes(o.x, o.y - .4, 1, .15, col, { up: .3 }); }
     for (const z of run.zones) { if (z.k !== 'arcana' || z.t < 0) continue; const e = 1 - (1 - Math.min(1, z.t / .5)) ** 3, al = Math.min(.82, z.t * 3, (z.life - z.t) * 2.5), x = this.X(z.x), y = this.Y(z.y) - s * (.4 + 1.1 * e) + Math.sin(T * 2 + z.x) * s * .08;
       this.card_(x, y, s * 2.3, -Math.PI / 2 + (z.card === 'sun' ? -.12 : z.card === 'tower' ? .12 : 0), Math.max(.08, Math.abs(Math.cos(Math.PI * Math.max(0, 1 - z.t / .45) * 1.5))), z.card === 'sun' ? 0 : z.card === 'moon' ? 1 : 2, al); }
+  };
+  /* where not to stand (soldiers, and the toad's landing): drawn over every effect, in flat colour with a dark edge, nothing that glows or flashes */
+  V.warn = function (run) {
+    const s = this.s;
+    const ring = (x, y, R, w, col, al) => { const n = Math.max(16, Math.ceil(TAU * R / (s * .2))); for (let i = 0; i < n; i++) { const a = TAU * i / n, b = TAU * (i + 1) / n, ax = x + Math.cos(a) * R, ay = y + Math.sin(a) * R * .85, bx = x + Math.cos(b) * R, by = y + Math.sin(b) * R * .85; this.strip(ax, ay, Math.atan2(by - ay, bx - ax), Math.hypot(bx - ax, by - ay) * 1.2 + 1, w, col, al, 0); } };
+    for (const z of run.zones) { if (z.k !== 'mark' || z.fell || (z.of && !z.clear)) continue; const x = this.X(z.x), y = this.Y(z.y), q = Math.min(1, z.t / z.wait), al = Math.min(1, z.t * 8), R = z.r * s;
+      this.pic('disc', x, y, z.r * .58, { c: [.45, .02, .06], alpha: .3 * al, sy: .85 });
+      ring(x, y, R, s * .2, [.06, 0, .02], .85 * al); ring(x, y, R, s * .1, [.92, .2, .18], al);
+      ring(x, y, R * q, s * .07, [.92, .55, .4], .8 * al);   /* closes outwards: when it meets the edge, it lands */
+      for (const a of [Math.PI / 4, -Math.PI / 4]) { this.strip(x - Math.cos(a) * s * .24, y - Math.sin(a) * s * .24, a, s * .48, s * .18, [.06, 0, .02], .8 * al, 0); this.strip(x - Math.cos(a) * s * .2, y - Math.sin(a) * s * .2, a, s * .4, s * .09, [.92, .2, .18], al, 0); } }
+    for (const f of run.foes) { if (!f.leap || f.dead) continue; const x = this.X(f.x), y = this.Y(f.y); ring(x, y, s * .45, s * .08, [.92, .2, .18], .9); }
   };
   /* petals that drift off the fans */
   V.leaf_ = function (x, y, n, a) { if (this.calm) n = Math.ceil(n / 2); for (let i = 0; i < n; i++) { const b = a + rand(-1.2, 1.2) + (n > 12 ? i * TAU / n : 0), v = rand(1.6, 3.6); this.bit(i % 3 ? 'petal' : 'spark', x + rand(-.3, .3), y + rand(-.3, .3), { c: i % 2 ? [.82, .55, 1] : [1, .72, .92], vx: Math.cos(b) * v, vy: Math.sin(b) * v * .8 - .3, drag: 2.2, size: rand(.2, .42), end: 0, life: rand(.5, .95), add: .7, spin: rand(-7, 7) }); } };

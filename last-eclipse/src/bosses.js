@@ -39,7 +39,7 @@
         case 'thorns': this.zones.push({ k: 'shock', of: f, x: f.x, y: f.y, r: .5, v: hot ? 3.1 : 2.6, max: 8.5, wait: .7, t: 0, dmg: 16, wood: 1, gaps: this.gaps(hot ? 3 : 4, a), gw: hot ? .36 : .42 }); if (hot) this.zones.push({ k: 'shock', of: f, x: f.x, y: f.y, r: .5, v: 3.1, max: 8.5, wait: 1.75, t: 0, dmg: 16, wood: 1, gaps: this.gaps(3, a + .9), gw: .36 }); break;
         case 'call': round(hot ? 12 : 9, 1.8, (b, i, x, y) => this.spawn(hot && i % 3 === 0 ? 'hound' : 'hoodling', x, y)); break;
         /* the Marsh King */
-        case 'leap': f.do = { k, t: 0, stage: 0, left: hot ? 3 : 1 }; break;
+        case 'leap': f.do = { k, t: 0, stage: 0, left: hot ? 2 : 1 }; break;
         case 'tongue': f.do = { k, t: 0, wait: hot ? .6 : .8, a, left: hot ? 3 : 1 }; this.lane(f, a, 6.4, .42, f.do.wait, 13, 'tongue'); break;
         case 'bubbles': round(hot ? 12 : 8, 1, b => this.dart(f.x + Math.cos(b) * .8, f.y - .5 + Math.sin(b) * .6, b + (hot ? .3 : 0), 1.5, 10, 'bubble')); break;
         case 'rain': mark(this.x, this.y, 1.05, 1.05, 11, { bog: 1 }); for (let i = 0; i < (hot ? 11 : 7); i++) { const b = this.rnd() * TAU, r = 1.3 + this.rnd() * 2.6; mark(this.x + Math.cos(b) * r, this.y + Math.sin(b) * r, .8 + this.rnd() * .35, 1.1 + i * .12, 11, { bog: 1 }); } break;
@@ -64,8 +64,8 @@
       if (q.k === 'tongue') { f.atk = .9; if (q.t >= q.wait + .28) { if (again()) this.lane(f, q.a, 6.4, .42, q.wait, 13, 'tongue'); } return; }
       if (q.k === 'leap') {
         if (q.stage === 0) { f.pose = 4; if (q.t > .42) { q.stage = 1; q.t = 0; q.x = f.x; q.y = f.y; this.say('jump', { x: f.x, y: f.y }); } return; }
-        if (q.stage === 1) { const D = f.rage ? .85 : 1, u = q.t / D; f.pose = 5; if (u < .5) { q.gx = this.x + this.ix * .5; q.gy = this.y + this.iy * .5; } else if (!q.mark) { q.mark = { k: 'mark', of: f, x: q.gx, y: q.gy, r: 1.65, t: 0, wait: D * .5, dmg: 0, soft: 1 }; this.zones.push(q.mark); } const e = u * u * (3 - 2 * u); f.x = q.x + (q.gx - q.x) * e; f.y = q.y + (q.gy - q.y) * e; f.z = Math.sin(Math.min(1, u) * Math.PI) * 3.4;
-          if (u >= 1) { f.z = 0; q.mark = null; q.stage = 2; q.t = 0; this.say('land', { x: f.x, y: f.y, r: 1.65 }); if (Math.hypot(this.x - f.x, this.y - f.y) < 1.7) this.hurt(17); if (f.rage) this.zones.push({ k: 'shock', of: f, x: f.x, y: f.y, r: 1.2, v: 3, max: 4.6, wait: 0, t: 0, dmg: 13, gaps: this.gaps(4, Math.atan2(this.y - f.y, this.x - f.x)), gw: .45 }); } return; }
+        if (q.stage === 1) { const D = f.rage ? 1.35 : 1.55, u = q.t / D; f.pose = 5; if (u < .2) { q.gx = this.x; q.gy = this.y; } else if (!q.mark) { q.mark = { k: 'mark', of: f, x: q.gx, y: q.gy, r: 1.3, t: 0, wait: D * .8, dmg: 0, soft: 1, clear: 1 }; this.zones.push(q.mark); } const e = u * u * (3 - 2 * u); f.x = q.x + (q.gx - q.x) * e; f.y = q.y + (q.gy - q.y) * e; f.z = Math.sin(Math.min(1, u) * Math.PI) * 3.4;
+          if (u >= 1) { f.z = 0; q.mark = null; q.stage = 2; q.t = 0; this.say('land', { x: f.x, y: f.y, r: 1.3 }); if (Math.hypot(this.x - f.x, this.y - f.y) < 1.3) this.hurt(14); if (f.rage) this.zones.push({ k: 'shock', of: f, x: f.x, y: f.y, r: 1.2, v: 2.6, max: 4.6, wait: .7, t: 0, dmg: 11, gaps: this.gaps(4, Math.atan2(this.y - f.y, this.x - f.x)), gw: .45 }); } return; }
         f.pose = 6; if (q.t > .4) { f.pose = 0; if (!again()) f.tired = .9; } return;
       }
       f.atk = .5; if (q.t >= q.wait) f.do = null;

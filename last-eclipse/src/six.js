@@ -341,17 +341,6 @@
       this.card_(x, y, s * .86, -Math.PI / 2 + Math.cos(o.a) * .45, .55 + .45 * Math.abs(Math.cos(o.t * 9 + o.i)), o.suit, al);
       if (Math.random() < dt * 10) this.motes(o.x, o.y - .4, 1, .15, col, { up: .3 }); }
   };
-  /* where not to stand (soldiers, and the toad's landing): drawn over every effect, in flat colour with a dark edge, nothing that glows or flashes */
-  V.warn = function (run) {
-    const s = this.s;
-    const ring = (x, y, R, w, col, al) => { const n = Math.max(16, Math.ceil(TAU * R / (s * .2))); for (let i = 0; i < n; i++) { const a = TAU * i / n, b = TAU * (i + 1) / n, ax = x + Math.cos(a) * R, ay = y + Math.sin(a) * R * .85, bx = x + Math.cos(b) * R, by = y + Math.sin(b) * R * .85; this.strip(ax, ay, Math.atan2(by - ay, bx - ax), Math.hypot(bx - ax, by - ay) * 1.2 + 1, w, col, al, 0); } };
-    for (const z of run.zones) { if (z.k !== 'mark' || z.fell || (z.of && !z.clear)) continue; const x = this.X(z.x), y = this.Y(z.y), q = Math.min(1, z.t / z.wait), al = Math.min(1, z.t * 8), R = z.r * s;
-      this.pic('disc', x, y, z.r * .58, { c: [.45, .02, .06], alpha: .3 * al, sy: .85 });
-      ring(x, y, R, s * .2, [.06, 0, .02], .85 * al); ring(x, y, R, s * .1, [.92, .2, .18], al);
-      ring(x, y, R * q, s * .07, [.92, .55, .4], .8 * al);   /* closes outwards: when it meets the edge, it lands */
-      for (const a of [Math.PI / 4, -Math.PI / 4]) { this.strip(x - Math.cos(a) * s * .24, y - Math.sin(a) * s * .24, a, s * .48, s * .18, [.06, 0, .02], .8 * al, 0); this.strip(x - Math.cos(a) * s * .2, y - Math.sin(a) * s * .2, a, s * .4, s * .09, [.92, .2, .18], al, 0); } }
-    for (const f of run.foes) { if (!f.leap || f.dead) continue; const x = this.X(f.x), y = this.Y(f.y); ring(x, y, s * .45, s * .08, [.92, .2, .18], .9); }
-  };
   /* a slim staff of red and gold; golden waves; the wheel it makes when it spins */
   V.rodline = function (x0, y0, x1, y1, w, al) {
     const a = Math.atan2(y1 - y0, x1 - x0), L = Math.hypot(x1 - x0, y1 - y0), ux = Math.cos(a), uy = Math.sin(a), seg = (d, l, wide, c, al_) => this.strip(x0 + ux * d, y0 + uy * d, a, l, wide, c, al_, 0);

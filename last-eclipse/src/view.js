@@ -341,6 +341,13 @@
       if (this.lash && this.lash.f === f) { const L = this.lash; L.t += dt; const q = L.t / .3, out = q < .45 ? ease(q / .45) : 1 - (q - .45) / .55; if (q >= 1) this.lash = null; else { const mx = x + Math.cos(L.a) * s * .7, my = y - s * .85 + Math.sin(L.a) * s * .4, tx = this.X(f.x + Math.cos(L.a) * L.len * out), ty = this.Y(f.y + Math.sin(L.a) * L.len * out) - s * .15, A = Math.atan2(ty - my, tx - mx), l = Math.hypot(tx - mx, ty - my); this.strip(mx, my, A, l, s * .27, [.36, .08, .16], .95); this.strip(mx, my, A, l, s * .19, [.95, .42, .52], 1); this.pic('dot', tx, ty, .27, { c: [.36, .08, .16] }); this.pic('dot', tx, ty, .22, { c: [1, .5, .6] }); } }
     }
     /* a plain band from a point: length and width in pixels */
+    /* a smooth ribbon along a curve: at(u) gives the point, width(u) its breadth, alpha(u) its strength, u from 0 to 1; the joints share their corners, so no seam shows. soft: the whole breadth fades out to the edges */
+    ribbon(n, at, width, c, alpha, add, soft) {
+      const p = PIC.beam, q = soft ? [p[0] + 60, p[1], 8, p[3]] : [p[0] + 60, p[1] + p[3] / 2 - 1, 8, 2]; this.gl.color(...c); let prev = null;
+      const P = []; for (let i = 0; i <= n; i++) P.push(at(i / n));
+      for (let i = 0; i <= n; i++) { const a = P[Math.max(0, i - 1)], b = P[Math.min(n, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, u = i / n, w = Math.max(0, width(u)) / 2, m = P[i], now = [[m[0] - dy / l * w, m[1] + dx / l * w], [m[0] + dy / l * w, m[1] - dx / l * w], Math.max(0, alpha(u))];
+        if (prev) this.gl.quad(1, q, [prev[0], now[0], now[1], prev[1]], [prev[2], now[2], now[2], prev[2]], add || 0); prev = now; }
+    }
     strip(x, y, a, l, w, c, alpha, add) { const p = PIC.beam; this.gl.color(...c); this.gl.pic(1, [p[0] + 60, p[1] + p[3] / 2 - 1, 8, 2, 0, 1], x, y, l / 8, w / 2, a, alpha, add || 0); }
     /* what the great ones announce and do on the ground */
     threat(z, run, x, y, T, s, low) {

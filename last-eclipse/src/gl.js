@@ -66,6 +66,11 @@
       else { const e = this.lean; f[k] = x + x0 + e; f[k + 18] = x + x0; f[k + 1] = f[k + 7] = y + y0; f[k + 6] = x + x1 + e; f[k + 12] = x + x1; f[k + 13] = f[k + 19] = y + y1; }
       f[k + 2] = f[k + 20] = u0; f[k + 3] = f[k + 9] = v0; f[k + 8] = f[k + 14] = u1; f[k + 15] = f[k + 21] = v1; for (let i = 4; i < 24; i += 6) { I[k + i] = col; I[k + i + 1] = ex; }
     }
+    /* any four corners, each as strong as it likes: what ribbons are made of. P: [x, y] x 4 (along one edge, then back along the other); a: how strong at each corner; q: the patch of the sheet, whose top and bottom lie on the two edges */
+    quad(sheet, q, P, a, add) {
+      if (this.n >= this.max) this.flush(); const T = this.tex[sheet], u0 = q[0] * T[0], u1 = (q[0] + q[2]) * T[0], v0 = q[1] * T[1], v1 = (q[1] + q[3]) * T[1], f = this.f, I = this.i, dim = add ? 1 - .4 * Math.min(1, add) : 1, ex = (sheet | ((add || 0) * 255 | 0) << 8 | this.pal << 24) >>> 0; const k = this.n++ * 24;
+      for (let i = 0; i < 4; i++) { const o = k + i * 6; f[o] = P[i][0]; f[o + 1] = P[i][1]; f[o + 2] = i === 1 || i === 2 ? u1 : u0; f[o + 3] = i < 2 ? v0 : v1; I[o + 4] = (this.c | (Math.max(0, Math.min(255, a[i] * dim * 255)) | 0) << 24) >>> 0; I[o + 5] = ex; }
+    }
     flush() { if (!this.n) return; const g = this.g, { p, u } = this.P; g.useProgram(p); g.bindVertexArray(this.vao); g.bindBuffer(g.ARRAY_BUFFER, this.vb); g.bufferSubData(g.ARRAY_BUFFER, 0, this.f, 0, this.n * 24); g.uniform2f(u.s, this.w, this.h); g.uniform1i(u.a, 0); g.uniform1i(u.b, 1); g.uniform1i(u.g, 2); g.uniform1i(u.h, 4); g.uniform1i(u.z, 5); g.uniform1i(u.pt, 11); g.uniform3fv(u['pal[0]'], LE.PALS); g.drawElements(g.TRIANGLES, this.n * 6, g.UNSIGNED_SHORT, 0); this.n = 0; }
   }
   LE.GL = GL;

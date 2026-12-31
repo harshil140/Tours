@@ -104,3 +104,4 @@ The hidden `kusari` became the Crimson Chain Sickle, a seventh shown weapon (war
 - 0.63: soldier danger marks (and the toad's landing, `clear`) drawn over effects by `V.warn`; toad leap slower to land; star cost 1/2/3 by row, sky reset once (`save.sky2`).
 - 0.65/0.66: `celestial` (hammer class): slim staff with the blades' swing (style 'pole', mesh `ruyi`), golden waves (own_ art 'celestial'), zones 'pole'/'wheel', `gear.twenty`. The player disliked the first thick, giant staff.
 - 0.67: engine gained `GL.quad` and `View.ribbon` (smooth tapered curves); `riftfang` (assassin): zones 'ink'/'gash'/'snake'/'coil', rune circle drawn via `V.tally`, `gear.twentyone`.
+- 0.68: polish pass: `V.night_life` (fireflies, leaves; off when calm), rune circle on the Ready screen, corona on the title, panel and button trim (end of style.css).

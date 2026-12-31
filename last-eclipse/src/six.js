@@ -20,7 +20,7 @@
   const dye = (k, t) => { const d = t && EARNED[k] && EARNED[k][t - 1] ? DYE[EARNED[k][t - 1]] : OWN[k]; [HUE[k], C[k], PAL[k]] = d; return d[3]; };
   V.draw = function (run, dt, rdt) { this.run_ = run; this.trailDye = ST[run.H.art] ? dye(run.H.art, run.dye) : null; this.dt_ = rdt; tools(this).step(rdt); return plain.draw.call(this, run, dt, rdt); };
   V.gauge = function (...a) { this.glow.draw(this, true); return plain.gauge.apply(this, a); };
-  V.pointers = function (run) { this.riftfang(run); this.celestial(run); this.warn(run); this.tarot(run); this.sands(run); this.eden(run); this.rime(run); this.thorns(run); this.spirits(run); this.gems(run); this.stars(run); this.vortexStep(run); this.rings(run); this.glow.draw(this, false); return plain.pointers.call(this, run); };
+  V.pointers = function (run) { this.night_life(run); this.riftfang(run); this.celestial(run); this.warn(run); this.tarot(run); this.sands(run); this.eden(run); this.rime(run); this.thorns(run); this.spirits(run); this.gems(run); this.stars(run); this.vortexStep(run); this.rings(run); this.glow.draw(this, false); return plain.pointers.call(this, run); };
   /* ---------- the hero ---------- */
   V.piece = function (...a) { if (mine(this)) return; return plain.piece.apply(this, a); };
   V.held = function (run, ...a) { if (ST[run.H.art]) return; return plain.held.call(this, run, ...a); };
@@ -410,6 +410,14 @@
       for (let i = 0; i < 6; i++) { const p = at(i * TAU / 6 - T * .16, 1.09); this.pic('glow', p[0], p[1], .2, { c: PALE_, add: .8, alpha: .5 }); }
     }
     return tallied.call(this, run, c);
+  };
+  /* the night lives: fireflies wander over the ground, and now and then a leaf sails past. Fixed to the land, so they slide by as the hero walks; small and dim, and none of it when effects are calm */
+  V.night_life = function (run) {
+    if (this.calm) return; const s = this.s, T = this.time, W = 14, H = 22, wrap = (v, m) => ((v % m) + m) % m;
+    for (let i = 0; i < 16; i++) { const x = run.x - W / 2 + wrap(i * 5.17 + Math.sin(T * .23 + i) * 1.3 - run.x, W), y = run.y - H / 2 + wrap(i * 8.63 + Math.cos(T * .19 + i * 2) * 1.1 - T * .12 - run.y, H), k = .5 + .5 * Math.sin(T * (.7 + (i % 5) * .13) + i * 2.6), c = i % 3 ? [.72, 1, .55] : [.6, .82, 1];
+      this.pic('glow', this.X(x), this.Y(y), .46, { c, add: 1, alpha: .5 * k * k }); this.pic('glow', this.X(x), this.Y(y), .13, { c: [1, 1, .86], add: .8, alpha: .8 * k }); }
+    for (let i = 0; i < 5; i++) { const u = wrap(T * (.05 + i * .006) + i * .37, 1), x = run.x - W / 2 + wrap(i * 3.9 + u * 6 - run.x, W), y = run.y - H / 2 + wrap(i * 7.1 + u * 4 + Math.sin(u * 14 + i) * .5 - run.y, H);
+      this.pic('petal', this.X(x), this.Y(y), .55, { c: [[.62, .5, 1], [1, .6, .8], [.5, .85, .75]][i % 3], a: T * .7 + i + Math.sin(u * 20), alpha: .5 * Math.min(1, u * 6, (1 - u) * 6) }); }
   };
   /* petals that drift off the fans */
   V.leaf_ = function (x, y, n, a) { if (this.calm) n = Math.ceil(n / 2); for (let i = 0; i < n; i++) { const b = a + rand(-1.2, 1.2) + (n > 12 ? i * TAU / n : 0), v = rand(1.6, 3.6); this.bit(i % 3 ? 'petal' : 'spark', x + rand(-.3, .3), y + rand(-.3, .3), { c: i % 2 ? [.82, .55, 1] : [1, .72, .92], vx: Math.cos(b) * v, vy: Math.sin(b) * v * .8 - .3, drag: 2.2, size: rand(.2, .42), end: 0, life: rand(.5, .95), add: .7, spin: rand(-7, 7) }); } };

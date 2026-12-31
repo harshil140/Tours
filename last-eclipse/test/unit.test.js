@@ -143,3 +143,11 @@ test('the fusions with an ultimate of their own run by themselves and unleash it
     let sup = 0; for (let i = 0; i < 600; i++) { r.step(1 / 60); r.choice = null; sup += r.events.filter(e => e.k === 'super').length; r.events.length = 0; } assert.ok(sup >= 1 && r.damage[id] > 0, id);
   }
 });
+
+test('the temple has its own folk and its seals work', () => {
+  LE.map = 1; try {
+    const r = new LE.Run({ seed: 3 }); r.director = () => {}; r.foes.length = 0;
+    assert.equal(r.spawn('hoodling', 9, 9).type, 'vine'); const g = r.spawn('brute', 9, -9); assert.equal(g.type, 'guard'); r.kill(g, {}); assert.equal(r.foes.filter(f => f.type === 'chip').length, 2);
+    const q = LE.seal(0, 0); r.foes.length = 0; r.x = q.x; r.y = q.y; for (let i = 0; i < 120; i++) r.step(1 / 60); assert.ok(r.ward > r.t); const hp = r.hp; r.inv = 0; r.hurt(50); assert.equal(r.hp, hp); for (let i = 0; i < 200; i++) r.step(1 / 60); assert.ok(!r.sealAt, 'it rests');
+  } finally { LE.map = 0; }
+});

@@ -3,12 +3,14 @@
 (function (LE) {
   const TAU = Math.PI * 2, { FOES, MARKS, ELEMENT, SHEETS } = LE, PIC = SHEETS.pic, CAST = SHEETS.cast, rgb = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16) / 255), COL = {}, col = h => COL[h] || (COL[h] = rgb(h)), rand = (a, b) => a + Math.random() * (b - a), ease = q => 1 - (1 - q) * (1 - q), clamp = (v, a, b) => v < a ? a : v > b ? b : v;
   /* the clever foes wear the figure of another, in their own colour and size */
+  /* the temple's creatures and plants lie below the wood's pictures on the second sheet (setMap) */
+  { const F = LE.TEMPLEFOES, down = LE.SEALY = 2004; for (const k in F) CAST[k] = { ...F[k], tex: 1, f: F[k].f.map(l => l.map(q => [q[0] + 2048, q[1] + down, ...q.slice(2)])) }; CAST.creeper = CAST.vine; CAST.puff = CAST.wisp; CAST.chip = CAST.guard; }
   for (const k in FOES) if (FOES[k].as) CAST[k] = CAST[FOES[k].as];
   /* the light of the hours: dusk, evening, night, eclipse */
   const TONE = [[0, [1.02, .95, .86], .1], [150, [.93, .86, .98], .24], [300, [.7, .8, 1.02], .42], [430, [.66, .66, 1.0], .5], [480, [.74, .5, .86], .62]];
-  const DUST = { pouncer: '#ff9a7a', warden: '#8fc4ff', brood: '#8ee05a', sprout: '#a8f07a', glimmer: '#ffd866', hoodling: '#b89af0', hound: '#7ff0e8', moth: '#d89aff', gloomcap: '#8ff0e8', cinder: '#ffb060', brute: '#a8e080', stag: '#a8f0a0', king: '#8fe08a', queen: '#ffd890' }, TALL = { pouncer: 1.1, warden: 1.2, brood: 1.35, sprout: .75, glimmer: 1.35, hoodling: 1.2, hound: .95, moth: 1.25, gloomcap: 1.1, cinder: 1.2, brute: 1.65, stag: 2.9, king: 1.9, queen: 2.8 };
+  const DUST = { pouncer: '#ff9a7a', warden: '#8fc4ff', brood: '#8ee05a', sprout: '#a8f07a', glimmer: '#ffd866', vine: '#a8f07a', creeper: '#ff9ac0', monkey: '#b8c8f0', wisp: '#a0fff0', puff: '#a0fff0', guard: '#c8d4e8', chip: '#c8d4e8', hoodling: '#b89af0', hound: '#7ff0e8', moth: '#d89aff', gloomcap: '#8ff0e8', cinder: '#ffb060', brute: '#a8e080', stag: '#a8f0a0', king: '#8fe08a', queen: '#ffd890' }, TALL = { pouncer: 1.1, warden: 1.2, brood: 1.35, sprout: .75, glimmer: 1.35, vine: 1, creeper: 1.15, monkey: 1, wisp: 1.2, puff: 1.2, guard: 1.65, chip: 1, hoodling: 1.2, hound: .95, moth: 1.25, gloomcap: 1.1, cinder: 1.2, brute: 1.65, stag: 2.9, king: 1.9, queen: 2.8 };
   const MG = LE.MAGIC, HALF = { cut: 200, wave: 190, blast: 180, ring: 190, hit: 130, edge: 306, rim: 306, crest: 306, bolt: 306, comet: 230, fog: 190, vortex: 230, eyering: 230, crack: 220, rune: 260 }, FR = { cut: 10, wave: 6, blast: 11, ring: 10, hit: 7, edge: 8 }, PALN = Object.fromEntries(Object.keys(LE.PAL).map((k, i) => [k, i])), MINE = { ember: 'fire', storm: 'storm', moon: 'moon', dawn: 'star', wood: 'wind', marsh: 'poison', knives: 'shadow' };
-  const SOUL = { hoodling: 'moon', hound: 'ice', moth: 'shadow', gloomcap: 'ice', cinder: 'fire', brute: 'poison', stag: 'poison', king: 'poison', queen: 'star' };
+  const SOUL = { vine: 'poison', creeper: 'poison', monkey: 'moon', wisp: 'ice', puff: 'ice', guard: 'ice', chip: 'ice', hoodling: 'moon', hound: 'ice', moth: 'shadow', gloomcap: 'ice', cinder: 'fire', brute: 'poison', stag: 'poison', king: 'poison', queen: 'star' };
   /* trees: half width and height of what they cover; how far they sway; how they shine */
   const BIG = { oak1: [1.3, 2.4], oak2: [1.05, 2], oak3: [1.15, 2.2], ember: [1, 1.9], blossom1: [1.2, 2.1], blossom2: [.95, 1.7], willow1: [1.2, 2.3], willow2: [1, 1.9], pine1: [.85, 2], pine2: [.7, 1.6], pine3: [.75, 1.8], shroom1: [.7, 1.5], shroom2: [.6, 1.2] }, SWAY = { t_palm1: .03, t_palm2: .03, t_leaf1: .045, t_leaf2: .045, t_leaf3: .05, t_fern: .05, t_fern1: .05, t_tuft: .07, t_bells: .06, t_jtree1: .02, t_jtree2: .02, oak1: .035, oak2: .035, oak3: .035, ember: .035, blossom1: .035, blossom2: .035, willow1: .05, willow2: .05, pine1: .028, pine2: .028, pine3: .028, fern1: .05, fern2: .05, bells1: .06, bells2: .06, tuft1: .07, tuft2: .07, bush1: .02, bush2: .02, bush3: .02 };
   const GLOW = { t_bells: [[.3, 1, .8], .3, .8, .28], t_lantern: [[.35, 1, .8], .75, 1.6, .34], t_stupa: [[.35, 1, .8], .65, 1.1, .26], t_gate: [[.35, 1, .8], 1.45, 1.1, .22], lamp: [[1, .72, .34], .98, 1.7, .42], rune: [[.45, .85, 1], .55, 1, .26], gate: [[.5, .8, 1], 1.4, 1.9, .26], caps: [[.35, .95, 1], .18, .7, .3], shroom1: [[.25, .8, 1], .75, 1.7, .3], shroom2: [[.75, .35, 1], .6, 1.5, .3], bells1: [[.3, .85, 1], .3, .75, .34], bells2: [[.75, .4, 1], .3, .75, .34], crystal1: [[.55, .3, 1], .4, 1.1, .36], crystal2: [[.55, .3, 1], .28, .8, .32], log: [[.35, .95, 1], .2, .6, .2] }, FALLS = { blossom1: [1, .78, .92], blossom2: [1, .78, .92], oak3: [.7, .42, .95], ember: [1, .55, .25] };
@@ -21,8 +23,17 @@
     /* which land lies under the hero: its three grounds, and for the temple its plants and ruins, laid below the wood's on the same sheet */
     setMap(m) {
       const o = LE.IMG, gl = this.gl; if ((this.map || 0) === m) return; this.map = m;
-      if (m) { const c = document.createElement('canvas'); c.width = o.sheet1.width; c.height = o.sheet1.height + o.temple.height; const x = c.getContext('2d'); x.drawImage(o.sheet1, 0, 0); x.drawImage(o.temple, 0, o.sheet1.height); for (const k in LE.TEMPLE) { const q = LE.TEMPLE[k]; PIC[k] = [q[0], q[1] + o.sheet1.height, ...q.slice(2)]; } gl.load(1, c); } else gl.load(1, o.sheet1);
+      if (m) { const c = document.createElement('canvas'); c.width = o.sheet1.width; c.height = o.sheet1.height + Math.max(o.temple.height, o.temple_foes.height); const x = c.getContext('2d'); x.drawImage(o.sheet1, 0, 0); x.drawImage(o.temple, 0, o.sheet1.height); x.drawImage(o.temple_foes, 2048, o.sheet1.height); for (const k in LE.TEMPLE) { const q = LE.TEMPLE[k]; PIC[k] = [q[0], q[1] + o.sheet1.height, ...q.slice(2)]; } gl.load(1, c); } else gl.load(1, o.sheet1);
       gl.load(3, m ? o.g_moss : o.g_grass, true); gl.load(6, m ? o.g_pool : o.g_heath, true); gl.load(7, m ? o.g_paving : o.g_stone, true); gl.mapo = null;
+    }
+    /* the seals in the floor: a faint ring, brighter as it wakes, dim while it rests */
+    seals(run) {
+      const C = LE.SEALCELL, T = this.time, s = this.s; for (let i = Math.floor((this.cx - 9) / C); i <= Math.floor((this.cx + 9) / C); i++) for (let j = Math.floor((this.cy - 14) / C); j <= Math.floor((this.cy + 14) / C); j++) {
+        const q = LE.seal(i, j), S = LE.SEALS[q.kind], rest = (run.spent || {})[q.key] > run.t, a = run.sealAt && run.sealAt.key === q.key ? run.sealAt.t / LE.SEAL.wake : 0, x = this.X(q.x), y = this.Y(q.y);
+        this.magic('rune', x, y, LE.SEAL.r * 1.15, S.pal, { sq: .8, a: T * (.15 + a * 1.2), alpha: rest ? .12 : .46 + .34 * a, add: .4 });
+        if (a) this.magic('ring4', x, y, LE.SEAL.r * (1.5 - .45 * a), S.pal, { sq: .8, alpha: .25 + .4 * a, add: .4 });
+      }
+      if (run.ward > run.t) this.magic('ring5', this.X(run.x), this.Y(run.y) - s * .4, .85, 'moon', { a: T, alpha: Math.min(1, (run.ward - run.t) * 2) * .4, add: .5 });
     }
     images(o) { this.gl.load(0, o.sheet0); this.gl.load(1, o.sheet1); this.gl.load(5, o.magic); this.gl.load(11, o.paint); this.gl.load(3, o.g_grass, true); this.gl.load(6, o.g_heath, true); this.gl.load(7, o.g_stone, true); this.letters(); }
     /* one shape of magic. r: its half width in tiles; pal: the element; sq: it lies on the ground */
@@ -116,6 +127,8 @@
         case 'spike': if (this.ice.length < 90) this.ice.push({ icy: 1, rock: 1, x: e.x, y: e.y, size: (e.last ? 1.05 : .72) * rand(.85, 1.15), t: 0, life: .75 + rand(0, .25), k: 'o_spike' + (Math.random() < .5 ? 'a' : 'b'), flip: Math.random() < .5 }); this.light(e.x, e.y, 1.2, 'fire', .4, .5); if (e.n % 2) this.crack(e.x, e.y, .8, 'star', 1.1); this.sparks(e.x, e.y - .1, 3, 'star', 1.6, { up: 1.5 }); if (e.last) this.cast_('ring', e.x, e.y, .9, 'star', .35, { low: 1, sq: .84 }); break;
         case 'roots': this.h.up = .45; break; case 'storm': this.h.up = .5; this.light(run.x, run.y, 2.6, 'storm', .6); this.cast_('ring', run.x, run.y, 1.9, 'storm', .5, { low: 1, sq: .84 }); break;
         /* the weapons' own ways */
+        case 'seal': { const S = LE.SEALS[e.kind], p = S.pal, r = e.kind === 'wave' ? S.r : 2.2; for (let i = 0; i < 3; i++) this.cast_('ring', e.x, e.y, r * (.5 + i * .25), p, .8, { low: 1, sq: .8, wait: i * .12, alpha: .55 }); this.cast_('rune', e.x, e.y, 1.8, p, 1.1, { low: 1, sq: .8, spin: 1.4, still: 1, alpha: .6 }); this.sparks(e.x, e.y - .3, 14, p, 2, { up: 1.6 }); break; }
+        case 'grip': this.cast_('ring', e.x, e.y, .8, 'poison', .6, { low: 1, sq: .6, alpha: .7 }); this.sparks(e.x, e.y, 6, 'poison', 1.4, { up: .6 }); break;
         case 'bloodmoon': this.cast_('rune', run.x, run.y, 2.6, 'shadow', 1.6, { low: 1, sq: .84, spin: -1, still: 1, me: 1 }); this.cast_('ring', run.x, run.y, 3, 'shadow', .7, { low: 1, sq: .84 }); this.light(run.x, run.y, 4, 'shadow', .8, .6); break;
         case 'sign': { const p = e.art === 'greatsword' ? 'snow' : PALE[e.el] || 'star'; this.h.up = this.set === 'bow' ? 0 : .3; this.cast_('rune', run.x, run.y, 1.7, p, .8, { low: 1, sq: .84, spin: 2, still: 1, me: 1 }); this.cast_('ring', run.x, run.y, 1.5, p, .4, { low: 1, sq: .84 }); this.sparks(run.x, run.y - .4, 10, p, 2.4, { up: 1.5 }); break; }
         case 'spark_': this.cast_('hit', e.x, e.y - .35, .75, 'storm', .24, { a: rand(0, 6), add: .8 }); break;
@@ -166,6 +179,7 @@
       if (this.map && Math.random() < dt * 9) { const x = this.cx + (Math.random() - .5) * this.W / s, y = this.cy + (Math.random() - .5) * this.H / s; if (LE.heath(x, y) > .7) this.cast_('ring', x, y, rand(.25, .5), 'ice', rand(.9, 1.4), { low: 1, sq: .6, alpha: .2 }); }
       /* on the ground */
       for (const d of this.floor) { d.t += run_dt; const a = Math.min(1, (d.life - d.t) / (d.life * .5)) * (d.alpha || 1); if (a > 0) { if (d.mg) { this.magic(d.mg, this.X(d.x), this.Y(d.y), d.r * (.6 + .4 * ease(Math.min(1, d.t * 7))), d.pal, { a: d.a, alpha: a * a * .8, sq: .84, add: .4 }); } else this.pic(d.k, this.X(d.x), this.Y(d.y), d.size, { c: d.c, alpha: a, add: d.add, a: d.a, sy: .86 }); } } this.floor = this.floor.filter(d => d.t < d.life);
+      if (this.map) this.seals(run);
       for (const z of run.zones) this.zone(z, run, true); this.shrine(run); for (const p of this.P) if (p.low) this.part(p, run_dt);
       for (const g of run.gems) if (inside(g.x, g.y)) this.gem(g);
       this.pic('shadow', this.X(run.x), this.Y(run.y) + 1, .4, { c: K, alpha: .55, sy: .55 }); this.tally(run, warm); this.gauge(run, warm); /* the ring of ticks round the feet fills as foes fall */ for (const f of run.foes) if (inside(f.x, f.y)) { const r = f.F.fly ? f.r * .7 : f.r * .95; this.pic('shadow', this.X(f.x), this.Y(f.y) + 1, r, { c: K, alpha: f.F.fly ? .2 : .45, sy: .5 }); if (f.elite) { const m = col((MARKS[f.mark] || {}).c || '#ffffff'); this.pic('halo', this.X(f.x), this.Y(f.y), .52 * (1 + .06 * Math.sin(T * 4)), { c: m, add: 1, alpha: .75, sy: .7 }); } }
@@ -182,7 +196,7 @@
     }
     cast(name, face, frame, x, y, size, o = {}) {
       if (!CAST[name]) name = 'hoodling';
-      const C = CAST[name]; let a = ((face * 180 / Math.PI) % 360 + 540) % 360 - 180, flip = false; if (Math.abs(a) > 90) { flip = true; a = a > 0 ? 180 - a : -180 - a; } const row = clamp(Math.round((90 - a) / 45), 0, 4), l = C.f[row], q = l[Math.min(l.length - 1, frame)], u = this.s / C.ppt * size; this.gl.color(...(o.c || this.body)); this.gl.pic(0, q, x, y, u * (flip ? -1 : 1) * (o.sx || 1), u * (o.sy || 1), o.a || 0, o.alpha === undefined ? 1 : o.alpha, o.add || 0, o.white || 0);
+      const C = CAST[name]; let a = ((face * 180 / Math.PI) % 360 + 540) % 360 - 180, flip = false; if (Math.abs(a) > 90) { flip = true; a = a > 0 ? 180 - a : -180 - a; } const row = clamp(Math.round((90 - a) / 45), 0, 4), l = C.f[row], q = l[Math.min(l.length - 1, frame)], u = this.s / C.ppt * size; this.gl.color(...(o.c || this.body)); this.gl.pic(C.tex || 0, q, x, y, u * (flip ? -1 : 1) * (o.sx || 1), u * (o.sy || 1), o.a || 0, o.alpha === undefined ? 1 : o.alpha, o.add || 0, o.white || 0);
     }
     phase(o, step) { const v = (this.ph.get(o) || Math.random() * 8) + step; this.ph.set(o, v); return v; }
     /* the hero in two layers: the legs go where the thumb leads, the upper body strikes where the foe is */
@@ -267,7 +281,7 @@
     /* the light comes from the left: everything that stands throws a shadow of its own shape to the right, flat on the ground */
     shade(o) {
       const s = this.s; if (o.me) { if (this.again && !(this.run_.over === 'lost')) { const [leg, legs, up, face, x, y] = this.again[0]; this.gl.lean = s * .9; for (const [k, a] of [[leg, legs], [up, face]]) if (k >= 0) this.piece(k, a, x, y, 1.08, { c: K, alpha: .55, sy: .5 }); } return; }
-      if (o.F) { if (o.boss && (o.enter > 0 || o.z > .1)) return; const C = CAST[o.type], z = (o.elite ? 1.42 : 1) * (o.boss ? 1.05 : 1), x = this.X(o.x), y = this.Y(o.y), t = (TALL[o.type] || 1) * z * (o.F.size || 1), up = o.F.fly ? .3 : 0; this.gl.lean = s * t * .72; this.cast(o.type, o.boss ? Math.atan2(this.run_.y - o.y, this.run_.x - o.x) : o.face, Math.floor(this.ph.get(o) || 0) % C.walk, x + s * up * .5, y - s * up * .3, z * (o.F.size || 1), { c: K, alpha: o.F.fly ? .34 : .54, sy: .5 }); return; }
+      if (o.F) { if (o.boss && (o.enter > 0 || o.z > .1)) return; const C = CAST[o.type], z = (o.elite ? 1.42 : 1) * (o.boss ? 1.05 : 1), x = this.X(o.x), y = this.Y(o.y), t = (TALL[o.type] || 1) * z * (o.type === 'chip' ? 1 : o.F.size || 1), up = o.F.fly ? .3 : 0; this.gl.lean = s * t * .72; this.cast(o.type, o.boss ? Math.atan2(this.run_.y - o.y, this.run_.x - o.x) : o.face, Math.floor(this.ph.get(o) || 0) % C.walk, x + s * up * .5, y - s * up * .3, z * (o.F.size || 1), { c: K, alpha: o.F.fly ? .34 : .54, sy: .5 }); return; }
       if (o.s && BIG[o.k] && !o.icy) { const p = PIC['p_' + o.k]; if (!p) return; this.gl.lean = s * o.s * p[5] / 150 * .5; this.pic('p_' + o.k, this.X(o.x), this.Y(o.y), o.s, { c: K, alpha: .46 * (o.see === undefined ? 1 : o.see), sy: .46 }); }
     }
     foe(f, run, dt) {

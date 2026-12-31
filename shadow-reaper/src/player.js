@@ -565,7 +565,7 @@ export class Player {
     sc.glow(this.x, this.y, 80, 0x8a94c8, 0.1, 0, true);
 
     // trails sampled from the same keyframes that move the blade
-    if (act?.type === 'attack' && !this.weapon.ranged && this.rig.from && this.weapon.blade !== 'dagger') { // the dagger frames paint their own
+    if (act?.type === 'attack' && !this.weapon.ranged && this.rig.from && !this.rig.style.frames) { // painted figures swing with the crescents instead
       const m = act.move;
       const end = Math.min(act.t, m.hit[1] + 0.08);
       const start = Math.max(m.hit[0] - 0.04, act.t - 0.2);

@@ -219,8 +219,8 @@ export class Rig {
   }
 
   draw() {
-    // whole painted frames where they exist for the weapon in hand
-    const sheet = this.style.sheet ?? (this.weapon?.blade === 'dagger' ? this.style.frames : null);
+    // painted frames whatever the weapon: one hero, not a different one per blade
+    const sheet = this.style.sheet ?? this.style.frames;
     if (sheet) return paintFlipbook(this, sheet);
     if (this.style.paint) return this.drawHumanoid();
     this.gfx.clear();

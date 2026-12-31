@@ -152,6 +152,19 @@ const url = 'file://' + path.join(__dirname, '..', 'dist', 'index.html');
     return { alive: e.alive, spotted: p.spotted() };
   });
   check('no dash kill once spotted', seenRule.alive && seenRule.spotted, JSON.stringify(seenRule));
+  const oneHero = await page.evaluate(() => {
+    T.start(33);
+    T.tick(3);
+    const rig = T.g.player.rig, seen = [];
+    for (const blade of ['dagger', 'sword', 'katana', 'hammer', 'bow', 'mirror']) {
+      rig.weapon = { ...rig.weapon, blade };
+      rig.gfx.clear();
+      rig.draw();
+      seen.push(rig.sprites?.[1]?.visible === true && rig.gfx.getLocalBounds().width === 0);
+    }
+    return seen;
+  });
+  check('the hero is the painted figure with every weapon', oneHero.every(Boolean), JSON.stringify(oneHero));
   check('assassination', r.ctx === 'assassinate' && r.assassinated, JSON.stringify(r));
   check('spectral dagger hits and returns', r.dagger && r.returned);
   check('shadow step', r.stepped && r.inside);

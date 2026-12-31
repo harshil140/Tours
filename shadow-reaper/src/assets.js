@@ -27,6 +27,7 @@ import relics from './art/relics.webp';
 import icons from './art/icons.webp';
 import hero from './art/hero.webp';
 import king from './art/king.webp';
+import kingRim from './art/king-rim.webp';
 import weapons from './art/weapons.webp';
 
 export const ART = {};
@@ -53,7 +54,7 @@ function picture(name, url) {
 }
 
 export async function loadArt(progress) {
-  const files = { city, paving, reaper, reaperRim, mage, mageRim, guard, guardRim, ground, relics, archer, archerRim, hound, houndRim, golem, golemRim, colossus, colossusRim, king, weapons, hero, floor, wallPlain, wallCarved, sarcophagus, statue, column };
+  const files = { city, paving, reaper, reaperRim, mage, mageRim, guard, guardRim, ground, relics, archer, archerRim, hound, houndRim, golem, golemRim, colossus, colossusRim, king, kingRim, weapons, hero, floor, wallPlain, wallCarved, sarcophagus, statue, column };
   const names = Object.keys(files);
   let done = 0;
   // one at a time: easier on a phone's memory, and the bar moves steadily

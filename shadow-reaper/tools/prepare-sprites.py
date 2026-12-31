@@ -6,11 +6,7 @@ from PIL import Image, ImageChops, ImageFilter
 
 SRC = sys.argv[1]
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'art')
-CHARS = {  # name: (pack folder, sheet name, standing height in atlas pixels)
-    'hound': ('smooth_enemies_3_1', 'hound', 96),
-    'golem': ('heroes_2_part1', 'golem', 160),
-    'colossus': ('hd_bosses_1', 'colossus', 220),
-}
+CHARS = {}  # hound, sentinel and bosses now come from tools/prepare-foes.py
 
 
 def find(folder, file):

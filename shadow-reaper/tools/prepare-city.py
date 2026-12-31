@@ -45,8 +45,13 @@ def cell(im, cols, rows, i):
 SHEETS = [
     ('2-walls.png', 3, 2, ['plain', 'window', 'door', 'frieze', 'relief', 'cracked']),
     ('3-roofs.png', 3, 2, ['roofA', 'roofB', 'roofPots', 'roofReed', 'roofRugs', 'roofHatch']),
-    ('4-plants.png', 4, 2, ['palmA', 'palmB', 'palmLow', 'reeds', 'papyrus', 'oleander', 'potted', 'lotus']),
-    ('5-monuments.png', 2, 2, ['colossus', 'pylon', 'sphinx', 'fountain']),
+    # plants and monuments are painted two to a sheet, for detail
+    ('1-palms.png', 2, 1, ['palmA', 'palmB']),
+    ('2-palm-reeds.png', 2, 1, ['palmLow', 'reeds']),
+    ('3-papyrus-oleander.png', 2, 1, ['papyrus', 'oleander']),
+    ('4-pot-lotus.png', 2, 1, ['potted', 'lotus']),
+    ('5-colossus-pylon.png', 2, 1, ['colossus', 'pylon']),
+    ('6-sphinx-fountain.png', 2, 1, ['sphinx', 'fountain']),
     ('6-street-props.png', 4, 3, ['jars', 'baskets', 'cart', 'stall', 'well', 'awning', 'columns', 'obelisk', 'cat', 'rugs', 'chest', 'chestOpen']),
 ]
 pieces = []

@@ -368,6 +368,34 @@ const url = 'file://' + path.join(__dirname, '..', 'dist', 'index.html');
   check('save and continue', r.saved && Math.abs(r.dmg - 1.3) < 1e-9);
   check('death ends the run', r.state === 'over' && r.cleared);
 
+  r = await page.evaluate(() => {
+    const g = T.g;
+    g.startRun('siege');
+    const s = g.siege;
+    for (let i = 0; i < 40; i++) s.spawn('guard', 60);
+    g.input.press('attack');
+    T.tick(120);
+    g.input.release('attack');
+    const kills = s.kills;
+    s.gain(200);
+    const level = s.level;
+    s.skills.flame = 3; s.skills.wave = 3;
+    const fusion = s.choices().some((c) => c.id === 'phoenix' || c.kind === 'ult');
+    s.take({ kind: 'ult', id: 'sun' });
+    s.charge = s.chargeNeed;
+    g.state = 'play'; s.pending = 0;
+    g.player.invuln = 99;
+    const before = s.foes.length;
+    s.unleash();
+    const burnt = before - s.foes.filter((f) => f.hp > 0).length;
+    s.time = 359.99;
+    T.tick(3);
+    const out = { kills, level, fusion, burnt, over: g.over, won: s.time >= 360, record: g.save.records.siege };
+    g.quitToMenu();
+    return out;
+  });
+  check('siege: slash, level, ultimate, six minutes', r.kills > 0 && r.level > 5 && r.fusion && r.burnt > 0 && r.over && r.won && r.record > 0, JSON.stringify(r));
+
   for (const x of results) console.log(x.ok ? 'PASS' : 'FAIL', x.name, x.ok ? '' : x.info);
   console.log(`${results.filter((x) => x.ok).length}/${results.length} checks passed, ${errors.length} page errors`);
   for (const e of errors.slice(0, 6)) console.log(e);

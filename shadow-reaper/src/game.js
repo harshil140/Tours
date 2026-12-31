@@ -10,9 +10,11 @@ import { Mission, MODIFIERS, BOSSES } from './missions.js';
 import { BY_ID, rollCards } from './upgrades.js';
 import { WEAPONS } from './weapons.js';
 import { Rush, rankFor, nextRank } from './rush.js';
+import { Siege, arena } from './siege.js';
 import { ChainSlash, impact, goal, buzz, trailColor } from './juice.js';
 
 export const MODES = {
+  siege: { name: 'Sandstorm Siege', desc: 'Six minutes of slashing. Level up, fuse, survive.' },
   rush: { name: 'Reaper’s Rush', desc: '60 seconds. Chain kills for points and time.' },
   standard: { name: 'Descent', desc: 'Six missions, two guardians.' },
   wild: { name: 'Wild Hunt', desc: 'Every level shuffled: map, goal, enemies and where they wait.' },
@@ -72,6 +74,7 @@ export class Game {
   startMission() {
     const run = this.run;
     const scene = this.scene;
+    if (run.mode === 'siege') return this.startSiege();
     this.save.run = run.mode === 'rush' ? null : structuredClone(run); // a minute's sprint is not resumed
     writeSave(this.save);
     this.teardown();
@@ -153,7 +156,41 @@ export class Game {
     this.ui.banner(wild ? `Level ${run.depth + 1} · ${this.mission.def.name}` : this.mission.def.name, [this.mission.text, this.mission.band, ...this.modifierNames].filter(Boolean).join(' · '));
   }
 
+  // the siege runs on rules of its own: no stealth, no missions
+  startSiege() {
+    const run = this.run;
+    this.save.run = null;
+    writeSave(this.save);
+    this.teardown();
+    this.rng = makeRng(run.seed);
+    this.level = arena(run.seed);
+    this.nav = new Nav(this.level);
+    this.scene.sound = (name, k) => this.audio.sfx(name, k);
+    this.scene.load(this.level, this.nav);
+    Object.assign(this, { over: false, controlled: null, context: null, timeScale: 1, worldSlow: 0, stop: 0, slow: { scale: 1, t: 0 }, tasks: [], chain: 0, chainAt: -99, inCombat: true, modifierNames: [] });
+    this.stats = { kills: 0, assassinations: 0, detections: 0, damageTaken: 0, time: 0 };
+    this.chainSlash.reset();
+    const p = (this.player = new Player(this, run.weapon, this.save.skin));
+    p.stats = baseStats();
+    p.reset(this.level.start.x, this.level.start.y);
+    this.scene.actors.addChild(p.rig.g);
+    this.mission = this.siege = new Siege(this);
+    this.siege.populate();
+    this.scene.snap(p.x, p.y);
+    this.state = 'play';
+    this.input.flush();
+    this.ui.close();
+    this.ui.showHud(true);
+    this.ui.banner('Sandstorm Siege', 'Hold attack to slash. Survive six minutes.');
+  }
+
+  persist() {
+    writeSave(this.save);
+  }
+
   teardown() {
+    this.siege = null;
+    globalThis.document?.body.classList.remove('siege');
     for (const e of this.enemies) e.destroy();
     for (const a of this.allies) a.rig.g.destroy();
     this.player?.rig.g.destroy();
@@ -1058,7 +1095,7 @@ export class Game {
     if (this.state === 'play') {
       if (this.input.take('pause')) return this.pause();
       if (this.input.take('debug')) this.debug = !this.debug;
-      if (this.input.take('chainslash')) this.chainSlash.start();
+      if (!this.siege && this.input.take('chainslash')) this.chainSlash.start();
       if (this.chainSlash.aim) this.chainSlash.hold(realDt);
       else if (this.stop > 0) this.stop -= realDt;
       else {
@@ -1076,6 +1113,11 @@ export class Game {
   }
 
   step(dt) {
+    if (this.siege) {
+      this.stats.time += dt;
+      this.save.stats.playTime += dt;
+      return this.siege.step(dt);
+    }
     this.bus.frame();
     this.stats.time += dt;
     this.save.stats.playTime += dt;
@@ -1188,6 +1230,12 @@ export class Game {
     const sc = this.scene;
     const p = this.player;
     if (!p) return;
+    if (this.siege) {
+      sc.follow(realDt, p.x, p.y, p.vx * 0.14, p.vy * 0.1);
+      this.siege.drawAll(dt);
+      sc.update(dt, realDt, p);
+      return this.ui.siegeHud(this.siege, p);
+    }
     const focus = this.controlled ?? p;
     const boss = this.mission.boss?.alive && this.mission.boss.state === 'combat' ? this.mission.boss : null;
     let ax = Math.cos(focus.facing) * 26 + (focus.vx || 0) * 0.14;

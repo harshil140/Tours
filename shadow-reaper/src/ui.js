@@ -1,3 +1,4 @@
+import { needFor, SKILLS, FUSIONS } from './siege.js';
 // DOM interface: menus, HUD, upgrade cards, minimap and settings.
 import { icon, paintedIcon, cardArt } from './icons.js';
 import { WEAPONS } from './weapons.js';
@@ -15,7 +16,7 @@ import weaponFrames from './art/weapons.json';
 import { writeSave, defaultSave } from './core.js';
 
 const $ = (s) => document.querySelector(s);
-const MODE_ICON = { rush: 'time', standard: 'step', wild: 'swap', endless: 'eclipse', daily: 'star', ghost: 'phantom', speed: 'time', random: 'swap', risk: 'skull' };
+const MODE_ICON = { siege: 'storm', rush: 'time', standard: 'step', wild: 'swap', endless: 'eclipse', daily: 'star', ghost: 'phantom', speed: 'time', random: 'swap', risk: 'skull' };
 
 // a painted weapon cut out of its atlas, laid at a slant for the arsenal
 function weaponArt(id, color) {
@@ -132,6 +133,7 @@ export class UI {
         ${this.btn('Play', 'play', '', 'primary')}
         ${this.btn(`Reaper’s Rush${s.records.rush ? ` · best ${s.records.rush.toLocaleString('en-US')}` : ' · 60s'}`, 'rush', '', 'wide')}
         ${s.run ? this.btn(`Continue · mission ${s.run.depth + 1}`, 'cont', '', 'wide') : ''}
+        ${this.btn(`Sandstorm Siege · 6 min`, 'siege', '', 'wide')}
         <div class="dock">${dock.map(([name, act, ic]) => this.btn(`${icon(ic)}<span>${name}</span>`, act)).join('')}</div>
       </nav>
       <div class="essence"><span>${icon('drop')} ${s.essence} essence</span><span>${WEAPONS[s.weapon].name}</span></div>`, {
@@ -139,6 +141,7 @@ export class UI {
       play: () => (s.tutorialSeen ? this.modes() : this.tutorial(true)),
       cont: () => { this.close(); g.continueRun(); },
       rush: () => { this.close(); g.startRun('rush'); },
+      siege: () => { this.close(); g.startRun('siege'); },
       weapons: () => this.weapons(),
       daily: () => this.daily(),
       abilities: () => this.abilities(),
@@ -175,7 +178,8 @@ export class UI {
 
   modes() {
     const s = this.save;
-    const rec = (k) => k === 'rush' && s.records.rush ? `Best: ${s.records.rush.toLocaleString('en-US')}`
+    const rec = (k) => k === 'siege' && s.records.siege ? `Best: ${s.records.siege.toLocaleString('en-US')}`
+      : k === 'rush' && s.records.rush ? `Best: ${s.records.rush.toLocaleString('en-US')}`
       : k === 'daily' && s.records['daily-' + today()] ? `Best today: ${s.records['daily-' + today()]} missions`
       : k === 'speed' && s.records.speed ? `Record ${fmt(s.records.speed)}`
       : k === 'wild' && s.stats.bestWild ? `Highest level: ${s.stats.bestWild}`
@@ -302,6 +306,8 @@ export class UI {
 
   showPause() {
     const run = this.game.run;
+    const siege = this.game.siege;
+    if (siege) return this.pauseSiege(siege);
     const ups = Object.entries(run.upgrades).map(([id, n]) => `<span class="chip" style="color:${RARITY[BY_ID[id].rarity].color}">${id === 'mastery' ? WEAPONS[run.weapon].upgrade.name : BY_ID[id].name}${n > 1 ? ' ×' + n : ''}</span>`).join('') || '<span class="note">No upgrades yet</span>';
     this.open(`<div class="panel narrow"><header><h2>Paused</h2></header><div class="scroll">
       <p class="note">Mission ${run.depth + 1} · ${MODES[run.mode].name} · seed ${this.game.level.seed}<br>${this.game.mission.text}</p><div class="chips">${ups}</div>
@@ -309,6 +315,21 @@ export class UI {
       resume: () => this.unpause(),
       settings: () => this.settingsPage(() => this.showPause()),
       restart: () => { this.close(); this.game.startMission(); },
+      quit: () => this.game.quitToMenu(),
+      menu: () => this.showPause(),
+    });
+    this.paused = true;
+  }
+
+  pauseSiege(s) {
+    const chips = Object.entries(s.skills).map(([id, n]) => `<span class="chip">${SKILLS[id].name} ×${n}</span>`)
+      .concat([...s.fused].map((id) => `<span class="chip" style="color:#ff6a8a">${FUSIONS[id].name}</span>`)).join('') || '<span class="note">No powers yet</span>';
+    this.open(`<div class="panel narrow"><header><h2>Paused</h2></header><div class="scroll">
+      <p class="note">Sandstorm Siege · level ${s.level} · ${s.kills} kills</p><div class="chips">${chips}</div>
+      <div class="menu inline">${this.btn('Resume', 'resume', '', 'primary')}${this.btn('Settings', 'settings')}${this.btn('Restart', 'restart')}${this.btn('Quit', 'quit')}</div></div></div>`, {
+      resume: () => this.unpause(),
+      settings: () => this.settingsPage(() => this.showPause()),
+      restart: () => { this.close(); this.game.startRun('siege'); },
       quit: () => this.game.quitToMenu(),
       menu: () => this.showPause(),
     });
@@ -364,6 +385,44 @@ export class UI {
     });
   }
 
+  showLevel(level, cards, pick) {
+    this.open(`<div class="result"><h2>Level ${level}</h2><p>Choose your power</p></div>
+      <div class="cards">${cards.map((c, i) => `<button class="card" style="--c:${c.color};animation-delay:${i * 0.07}s" data-act="pick" data-arg="${i}">
+        <small>${c.tag}</small><span class="glyph">${c.art}</span><b>${c.name}</b><span>${c.desc}</span>${c.hint ? `<em>${c.hint}</em>` : ''}</button>`).join('')}</div>`, {
+      pick: (i) => { this.close(); pick(cards[+i]); },
+    }, 'cardscreen');
+    const born = performance.now();
+    this.cardKeys = (i) => cards[i] && performance.now() - born > 350 && (this.close(), pick(cards[i]));
+    // a thumb already on the attack button must not choose for you
+    this.screen.style.pointerEvents = 'none';
+    setTimeout(() => (this.screen.style.pointerEvents = ''), 450);
+  }
+
+  showSiege(r, again) {
+    const n = (v) => v.toLocaleString('en-US');
+    this.showHud(false);
+    this.open(`<div class="result big"><h2>${r.won ? 'The city stands' : 'The sands take you'}</h2>
+      <p class="score">${n(r.kills)}</p>
+      <p>kills · level ${r.level} · ${fmt(r.time)} · +${r.gain} essence<br>${r.score > r.best ? 'New best!' : `Best ${n(r.best)}`}</p>
+      <div class="menu inline">${this.btn('Again', 'again', '', 'primary')}${this.btn('Main menu', 'menu')}</div></div>`, {
+      again: () => { this.close(); again(); },
+      menu: () => this.game.quitToMenu(),
+    });
+  }
+
+  siegeHud(s, p) {
+    const e = this.els;
+    const left = Math.max(0, Math.ceil(360 - s.time));
+    this.set('hp', Math.ceil(p.hp) + '/' + p.stats.maxHp, (v) => { e.hpText.textContent = v; e.hpFill.style.width = (p.hp / p.stats.maxHp) * 100 + '%'; });
+    this.set('obj', `${fmt(left)}  ·  ${s.kills} kills`, (v) => (e.objective.textContent = v));
+    this.set('info', '', (v) => (e.info.textContent = v));
+    this.set('xp', `${s.level}:${s.xp}`, () => { e.xpFill.style.width = (s.xp / needFor(s.level)) * 100 + '%'; e.xpText.textContent = `LV ${s.level}`; });
+    const ready = !!s.ult && s.charge >= s.chargeNeed;
+    this.set('chainOn', !!s.ult, (v) => e.bChain.classList.toggle('on', v));
+    this.set('ultReady', ready, (v) => e.bChain.classList.toggle('dim', !v));
+    this.set('ultText', s.ult ? (ready ? 'ULTIMATE!' : `${Math.floor((s.charge / s.chargeNeed) * 100)}%`) : '', (v) => (e.bChain.querySelector('small').textContent = v || 'CHAIN SLASH'));
+  }
+
   // ---------- HUD ----------
   showHud(on) {
     this.hudEl.classList.toggle('on', on);
@@ -372,6 +431,9 @@ export class UI {
     this.els.compass.classList.remove('on');
     this.cache = {};
     this.seen = null;
+    const siege = on && !!this.game?.siege;
+    document.body.classList.toggle('siege', siege);
+    if (!siege) { this.els.bChain.classList.remove('dim'); this.els.bChain.querySelector('small').textContent = 'CHAIN SLASH'; }
     if (on) this.portrait();
   }
 

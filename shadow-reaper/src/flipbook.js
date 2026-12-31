@@ -6,7 +6,7 @@ import sheets from './art/sprites.json';
 
 const cache = {};
 
-function frames(name) {
+export function frames(name) {
   if (cache[name]) return cache[name];
   const info = sheets[name];
   const cut = (key, shrink = 1) => {

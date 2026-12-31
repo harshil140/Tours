@@ -115,3 +115,5 @@ The hidden `kusari` became the Crimson Chain Sickle, a seventh shown weapon (war
 - 0.76: the player chose chain sound A (`FX.chainhit`, `FX.chainend` added to audio.js).
 - 0.77: #surge bar shows the chain meter until the button replaces it.
 - 0.78: Chain Slash starts by itself (`Run.chainPick`, `App.chainTick`/`chainPace`), no button; nightstep has the chain sickle's lifesteal.
+- 0.79: only the Chain Slash teleports: the blink cut became the moon wheel (zone 'whorl'), Night Unseen became crossing crescents.
+- 0.79: during the chain and Night Unseen nightstep hits harder and each foe felled gives back 1.5% life (at most 20% in three seconds).

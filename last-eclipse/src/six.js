@@ -451,6 +451,9 @@
       else if (z.k === 'slit') { const c = Math.cos(z.a) * z.len / 2, d = Math.sin(z.a) * z.len / 2, p = P(z.x - c, z.y - d), q = P(z.x + c, z.y + d);
         if (!z.fell) this.ribbon(8, seg(p, q, 0), u => s * .07 * Math.sin(Math.PI * u), PALE_, () => .65 * Math.min(1, z.t * 8), .5, 1);
         else { const k = Math.max(0, (z.t - z.wait) / (z.life - z.wait)); blade(p, q, .9 * (1 - k * .5), 1 - k * k, .07); } }
+      else if (z.k === 'whorl') { const k = z.t / z.life, e = 1 - Math.pow(1 - Math.min(1, z.t / .34), 2), al = 1 - k * k, x = this.X(run.x), y = this.Y(run.y) - .4 * s, R = z.R * s * (.55 + .45 * e);
+        for (let i = 0; i < 2; i++) { const from = z.a + i * Math.PI + e * 4.2 - 2.4, at = m => u => { const g = from + 2.5 * u, r = R * m * (.82 + .18 * u); return [x + Math.cos(g) * r, y + Math.sin(g) * r * .8]; }, wd = w => u => s * w * Math.pow(u, .7) * (1 - Math.pow(u, 7));
+          this.ribbon(22, at(.78), wd(2.3), VIO, u => .65 * al * (.35 + .65 * u), .55, 1); this.ribbon(22, at(.86), wd(1.05), DEEP, u => .34 * al * u, 0, 1); this.ribbon(22, at(.96), wd(.34), PALE_, u => .75 * al * u, .45, 1); } }
       else if (z.k === 'warp') { const k = z.t / z.life; blade(P(z.x0 + (z.x1 - z.x0) * k * .8, z.y0 + (z.y1 - z.y0) * k * .8), P(z.x1, z.y1), .6 * (1 - k * .6), 1 - k, .06); }
       else if (z.k === 'chainrun') for (let i = 1; i < z.path.length; i++) { const p = P(...z.path[i - 1]), q = P(...z.path[i]); this.ribbon(16, seg(p, q, .12), u => s * .85 * Math.sin(Math.PI * u), VIO, u => .3 + .18 * u, .55, 1); this.ribbon(16, seg(p, q, .12), u => s * .3 * Math.sin(Math.PI * u), PALE_, u => .25 + .3 * u, .45, 1); }
     }

@@ -91,6 +91,7 @@
       if (z.k === 'xcut') {
         if (!z.fell && z.t >= z.wait) { z.fell = true; this.near(z.x, z.y, z.len / 2 + .5, f => { const dx = f.x - z.x, dy = f.y - z.y; for (const a of [.7, -.7]) if (Math.abs(-dx * Math.sin(a) + dy * Math.cos(a)) < .6 + f.r && Math.abs(dx * Math.cos(a) + dy * Math.sin(a)) < z.len / 2 + f.r) { this.hit(f, z.dmg, { el: 'shadow', src: z.src || 'weapon', w: !z.src }); break; } }); this.say('snap', { x: z.x, y: z.y, a: .7, len: z.len }); }
         return z.t < z.life; }
+      if (z.k === 'whorl') { z.x = this.x; z.y = this.y; const r = z.R * Math.min(1, .35 + z.t / .3); this.near(z.x, z.y, r, f => { if (z.met.has(f)) return; z.met.add(f); this.hit(f, z.dmg, { el: 'shadow', src: 'weapon', w: true }); }); return z.t < z.life; }
       if (z.k === 'chainrun') return this.chainStep(z);
       if (z.k === 'warp') return z.t < z.life;
       if (z.k === 'coil') { const r = z.R * Math.min(1, z.t / 1); this.near(z.x, z.y, r, f => { if (z.met.has(f)) return; z.met.add(f); this.hit(f, z.dmg, { el: 'shadow', src: z.src, stun: .8 }); }); return z.t < z.life; }

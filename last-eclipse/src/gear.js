@@ -20,7 +20,7 @@
   const N = (name, el, form, cd, dmg, range, text, o) => Object.assign({ name, el, form, cd, dmg, range, text }, o);      /* what they can do is written in arms.js (way, final form) and signs.js */
   /* a: the ability from Mythic on; b: the second one, from S-Legendary on. fx: what a blow brings along */
   const ARMS = LE.ARMS = {
-    nightstep: N('Nightstep', 'shadow', 'wave', .6, 19, 4.2, 'Crossing slashes, late cuts and blink steps.', {}),
+    nightstep: N('Nightstep', 'shadow', 'wave', .6, 19, 4.2, 'Crossing slashes, late cuts and wheeling moon blades.', {}),
     riftfang: N('Riftfang', 'shadow', 'wave', .7, 20, 4.2, 'An ink slash, a tear in the air, two fangs that bite shut.', {}),
     celestial: N('Celestial Staff', 'star', 'wave', .62, 19, 3.6, 'Quick golden arcs, and waves of light that fly straight.', {}),
     tarot: N('Tarot Deck', 'star', 'wave', .72, 15, 6, 'Great cards fly straight: Sun burns, Moon chills, Star bursts.', {}),

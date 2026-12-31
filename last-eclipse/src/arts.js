@@ -30,7 +30,7 @@
     art_celestial: ART('A Hundred Staves', 'a_celestial', 1, 'Golden staves shoot out all around you, one after another, then once more.'),
     art_riftfang: ART('A Thousand Folds', 'a_riftfang', 1.05, 'A spiral of ink unwinds around you, cuts hang in the air, and then all of them part at once.'),
     art_naginata: ART('Jade Dragon', 'a_naginata', 1.05, 'A dragon of jade wind uncoils around you in wide turns.'),
-    art_nightstep: ART('Night Unseen', 'a_nightstep', 1.05, 'You flash through up to eight foes, and every cut opens at once.'),
+    art_nightstep: ART('Night Unseen', 'a_nightstep', 1.05, 'Great crescents cross the crowd one after another, then every cut opens at once.'),
     art_tonfa: ART('Night Hunt', 'a_tonfa', 1, 'Claws strike from the shadows all around you, then one great rake tears the field.'),
     art_fans: ART('Moonlit Dance', 'a_fans', 1, 'Three turns of the dance, each wider, then a ring of petals flies out and returns.'),
     art_scythe: ART('Reaping Moon', 'a_scythe', 1.05, 'Two vast circles of the scythe. The fallen give you back your strength.')
@@ -48,8 +48,10 @@
   const hit = R.hit;
   R.hit = function (f, dmg, o) {
     if ((this.H.art !== 'kusari' && this.H.art !== 'nightstep') || o.tick || (o.src !== 'weapon' && o.src !== 'ult')) return hit.call(this, f, dmg, o);
-    const was = f.hp, v = hit.call(this, f, dmg, o), dealt = Math.min(was, was - f.hp); if (!(dealt > 0)) return v;
+    const night = this.H.art === 'nightstep' && (this.chaining || o.src === 'ult'); const was = f.hp, v = hit.call(this, f, dmg, o), dealt = Math.min(was, was - f.hp); if (!(dealt > 0)) return v;
     if (this.sipT === undefined || this.t - this.sipT >= 1) { this.sipT = this.t; this.sipped = 0; this.motes_ = 0; }
+    /* nightstep's ultimate: every foe it fells gives back 1.5% of full life, up to a fifth in three seconds */
+    if (night && f.dead) { if (this.feastT === undefined || this.t - this.feastT > 3) { this.feastT = this.t; this.feast = 0; } const g = Math.min(this.max * .015, this.max * .2 - this.feast); if (g > 0 && this.hp < this.max) { this.feast += g; this.heal(g, true); } }
     const gain = Math.min(dealt * .03, this.max * .03 - this.sipped); if (gain > 0 && this.hp < this.max) { this.sipped += gain; this.heal(gain, true); }
     if (this.motes_++ < 6) this.say('siphon', { x: f.x, y: f.y }); return v;
   };
@@ -130,8 +132,10 @@
       for (let w = 0; w < 2; w++) this.after(w * .55, () => this.zones.push({ k: 'coil', x: this.x, y: this.y, R: R * (w ? 1 : .85), t: 0, life: 1.45, dmg: D * (w ? .6 : .45), src: 'ult', turn: w * Math.PI, met: new Set() }));
       this.after(1.25, () => { for (let i = 0; i < 8; i++) this.windblade(i * Math.PI / 4, D * .18); });
     } else if (art === 'nightstep') {
-      const l = []; this.near(this.x, this.y, 6.5, f => l.push(f)); l.sort((p, q) => Math.hypot(p.x - this.x, p.y - this.y) - Math.hypot(q.x - this.x, q.y - this.y)); see('veil', {});
-      this.inv = Math.max(this.inv, 2); this.chainGo(l.slice(0, 8).map(f => f.id), { free: true, dmg: D * .2, src: 'ult' });
+      /* the night opens: great crossing crescents over the crowd, one after another, then every foe near is cut at once; the hero stays where they are */
+      this.inv = Math.max(this.inv, 2.2); const R = 6 * A; see('veil', {});
+      for (let i = 0; i < 9; i++) { const q = i * 2.4, d = i ? 1.3 + (i % 4) * 1.05 : 0; this.crossCut(this.x + Math.cos(q) * d, this.y + Math.sin(q) * d * 1.1, D * .4, 3.2, { t: -i * .09, src: 'ult' }); }
+      this.after(1.15, () => { this.slits(30, D * .47, R, { src: 'ult' }); struck(this.x, this.y, R, D * .4, { el: 'shadow', stun: .9 }); });
     } else if (art === 'tonfa') {
       this.inv = Math.max(this.inv, 1.6); see('melt', {});
       for (let i = 0; i < 12; i++) this.after(.1 + i * .08, () => { const g = this.any(6) || this.closest(this.x, this.y, 8); if (!g) return; this.say('rake', { x: g.x, y: g.y, a: this.rnd() * TAU }); struck(g.x, g.y, .95 * A, D * .45, { el: 'shadow' }); });

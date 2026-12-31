@@ -360,9 +360,9 @@
         for (let i = 0; i < 2; i++) { const g = turn + i * Math.PI, c = Math.cos(g), d = Math.sin(g) * .8; this.rodline(x + c * R * .42, y + d * R * .42, x + c * R, y + d * R, s * .1, al); bow(x, y, g - .75, R * .9, 1.3, s * .17, [1, .72, .3], .5 * al); } }
     }
   };
-  /* riftfang: brush strokes of ink, tears in the air, serpents; all of them ribbons, dark in the middle with a violet edge */
+  /* riftfang: brush strokes of ink, tears in the air, fangs that clap shut; all of them ribbons, dark in the middle with a violet edge */
   V.riftfang = function (run) {
-    if (run.H.art !== 'riftfang') return; const s = this.s, T = this.time, VIO = [.62, .34, 1], PALE_ = [.88, .76, 1], INK = [.05, .01, .1], TEAL = [.3, .9, .72];
+    if (run.H.art !== 'riftfang') return; const s = this.s, T = this.time, VIO = [.62, .34, 1], PALE_ = [.88, .76, 1], INK = [.05, .01, .1];
     for (const z of run.zones) {
       if (z.k === 'ink') { const q = Math.min(1, z.t / z.d), e = 1 - (1 - q) * (1 - q), dry = Math.max(0, (z.t - z.d) / (z.life - z.d)), x = this.X(z.x), y = this.Y(z.y) - .4 * s, from = z.a - z.way * z.span / 2, R = z.R * s;
         const curve = (k, wob) => u => { const g = dry * .7, v = g + (1 - g) * u * e, ang = from + z.way * z.span * v, r = R * (k + .1 * Math.sin(v * Math.PI) + wob * Math.sin(v * 9 + z.seed)); return [x + Math.cos(ang) * r, y + Math.sin(ang) * r * .82]; };
@@ -376,11 +376,13 @@
         this.ribbon(16, at, lens(1.05), VIO, () => .55 * al, .55, 1); this.ribbon(16, at, lens(.48), PALE_, () => .8 * al, .35, 0); this.ribbon(16, at, lens(.34), INK, () => .75 * al, 0, 0);
         if (z.fell) this.ribbon(12, u => [x + c * L * 1.25 * (u - .5), y + d * L * 1.25 * (u - .5)], u => s * .09 * Math.sin(Math.PI * u), PALE_, () => .9 * (1 - shut), .5, 0);
         else for (let i = 0; i < 3; i++) { const u = (i / 3 + T * .9) % 1, p = at(u); this.pic('glow', p[0] + Math.sin(T * 7 + i) * s * .1, p[1] - s * .12, .16, { c: PALE_, add: .8, alpha: .5 * open }); } }
-      else if (z.k === 'snake') { const head = z.t * z.v, c = Math.cos(z.a), d = Math.sin(z.a), fade = Math.min(1, (z.life - z.t) * 5);
-        const at = u => { const along = Math.max(0, head - (1 - u) * 2.8), side = Math.sin(along * 3.1 - z.seed) * .34 * Math.min(1, along), wx = z.x + c * along - d * side, wy = z.y + d * along + c * side; return [this.X(wx), this.Y(wy) - .4 * s]; };
-        this.ribbon(24, at, u => s * .8 * Math.pow(u, .7), VIO, u => .45 * u * fade, .5, 1); this.ribbon(24, at, u => s * (.06 + .34 * Math.pow(u, 1.5)), INK, u => .7 * Math.min(1, u * 2) * fade, 0, 0); this.ribbon(24, at, u => s * .08 * u, TEAL, u => .75 * u * fade, .5, 0);
-        const h = at(1), b = at(.93), ang = Math.atan2(h[1] - b[1], h[0] - b[0]); this.ribbon(8, u => [h[0] + Math.cos(ang) * s * .55 * u, h[1] + Math.sin(ang) * s * .55 * u], u => s * .55 * Math.sin(Math.PI * (.3 + .7 * u)), INK, () => fade, 0, 0);
-        for (const k of [-1, 1]) this.pic('glow', h[0] + Math.cos(ang) * s * .22 - Math.sin(ang) * s * .12 * k, h[1] + Math.sin(ang) * s * .22 + Math.cos(ang) * s * .12 * k, .2, { c: TEAL, add: 1, alpha: .9 * fade }); }
+      else if (z.k === 'bite') { const q = Math.min(1, z.t / z.wait), shut = z.fell ? (z.t - z.wait) / (z.life - z.wait) : 0, al = Math.min(1, z.t * 9) * (1 - shut * shut), x = this.X(z.x), y = this.Y(z.y) - .4 * s, c = Math.cos(z.a), d = Math.sin(z.a), G = z.g * s;
+        const gape = (1 - q * q * q) * 1.25 + .06 - (z.fell ? 0 : 0);   /* wide at first, then faster and faster together */
+        for (const k of [-1, 1]) { const P = (along, across) => [x + c * along * G - d * across * G * k, y + (d * along * G + c * across * G * k) * .82];
+          const jaw = u => P((u - .5) * 2.3, gape + .6 * (1 - (2 * u - 1) ** 2)), w = m => u => s * m * z.g * Math.pow(Math.sin(Math.PI * u), .8);
+          this.ribbon(18, jaw, w(.62), VIO, () => .38 * al, .55, 1); this.ribbon(18, jaw, w(.3), INK, () => .34 * al, 0, 1); this.ribbon(18, u => { const p = P((u - .5) * 2.3, gape + .72 * (1 - (2 * u - 1) ** 2)); return p; }, w(.09), PALE_, () => .55 * al, .45, 1);
+          for (const [at_, len] of [[-.55, .42], [0, .6], [.55, .42]]) { const root = gape + .6 * (1 - (at_ / 1.15) ** 2); this.ribbon(8, u => P(at_ * (1 - .25 * u), root - len * u), u => s * .2 * z.g * (1 - u), PALE_, u => .55 * al * (1 - u * .35), .4, 1); } }
+        if (z.fell) this.ribbon(12, u => [x + c * (u - .5) * 2.8 * G, y + d * (u - .5) * 2.8 * G * .82], u => s * .12 * Math.sin(Math.PI * u), PALE_, () => .45 * (1 - shut), .55, 1); }
       else if (z.k === 'coil') { const q = Math.min(1, z.t / 1), x = this.X(z.x), y = this.Y(z.y) - .4 * s, al = Math.min(1, (z.life - z.t) * 3);
         for (let arm = 0; arm < 3; arm++) { const at = u => { const v = u * q, ang = arm * TAU / 3 + v * 5.2 + T * .8, r = z.R * s * v; return [x + Math.cos(ang) * r, y + Math.sin(ang) * r * .82]; }, w = u => s * .7 * Math.sin(Math.PI * Math.min(1, .08 + u * .92));
           this.ribbon(34, at, u => w(u) * 1.8, VIO, () => .35 * al, .5, 1); this.ribbon(34, at, w, INK, () => .5 * al, 0, 1); this.ribbon(34, at, u => w(u) * .16, PALE_, () => .7 * al, .4, 0); } }

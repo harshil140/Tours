@@ -81,7 +81,9 @@
       if (z.k === 'gash') {
         if (!z.fell && z.t >= z.wait) { z.fell = true; this.say('snap', { x: z.x, y: z.y, a: z.a, len: z.len }); const c = Math.cos(z.a), s = Math.sin(z.a); this.near(z.x, z.y, z.len / 2 + 1, f => { const dx = f.x - z.x, dy = f.y - z.y; if (Math.abs(dx * c + dy * s) < z.len / 2 + f.r && Math.abs(-dx * s + dy * c) < .75 + f.r) this.hit(f, z.dmg, { el: 'shadow', src: z.src || 'weapon', w: !z.src, stun: .25 }); }); }
         return z.t < z.life; }
-      if (z.k === 'snake') { const s = z.t * z.v, hx = z.x + Math.cos(z.a) * s, hy = z.y + Math.sin(z.a) * s; this.near(hx, hy, z.w, f => { if (z.met.has(f)) return; z.met.add(f); this.say('nip', { x: f.x, y: f.y - .1, look: 'ink' }); this.hit(f, z.dmg, { el: 'shadow', src: 'weapon', w: true, poison: 1, pd: z.dmg * .08 }); }); return z.t < z.life; }
+      if (z.k === 'bite') {
+        if (!z.fell && z.t >= z.wait) { z.fell = true; this.say('snap', { x: z.x, y: z.y, a: z.a, len: z.r * 2 }); this.near(z.x, z.y, z.r, f => this.hit(f, z.dmg, { el: 'shadow', src: 'weapon', w: true, poison: 1, pd: z.dmg * .08 })); }
+        return z.t < z.life; }
       if (z.k === 'coil') { const r = z.R * Math.min(1, z.t / 1); this.near(z.x, z.y, r, f => { if (z.met.has(f)) return; z.met.add(f); this.hit(f, z.dmg, { el: 'shadow', src: z.src, stun: .8 }); }); return z.t < z.life; }
       if (z.k === 'arcana') return z.t < z.life;
       if (z.k === 'clock') return z.t < z.life;   /* only seen: the great dial while time stands */

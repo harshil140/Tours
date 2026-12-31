@@ -119,3 +119,4 @@ The hidden `kusari` became the Crimson Chain Sickle, a seventh shown weapon (war
 - 0.79: during the chain and Night Unseen nightstep hits harder and each foe felled gives back 1.5% life (at most 20% in three seconds).
 - 0.80: the Reaper's thrown frost scythe (Dance of Frost) is drawn as a slim ribbon crescent (`View.frostMoon`).
 - 0.81: eight more fusions (blizzard, phoenix, thunderblade, galaxy, plague, worldtree, pyredragon, thundermoon), each with its own ultimate (`superOf().own`). New icons were added without running all of tools/icons.py (it needs a hero picture that is gone).
+- 0.82: a second land, the Drowned Temple (`LE.map`, `View.setMap`, tools/temple.py, src/art/temple.webp + g_moss/g_pool/g_paving). Land only so far: same foes and bosses; seals, new foes and the Jade Serpent are still to come.

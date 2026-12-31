@@ -26,7 +26,7 @@
     art_venombow: ART('Corrupted Forest', 'a_venombow', 1, 'A forest of thorns bursts out ring after ring, and its flowers shoot.'),
     art_icebow: ART('Glacier Volley', 'a_icebow', 1, 'Fans of frost arrows fly ahead, shards of ice fall, and winter closes in.'),
     art_hourglass: ART('The Last Grain', 'a_hourglass', 1, 'Time stops. Sand gathers on every foe near, then all of it breaks at once.'),
-    art_tarot: ART('The Great Spread', 'a_tarot', 1, 'Three great cards rise in turn: the Sun burns, the Moon freezes, the Tower falls.'),
+    art_tarot: ART('The Great Spread', 'a_tarot', 1, 'The Sun burns, then the Moon freezes, then the Tower falls.'),
     art_tonfa: ART('Night Hunt', 'a_tonfa', 1, 'Claws strike from the shadows all around you, then one great rake tears the field.'),
     art_fans: ART('Moonlit Dance', 'a_fans', 1, 'Three turns of the dance, each wider, then a ring of petals flies out and returns.'),
     art_scythe: ART('Reaping Moon', 'a_scythe', 1.05, 'Two vast circles of the scythe. The fallen give you back your strength.')

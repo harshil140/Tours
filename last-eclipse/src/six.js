@@ -334,8 +334,6 @@
       for (let k = 1; k <= 3; k++) this.pic('glow', x - Math.cos(o.a) * k * .26 * s, y - Math.sin(o.a) * k * .26 * s, .7 - k * .13, { c: col, add: 1, alpha: (.34 - k * .07) * al });
       this.card_(x, y, s * .86, -Math.PI / 2 + Math.cos(o.a) * .45, .55 + .45 * Math.abs(Math.cos(o.t * 9 + o.i)), o.suit, al);
       if (Math.random() < dt * 10) this.motes(o.x, o.y - .4, 1, .15, col, { up: .3 }); }
-    for (const z of run.zones) { if (z.k !== 'arcana' || z.t < 0) continue; const e = 1 - (1 - Math.min(1, z.t / .5)) ** 3, al = Math.min(.82, z.t * 3, (z.life - z.t) * 2.5), x = this.X(z.x), y = this.Y(z.y) - s * (.4 + 1.1 * e) + Math.sin(T * 2 + z.x) * s * .08;
-      this.card_(x, y, s * 2.3, -Math.PI / 2 + (z.card === 'sun' ? -.12 : z.card === 'tower' ? .12 : 0), Math.max(.08, Math.abs(Math.cos(Math.PI * Math.max(0, 1 - z.t / .45) * 1.5))), z.card === 'sun' ? 0 : z.card === 'moon' ? 1 : 2, al); }
   };
   /* where not to stand (soldiers, and the toad's landing): drawn over every effect, in flat colour with a dark edge, nothing that glows or flashes */
   V.warn = function (run) {

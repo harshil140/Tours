@@ -23,7 +23,7 @@
     icebow: W('Splinters', 'Chilled foes may freeze. Frozen ones break into flying shards.', 'Glacier Lance', 'Every 3rd shot is a giant lance of ice that goes through everything.'),
     hourglass: W('Falling Sand', 'Pools of sand slow foes and hurt them, then burst.', 'Dusk', 'Two pools at once, and their burst holds foes still.'),
     tarot: W('The Reading', 'Cards fly straight in turn: Sun burns, Moon chills, Star strikes hard.', 'The Fool’s Fortune', 'Every 4th cast deals all three at once.'),
-    celestial: W('Ruyi', 'It sweeps wide, then stretches far. Every 4th strike the hero vaults and lands hard.', 'Pillar of Heaven', 'The long strike goes both ways.'),
+    celestial: W('Flowing Staff', 'Every 3rd swing sends a golden wave straight ahead.', 'Heaven’s Flow', 'Every 2nd swing sends a wave, and you strike behind you too.'),
     venombow: W('Circle of Thorns', 'The whip sweeps a full circle. Every 3rd swing leaves a flower that shoots.', 'Eden', 'Two whips circle at once, and flowers bloom sooner.'),
     tonfa: W('Prowl', 'Strike without a pause: up to 60% faster. A blow against you ends it.', 'Night Fury', 'At full pace every swipe rakes all around.', 1),
     kusari: W('Thirst', 'Cuts give life back. Every fourth throw circles you.', 'Red Gale', 'The chain never stops: it whirls between your throws too, and drinks as it goes.', 1),

@@ -27,7 +27,7 @@
     art_icebow: ART('Glacier Volley', 'a_icebow', 1, 'Fans of frost arrows fly ahead, shards of ice fall, and winter closes in.'),
     art_hourglass: ART('The Last Grain', 'a_hourglass', 1, 'Time stops. Sand gathers on every foe near, then all of it breaks at once.'),
     art_tarot: ART('The Great Spread', 'a_tarot', 1, 'The Sun burns, then the Moon freezes, then the Tower falls.'),
-    art_celestial: ART('Mountain Staff', 'a_celestial', 1.05, 'The staff grows enormous and sweeps the whole field, round and back again.'),
+    art_celestial: ART('A Hundred Staves', 'a_celestial', 1, 'Golden staves shoot out all around you, one after another, then once more.'),
     art_tonfa: ART('Night Hunt', 'a_tonfa', 1, 'Claws strike from the shadows all around you, then one great rake tears the field.'),
     art_fans: ART('Moonlit Dance', 'a_fans', 1, 'Three turns of the dance, each wider, then a ring of petals flies out and returns.'),
     art_scythe: ART('Reaping Moon', 'a_scythe', 1.05, 'Two vast circles of the scythe. The fallen give you back your strength.')
@@ -115,7 +115,8 @@
         this.after(.45 + i * .6, () => { see(c, { r: R }); struck(cx, cy, R, D * [.45, .4, .75][i], c === 'sun' ? { el: 'fire', burn: 1 } : c === 'moon' ? { el: 'ice', chill: 1, freeze: .7 } : { el: 'storm', stun: .9 }); }); });
     } else if (art === 'celestial') {
       this.inv = Math.max(this.inv, 2);
-      for (let w = 0; w < 2; w++) this.after(.1 + w * .85, () => { see('mountain', { i: w }); this.pole('sweep', a + w * Math.PI, w ? -1 : 1, 6.2 * A, D * (w ? .8 : .6), { d: .75, life: .9, span: Math.PI * 2.1, big: 1, src: 'ult', stun: w ? 1 : .3 }); });
+      for (let w = 0; w < 2; w++) for (let i = 0; i < 12; i++) this.after(.1 + w * .75 + i * .045, () => this.pole('thrust', a + (i + w * .5) * Math.PI / 6, 1, 5.4 * A, D * (w ? .4 : .3), { d: .2, life: .46, src: 'ult', stun: w ? .7 : 0 }));
+      this.after(.05, () => see('staves', { i: 0 })); this.after(.8, () => see('staves', { i: 1 }));
     } else if (art === 'tonfa') {
       this.inv = Math.max(this.inv, 1.6); see('melt', {});
       for (let i = 0; i < 12; i++) this.after(.1 + i * .08, () => { const g = this.any(6) || this.closest(this.x, this.y, 8); if (!g) return; this.say('rake', { x: g.x, y: g.y, a: this.rnd() * TAU }); struck(g.x, g.y, .95 * A, D * .45, { el: 'shadow' }); });

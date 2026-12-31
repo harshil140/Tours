@@ -6,7 +6,7 @@ import { mix } from './art.js';
 import { clamp, approach, angDiff, TAU } from './core.js';
 
 export const SKINS = {
-  umbral: { name: 'Umbral', cost: 0, body: 0x312a44, legs: 0x262236, hood: 0x3a3154, cloak: 0x292240, trim: 0xb46bff, eye: 0xd9a8ff },
+  umbral: { name: 'Umbral', cost: 0, body: 0x312a44, legs: 0x262236, hood: 0x3a3154, cloak: 0x292240, trim: 0xe0a24e, eye: 0xffdca0 },
   crimson: { name: 'Crimson Oath', cost: 70, body: 0x3a1620, legs: 0x22121a, hood: 0x6a1f2e, cloak: 0x46121f, trim: 0xff5466, eye: 0xffb0b8 },
   verdant: { name: 'Verdant Shade', cost: 70, body: 0x172f28, legs: 0x12211d, hood: 0x1f4b3a, cloak: 0x12352a, trim: 0x5dffb0, eye: 0xc8ffe0 },
   pale: { name: 'Pale Monarch', cost: 150, body: 0x8f8aa6, legs: 0x3a3650, hood: 0xd8d4ea, cloak: 0xb4aecb, trim: 0xffd76a, eye: 0xfff0b0 },
@@ -547,7 +547,7 @@ export class Player {
       // the dash circle: lit when ready, red with a foe inside, refilling when spent
       const ready = this.dashCd <= 0 && !this.spotted();
       const hot = ready && !!this.inCircle();
-      const color = hot ? 0xff4a5e : 0xc9a0ff;
+      const color = hot ? 0xff4a5e : 0xffe2a8;
       const ry = STRIKE_RADIUS * SQUASH, cy = this.y * SQUASH;
       sc.decals.ellipse(this.x, cy, STRIKE_RADIUS, ry)
         .fill({ color, alpha: hot ? 0.1 : ready ? 0.04 : 0 })
@@ -562,7 +562,7 @@ export class Player {
       }
     }
     sc.glow(this.x, this.y, 52, this.rig.style.trim, 0.26, 28, true);
-    sc.glow(this.x, this.y, 80, 0x8a94c8, 0.1, 0, true);
+    sc.glow(this.x, this.y, 80, 0xe8c48a, 0.1, 0, true);
 
     // trails sampled from the same keyframes that move the blade
     if (act?.type === 'attack' && !this.weapon.ranged && this.rig.from && !this.rig.style.frames) { // painted figures swing with the crescents instead

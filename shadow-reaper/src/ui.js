@@ -506,7 +506,7 @@ export class UI {
         const i = y * level.w + x;
         const t = level.tiles[i];
         const seen = this.seen?.[i];
-        c.fillStyle = !seen ? '#241d3c' : t === T.BUSH ? '#4f9a58' : t === T.GRASS ? '#2f6e4c' : t === T.WATER ? '#33609c' : (x + y) % 2 ? '#8a7a66' : '#927f6a';
+        c.fillStyle = !seen ? '#3a2a1c' : t === T.BUSH ? '#4f9a58' : t === T.GRASS ? '#2f6e4c' : t === T.WATER ? '#2f8a94' : (x + y) % 2 ? '#8a7a66' : '#927f6a';
         const px = ox + x * k;
         const py = oy + y * k;
         c.fillRect(px, py, k + 0.6, k + 0.6);
@@ -520,14 +520,14 @@ export class UI {
     }
     c.lineCap = 'round';
     c.lineWidth = Math.max(1.5, k * 0.22);
-    c.strokeStyle = '#6a5c94';
+    c.strokeStyle = '#8a6c46';
     c.stroke(walls[0]);
     c.strokeStyle = '#f0d596';
     c.stroke(walls[1]);
     const r = Math.max(4, k * 0.55);
     const dot = (o, color, size = 1) => {
       c.fillStyle = color;
-      c.strokeStyle = '#0a0612';
+      c.strokeStyle = '#140c06';
       c.lineWidth = r * 0.35;
       c.beginPath();
       c.arc(ox + (o.x / TILE) * k, oy + (o.y / TILE) * k, r * size, 0, 7);
@@ -541,7 +541,7 @@ export class UI {
       else if (known) dot(e, e.state === 'combat' ? '#ff3048' : '#ff7080', 0.8);
     }
     for (const i of g.mission.items) if (!i.taken && i.alive !== false) dot(i, '#ffcc40', 1.4);
-    dot(level.exit, g.mission.done ? '#50ffc0' : '#7a86a8', 1.3);
+    dot(level.exit, g.mission.done ? '#50ffc0' : '#a89880', 1.3);
     dot(p, '#ffffff', 1.2);
   }
 }

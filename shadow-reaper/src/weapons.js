@@ -41,7 +41,7 @@ const twoStance = (over) => ({ r: [9, 5, 24], ry: -8, rp: 38, l: [8, -2, 22], ly
 
 export const WEAPONS = {
   daggers: {
-    name: 'Shadow Daggers', cost: 0, hands: 'dual', color: 0xb46bff, blade: 'dagger', len: 14, reach: 56, arc: 36,
+    name: 'Shadow Daggers', cost: 0, hands: 'dual', color: 0xffc766, blade: 'dagger', len: 14, reach: 56, arc: 36,
     stealth: 5, speed: 1.08, stance: DUAL_STANCE,
     desc: 'Very fast, short reach. The strongest stealth strikes.',
     strength: 'Mobility, assassinations', weakness: 'Short reach, weak against armour',

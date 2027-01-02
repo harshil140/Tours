@@ -106,7 +106,7 @@
     const c = this.c, k = this.scale / Art.TILE, m = this._glow || (this._glow = new Map()), q = m.get(t.id) || { v: 0, flash: 0 };
     if (charge < q.v - .4) q.flash = 1; q.v += (charge - q.v) * Math.min(1, dt * (charge < q.v ? 9 : 5)); q.flash = Math.max(0, q.flash - dt * 2.6); m.set(t.id, q);
     const lit = Math.min(1, q.v * q.v * (.9 + .1 * Math.sin(T * (3 + q.v * 9)))) , put = (im, a) => { if (a > .01) { c.globalAlpha = a; c.drawImage(im, x - 42 * k, y - 75 * k, 84 * k, 100 * k); } };
-    c.save(); put(glass(this, t, 'dark'), .72 * (1 - Math.min(1, q.v * 1.25)) * (1 - q.flash)); c.globalCompositeOperation = 'lighter'; put(glass(this, t, 'lit'), Math.min(1, lit * .75 + q.flash)); c.globalAlpha = 1;
-    this.blob(t.type === 'overload' ? '#d06bff' : '#4ac8ff', x, y - 20 * k, (20 + 12 * lit + 22 * q.flash) * k, lit * .5 + q.flash * .6); c.restore();
+    c.save(); put(glass(this, t, 'dark'), .72 * (1 - Math.min(1, q.v * 1.25)) * (1 - q.flash)); c.globalCompositeOperation = 'lighter'; put(glass(this, t, 'lit'), Math.min(1, lit * .75 + q.flash * .3)); c.globalAlpha = 1;
+    this.blob(t.type === 'overload' ? '#d06bff' : '#4ac8ff', x, y - 20 * k, (20 + 12 * lit + 5 * q.flash) * k, lit * .5 + q.flash * .12); c.restore();
   };
 })();

@@ -2522,11 +2522,11 @@ OMW.useMap('citadel');
       const friends = this.neighbors(t);
       if (!targets.length && !friends.length) return;
       r.energy -= s.ex.capacity; r.dcd = 0.7; r.anim = 0.4;
-      for (const o of friends) { const q = this.rt(o); q.boost = s.ex.boostDur; q.boostRate = s.ex.boostRate; q.boostDmg = s.ex.boostDmg; this.fx('arc', { x: t.x, y: t.y, x2: o.x, y2: o.y, c: '#4ac8ff' }); }
-      for (const e of targets) { this.fx('bolt', { x: t.x, y: t.y, x2: e.x, y2: e.y, c: all ? '#e29bff' : '#7fd8ff' }); this.hit(t, e, s.damage * (all ? 1.5 : 1), s, { type: 'lightning' }); }
-      if (all) { t.perm = Math.min(6, t.perm + s.ex.growth); this.fx('shake', { a: 4 }); }
+      for (const o of friends) { const q = this.rt(o); q.boost = s.ex.boostDur; q.boostRate = s.ex.boostRate; q.boostDmg = s.ex.boostDmg; q.quiet = true; }
+      for (const e of targets) { this.hit(t, e, s.damage * (all ? 1.5 : 1), s, { type: 'lightning' }); }
+      if (all) { t.perm = Math.min(6, t.perm + s.ex.growth); }
       this.synergy(all ? 'Overload Discharge' : 'Overcharge', t.x, t.y);
-      this.fx('hex', { x: t.x, y: t.y, r: all ? 3 : 1.6, c: all ? '#d06bff' : '#4ac8ff' });
+      this.fx('wake', { x: t.x, y: t.y, c: all ? '#d06bff' : '#4ac8ff' });
       this.bus.emit('onEnergyGenerated', this, { tower: t, amount: 0, discharge: true });
     }
 
@@ -3265,7 +3265,7 @@ OMW.useMap('citadel');
 (function () {
   const { safe } = OMW, MAP = OMW.MAP;
   const towers = (sim, h, r) => sim.run.towers.filter(t => (t.x - h.x) ** 2 + (t.y - h.y) ** 2 <= r * r);
-  const boost = (sim, h, r, dur, rate, dmg) => { for (const t of towers(sim, h, r)) { const q = sim.rt(t); q.boost = Math.max(q.boost, dur); q.boostRate = Math.max(q.boostRate, rate); q.boostDmg = Math.max(q.boostDmg, dmg); sim.fx('arc', { x: h.x, y: h.y, x2: t.x, y2: t.y, c: sim.commander.color }); } };
+  const boost = (sim, h, r, dur, rate, dmg) => { for (const t of towers(sim, h, r)) { const q = sim.rt(t); q.boost = Math.max(q.boost, dur); q.boostRate = Math.max(q.boostRate, rate); q.boostDmg = Math.max(q.boostDmg, dmg); q.quiet = false; sim.fx('arc', { x: h.x, y: h.y, x2: t.x, y2: t.y, c: sim.commander.color }); } };
   const raise = (sim, d, dmg) => { if (sim.minions.length >= 40) return; const at = MAP.progress(d), m = { d: Math.max(MAP.start(at.lane) + 0.5, at.d), lane: at.lane, x: 0, y: 0, hero: true, tower: { type: 'bone' }, dmg, ex: { radius: 0.8 }, moth: true }; MAP.pos(m.d, m, m.lane); sim.minions.push(m); };
   const ROCKETS = OMW.ROCKETS = [[0, 0], [0.62, 0.26], [-0.58, -0.24], [0.4, -0.5], [-0.42, 0.52], [0.05, 0.1]]; /* where each one comes down */
   /* aim: the player taps a spot; otherwise it happens around the hero. art: picture for the button and the flash */
@@ -4419,6 +4419,7 @@ OMW.useMap('citadel');
           case 'boom': if (!f.soft && this.booms.length < 30) this.booms.push({ x: f.x, y: f.y, r: f.r, c: f.c, t: 0 }); this.burst(f.x, f.y, f.c, 12, f.r * 3, 0.09); this.burst(f.x, f.y, f.soft ? '#f4fdff' : '#fff3c0', 4, f.r * 2, 0.05); A.play('boom'); break;
           case 'bolt': if (this.arcs.length < 90) this.arcs.push({ f, t: 0, life: 0.14, jag: true }); A.play('bolt'); break;
           case 'impact': case 'pulse': case 'storm': case 'hex': this.strikeFx(f); break;
+          case 'wake': (this.wakes || (this.wakes = [])).push({ x: f.x, y: f.y, c: f.c, t: 0 }); if (this.wakes.length > 12) this.wakes.shift(); break;
           case 'zap': A.play('bolt'); break;
           case 'ray': { const t = sim.run.towers.find(o => o.x === f.x && o.y === f.y); if (t) f.mz = Art.muzzle(t.type); this.strikeFx(f); break; }
           case 'gust': this.strikeFx(f); A.play('gust'); break;
@@ -4544,6 +4545,8 @@ OMW.useMap('citadel');
       }
       c.lineCap = 'round'; for (const q of [...lines.values()].sort((a, b) => a.n - b.n)) { c.strokeStyle = q.col; c.lineWidth = q.w; c.stroke(q.p); }
       for (const f of pulses) f();
+      /* a reactor that lets its charge go says so with one faint circle round itself */
+      if (this.wakes) { for (const w of this.wakes) { w.t += dt; const q = w.t / .9; if (q >= 1) continue; const z = s * (.62 + .3 * q); c.globalAlpha = .42 * Math.sin(Math.PI * Math.min(1, q * .85 + .08)); c.strokeStyle = w.c; c.lineWidth = 2 * k; c.beginPath(); c.ellipse(X(w.x, w.y), Y(w.x, w.y) + 7 * k, z, z * .62, 0, 0, TAU); c.stroke(); c.globalAlpha = 1; } this.wakes = this.wakes.filter(w => w.t < .9); }
 
       /* where towers may stand, and the ground each one keeps, while placing */
       this.plan(view, dt, X, Y);
@@ -4564,7 +4567,7 @@ OMW.useMap('citadel');
       this._ahead = (this._ahead || 0) + 1; const looks = t => this.scale + t.type + t.a + t.b + t.emp, ahead = this._ahead % 20 || !this.roams || this.roams() ? null : sorted.find(t => t._ahead !== looks(t)); /* each once, and again only when it has changed */
       for (const t of sorted) {
         const r = sim.rt(t), px = X(t.x, t.y), py = Y(t.x, t.y); if (!this.seen(px, py, s * 2.4)) { if (t === ahead) { t._ahead = looks(t); this.drawTowerAt(t, t.type, this.ang(r.angle), r.anim, T + t.id * 0.7, t.a + t.b); } continue; }
-        if (r.boost > 0) this.blob('#4ac8ff', px, py, s * 0.75, 0.55);
+        if (r.boost > 0 && !r.quiet) this.blob('#4ac8ff', px, py, s * 0.75, 0.55);
         if (view.selected === t) { c.strokeStyle = '#ffd86b'; c.lineWidth = 2.5; c.beginPath(); c.ellipse(px, py + s * 0.2, s * 0.52, s * 0.32, 0, 0, TAU); c.stroke(); }
         if (view.moving === t) c.globalAlpha = 0.35;
         this.drawTowerAt(t, t.type, this.ang(r.angle), r.anim, T + t.id * 0.7, t.a + t.b); c.globalAlpha = 1;
@@ -6250,7 +6253,7 @@ Art.endScene = function (win) {
       for (const s of [-1, 0, 1]) { const q = a + s * .55, x = Math.cos(q) * reach, y = Math.sin(q) * reach; c.beginPath(); c.moveTo(0, 2); c.quadraticCurveTo(x * .4 - Math.sin(q) * s * 7, y * .4 + Math.cos(q) * s * 7, x, y); c.strokeStyle = ice ? '#1c2c5e' : '#4a1234'; c.lineWidth = 3.6; c.stroke(); c.strokeStyle = ice ? '#9fc0ff' : '#e0489c'; c.lineWidth = 1.8; c.stroke(); dot(c, x, y, 1.8, '#ffe0f0'); }
     },
     frozeninfection(R, c, p, a) { FX.parasite(R, c, p, a, true); ring(c, 0, 0, 4 + 14 * p, 4 + 14 * p, '#bfeeff', 1.8 * (1 - p)); },
-    reactor(R, c, p) { for (let i = 0; i < 3; i++) { const q = Math.min(1, p + i * .18); ring(c, 0, 0, 7 + 13 * q, 3 + 6 * q, '#8fe0ff', 2.4 * (1 - q)); } dot(c, 0, 0, 6 * (1 - p), '#ffffff'); },
+    reactor(R, c, p) { for (let i = 0; i < 3; i++) { const q = Math.min(1, p + i * .18); ring(c, 0, 0, 7 + 7 * q, 3 + 3 * q, '#8fe0ff', 1.1 * (1 - q)); } },
     overload(R, c, p) { FX.reactor(R, c, p); FX.tesla(R, c, p); },
     mirror(R, c, p, a, col) {
       const r = 20 * (1 - p); spark(c, 0, 0, r * .7, col || '#fff3b8');
@@ -8470,8 +8473,8 @@ Art.endScene = function (win) {
     const c = this.c, k = this.scale / Art.TILE, m = this._glow || (this._glow = new Map()), q = m.get(t.id) || { v: 0, flash: 0 };
     if (charge < q.v - .4) q.flash = 1; q.v += (charge - q.v) * Math.min(1, dt * (charge < q.v ? 9 : 5)); q.flash = Math.max(0, q.flash - dt * 2.6); m.set(t.id, q);
     const lit = Math.min(1, q.v * q.v * (.9 + .1 * Math.sin(T * (3 + q.v * 9)))) , put = (im, a) => { if (a > .01) { c.globalAlpha = a; c.drawImage(im, x - 42 * k, y - 75 * k, 84 * k, 100 * k); } };
-    c.save(); put(glass(this, t, 'dark'), .72 * (1 - Math.min(1, q.v * 1.25)) * (1 - q.flash)); c.globalCompositeOperation = 'lighter'; put(glass(this, t, 'lit'), Math.min(1, lit * .75 + q.flash)); c.globalAlpha = 1;
-    this.blob(t.type === 'overload' ? '#d06bff' : '#4ac8ff', x, y - 20 * k, (20 + 12 * lit + 22 * q.flash) * k, lit * .5 + q.flash * .6); c.restore();
+    c.save(); put(glass(this, t, 'dark'), .72 * (1 - Math.min(1, q.v * 1.25)) * (1 - q.flash)); c.globalCompositeOperation = 'lighter'; put(glass(this, t, 'lit'), Math.min(1, lit * .75 + q.flash * .3)); c.globalAlpha = 1;
+    this.blob(t.type === 'overload' ? '#d06bff' : '#4ac8ff', x, y - 20 * k, (20 + 12 * lit + 5 * q.flash) * k, lit * .5 + q.flash * .12); c.restore();
   };
 })();
 

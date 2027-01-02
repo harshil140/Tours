@@ -59,7 +59,7 @@
       for (const s of [-1, 0, 1]) { const q = a + s * .55, x = Math.cos(q) * reach, y = Math.sin(q) * reach; c.beginPath(); c.moveTo(0, 2); c.quadraticCurveTo(x * .4 - Math.sin(q) * s * 7, y * .4 + Math.cos(q) * s * 7, x, y); c.strokeStyle = ice ? '#1c2c5e' : '#4a1234'; c.lineWidth = 3.6; c.stroke(); c.strokeStyle = ice ? '#9fc0ff' : '#e0489c'; c.lineWidth = 1.8; c.stroke(); dot(c, x, y, 1.8, '#ffe0f0'); }
     },
     frozeninfection(R, c, p, a) { FX.parasite(R, c, p, a, true); ring(c, 0, 0, 4 + 14 * p, 4 + 14 * p, '#bfeeff', 1.8 * (1 - p)); },
-    reactor(R, c, p) { for (let i = 0; i < 3; i++) { const q = Math.min(1, p + i * .18); ring(c, 0, 0, 7 + 13 * q, 3 + 6 * q, '#8fe0ff', 2.4 * (1 - q)); } dot(c, 0, 0, 6 * (1 - p), '#ffffff'); },
+    reactor(R, c, p) { for (let i = 0; i < 3; i++) { const q = Math.min(1, p + i * .18); ring(c, 0, 0, 7 + 7 * q, 3 + 3 * q, '#8fe0ff', 1.1 * (1 - q)); } },
     overload(R, c, p) { FX.reactor(R, c, p); FX.tesla(R, c, p); },
     mirror(R, c, p, a, col) {
       const r = 20 * (1 - p); spark(c, 0, 0, r * .7, col || '#fff3b8');

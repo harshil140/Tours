@@ -297,11 +297,11 @@
       const friends = this.neighbors(t);
       if (!targets.length && !friends.length) return;
       r.energy -= s.ex.capacity; r.dcd = 0.7; r.anim = 0.4;
-      for (const o of friends) { const q = this.rt(o); q.boost = s.ex.boostDur; q.boostRate = s.ex.boostRate; q.boostDmg = s.ex.boostDmg; this.fx('arc', { x: t.x, y: t.y, x2: o.x, y2: o.y, c: '#4ac8ff' }); }
-      for (const e of targets) { this.fx('bolt', { x: t.x, y: t.y, x2: e.x, y2: e.y, c: all ? '#e29bff' : '#7fd8ff' }); this.hit(t, e, s.damage * (all ? 1.5 : 1), s, { type: 'lightning' }); }
-      if (all) { t.perm = Math.min(6, t.perm + s.ex.growth); this.fx('shake', { a: 4 }); }
+      for (const o of friends) { const q = this.rt(o); q.boost = s.ex.boostDur; q.boostRate = s.ex.boostRate; q.boostDmg = s.ex.boostDmg; q.quiet = true; }
+      for (const e of targets) { this.hit(t, e, s.damage * (all ? 1.5 : 1), s, { type: 'lightning' }); }
+      if (all) { t.perm = Math.min(6, t.perm + s.ex.growth); }
       this.synergy(all ? 'Overload Discharge' : 'Overcharge', t.x, t.y);
-      this.fx('hex', { x: t.x, y: t.y, r: all ? 3 : 1.6, c: all ? '#d06bff' : '#4ac8ff' });
+      this.fx('wake', { x: t.x, y: t.y, c: all ? '#d06bff' : '#4ac8ff' });
       this.bus.emit('onEnergyGenerated', this, { tower: t, amount: 0, discharge: true });
     }
 

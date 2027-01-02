@@ -6,7 +6,7 @@
 (function () {
   const { safe } = OMW, MAP = OMW.MAP;
   const towers = (sim, h, r) => sim.run.towers.filter(t => (t.x - h.x) ** 2 + (t.y - h.y) ** 2 <= r * r);
-  const boost = (sim, h, r, dur, rate, dmg) => { for (const t of towers(sim, h, r)) { const q = sim.rt(t); q.boost = Math.max(q.boost, dur); q.boostRate = Math.max(q.boostRate, rate); q.boostDmg = Math.max(q.boostDmg, dmg); sim.fx('arc', { x: h.x, y: h.y, x2: t.x, y2: t.y, c: sim.commander.color }); } };
+  const boost = (sim, h, r, dur, rate, dmg) => { for (const t of towers(sim, h, r)) { const q = sim.rt(t); q.boost = Math.max(q.boost, dur); q.boostRate = Math.max(q.boostRate, rate); q.boostDmg = Math.max(q.boostDmg, dmg); q.quiet = false; sim.fx('arc', { x: h.x, y: h.y, x2: t.x, y2: t.y, c: sim.commander.color }); } };
   const raise = (sim, d, dmg) => { if (sim.minions.length >= 40) return; const at = MAP.progress(d), m = { d: Math.max(MAP.start(at.lane) + 0.5, at.d), lane: at.lane, x: 0, y: 0, hero: true, tower: { type: 'bone' }, dmg, ex: { radius: 0.8 }, moth: true }; MAP.pos(m.d, m, m.lane); sim.minions.push(m); };
   const ROCKETS = OMW.ROCKETS = [[0, 0], [0.62, 0.26], [-0.58, -0.24], [0.4, -0.5], [-0.42, 0.52], [0.05, 0.1]]; /* where each one comes down */
   /* aim: the player taps a spot; otherwise it happens around the hero. art: picture for the button and the flash */

@@ -192,6 +192,7 @@
           case 'boom': if (!f.soft && this.booms.length < 30) this.booms.push({ x: f.x, y: f.y, r: f.r, c: f.c, t: 0 }); this.burst(f.x, f.y, f.c, 12, f.r * 3, 0.09); this.burst(f.x, f.y, f.soft ? '#f4fdff' : '#fff3c0', 4, f.r * 2, 0.05); A.play('boom'); break;
           case 'bolt': if (this.arcs.length < 90) this.arcs.push({ f, t: 0, life: 0.14, jag: true }); A.play('bolt'); break;
           case 'impact': case 'pulse': case 'storm': case 'hex': this.strikeFx(f); break;
+          case 'wake': (this.wakes || (this.wakes = [])).push({ x: f.x, y: f.y, c: f.c, t: 0 }); if (this.wakes.length > 12) this.wakes.shift(); break;
           case 'zap': A.play('bolt'); break;
           case 'ray': { const t = sim.run.towers.find(o => o.x === f.x && o.y === f.y); if (t) f.mz = Art.muzzle(t.type); this.strikeFx(f); break; }
           case 'gust': this.strikeFx(f); A.play('gust'); break;
@@ -317,6 +318,8 @@
       }
       c.lineCap = 'round'; for (const q of [...lines.values()].sort((a, b) => a.n - b.n)) { c.strokeStyle = q.col; c.lineWidth = q.w; c.stroke(q.p); }
       for (const f of pulses) f();
+      /* a reactor that lets its charge go says so with one faint circle round itself */
+      if (this.wakes) { for (const w of this.wakes) { w.t += dt; const q = w.t / .9; if (q >= 1) continue; const z = s * (.62 + .3 * q); c.globalAlpha = .42 * Math.sin(Math.PI * Math.min(1, q * .85 + .08)); c.strokeStyle = w.c; c.lineWidth = 2 * k; c.beginPath(); c.ellipse(X(w.x, w.y), Y(w.x, w.y) + 7 * k, z, z * .62, 0, 0, TAU); c.stroke(); c.globalAlpha = 1; } this.wakes = this.wakes.filter(w => w.t < .9); }
 
       /* where towers may stand, and the ground each one keeps, while placing */
       this.plan(view, dt, X, Y);
@@ -337,7 +340,7 @@
       this._ahead = (this._ahead || 0) + 1; const looks = t => this.scale + t.type + t.a + t.b + t.emp, ahead = this._ahead % 20 || !this.roams || this.roams() ? null : sorted.find(t => t._ahead !== looks(t)); /* each once, and again only when it has changed */
       for (const t of sorted) {
         const r = sim.rt(t), px = X(t.x, t.y), py = Y(t.x, t.y); if (!this.seen(px, py, s * 2.4)) { if (t === ahead) { t._ahead = looks(t); this.drawTowerAt(t, t.type, this.ang(r.angle), r.anim, T + t.id * 0.7, t.a + t.b); } continue; }
-        if (r.boost > 0) this.blob('#4ac8ff', px, py, s * 0.75, 0.55);
+        if (r.boost > 0 && !r.quiet) this.blob('#4ac8ff', px, py, s * 0.75, 0.55);
         if (view.selected === t) { c.strokeStyle = '#ffd86b'; c.lineWidth = 2.5; c.beginPath(); c.ellipse(px, py + s * 0.2, s * 0.52, s * 0.32, 0, 0, TAU); c.stroke(); }
         if (view.moving === t) c.globalAlpha = 0.35;
         this.drawTowerAt(t, t.type, this.ang(r.angle), r.anim, T + t.id * 0.7, t.a + t.b); c.globalAlpha = 1;

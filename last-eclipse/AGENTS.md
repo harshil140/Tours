@@ -122,3 +122,4 @@ The hidden `kusari` became the Crimson Chain Sickle, a seventh shown weapon (war
 - 0.82: a second land, the Drowned Temple (`LE.map`, `View.setMap`, tools/temple.py, src/art/temple.webp + g_moss/g_pool/g_paving). Land only so far: same foes and bosses; seals, new foes and the Jade Serpent are still to come.
 - 0.83: the temple has its own folk (tools/temple_cast.py, LE.TEMPLEFOLK: same strength as the wood's) and seals (LE.seal, Run.sealing). The Jade Serpent is still to come.
 - 0.84: the temple's last foe is the Jade Serpent (FOES.serpent, src/bosses.js, View.serpent, tools/temple_serpent.py). Only its head can be hit.
+- 0.85: `inkbrush` Spirit Brush (mystic): zones 'stroke' (curved ink that stays), 'koi' (straight, never homing), 'pond' (great art The Still Circle); drawn by `V.inkbrush`/`V.koi_`, mesh `inkbrush` with hero style 'pole', `gear.twentyfour`.

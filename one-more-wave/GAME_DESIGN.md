@@ -1,4 +1,4 @@
-# Fernhold — design
+# Stronghold — design
 
 ## Pillar
 The fun is discovering that pieces feed each other. Towers, mutations and relics are event listeners on one bus, so combinations work without being written one by one.

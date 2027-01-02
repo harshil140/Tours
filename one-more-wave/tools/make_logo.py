@@ -3,7 +3,7 @@
 import sys, numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 from scipy import ndimage as nd
-OLD, FONT = sys.argv[1:3]; NAME = sys.argv[3] if len(sys.argv) > 3 else 'FERNHOLD'; K = 2; WIDE = 1790; W, H = WIDE * K, 800 * K; MID = 336 * K; rng = np.random.default_rng(5)
+OLD, FONT = sys.argv[1:3]; NAME = sys.argv[3] if len(sys.argv) > 3 else 'STRONGHOLD'; K = 2; WIDE = 1790; W, H = WIDE * K, 800 * K; MID = 336 * K; rng = np.random.default_rng(5)
 C = lambda h: np.array([int(h[i:i + 2], 16) for i in (1, 3, 5)], 'f4'); mix = lambda a, b, t: a * (1 - t[..., None]) + b * t[..., None]
 def noise(sx, sy, seed, turn=0): n = nd.gaussian_filter(np.random.default_rng(seed).standard_normal((H // 4, W // 4)), (sy, sx)); n = nd.rotate(n, turn, reshape=False, mode='wrap') if turn else n; n = nd.zoom(n, 4, order=1); return n / n.std()
 # ---- the sword: its two ends as painted, the blade between them drawn on under the letters
@@ -11,9 +11,9 @@ old = Image.open(OLD).convert('RGBA'); a = np.asarray(old).astype('f4').copy(); 
 col = a[273:399, 1266:1272].mean(1, keepdims=True); col[..., 3] = 255; fade = np.linspace(0, 1, 40)[None, :, None]; clean[273:399, L0 - 8:R0 + more + 6] = col
 sword = Image.fromarray(clean.astype('u1')).resize((W, H), Image.LANCZOS)
 # ---- the letters: first and last a little taller
-size = 286 * K; tall = [1.17] + [1.] * (len(NAME) - 2) + [1.17]; glyph = []
-for ch, t in zip(NAME, tall): f = ImageFont.truetype(FONT, int(size * t)); b = f.getbbox(ch); im = Image.new('L', (b[2] - b[0] + 8, b[3] - b[1] + 8)); ImageDraw.Draw(im).text((4 - b[0], 4 - b[1]), ch, font=f, fill=255); glyph.append(im.resize((int(im.width * .655), im.height), Image.LANCZOS))
-gap = 11 * K; total = sum(g.width for g in glyph) + gap * (len(glyph) - 1); x = (328 + 1660) / 2 * K - total / 2; mask = Image.new('L', (W, H)); print('letters', round(x / K), round((x + total) / K))
+LONG = len(NAME) > 8; size = (262 if LONG else 286) * K; tall = [1.17] + [1.] * (len(NAME) - 2) + [1.17]; glyph = []
+for ch, t in zip(NAME, tall): f = ImageFont.truetype(FONT, int(size * t)); b = f.getbbox(ch); im = Image.new('L', (b[2] - b[0] + 8, b[3] - b[1] + 8)); ImageDraw.Draw(im).text((4 - b[0], 4 - b[1]), ch, font=f, fill=255); glyph.append(im.resize((int(im.width * (.59 if LONG else .655)), im.height), Image.LANCZOS))
+gap = (7 if LONG else 11) * K; total = sum(g.width for g in glyph) + gap * (len(glyph) - 1); x = (328 + 1660) / 2 * K - total / 2; mask = Image.new('L', (W, H)); print('letters', round(x / K), round((x + total) / K))
 for g in glyph: mask.paste(255, (int(x), int(MID - g.height / 2 + 4 * K)), g); x += g.width + gap
 m = np.asarray(mask).astype('f4') / 255; inside = m > .5; d = nd.distance_transform_edt(inside); out = nd.distance_transform_edt(~inside); yy, xx = np.mgrid[0:H, 0:W].astype('f4')
 # ---- gold: every stroke rises to a ridge

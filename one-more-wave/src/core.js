@@ -1,5 +1,5 @@
 'use strict';
-/* FERNHOLD (called One More Wave until 3.28) — core: namespace, seeded RNG, math, battlefield map. */
+/* STRONGHOLD (One More Wave until 3.28, Fernhold until 3.40) — core: namespace, seeded RNG, math, battlefield map. */
 const OMW = (typeof globalThis !== 'undefined' ? globalThis : this).OMW = {};
 
 OMW.VERSION = 6;

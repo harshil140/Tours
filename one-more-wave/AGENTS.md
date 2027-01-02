@@ -1,6 +1,6 @@
 # Notes for agents and contributors
 
-The game is called **Fernhold** (the player's choice at 3.29; before that One More Wave, a name another game already has). Folder, `OMW`, `omw.*` in localStorage and the Android package `com.onemorewave.game` keep the old name on purpose: changing them would lose every player's saves and stop the app from updating. The name on the start page is `src/painted/logo.webp`, carved by `tools/make_logo.py` round the sword of the old one.
+The game is called **Stronghold** (the player's choice at 3.41; Fernhold from 3.29, One More Wave before). Folder, `OMW`, `omw.*` in localStorage and the Android package `com.onemorewave.game` keep the old name on purpose: changing them would lose every player's saves and stop the app from updating. The name on the start page is `src/painted/logo.webp`, carved by `tools/make_logo.py` round the sword of the old one.
 
 - Vanilla JS, no runtime dependencies. `index.html` is generated: edit `src/`, then `node build.js` and commit both. The game is several files: `index.html`, picture packs `art/pack-*.json`, `src/painted/world_*.webp` and the sharp map pieces `src/painted/hd/`; `node build.js --files` lists them for the upload, served at the same paths. `src/loader.js` fetches them, so run it through `node tools/serve.js`, never file://. Host rules: at most 32 MiB a file, no AVIF, no file with hundreds of data addresses.
 - Simulation (`core, towers, mutations, content, sim, hero, run`) must stay DOM-free and deterministic: use `sim.rng` or `Run.rnd`, never `Math.random`, there.
